@@ -63,7 +63,7 @@ The driver decides everything once and writes it down. The scripts read only thi
 | `cards[]` | per caption: `card`, `in`, `out`, `fade` (seconds on the trailer's timeline) |
 | `shotFiles` | (holiday promo) the shot files to load, in order: `['shots.js', 'holiday-shots.js']`. Absent means `shots.js` alone |
 | `gameMusic` | (holiday promo) `false`: the sound pass turns the game's own music off and lets its sound come up for 5.5 s before recording |
-| `music` | (holiday promo, A Life of a Cat, Five Blocks Out, the landmarks) `bpm`, `bars`, `tail` and `out` for `music.mjs`, `cat-music.mjs`, `arch-music.mjs` or `landmark-music.mjs` (and `beats` to a bar; `film`, for the landmarks) |
+| `music` | (holiday promo, A Life of a Cat, Five Blocks Out, the landmarks, the yard's films) `bpm`, `bars`, `tail` and `out` for `music.mjs`, `cat-music.mjs`, `arch-music.mjs`, `landmark-music.mjs` or `yard-music.mjs` (and `beats` to a bar; `film`, for the landmarks and the yard's films) |
 | `shots[].bar0`, `.lead` | (holiday promo) the bar a shot starts on, and how many seconds before that bar its first frame is (half a dissolve) |
 | `lang` | (holiday promo) `en`, `ru` or `lv`: the end card's words (`HOLIDAY` in `cards.mjs`), and the game's language (`openGame` adds `&lang=` to its address) |
 
@@ -313,3 +313,6 @@ bottom (a spire, a gable) stays in. A tall frame at the 16:9 lens would be tunne
 | the landmarks' films: their shots, in bars, and their words | `FILMS` in `make_landmarks.py`; `LANDW` in `cards.mjs` |
 | their seasons, times of day and cameras | `LSHOTS` in `landmark-shots.js` |
 | their music | `landmark-music.mjs` (the organ and bells; the violin, strings and harp) |
+| the yard's films: their shots, in bars, and their words | `FILMS` in `make_yard.py`; `YARDW` in `cards.mjs` |
+| each flower's season, the tree's year, the cameras | `YSHOTS` in `yard-shots.js` |
+| their music | `yard-music.mjs` (the pastoral; the piano and strings) |

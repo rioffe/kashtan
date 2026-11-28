@@ -63,6 +63,44 @@ export const LANDW = {
     synagogue: { title: 'Lielā horālā sinagoga', fact: 'Celta 1868.–71. gadā pēc Paula fon Hardenaka projekta,<br>lielākā sinagoga Rīgā.',
       history: '1941. gada 4. jūlijā, nacistu okupācijas laikā,<br>sinagogu nodedzināja.' } } };
 function landw(){ return LANDW[plan.lang] || LANDW.en; }
+// the yard's films (make_yard.py --film gardens|chestnut --lang): the gardens' title (the game's own words for them) and each flower's name
+// as a label under it; the chestnut's title (as the game says it from the roof: our chestnut) and the game's own lines about it, a line to
+// a shot; the game's title at the end of each
+export const YARDW = {
+  en: { name: 'Kashtan', others: 'Каштан · Kastaņa', gardens: 'The Old Ladies’ Gardens', chestnut: 'Our Chestnut',
+    flowers: { snowdrop: 'Snowdrops', crocus: 'Crocuses', bulbs: 'Tulips and daffodils', apple: 'Apple blossom', lilac: 'Lilac', peony: 'Peonies',
+      pansy: 'Pansies', roses: 'Roses and phlox', sun: 'Sunflowers', glad: 'Gladioli, for the first of September', dahlia: 'Dahlias', apples: 'Apples', aster: 'Asters' },
+    lines: { road: 'A long gravel road, the garages, the old ladies’ gardens —<br>and at the end of it, to the right, the tree.',
+      ink: 'The tree stood bare and black against the snow,<br>like a drawing in ink.', snow: 'Snow on every branch —<br>the whole tree holding its breath until spring.',
+      buds: 'Sticky buds split open;<br>the leaves unfolded like small green hands.', candles: 'In May it lit a thousand white candles,<br>and the whole yard smelled of them.',
+      ladies: 'Even the old ladies stopped weeding<br>to look up at it.', dawn: 'The tree was loud with birds<br>from dawn until dark.',
+      inside: 'So thick with leaves you could hide inside it<br>from the whole world.', eve: 'Summer evenings, the tree breathed<br>and the swifts screamed above it.',
+      stars: 'We lay in the grass and counted the stars<br>between the leaves.', gold: 'The leaves went yellow, then rust,<br>then the colour of strong tea.',
+      conkers: 'Chestnuts fell like small brown planets,<br>cracking out of their green shells.', fire: 'We made a small fire and roasted chestnuts in the coals.<br>They popped like little cannons.',
+      window: 'From my window on the third floor,<br>the tree was the whole world.' } },
+  ru: { name: 'Каштан', others: 'Kashtan · Kastaņa', gardens: 'Огородики старушек', chestnut: 'Наш каштан',
+    flowers: { snowdrop: 'Подснежники', crocus: 'Крокусы', bulbs: 'Тюльпаны и нарциссы', apple: 'Яблоня в цвету', lilac: 'Сирень', peony: 'Пионы',
+      pansy: 'Анютины глазки', roses: 'Розы и флоксы', sun: 'Подсолнухи', glad: 'Гладиолусы — к первому сентября', dahlia: 'Георгины', apples: 'Яблоки', aster: 'Астры' },
+    lines: { road: 'Длинная гравийная дорога, гаражи, огородики старушек —<br>а в самом конце, справа, — дерево.',
+      ink: 'Дерево стояло голое и чёрное на фоне снега,<br>как рисунок тушью.', snow: 'Снег на каждой ветке —<br>всё дерево затаило дыхание до весны.',
+      buds: 'Липкие почки лопались, и листья раскрывались,<br>как маленькие зелёные ладошки.', candles: 'В мае оно зажигало тысячу белых свечей,<br>и ими пах весь двор.',
+      ladies: 'Даже старушки бросали полоть грядки,<br>чтобы на него посмотреть.', dawn: 'С рассвета до темноты<br>дерево звенело птицами.',
+      inside: 'Листва такая густая, что в ней можно было<br>спрятаться от всего мира.', eve: 'Летними вечерами дерево дышало,<br>а над ним визжали стрижи.',
+      stars: 'Мы лежали в траве и считали звёзды<br>между листьями.', gold: 'Листья желтели, потом ржавели,<br>потом становились цвета крепкого чая.',
+      conkers: 'Каштаны падали, как маленькие коричневые планеты,<br>вылупляясь из зелёных колючих скорлупок.', fire: 'Мы разводили костерок и пекли каштаны в углях.<br>Они стреляли, как маленькие пушки.',
+      window: 'Из моего окна на третьем этаже<br>дерево было целым миром.' } },
+  lv: { name: 'Kastaņa', others: 'Kashtan · Каштан', gardens: 'Vecenīšu dārziņi', chestnut: 'Mūsu kastanis',
+    flowers: { snowdrop: 'Sniegpulkstenītes', crocus: 'Krokusi', bulbs: 'Tulpes un narcises', apple: 'Ābeles ziedos', lilac: 'Ceriņi', peony: 'Peonijas',
+      pansy: 'Atraitnītes', roses: 'Rozes un floksi', sun: 'Saulgriezes', glad: 'Gladiolas — pirmajam septembrim', dahlia: 'Jorģīnes', apples: 'Āboli', aster: 'Asteres' },
+    lines: { road: 'Garš grants ceļš, garāžas, vecenīšu dārziņi —<br>un pašā galā, pa labi, — koks.',
+      ink: 'Koks stāvēja kails un melns pret sniegu<br>kā tušas zīmējums.', snow: 'Sniegs uz katra zara —<br>viss koks aizturējis elpu līdz pavasarim.',
+      buds: 'Lipīgie pumpuri pārplīsa, un lapas atvērās<br>kā mazas zaļas plaukstiņas.', candles: 'Maijā tas iededza tūkstoš baltu sveču,<br>un ar tām smaržoja viss pagalms.',
+      ladies: 'Pat vecenītes pārtrauca ravēt dobes,<br>lai paskatītos uz to.', dawn: 'No rītausmas līdz tumsai<br>koks skanēja no putniem.',
+      inside: 'Lapotne tik bieza, ka tajā varēja paslēpties<br>no visas pasaules.', eve: 'Vasaras vakaros koks elpoja,<br>un virs tā spiedza svīres.',
+      stars: 'Mēs gulējām zālē un skaitījām zvaigznes<br>starp lapām.', gold: 'Lapas kļuva dzeltenas, tad rūsganas,<br>tad stipras tējas krāsā.',
+      conkers: 'Kastaņi krita kā mazas brūnas planētas,<br>izlauzdamies no zaļajām čaulām.', fire: 'Mēs sakūrām mazu ugunskuru un cepām kastaņus oglēs.<br>Tie sprāga kā mazi lielgabali.',
+      window: 'No mana loga trešajā stāvā<br>koks bija visa pasaule.' } } };
+function yardw(){ return YARDW[plan.lang] || YARDW.en; }
 // the cards; make_trailer.py's EDIT table says which shot each one goes over
 export const CARDS = {
   intro: `<div class="cap"><div class="sub">Engelsa iela 78 · Rīga · 1984</div>A long gravel road, the garages, the old ladies’ gardens —<br>and at the end of it, to the right, the tree.</div>`,
@@ -93,6 +131,12 @@ export const CARDS = {
   ...Object.fromEntries(['church', 'synagogue'].flatMap(k => [[k + '-title', `<div class="ctitle"><h2>${landw()[k].title}</h2></div>`], [k + '-fact', cap(landw()[k].fact)]])),
   'synagogue-history': cap(landw().synagogue.history),
   'landmark-end': `<div class="shade"></div><div class="end"><div class="ru">${landw().others}</div><h1>${landw().name}</h1><div class="sub">Engelsa iela 78 · Rīga · 1984</div><div class="url">rioffe.github.io/kashtan</div></div>`,
+  // the yard's films (make_yard.py): the title high over the first shot, each flower's name as a label, the game's lines about the tree, the
+  // game's own title at the end
+  'gardens-title': `<div class="ctitle"><h2>${yardw().gardens}</h2></div>`, 'chestnut-title': `<div class="ctitle"><h2>${yardw().chestnut}</h2></div>`,
+  ...Object.fromEntries(Object.entries(yardw().flowers).map(([k, t]) => ['gd-l-' + k, `<div class="lbl"><span>${t}</span></div>`])),
+  ...Object.fromEntries(Object.entries(yardw().lines).map(([k, t]) => ['k-l-' + k, cap(t)])),
+  'yard-end': `<div class="shade"></div><div class="end"><div class="ru">${yardw().others}</div><h1>${yardw().name}</h1><div class="sub">Engelsa iela 78 · Rīga · 1984</div><div class="url">rioffe.github.io/kashtan</div></div>`,
 };
 // landscape: laid out for 1920x1080, captions low in the frame as in the game
 const CSS_WIDE = `

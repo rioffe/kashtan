@@ -20,6 +20,7 @@ current ones. The music is generative, so it's never quite the same twice.
 | A Life of a Cat, 1080p, 65 s | `python3 make_cat.py`, `--lang ru` or `--lang lv` for the words in Russian or Latvian (see [A Life of a Cat](#a-life-of-a-cat)) |
 | Five Blocks Out, 1080p, 90 s | `python3 make_arch.py`, `--lang ru` or `--lang lv` likewise (see [Five Blocks Out](#five-blocks-out)) |
 | St. Gertrude's, 1080p, 107 s; the Great Choral Synagogue, 98 s | `python3 make_landmarks.py --film church` or `--film synagogue` (see [The landmarks](#the-landmarks)) |
+| The Old Ladies' Gardens, 1080p, 95 s; Our Chestnut, 110 s | `python3 make_yard.py --film gardens` or `--film chestnut` (see [The yard's films](#the-yards-films)) |
 
 ## What you need
 
@@ -324,6 +325,39 @@ for the synagogue its burning in 1941 in the trailer's own words, and the game's
   turned to D major under the bells. For the synagogue a violin over strings and a harp, in the freygish mode on D, turning to G minor in
   spring and D major in summer. The game's own music, *Oyfn Pripetshik* by the synagogue among it, is left out.
 
+## The yard's films
+
+```sh
+python3 make_yard.py --film gardens          # -> kashtan-gardens-en-1920x1080-landscape-95s.mp4
+python3 make_yard.py --film chestnut         # -> kashtan-chestnut-en-1920x1080-landscape-110s.mp4
+python3 make_yard.py --film gardens --lang ru            # the words in Russian (lv: Latvian)
+python3 make_yard.py --film chestnut --size 720p --stills   # look at its shots first (work/chestnut/stills/)
+python3 make_yard.py --film gardens --music-only         # just the music -> work/gardens/music.wav
+```
+
+Two films of the yard. **The Old Ladies' Gardens** (the game's own words for them) goes through the gardens from the last
+snow in March to the first in November, a flower to a shot, each named under it: snowdrops, crocuses, the tulips and
+daffodils coming out, apple blossom, the lilacs round the bench, peonies, pansies, the plots from above in July, roses and
+phlox, sunflowers, gladioli for the first of September, dahlias, the apples ripe, asters. **Our Chestnut** (as the game
+says it from the roof) goes through the tree's year from winter to May again, a line of the game's to a shot: down the
+lane to it in the snow, bare like a drawing in ink, the buds opening, the candles, the dawn, up in its leaves, the night
+under it, the leaves turning, the chestnuts falling, the fire, and the whole year turning from my window.
+
+- **When things flower is the game's own.** Each flower's window on the season is in the game (`FLOWER_KINDS`, `FLORA`'s
+  windows, `FRUIT_TYPES`' `bloomS`, `SP()`), and each shot is put inside it. Three shots run the season on through
+  themselves (`seasonRun` in `yard-shots.js`): the bulbs coming out, the twig's buds opening into leaves and the first
+  candles, the crown going yellow, rust and tea-brown; and from my window the year turns from November to May. The sound
+  pass holds each of them at one season, as the trailer's own `year` does.
+- **The music** is original. For the gardens, a pastoral in 6/8 (46 dotted crotchets a minute, a bar 2.61 s) for oboe,
+  flute, clarinet, harp and strings in F major, its tune a siciliana's lilt: the flute alone in March, the oboe's whole
+  tune in May, the violins in B♭ through the summer, a little staccato march for the first of September, the tune in D
+  minor in October, the flute alone again over the last chord. For the chestnut, a piano and strings (4/4, 72 a minute), one
+  eight-bar tune in D major through the year (falling 3, 2, 1, answered, rising to its height and home) and its shape in B
+  minor: the piano alone with it in the winter, the cellos singing it as the leaves open and the violins taking it up for
+  the candles, the piano again in the summer, only the strings' soft chords and the piano's high notes at night, the
+  cellos in B minor as the leaves turn, the chestnuts dropping a note at a time, and its height and close, everyone
+  together, as the year turns.
+
 ## The files
 
 | file | what it does |
@@ -346,6 +380,9 @@ for the synagogue its burning in 1941 in the trailer's own words, and the game's
 | `make_landmarks.py` | The landmarks' films' driver: `--film church` or `--film synagogue`, each film's tempo, edit in bars and words (`FILMS`). |
 | `landmark-shots.js` | The landmarks' shots: the seasons, the times of day, the cameras round, over and up each. Loaded after `shots.js`. |
 | `landmark-music.mjs` | Their music: the church's organ chorale and bells, the synagogue's violin, strings and harp, into `work/FILM/music.wav`. |
+| `make_yard.py` | The yard's films' driver: `--film gardens` or `--film chestnut`, each film's tempo, edit in bars and words (`FILMS`). |
+| `yard-shots.js` | The yard's shots: each flower in its season, the tree through its year, the shots that run the season on. Loaded after `shots.js`. |
+| `yard-music.mjs` | Their music: the gardens' pastoral for oboe, flute, clarinet, harp and strings; the chestnut's piano and strings, into `work/FILM/music.wav`. |
 | `ARCHITECTURE.md`, `.pdf` | How the parts fit together. The PDF is built from the Markdown with `spec2pdf.sh --no-click ARCHITECTURE.md`, run in this folder (pandoc, XeLaTeX and mermaid-filter; the script is in the speccheck project). |
 | `work/` | Everything intermediate. Safe to delete. |
 
