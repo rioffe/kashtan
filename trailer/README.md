@@ -18,6 +18,8 @@ current ones. The music is generative, so it's never quite the same twice.
 | YouTube copy of the 4K cut | see [For YouTube](#for-youtube) |
 | holiday promo, 1080p, 51 s | `python3 make_holiday.py`, `--lang ru` or `--lang lv` for the end card in Russian or Latvian (see [The holiday promo](#the-holiday-promo)) |
 | A Life of a Cat, 1080p, 65 s | `python3 make_cat.py`, `--lang ru` or `--lang lv` for the words in Russian or Latvian (see [A Life of a Cat](#a-life-of-a-cat)) |
+| Five Blocks Out, 1080p, 90 s | `python3 make_arch.py`, `--lang ru` or `--lang lv` likewise (see [Five Blocks Out](#five-blocks-out)) |
+| St. Gertrude's, 1080p, 107 s; the Great Choral Synagogue, 98 s | `python3 make_landmarks.py --film church` or `--film synagogue` (see [The landmarks](#the-landmarks)) |
 
 ## What you need
 
@@ -266,6 +268,62 @@ timing), with its own shots (`cat-shots.js`) and music (`cat-music.mjs`). Its in
   winter, and the clarinet once more at the end. Each season gets its own part of the tune, and each cut lands on a
   bar line; the three changes of season are dissolves.
 
+## Five Blocks Out
+
+```sh
+python3 make_arch.py                            # -> kashtan-arch-en-1920x1080-landscape-90s.mp4
+python3 make_arch.py --lang ru                  # the words in Russian (lv: Latvian) -> kashtan-arch-ru-...
+python3 make_arch.py --size 720p --stills       # look at its shots first (work/arch/stills/)
+python3 make_arch.py --music-only               # just the music -> work/arch/music.wav
+```
+
+The town's houses, 90 s, 13 shots, in one October day: five blocks out from the yard every way, as far as I was
+allowed to go. In the morning, out through the gateway in the Stabu houses and down Stabu iela with a long lens; then
+the best house of each kind, its style named under it: the castle kind of red brick and stone, Perpendicular Art
+Nouveau, National Romanticism; at midday Eclectic Art Nouveau and its grand balconies, a front banded in red brick
+with the year in its attic, glazed brick and stucco; in the afternoon yellow brick and its crow-stepped gables, the
+shops' signs in Latvian and Russian, a corner tower against the sky. At dusk, home: up on the workshops' tin roof, and
+on the roof of the tall house on Stabu, the windows coming on and our chestnut over the roofs, with the game's own
+lines about both. St. Gertrude's and the synagogue stay out of every shot, for films of their own.
+
+- **The houses are the town's own.** The town builds each house from a design picked by the world's seeded
+  stream, so each shot names its house by where it stands (`HSE` in `arch-shots.js`: its middle and the way its
+  front faces) and frames it from there (`on()`: a point on a front, across it, up it and out from it).
+- **The light is October's.** The game's sun is Rīga's, at most 24° up in early October, so in a 15 m street the
+  fronts are lit by the sky, and the sun reaches their tops, the gables and the towers. Each shot is a little later
+  in the day than the one before; the changes of light (to midday, to the afternoon, to dusk) are dissolves.
+- **The music** is an original promenade for piano and strings (4/4, 96 a minute, so a bar is 2.5 s): the piano
+  alone in the gateway; its tune with the cellos and basses walking under it; a broader tune on the violins at
+  midday, in G; the cellos in B minor in the afternoon, then everyone for the tower; and the piano alone again at
+  dusk, to the last chord under the end card.
+
+## The landmarks
+
+```sh
+python3 make_landmarks.py --film church          # -> kashtan-church-en-1920x1080-landscape-107s.mp4
+python3 make_landmarks.py --film synagogue       # -> kashtan-synagogue-en-1920x1080-landscape-98s.mp4
+python3 make_landmarks.py --film church --lang ru          # the words in Russian (lv: Latvian)
+python3 make_landmarks.py --film synagogue --size 720p --stills   # look at its shots first (work/synagogue/stills/)
+python3 make_landmarks.py --film church --music-only       # just the music -> work/church/music.wav
+```
+
+Two films, one for each of the town's landmarks, St. Gertrude's Church and the Great Choral Synagogue, each through a
+year from winter to winter and through the day from dawn to night: from the streets round it, and from above (round
+it, straight down on its plan, up its tower or its gable, and back from it over the town). Twelve shots each. The
+words are its name, what the game knows of it (from the comments over its code: its architect, its years, its size),
+for the synagogue its burning in 1941 in the trailer's own words, and the game's title at the end.
+
+- **The seasons** are the game's: the middle of January (snow lying and falling), the middle of May (the lindens in
+  new leaf), the middle of July (their blossom), the end of October (gold). Each season's three shots are at
+  different times of day; the changes of season are dissolves.
+- **The music** is original, each its own. For the church, organ music in the manner of Bach, in D minor, on a full
+  organ (principals, fifth, mixture, trumpets, a 16' under the manuals and a 32' under the pedal, each stop a sum of
+  harmonics): the tower's bells, then flourishes and chords over the 32' as the camera climbs to the cross; a
+  prelude in sixteenths over a held pedal; a chorale in F with its tune in the pedal's trumpets; a trio for two
+  manuals and pedal; a bass stepping down under suspensions; and the chorale's close on the full organ, its last chord
+  turned to D major under the bells. For the synagogue a violin over strings and a harp, in the freygish mode on D, turning to G minor in
+  spring and D major in summer. The game's own music, *Oyfn Pripetshik* by the synagogue among it, is left out.
+
 ## The files
 
 | file | what it does |
@@ -282,6 +340,12 @@ timing), with its own shots (`cat-shots.js`) and music (`cat-music.mjs`). Its in
 | `make_cat.py` | A Life of a Cat's driver: its edit in bars (`EDIT`), its words (`CARDS`), its language (`--lang`). |
 | `cat-shots.js` | A Life of a Cat's shots: the cat put down, its steps queued, driven by the music's clock. Loaded after `holiday-shots.js`. |
 | `cat-music.mjs` | A Life of a Cat's music, an original waltz, synthesized offline into `work/cat/music.wav`. |
+| `make_arch.py` | Five Blocks Out's driver: its edit in bars (`EDIT`), its words (`CARDS`), its language (`--lang`). |
+| `arch-shots.js` | Five Blocks Out's shots: the houses by where they stand, the time of day for each, the cameras. Loaded after `shots.js`. |
+| `arch-music.mjs` | Five Blocks Out's music, an original promenade for piano and strings, synthesized offline into `work/arch/music.wav`. |
+| `make_landmarks.py` | The landmarks' films' driver: `--film church` or `--film synagogue`, each film's tempo, edit in bars and words (`FILMS`). |
+| `landmark-shots.js` | The landmarks' shots: the seasons, the times of day, the cameras round, over and up each. Loaded after `shots.js`. |
+| `landmark-music.mjs` | Their music: the church's organ chorale and bells, the synagogue's violin, strings and harp, into `work/FILM/music.wav`. |
 | `ARCHITECTURE.md`, `.pdf` | How the parts fit together. The PDF is built from the Markdown with `spec2pdf.sh --no-click ARCHITECTURE.md`, run in this folder (pandoc, XeLaTeX and mermaid-filter; the script is in the speccheck project). |
 | `work/` | Everything intermediate. Safe to delete. |
 

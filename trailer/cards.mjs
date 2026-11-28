@@ -31,6 +31,38 @@ export const CATW = {
     'Kaķis atkal bija apmeties kastaņā —<br>pārkāries pār zaru kā melna šalle.', 'Kaķim tas nepatika.<br>Melns zibens — un prom.',
     'Kis-kis-kis… un tur tas bija,<br>kā vienmēr — no nekurienes.', 'Kis-kis-kis… tas atnāca<br>un apsēdās zem loga, skatīdamies augšup.'] } };
 function catw(){ return CATW[plan.lang] || CATW.en; }
+// Five Blocks Out's words (make_arch.py --lang): its title; each house's style, named as a label under it; the game's own lines about the
+// workshop roofs and the tall house's roof; the end card the game's own title
+export const ARCHW = {
+  en: { title: 'Five Blocks Out', name: 'Kashtan', others: 'Каштан · Kastaņa', styles: { castle: 'Eclecticism · red brick and stone', perp: 'Perpendicular Art Nouveau',
+    rom: 'National Romanticism', ecl: 'Eclectic Art Nouveau', bands: 'Art Nouveau · plaster and brick', frame: 'Glazed brick and stucco', yellow: 'Yellow brick', towers: 'Corner towers' },
+    works: 'The workshop roofs: tin that boomed under our feet,<br>and the whole city to the horizon.',
+    roof: 'Six flights up, through the attic and out by the hatch:<br>all of Rīga from the roof of the tall house on Stabu,<br>and our chestnut over the roofs.' },
+  ru: { title: 'На пять кварталов вокруг', name: 'Каштан', others: 'Kashtan · Kastaņa', styles: { castle: 'Эклектика · красный кирпич и камень', perp: 'Перпендикулярный модерн',
+    rom: 'Национальный романтизм', ecl: 'Эклектичный модерн', bands: 'Модерн · штукатурка и кирпич', frame: 'Глазурованный кирпич и штукатурка', yellow: 'Жёлтый кирпич', towers: 'Угловые башни' },
+    works: 'Крыши мастерских: жесть гремит под ногами,<br>а вокруг до горизонта — весь город.',
+    roof: 'Шесть этажей вверх, через чердак и в люк:<br>с крыши высокого дома на Стабу видна вся Рига,<br>а над крышами — наш каштан.' },
+  lv: { title: 'Piecus kvartālus apkārt', name: 'Kastaņa', others: 'Kashtan · Каштан', styles: { castle: 'Eklektisms · sarkanais ķieģelis un akmens', perp: 'Perpendikulārais jūgendstils',
+    rom: 'Nacionālais romantisms', ecl: 'Eklektiskais jūgendstils', bands: 'Jūgendstils · apmetums un ķieģelis', frame: 'Glazēts ķieģelis un apmetums', yellow: 'Dzeltenais ķieģelis', towers: 'Stūra torņi' },
+    works: 'Darbnīcu jumti: skārds dārd zem kājām,<br>un visapkārt līdz apvārsnim — visa pilsēta.',
+    roof: 'Sešus stāvus augšup, caur bēniņiem un pa lūku ārā:<br>no augstā nama jumta Stabu ielā redzama visa Rīga,<br>un pār jumtiem — mūsu kastanis.' } };
+function archw(){ return ARCHW[plan.lang] || ARCHW.en; }
+// the two landmarks' films (make_landmarks.py --film church|synagogue --lang): each its name, what the game knows of it (its source's own
+// facts), the synagogue's fate in the trailer's own words, and the game's title at the end
+export const LANDW = {
+  en: { name: 'Kashtan', others: 'Каштан · Kastaņa',
+    church: { title: 'St. Gertrude’s Church', fact: 'Johann Daniel Felsko’s Gothic of 1864–69:<br>red brick and grey stone, 65 metres to the cross.' },
+    synagogue: { title: 'The Great Choral Synagogue', fact: 'Built in 1868–71 to Paul von Hardenack’s design,<br>the largest synagogue in Rīga.',
+      history: 'On July 4, 1941, during the Nazi occupation,<br>it was burned down.' } },
+  ru: { name: 'Каштан', others: 'Kashtan · Kastaņa',
+    church: { title: 'Церковь Святой Гертруды', fact: 'Готика Иоганна Даниэля Фельско, 1864–69:<br>красный кирпич и серый камень, 65 метров до креста.' },
+    synagogue: { title: 'Большая хоральная синагога', fact: 'Построена в 1868–71 годах по проекту Пауля фон Харденака,<br>самая большая синагога Риги.',
+      history: '4 июля 1941 года, во время нацистской оккупации,<br>синагогу сожгли.' } },
+  lv: { name: 'Kastaņa', others: 'Kashtan · Каштан',
+    church: { title: 'Svētās Ģertrūdes baznīca', fact: 'Johana Daniela Felsko gotika, 1864.–69. gads:<br>sarkans ķieģelis un pelēks akmens, 65 metri līdz krustam.' },
+    synagogue: { title: 'Lielā horālā sinagoga', fact: 'Celta 1868.–71. gadā pēc Paula fon Hardenaka projekta,<br>lielākā sinagoga Rīgā.',
+      history: '1941. gada 4. jūlijā, nacistu okupācijas laikā,<br>sinagogu nodedzināja.' } } };
+function landw(){ return LANDW[plan.lang] || LANDW.en; }
 // the cards; make_trailer.py's EDIT table says which shot each one goes over
 export const CARDS = {
   intro: `<div class="cap"><div class="sub">Engelsa iela 78 · Rīga · 1984</div>A long gravel road, the garages, the old ladies’ gardens —<br>and at the end of it, to the right, the tree.</div>`,
@@ -52,6 +84,15 @@ export const CARDS = {
   'cat-title': `<div class="ctitle"><h2>${catw().title}</h2></div>`,
   ...Object.fromEntries(catw().lines.map((l, i) => ['cat-' + (i + 1), i === 0 ? capLong(l) : cap(l)])),
   'cat-end': `<div class="shade"></div><div class="end"><div class="ru">${catw().others}</div><h1>${catw().name}</h1><div class="sub">Engelsa iela 78 · Rīga · 1984</div><div class="url">rioffe.github.io/kashtan</div></div>`,
+  // Five Blocks Out (make_arch.py): the title over the gateway, each style's name as a label, the game's lines, the game's own title at the end
+  'arch-title': `<div class="ctitle"><h2>${archw().title}</h2></div>`,
+  ...Object.fromEntries(Object.entries(archw().styles).map(([k, t]) => ['arch-' + k, `<div class="lbl"><span>${t}</span></div>`])),
+  'arch-works': cap(archw().works), 'arch-roof': capLong(archw().roof),
+  'arch-end': `<div class="shade"></div><div class="end"><div class="ru">${archw().others}</div><h1>${archw().name}</h1><div class="sub">Engelsa iela 78 · Rīga · 1984</div><div class="url">rioffe.github.io/kashtan</div></div>`,
+  // the landmarks' films (make_landmarks.py): the name high over the first shot, the facts, the synagogue's fate, the game's own title
+  ...Object.fromEntries(['church', 'synagogue'].flatMap(k => [[k + '-title', `<div class="ctitle"><h2>${landw()[k].title}</h2></div>`], [k + '-fact', cap(landw()[k].fact)]])),
+  'synagogue-history': cap(landw().synagogue.history),
+  'landmark-end': `<div class="shade"></div><div class="end"><div class="ru">${landw().others}</div><h1>${landw().name}</h1><div class="sub">Engelsa iela 78 · Rīga · 1984</div><div class="url">rioffe.github.io/kashtan</div></div>`,
 };
 // landscape: laid out for 1920x1080, captions low in the frame as in the game
 const CSS_WIDE = `
@@ -78,6 +119,9 @@ const CSS_WIDE = `
   .ctitle h2{font-family:'Cormorant Garamond',Georgia,serif;font-style:italic;font-weight:600;font-size:124px;line-height:1;margin:0;color:#fff7ea;
     text-shadow:0 0 30px rgba(0,0,0,.35),0 2px 18px rgba(0,0,0,.6)}
   .end .sub{margin:8px 0 0}
+  .lbl{position:absolute;left:110px;bottom:104px;font-family:Inter,system-ui,sans-serif;font-weight:500;font-size:26px;letter-spacing:.24em;text-transform:uppercase;
+    color:#f4efe6;text-shadow:0 1px 12px rgba(0,0,0,.85),0 0 2px rgba(0,0,0,.6)}
+  .lbl span{display:inline-block;padding-top:14px;border-top:2px solid rgba(232,194,122,.85)}
   .off{visibility:hidden}`;
 // portrait and square (Reels, Stories, TikTok, Shorts): laid out 1080 wide, the type larger, the lines left to wrap, and everything
 // kept clear of the apps' own furniture: the bottom ~quarter (name, caption, sound), the top ~tenth, the buttons down the right
@@ -105,6 +149,9 @@ const CSS_TALL = `
   .ctitle h2{font-family:'Cormorant Garamond',Georgia,serif;font-style:italic;font-weight:600;font-size:118px;line-height:1.05;margin:0;color:#fff7ea;text-wrap:balance;
     text-shadow:0 0 30px rgba(0,0,0,.35),0 2px 18px rgba(0,0,0,.6)}
   .end .sub{margin:10px 0 0}
+  .lbl{position:absolute;left:110px;right:110px;bottom:28vh;text-align:center;font-family:Inter,system-ui,sans-serif;font-weight:500;font-size:28px;line-height:1.5;letter-spacing:.22em;
+    text-transform:uppercase;color:#f4efe6;text-wrap:balance;text-shadow:0 1px 14px rgba(0,0,0,.9),0 0 3px rgba(0,0,0,.7)}
+  .lbl span{display:inline-block;padding-top:16px;border-top:2px solid rgba(232,194,122,.85)}
   .off{visibility:hidden}`;
 const TALL = plan.layout === 'portrait' || plan.layout === 'square', CSS = TALL ? CSS_TALL : CSS_WIDE;   // (landscape and scope: the wide layout)
 
