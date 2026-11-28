@@ -260,6 +260,20 @@ Whatever changes at runtime changes through uniforms, instance attributes or a `
   expose `lod()`, called every frame, which hides the near meshes of blocks out of range. Many fine details (roof seams, raindrop
   rings, beads on leaves) also fade with distance inside their shaders.
 
+### What lies on the ground
+
+The town's ground is laid in thin layers: the ground at 0, the roads 1.2 cm over it, the church's ring and its paving 1.6 and 2 cm, the
+zebras and the puddles 2 cm, the pavements 14 cm, the kerbs' tops 15. With the camera's near plane at 0.1 m, the depth buffer tells 1.5 mm
+apart at 50 m, 6 mm at 100 m and 2.4 cm at 200 m, so far off and from above a centimetre is not enough. Two rules keep them from
+flickering:
+
+- **No layer lies under another it doesn't have to.** The pavement stops where the kerb's top begins.
+- **A layer over another is pulled to the eye by a fixed few steps of depth** (`polygonOffsetUnits`, `polygonOffsetFactor` 0): the roads 2
+  over the ground, the church's ring 4, its paving 5, the zebras 6, the puddles 8. A fixed step is the same few steps of the depth buffer
+  at any distance, so the order holds far off and from above, and near it lifts a layer by a fraction of a millimetre. An offset by the
+  slope (`polygonOffsetFactor`) is not used in the town: seen low along the ground it pulled the pavement in front of the kerb's top, and
+  the church's ring up through the pavements its ends run under. (The yard's decals, `flatMat`, keep a quarter of one.)
+
 ### Particles and falling things
 
 `class Fall` is a ring-buffer `Points` system with gravity, sway and wind. Its instances are `petals` (blossom), `snowPuff` (snow
@@ -555,3 +569,4 @@ is slow (the street-lamp shader can take minutes a frame), so run it in the back
 - **Send every caption and button label through `I18N`**, with Russian and Latvian.
 - **Change dimensions in *world layout*.** That is where every other section reads them from.
 - **Release what you build.** Call `spent()` on geometry sources, keep no canvases, and remember the phone.
+- **Keep the ground's layers in their order** (see *What lies on the ground*): a new one gets its own height and its own fixed steps of depth.

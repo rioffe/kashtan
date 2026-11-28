@@ -866,9 +866,11 @@ const flatMat = (map, color, k = 0.9, off = -1) => snowify(new THREE.MeshStandar
     const T = STREETTEX, orient = (P, a, b, c, nx, ny, nz, I) => { const ux = P[b * 3] - P[a * 3], uy = P[b * 3 + 1] - P[a * 3 + 1], uz = P[b * 3 + 2] - P[a * 3 + 2], vx = P[c * 3] - P[a * 3], vy = P[c * 3 + 1] - P[a * 3 + 1], vz = P[c * 3 + 2] - P[a * 3 + 2];
       const d = (uy * vz - uz * vy) * nx + (uz * vx - ux * vz) * ny + (ux * vy - uy * vx) * nz; if (Math.abs(d) > 1e-9) d > 0 ? I.push(a, b, c) : I.push(a, c, b); };   // (each triangle turned to face n; none of no size)
     const up = (P, a, b, c, I) => orient(P, a, b, c, 0, 1, 0, I);
-    // (no polygon offset on any of it: it grows with distance and with how flat we look along a surface, and by twenty metres it had pulled the
-    // pavement in front of the kerb's top a centimetre above it. Their real heights keep them apart: the road 1.2 cm over the ground, the
-    // pavement 14 cm, the kerb 15, the zebras and the puddles a centimetre over what they lie on)
+    // (no polygon offset that grows with the slope: seen low along the ground it pulled the pavement in front of the kerb's top a centimetre
+    // above it. Their real heights keep them apart near: the road 1.2 cm over the ground, the pavement 14 cm, the kerb 15 (the pavement up to
+    // the kerb's top, not under it), the zebras and the puddles a centimetre over what they lie on. Far off, and from above, a centimetre is
+    // finer than the depth buffer can tell: there the zebras and the puddles are pulled to the eye by a fixed few steps of it, which keeps
+    // them over what they lie on at any distance and lifts them over nothing near)
     const sMat = (o, k) => lampLit(wetRoof(snowify(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, ...o }), k), 0.9, false));
     const mesh = (G, mat, y) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(G.p, 3));
       g.setAttribute('normal', new THREE.Float32BufferAttribute(G.n || G.p.map((_, i) => i % 3 === 1 ? 1 : 0), 3)); if (G.c) g.setAttribute('color', new THREE.Float32BufferAttribute(G.c, 3));
@@ -885,8 +887,9 @@ const flatMat = (map, color, k = 0.9, off = -1) => snowify(new THREE.MeshStandar
         if (!(homeCell(gx, gz) && homeCell(gx + 1, gz) && homeCell(gx, gz + 1) && homeCell(gx + 1, gz + 1))) clipX(x1, x1 + STREET, (a, b) => stretch(cob, true, a, b, s0, false, sw)); } }
     for (let gx = -8; gx <= 7; gx++){ const s0 = bx0(gx) + BLOCK, cob = COBZ[gx];   // along z, east of column gx, between the crossings
       for (let gz = -9; gz <= 7; gz++) if (!(homeCell(gx, gz) && homeCell(gx + 1, gz))) stretch(cob, false, bz0(gz), bz1(gz), s0, true); }
-    mesh(SG[0], sMat({ map: T.road }, 0.8), 0.012);
-    mesh(SG[1], sMat({ map: T.setts, bumpMap: T.settBump, bumpScale: 1.2, roughness: 0.85 }, 0.8), 0.012);
+    const OFF = u => ({ polygonOffset: true, polygonOffsetFactor: 0, polygonOffsetUnits: u });   // (a fixed few steps of depth to the eye: the roads 2 over the ground; over them the church's ring 4, its paving 5, the zebras 6, the puddles 8)
+    mesh(SG[0], sMat({ map: T.road, ...OFF(-2) }, 0.8), 0.012);
+    mesh(SG[1], sMat({ map: T.setts, bumpMap: T.settBump, bumpScale: 1.2, roughness: 0.85, ...OFF(-2) }, 0.8), 0.012);
     // the pavements: from the house fronts out to the kerb, round each block and round ours, the corners curved (eight stones to a corner)
     const PV = { p: [], uv: [], i: [] }, KB = { p: [], n: [], c: [], uv: [], i: [] }, KT = 0.18, KY = KERB_H + 0.01, kr = mkRng(19840903);
     const kerbQuad = (A, B, u0, u1, tint) => { let q = KB.p.length / 3;
@@ -899,7 +902,7 @@ const flatMat = (map, color, k = 0.9, off = -1) => snowify(new THREE.MeshStandar
         const d0 = sx * sz > 0 ? [sx, 0] : [0, sz], d1 = sx * sz > 0 ? [0, sz] : [sx, 0], a0 = Math.atan2(d0[1], d0[0]); let da = Math.atan2(d1[1], d1[0]) - a0; da = Math.atan2(Math.sin(da), Math.cos(da));
         for (let k = 0; k <= 8; k++){ const a = a0 + da * k / 8, nx = Math.cos(a), nz = Math.sin(a); E.push({ x: ox + nx * KERB_R, z: oz + nz * KERB_R, nx, nz, ix: cx, iz: cz, j: k }); } }
       for (let k = 0; k < E.length; k++){ const A = E[k], B = E[(k + 1) % E.length], o = PV.p.length / 3, arc = A.j < 8;
-        for (const [x, z] of [[A.ix, A.iz], [A.x, A.z], [B.x, B.z], [B.ix, B.iz]]){ PV.p.push(x, KERB_H, z); PV.uv.push(x / 6, z / 6); }
+        for (const [x, z] of [[A.ix, A.iz], [A.x - A.nx * KT, A.z - A.nz * KT], [B.x - B.nx * KT, B.z - B.nz * KT], [B.ix, B.iz]]){ PV.p.push(x, KERB_H, z); PV.uv.push(x / 6, z / 6); }   // (up to the kerb's top, not under it)
         up(PV.p, o, o + 1, o + 2, PV.i); up(PV.p, o, o + 2, o + 3, PV.i);
         kerbQuad(A, B, arc ? A.j : 0, arc ? A.j + 1 : Math.hypot(B.x - A.x, B.z - A.z), tint); } };
     ring(-76, 86, -207, -45);
@@ -919,7 +922,7 @@ const flatMat = (map, color, k = 0.9, off = -1) => snowify(new THREE.MeshStandar
       const c00 = cellK(gx, gz), c10 = cellK(gx + 1, gz), c01 = cellK(gx, gz + 1), c11 = cellK(gx + 1, gz + 1), W = armOn(c00, c01), E = armOn(c10, c11), S = armOn(c00, c10), N = armOn(c01, c11);
       if (W + E + S + N < 3) continue;
       if (W) zebra(true, Z0, X0 - d - 3, X0 - d, COBX[gz], Z1 - Z0); if (E) zebra(true, Z0, X1 + d, X1 + d + 3, COBX[gz], Z1 - Z0); if (S) zebra(false, X0, Z0 - d - 3, Z0 - d, COBZ[gx]); if (N) zebra(false, X0, Z1 + d, Z1 + d + 3, COBZ[gx]); }
-    mesh(ZB, lampLit(wetRoof(snowify(new THREE.MeshStandardMaterial({ color: '#dcd9d0', alphaMap: T.zebra, transparent: true, opacity: 0.78, depthWrite: false, roughness: 0.75 }), 1), 0.9, false)), 0.02); }
+    mesh(ZB, lampLit(wetRoof(snowify(new THREE.MeshStandardMaterial({ color: '#dcd9d0', alphaMap: T.zebra, transparent: true, opacity: 0.78, depthWrite: false, roughness: 0.75, ...OFF(-6) }), 1), 0.9, false)), 0.02); }
   { // the street lamps (see LAMP): a dark dished shade over an opal glass globe, its neck up to where the wires meet; the wires out to the house
     // fronts across the street (at a crossing, to its corners), and the feeder along the street from lamp to lamp; and a glow round each lit one
     const cellK = (gx, gz) => homeCell(gx, gz) ? 2 : blockOn(gx, gz) && !synCell(gx, gz) ? 1 : 0, LS = [], lr = mkRng(19840905);   // (no wires to the synagogue's yard)
@@ -7709,8 +7712,10 @@ float anN3(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f)
     { const o = PV_.p.length / 3, cl = x => Math.min(SQ.x1, Math.max(SQ.x0, x));   // outside it: a pavement 3.5 m wide, out to the house fronts' line
       for (let k = 0; k <= N; k++){ const t = k / N * TAU, [xa, za] = ell(A0, B0, t), [xb, zb] = ell(A0 + 3.5, B0 + 3.5, t); PV_.p.push(cl(xa), 0.02, za, cl(xb), 0.02, zb); PV_.n.push(0, 1, 0, 0, 1, 0); PV_.uv.push(xa / 6, za / 6, xb / 6, zb / 6);
         if (k < N && Math.abs(Math.cos(t + TAU / N / 2)) * (A0 + 1.75) < (SQ.x1 - SQ.x0) / 2 - 0.5){ const q = o + k * 2; PV_.i.push(q, q + 2, q + 1, q + 1, q + 2, q + 3); } } }
-    const gm = new THREE.Mesh(new THREE.BufferGeometry(), lampLit(wetRoof(snowify(new THREE.MeshStandardMaterial({ map: T.setts, bumpMap: T.settBump, bumpScale: 1.2, roughness: 0.85, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }), 0.8), 0.9, false)));
-    for (const [B, m] of [[G, gm], [PV_, new THREE.Mesh(new THREE.BufferGeometry(), lampLit(snowify(new THREE.MeshStandardMaterial({ map: T.walk, roughness: 0.9, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }), 1)))]]){
+    // (over the street they cross at either end, by their heights near and a fixed few steps of depth far off and from above; none by the slope,
+    // which seen low along the ground pulled the ring's ends up through the pavements they run under)
+    const gm = new THREE.Mesh(new THREE.BufferGeometry(), lampLit(wetRoof(snowify(new THREE.MeshStandardMaterial({ map: T.setts, bumpMap: T.settBump, bumpScale: 1.2, roughness: 0.85, polygonOffset: true, polygonOffsetFactor: 0, polygonOffsetUnits: -4 }), 0.8), 0.9, false)));
+    for (const [B, m] of [[G, gm], [PV_, new THREE.Mesh(new THREE.BufferGeometry(), lampLit(snowify(new THREE.MeshStandardMaterial({ map: T.walk, roughness: 0.9, polygonOffset: true, polygonOffsetFactor: 0, polygonOffsetUnits: -5 }), 1)))]]){
       m.geometry.setAttribute('position', new THREE.Float32BufferAttribute(B.p, 3)); m.geometry.setAttribute('normal', new THREE.Float32BufferAttribute(B.n, 3)); m.geometry.setAttribute('uv', new THREE.Float32BufferAttribute(B.uv, 2)); m.geometry.setIndex(B.i); m.receiveShadow = true; scene.add(m); } }
   // ---- lindens on the square's lawns either side of it, as the rowan is made: a trunk, a leader, scaffold branches climbing and then
   // arching out, branching twice, to an egg of a crown; leafy shoots in flat sprays round every twig's end and along the bigger branches.
@@ -8618,7 +8623,7 @@ const inBuilding = (x, y, z) => x > -18.6 && x < 18.6 && z < BZ + 0.6 && z > BZ 
    a Fresnel sheen, the sun glints on it, and while it rains every one is pocked with spreading rings */
 const puddleU = { uWet: { value: 0 }, uRain: { value: 0 }, uSky: { value: new THREE.Color() } };
 // (edge: the soaked band round it; under: what its shallows show through: mud in the yard, asphalt and stone in the town)
-const mkPuddleMat = (key, edge, under, off = true) => { const puddleMat = new THREE.MeshStandardMaterial({ color: '#25292c', roughness: 0.05, metalness: 0.1, transparent: true, depthWrite: false, polygonOffset: off, polygonOffsetFactor: -4, polygonOffsetUnits: -8 });   // (off: false in the town, where an offset would lift them over the kerbs)
+const mkPuddleMat = (key, edge, under, off = true) => { const puddleMat = new THREE.MeshStandardMaterial({ color: '#25292c', roughness: 0.05, metalness: 0.1, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: off ? -4 : 0, polygonOffsetUnits: -8 });   // (off: false in the town, where an offset by the slope would lift them over the kerbs: there only a fixed few steps of depth, for far off)
 puddleMat.customProgramCacheKey = () => 'puddle-' + key;
 puddleMat.onBeforeCompile = sh => { Object.assign(sh.uniforms, puddleU); sh.uniforms.uTime = timeU;
   sh.vertexShader = 'attribute vec3 aPud;\nvarying vec3 vPud; varying vec3 vPW;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vPud = aPud; vPW = (modelMatrix * vec4(transformed, 1.)).xyz;');
