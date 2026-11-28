@@ -15,6 +15,22 @@ export const HOLIDAY = {
   lv: { hello: 'Priecīgus svētkus!', play: 'Spēlējiet „Kastaņu“ — būs vēl jautrāk!' },
 };
 function hol(){ return HOLIDAY[plan.lang] || HOLIDAY.en; }
+// A Life of a Cat's words (make_cat.py --lang): its title, and the game's own lines about the cat, in the game's three languages; the end
+// card the game's own title (its name in the language, the other two above it)
+export const CATW = {
+  en: { title: 'A Life of a Cat', name: 'Kashtan', others: 'Каштан · Kastaņa', lines: [
+    'Our cat — nobody’s and everybody’s.<br>Black, with white socks and a white shirt-front,<br>out of nowhere as always.', 'It had caught a sparrow,<br>and would not let anyone near.',
+    'The cat had taken up residence in the chestnut again,<br>draped over a limb like a black scarf.', 'The cat did not appreciate that.<br>A black streak, and gone.',
+    'Kis-kis-kis… and there it was,<br>out of nowhere, as always.', 'Kis-kis-kis… it came<br>and sat under the window, looking up.'] },
+  ru: { title: 'Жизнь кота', name: 'Каштан', others: 'Kashtan · Kastaņa', lines: [
+    'Наш кот — ничей и общий.<br>Чёрный, в белых носочках и с белой манишкой,<br>как всегда — из ниоткуда.', 'Он поймал воробья<br>и никого к себе не подпускал.',
+    'Кот опять поселился на каштане —<br>свесился с ветки, как чёрный шарф.', 'Коту это не понравилось.<br>Чёрная молния — и нет его.',
+    'Кис-кис-кис… и вот он,<br>как всегда ниоткуда.', 'Кис-кис-кис… он пришёл<br>и сел под окном, глядя вверх.'] },
+  lv: { title: 'Kaķa dzīve', name: 'Kastaņa', others: 'Kashtan · Каштан', lines: [
+    'Mūsu kaķis — neviena un visu.<br>Melns, ar baltām zeķītēm un baltu krūtežu,<br>kā vienmēr — no nekurienes.', 'Tas bija noķēris zvirbuli<br>un nevienu klāt nelaida.',
+    'Kaķis atkal bija apmeties kastaņā —<br>pārkāries pār zaru kā melna šalle.', 'Kaķim tas nepatika.<br>Melns zibens — un prom.',
+    'Kis-kis-kis… un tur tas bija,<br>kā vienmēr — no nekurienes.', 'Kis-kis-kis… tas atnāca<br>un apsēdās zem loga, skatīdamies augšup.'] } };
+function catw(){ return CATW[plan.lang] || CATW.en; }
 // the cards; make_trailer.py's EDIT table says which shot each one goes over
 export const CARDS = {
   intro: `<div class="cap"><div class="sub">Engelsa iela 78 · Rīga · 1984</div>A long gravel road, the garages, the old ladies’ gardens —<br>and at the end of it, to the right, the tree.</div>`,
@@ -32,6 +48,10 @@ export const CARDS = {
   // lines; in the plan's language (HOLIDAY, below)
   holiday: `<div class="hshade"></div><div class="hol"><h2>${hol().hello}</h2><div class="play off">${hol().play}</div><div class="url off">rioffe.github.io/kashtan</div></div>`,
   'holiday-play': `<div class="hol"><h2 class="off">${hol().hello}</h2><div class="play">${hol().play}</div><div class="url">rioffe.github.io/kashtan</div></div>`,
+  // A Life of a Cat (make_cat.py): the title high over the dawn, the game's lines as captions, the game's own title at the end
+  'cat-title': `<div class="ctitle"><h2>${catw().title}</h2></div>`,
+  ...Object.fromEntries(catw().lines.map((l, i) => ['cat-' + (i + 1), i === 0 ? capLong(l) : cap(l)])),
+  'cat-end': `<div class="shade"></div><div class="end"><div class="ru">${catw().others}</div><h1>${catw().name}</h1><div class="sub">Engelsa iela 78 · Rīga · 1984</div><div class="url">rioffe.github.io/kashtan</div></div>`,
 };
 // landscape: laid out for 1920x1080, captions low in the frame as in the game
 const CSS_WIDE = `
@@ -54,6 +74,10 @@ const CSS_WIDE = `
     text-shadow:0 0 34px rgba(232,194,122,.45),0 2px 20px rgba(0,0,0,.7)}
   .hol .play{font-family:'Cormorant Garamond',Georgia,serif;font-style:italic;font-size:56px;line-height:1.2;text-shadow:0 2px 18px rgba(0,0,0,.85),0 0 3px rgba(0,0,0,.6)}
   .hol .url{margin-top:26px;text-shadow:0 2px 14px rgba(0,0,0,.8)}
+  .ctitle{position:absolute;left:0;right:0;top:15%;text-align:center}
+  .ctitle h2{font-family:'Cormorant Garamond',Georgia,serif;font-style:italic;font-weight:600;font-size:124px;line-height:1;margin:0;color:#fff7ea;
+    text-shadow:0 0 30px rgba(0,0,0,.35),0 2px 18px rgba(0,0,0,.6)}
+  .end .sub{margin:8px 0 0}
   .off{visibility:hidden}`;
 // portrait and square (Reels, Stories, TikTok, Shorts): laid out 1080 wide, the type larger, the lines left to wrap, and everything
 // kept clear of the apps' own furniture: the bottom ~quarter (name, caption, sound), the top ~tenth, the buttons down the right
@@ -77,6 +101,10 @@ const CSS_TALL = `
     text-shadow:0 0 34px rgba(232,194,122,.45),0 2px 20px rgba(0,0,0,.7)}
   .hol .play{font-family:'Cormorant Garamond',Georgia,serif;font-style:italic;font-size:62px;line-height:1.2;text-wrap:balance;text-shadow:0 2px 20px rgba(0,0,0,.9),0 0 4px rgba(0,0,0,.7)}
   .hol .url{margin-top:30px;text-shadow:0 2px 14px rgba(0,0,0,.8)}
+  .ctitle{position:absolute;left:90px;right:90px;top:16vh;text-align:center}
+  .ctitle h2{font-family:'Cormorant Garamond',Georgia,serif;font-style:italic;font-weight:600;font-size:118px;line-height:1.05;margin:0;color:#fff7ea;text-wrap:balance;
+    text-shadow:0 0 30px rgba(0,0,0,.35),0 2px 18px rgba(0,0,0,.6)}
+  .end .sub{margin:10px 0 0}
   .off{visibility:hidden}`;
 const TALL = plan.layout === 'portrait' || plan.layout === 'square', CSS = TALL ? CSS_TALL : CSS_WIDE;   // (landscape and scope: the wide layout)
 

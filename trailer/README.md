@@ -17,6 +17,7 @@ current ones. The music is generative, so it's never quite the same twice.
 | extended cut, 2.39:1 master, 2160 high | `python3 make_trailer.py --size 5160x2160 --duration 104 --best` (HEVC) |
 | YouTube copy of the 4K cut | see [For YouTube](#for-youtube) |
 | holiday promo, 1080p, 51 s | `python3 make_holiday.py`, `--lang ru` or `--lang lv` for the end card in Russian or Latvian (see [The holiday promo](#the-holiday-promo)) |
+| A Life of a Cat, 1080p, 65 s | `python3 make_cat.py`, `--lang ru` or `--lang lv` for the words in Russian or Latvian (see [A Life of a Cat](#a-life-of-a-cat)) |
 
 ## What you need
 
@@ -229,6 +230,41 @@ music (`music.mjs`). Its intermediate files go in `work/holiday/`.
   every run. They're posed as far built as the shot wants through the game's `updateSnowmen`, and are kept out of
   its list of snowmen, which holds eight at most.
 
+## A Life of a Cat
+
+```sh
+python3 make_cat.py                             # -> kashtan-cat-en-1920x1080-landscape-65s.mp4
+python3 make_cat.py --lang ru                   # the words in Russian (lv: Latvian) -> kashtan-cat-ru-...
+python3 make_cat.py --size 4k                   # 3840x2160
+python3 make_cat.py --size 1080x1920            # for Instagram Reels: portrait, the words in the tall layout
+python3 make_cat.py --size 5160x2160            # 2.39:1, 2160 high (drawn at 1.72x)
+python3 make_cat.py --size 720p --stills        # look at its shots first (work/cat/stills/)
+python3 make_cat.py --music-only                # just the music -> work/cat/music.wav
+```
+
+A year in the life of our cat, spring to winter, 65 s, 9 shots. At dawn in May it comes along the garage roofs' edge
+against the sky, then up to us under the chestnut in candles, sits and looks into the lens. In summer it threads the
+old ladies' gardens and flops down between the beds, and in the evening comes up the path with a sparrow. In autumn it
+climbs the chestnut and drapes itself over a limb, until I kick the trunk: conkers, leaves, and the cat gone. In winter
+it comes across the snow to "kis-kis-kis" and sits at my feet; at night it sits under my window, looking up, its eyes
+shining; and it walks away along the snowy roofs, looks back once, and goes on. The words are the game's own lines about
+the cat (in its three languages, `--lang`), and the end card the game's own title.
+
+It uses the trailer's machinery and the holiday promo's helpers (`holiday-shots.js`: its trees in the windows, its
+timing), with its own shots (`cat-shots.js`) and music (`cat-music.mjs`). Its intermediate files go in `work/cat/`.
+
+- **The cat is the game's.** Its model, its gait, its poses and its routes over roofs, beds and the chestnut are the
+  game's own: each shot puts it somewhere and queues what it does with the game's `catGo`, `catPose` and `catRoute`
+  (the routes' little pauses from a fixed seed). The shot then drives it by the music's clock, running `updateCat`
+  itself with the game's own update held, so the pictures and the sound pass see the same cat at the same moment.
+  Up the chestnut it takes the game's way (`catTreeRoute`, the easiest limb); the kick is the game's own (`shake`):
+  the thump, the conkers and leaves, and the cat's leap and flight (`catScare`).
+- **The music** is an original waltz (3/4, 90 a minute, so a bar is 2 s), synthesized like the holiday promo's. The
+  cat's tune is the clarinet's, over a pizzicato waltz: a harp at dawn, the flute in summer and a strutting bassoon for
+  the hunter, the tune turned minor in autumn, a thump and a scamper down the scale for the kick, the celesta in
+  winter, and the clarinet once more at the end. Each season gets its own part of the tune, and each cut lands on a
+  bar line; the three changes of season are dissolves.
+
 ## The files
 
 | file | what it does |
@@ -242,6 +278,9 @@ music (`music.mjs`). Its intermediate files go in `work/holiday/`.
 | `make_holiday.py` | The holiday promo's driver: its edit in bars (`EDIT`), its end card (`CARDS`), its language (`--lang`). It plans the cut and runs the same scripts, plus `music.mjs`, then mixes the game's sound under the music. |
 | `holiday-shots.js` | The holiday promo's shots: the snowmen, the ride, the bike posed along it, the rider's face, the trees in the windows. Loaded after `shots.js`, whose helpers it uses. |
 | `music.mjs` | The holiday promo's music, Jingle Bells, synthesized offline into `work/holiday/music.wav`. |
+| `make_cat.py` | A Life of a Cat's driver: its edit in bars (`EDIT`), its words (`CARDS`), its language (`--lang`). |
+| `cat-shots.js` | A Life of a Cat's shots: the cat put down, its steps queued, driven by the music's clock. Loaded after `holiday-shots.js`. |
+| `cat-music.mjs` | A Life of a Cat's music, an original waltz, synthesized offline into `work/cat/music.wav`. |
 | `ARCHITECTURE.md`, `.pdf` | How the parts fit together. The PDF is built from the Markdown with `spec2pdf.sh --no-click ARCHITECTURE.md`, run in this folder (pandoc, XeLaTeX and mermaid-filter; the script is in the speccheck project). |
 | `work/` | Everything intermediate. Safe to delete. |
 
