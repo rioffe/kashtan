@@ -396,7 +396,7 @@ stateDiagram-v2
 
 On the tall house's roof, `roofStep` takes over, using `roofTop` for the roof's profile and `roofFree` for its edges, chimneys and
 dormers. While riding, `BIKE.step` takes over, with its own steering, lean, braking and collisions. The cat walks the same world
-through `catSurf`, which is `surf` plus the soil of the garden beds (`bedY`).
+through `catSurf`, which is `surf` plus, on the ground, the soil of the garden beds and what is laid there (`catGround`: `bedY`, `layerTop`), and on a roof in winter the top of the snow lying on it.
 
 ### Input
 
