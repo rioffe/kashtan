@@ -45,7 +45,7 @@ python3 make_trailer.py --size 720p --duration 30 --stills        # look at the 
 |---|---|---|
 | `--size` | `1920x1080` | `WIDTHxHEIGHT`, or `720p`, `1080p`, `1440p`, `4k` (also `2160p`) |
 | `--duration` | `60` | length in seconds (8 at least) |
-| `--fps` | `30` | frames per second |
+| `--fps` | `30` | frames per second. `60` for smoother motion: twice the frames to draw (A Life of a Cat at 1080p took 6½ minutes instead of 4), and a file about a fifth bigger (157 MB instead of 131). Anything but 30 goes in the name (`-60fps`). The shots don't depend on it: they are timed in seconds, and the game's clock steps 1/fps a frame. |
 | `--supersample` | 2 up to 1440p, 1 above | draws each frame up to 2× larger (any factor from 1 to 2) and scales it down. Leaves and fences come out much sharper. Capped so the drawn frame stays within Chrome's limit of 7680×4320 worth of pixels: 5160×2160 is drawn at 1.72×. |
 | `--best` | | the highest quality, for a master: supersample 2 at any size (or as near as Chrome allows), frames passed along at JPEG quality 0.97 instead of 0.94, CRF 12 with x264's slower preset and film tuning (CRF 14 with x265's slow preset for HEVC) unless `--crf` says otherwise, 320 kbit/s audio. Slow, and a big file. |
 | `--codec` | `h264`, or `hevc` above 4096×2304 | `h264` plays everywhere. `hevc` is 10-bit HEVC tagged `hvc1` (QuickTime plays it); the script picks it for frames larger than H.264 plays on most machines, such as 5160×2160. |
@@ -53,7 +53,7 @@ python3 make_trailer.py --size 720p --duration 30 --stills        # look at the 
 | `--shots` | chosen to fit | only these shots, comma-separated, e.g. `--shots gate,candles,cat,year` |
 | `--silent` | | no soundtrack. Skips the real-time sound pass. |
 | `--stills` | | draws only the first, middle and last frame of each shot, then tiles them |
-| `--out` | `kashtan-trailer-WxH-LAYOUT-Ns.mp4` | output file. The layout is `landscape`, `scope`, `portrait` or `square`. |
+| `--out` | `kashtan-trailer-WxH-LAYOUT-Ns.mp4` | output file. The layout is `landscape`, `scope`, `portrait` or `square`; at a frame rate other than 30 it follows the size, as in `1920x1080-60fps`. |
 | `--work` | `work/` | folder for the intermediate files |
 | `--port` | any free one | port the copy of the game is served on (127.0.0.1 only) |
 
@@ -238,6 +238,7 @@ python3 make_cat.py --lang ru                   # the words in Russian (lv: Latv
 python3 make_cat.py --size 4k                   # 3840x2160
 python3 make_cat.py --size 1080x1920            # for Instagram Reels: portrait, the words in the tall layout
 python3 make_cat.py --size 5160x2160            # 2.39:1, 2160 high (drawn at 1.72x)
+python3 make_cat.py --fps 60                    # 60 frames a second -> kashtan-cat-en-1920x1080-60fps-landscape-65s.mp4
 python3 make_cat.py --size 720p --stills        # look at its shots first (work/cat/stills/)
 python3 make_cat.py --music-only                # just the music -> work/cat/music.wav
 ```

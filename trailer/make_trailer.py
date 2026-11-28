@@ -59,6 +59,11 @@ def die(msg):
     sys.exit('make_trailer: ' + msg)
 
 
+def rate_tag(fps):
+    """The frame rate as it goes in a film's name: nothing at the usual 30, '-60fps' at 60 (so the names of films already made stay right)."""
+    return '' if fps == 30 else f'-{fps}fps'
+
+
 def plan_edit(duration, fps, only=None):
     """Which shots, how long each, where each starts; and when each card is shown."""
     if only:
@@ -230,7 +235,7 @@ def main():
                                  formatter_class=argparse.ArgumentDefaultsHelpFormatter)
     ap.add_argument('--size', default='1920x1080', help='WIDTHxHEIGHT of the video, or 720p, 1080p, 1440p, 4k')
     ap.add_argument('--duration', type=float, default=60, help='length in seconds')
-    ap.add_argument('--fps', type=int, default=30, help='frames per second')
+    ap.add_argument('--fps', type=int, default=30, help='frames per second: 30, or 60 for smoother motion (twice the frames to draw); not 30 goes in the name, e.g. -60fps')
     ap.add_argument('--supersample', type=float, help='draw each frame this many times larger (1 to 2) and scale it down; capped so the '
                     'drawn frame fits the largest WebGL buffer Chrome grants (7680x4320 worth of pixels) '
                     '(sharper leaves; default 2 up to 1440p, 1 above)')
@@ -285,7 +290,7 @@ def main():
     only = [s.strip() for s in a.shots.split(',')] if a.shots else None
     plan, cards, total, k, dropped, skipped = plan_edit(a.duration, a.fps, only)
     layout = 'scope' if w / h > 2.1 else 'landscape' if w > h else 'square' if w == h else 'portrait'
-    out = os.path.abspath(a.out or os.path.join(HERE, f'kashtan-trailer-{w}x{h}-{layout}-{round(a.duration)}s.mp4'))
+    out = os.path.abspath(a.out or os.path.join(HERE, f'kashtan-trailer-{w}x{h}{rate_tag(a.fps)}-{layout}-{round(a.duration)}s.mp4'))
     work = os.path.abspath(a.work)
     print(f'{w}x{h} {layout} at {a.fps} fps, drawn at {int(w * ss)}x{int(h * ss)}; {total:.1f} s, {len(plan)} shots, each at {k:.2f}x its usual length')
     if dropped:

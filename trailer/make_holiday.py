@@ -16,7 +16,7 @@ import make_trailer as mt
 
 HERE = mt.HERE
 BPM = 144
-BAR = 240 / BPM                     # 5/3 s: 50 frames at 30 fps
+BAR = 240 / BPM                     # 5/3 s: 50 frames at 30 fps, 100 at 60
 # The edit: (shot in holiday-shots.js, bars, how it comes in: 0 is a cut on its first bar line, more is a dissolve that long, centred on it).
 # The music (music.mjs) is laid out on the same bars: two of intro, the verse's eight, the chorus's sixteen, a four-bar ending.
 EDIT = [
@@ -71,7 +71,7 @@ def main():
     ap = argparse.ArgumentParser(description='Make the Kashtan holiday promo.', formatter_class=argparse.ArgumentDefaultsHelpFormatter)
     ap.add_argument('--lang', default='en', choices=['en', 'ru', 'lv'], help="the end card's language (and the game's): English, Russian, Latvian")
     ap.add_argument('--size', default='1920x1080', help='WIDTHxHEIGHT, or 720p, 1080p, 1440p, 4k')
-    ap.add_argument('--fps', type=int, default=30, help='frames per second (30 puts a bar on exactly 50 frames)')
+    ap.add_argument('--fps', type=int, default=30, help='frames per second: 30, or 60 for smoother motion (twice the frames to draw); not 30 goes in the name, e.g. -60fps')
     ap.add_argument('--supersample', type=float, help='draw each frame this many times larger and scale it down (default 2 up to 1440p, 1 above)')
     ap.add_argument('--crf', type=int, default=16, help='x264 quality: lower is better and bigger')
     ap.add_argument('--shots', help='only these shots, comma-separated (cut together, without the end card)')
@@ -96,7 +96,7 @@ def main():
     only = [s.strip() for s in a.shots.split(',')] if a.shots else None
     plan, cards, total = plan_edit(a.fps, only)
     layout = 'scope' if w / h > 2.1 else 'landscape' if w > h else 'square' if w == h else 'portrait'
-    out = os.path.abspath(a.out or os.path.join(HERE, f'kashtan-holiday-{a.lang}-{w}x{h}-{layout}-{round(total)}s.mp4'))
+    out = os.path.abspath(a.out or os.path.join(HERE, f'kashtan-holiday-{a.lang}-{w}x{h}{mt.rate_tag(a.fps)}-{layout}-{round(total)}s.mp4'))
     work = os.path.abspath(a.work)
     print(f'{a.lang}: {w}x{h} {layout} at {a.fps} fps, drawn at {int(w * ss)}x{int(h * ss)}; {total:.1f} s, {len(plan)} shots, {BPM} a minute ({BAR:.3f} s a bar)')
     print('  ' + '  '.join(f"{s['name']} {s['dur']:.2f}" for s in plan))
