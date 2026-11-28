@@ -21,7 +21,7 @@ var LSHOTS = [
     cam: u => { const e = ease(u), up = ease(Math.max(0, (u - 0.22) / 0.78)); return look(V(mix(-86, -102, e), mix(1.7, 32, up), mix(-216.2, -216.5, e)), V(-149.5, mix(19, 47, up), -217)); } },   // (at the top the tower from the belfry to over the cross)
   // midday: the clock on the tower's east face, close, snow on its hood; up to the belfry
   { name: 'g-clock', setup(){ world({ S: WIN, tod: 0.56, fov: 11 }); },
-    cam: u => { const e = ease(u); return look(V(-100, 2.0, mix(-211.2, -212.2, e)), V(-145, mix(25.65, 31, e), -217)); } },   // (off the street's middle: the lamp over it out of the way)
+    cam: u => { const e = ease(u); return look(V(-100, 2.0, mix(-210.4, -211.0, e)), V(-145, mix(25.65, 31, e), -217)); } },   // (off the street's middle: the lamp over it out of the way, at 2.39:1 too)
   // the afternoon, the sun low in the south-west: from above, round the snow on its steep roofs
   { name: 'g-snowtop', setup(){ world({ S: WIN, tod: 0.655, fov: 42 }); },
     cam: u => { const e = ease(u); return look(around(CHC, mix(0.5, 1.45, e), 78, 62), V(CHC.x + 6, 14, CHC.z)); } },
@@ -89,7 +89,7 @@ var LSHOTS = [
     cam: u => { const e = ease(u); return look(vmix(V(30, 26, 172), V(78, 74, 205), e), vmix(V(21.4, 24, 169), V(4, 6, 168), e)); } },
   // WINTER, at night, the snow falling: its front in the lamplight. Its fate; the end card (it high in the frame over it)
   { name: 's-night', setup(){ world({ S: WIN, tod: 0.958, fov: 48 }); },
-    cam: u => { const e = ease(u); return look(V(mix(44, 41, e), 1.7, mix(160, 163, e)), V(21.4, mix(13, 10, e), 169)); } },
+    cam: u => { const e = ease(u); return look(V(mix(44, 41, e), 1.7, mix(162, 163, e)), V(21.4, mix(13, 10, e), 169)); } },   // (2 m off the side of the corner house, whose wall is at z 160)
 ];
 SHOTS = SHOTS.concat(LSHOTS);
 window.SHOT_BEGIN = async (i, s) => { const sh = SHOTS[i]; await sh.setup(); window.__camLock = sh.cam ? () => sh.cam(U.u, U.f) : null; };
