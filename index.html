@@ -10252,7 +10252,7 @@ const BIKE = (() => { const up = new V3(0, 1, 0), X = new V3(1, 0, 0), Z = new V
   const st = { riding: false, v: 0, steer: 0, head: Math.PI, lean: 0, crank: 0, roll: 0, x: 0, z: 0, bob: 0, tick: 0, pedal: 0, bump: 0 };
   const pose = (steerA) => { steer.quaternion.setFromAxisAngle(axis.clone().negate(), steerA); };
   const park = () => { root.position.set(0, 0, 0); root.rotation.set(0, 0, 0); pose(LEAN.steer); root.rotation.set(LEAN.rx, LEAN.ry, 0); root.updateMatrixWorld(true);
-    const bb = new THREE.Box3().setFromObject(frame, true); root.position.set(DOOR.x + 1.95, -bb.min.y, BZ + 0.015 - bb.min.z); drive(0.6); me.visible = false; for (const h of hands) h.visible = false; st.riding = false; };
+    const bb = new THREE.Box3().setFromObject(frame, true), x = DOOR.x + 1.95, z = BZ + 0.015 - bb.min.z; root.position.set(x, -bb.min.y + kerbY(x, z), z); drive(0.6); me.visible = false; for (const h of hands) h.visible = false; st.riding = false; };   // (on the strip along the wall)
   park();
   // ride: pedal, brake, steer; it leans into the turns; the cranks go round only while you pedal (and back a little when you brake: the coaster brake)
   const L = 1.045 * SCL, ray = new THREE.Raycaster(), ndc = new THREE.Vector2(); let down = null, prevFov = 62;
@@ -10331,7 +10331,7 @@ const BIKE = (() => { const up = new V3(0, 1, 0), X = new V3(1, 0, 0), Z = new V
             const bx = -ux * d + ex * s, bz = -uz * d + ez * s;
             if (!clearOf(TREE.x + bx, TREE.z + bz) || !clearOf(TREE.x + bx + ex * 0.55, TREE.z + bz + ez * 0.55) || !clearOf(TREE.x + bx - ex * 0.55, TREE.z + bz - ez * 0.55)) continue;
             const sc = Math.hypot(bx - mx, bz - mz) + 3 * Math.abs(lam - 0.26) + 0.4 * (1 - (ex * fw.x + ez * fw.z)) + 0.3 * Math.abs(s);   // (near me, leaning not too much, facing my way, touching near its middle)
-            cands.push({ sc, side, lam, yaw, x: TREE.x + bx, z: TREE.z + bz, y: -y0, n: P(-ux, 0, -uz), head: Math.atan2(-ex, -ez), top: t }); } } } }
+            cands.push({ sc, side, lam, yaw, x: TREE.x + bx, z: TREE.z + bz, y: -y0 + kerbY(TREE.x + bx, TREE.z + bz), n: P(-ux, 0, -uz), head: Math.atan2(-ex, -ez), top: t }); } } } }
     cands.sort((a, b) => a.sc - b.sc);
     const put = f => { root.position.set(0, 0, 0); root.rotation.set(0, 0, 0); pose(f.side * LEAN.steer); drive(0.6); root.rotation.set(-f.side * f.lam, f.yaw, 0); root.position.set(f.x, f.y, f.z); root.updateMatrixWorld(true); };
     for (const f of cands.slice(0, 40)){ put(f); if (standsClear('chestnut')){ best = f; break; } }
