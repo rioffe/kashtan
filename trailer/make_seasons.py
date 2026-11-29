@@ -1,54 +1,144 @@
 #!/usr/bin/env python3
-"""The Four Seasons: Kashtan's year, a season at a time, each opening on the chestnut from the same place over the old ladies' gardens and
-going on round the yard, the gardens and the town, and the year turned back to May at the end; to an original concerto in Vivaldi's
-manner for solo violin, strings and harpsichord, a movement's worth to each season.
+"""The Four Seasons: Kashtan's year, a season at a time, to Vivaldi's own Four Seasons. Each season opens on the chestnut from the same
+place over the old ladies' gardens and goes on round the yard, the gardens and the town, cut on the bar lines of its concerto: Spring's
+first movement, its opening ritornello; Summer's drowsy heat (its first movement), then its storm (its last); Autumn's country dance;
+Winter's shivering, the chord built up from the bass and the solo's chattering teeth; and the year turned back to May at the same place,
+to Spring's opening again.
 
-    python3 make_seasons.py               # -> kashtan-seasons-en-1920x1080-landscape-112s.mp4
+    python3 make_seasons.py               # -> kashtan-seasons-en-1920x1080-landscape-119s.mp4
     python3 make_seasons.py --lang ru     # the words in Russian (lv: Latvian)
     python3 make_seasons.py --stills      # look at the shots first (first, middle and last frame of each)
     python3 make_seasons.py --music-only  # just the music -> work/seasons/music.wav
 
-It uses the trailer's machinery (make_trailer.py, render.mjs, audio.mjs, cards.mjs) with its own shots (seasons-shots.js) and music
-(seasons-music.mjs). The edit is counted in bars of the music, so every cut falls on a bar line.
+The music is Antonio Vivaldi's Le quattro stagioni (Op. 8 Nos. 1-4) from the Mutopia Project's editions, licensed CC BY-SA 3.0, which
+this downloads into work/mutopia/ the first time; it is played through the MuseScore General SoundFont (MIT), downloaded into
+work/soundfont/, by seasons-music.mjs (sf2.mjs reads the SoundFont, smf.py the scores). It uses the trailer's machinery (make_trailer.py,
+render.mjs, audio.mjs, cards.mjs) with its own shots (seasons-shots.js).
 """
-import argparse, json, math, os, shutil, subprocess, sys, time
+import argparse, json, math, os, shutil, subprocess, sys, time, urllib.request, zipfile
 
 import make_trailer as mt
-from make_yard import plan_edit as yard_plan
+import smf
 
 HERE = mt.HERE
-# the music's tempo and beats to the bar (4/4 at 100 a minute: a bar 2.4 s); the edit (shot in seasons-shots.js, bars, how it comes in: 0
-# a cut on its first bar line, more a dissolve that long centred on it); the seconds after the last bar; the words ([card in cards.mjs, in
-# on this bar, out on this one (None: to the end), fade]). The concerto's seasons begin where the film's do: bars 0, 11, 22, 33
-FILM = {'bpm': 100, 'beats': 4, 'tail': 3.6, 'edit': [
-    ('f-sp-tree', 3, 0),        # SPRING (E major, allegro): the chestnut in flower from over the gardens. The title; the season's name
-    ('f-sp-candles', 2, 0),     #   up the crown to the candles (the birds: the solo violin's trills)
-    ('f-sp-apple', 2, 0),       #   an apple tree in blossom
-    ('f-sp-lilac', 2, 0),       #   the lilacs by our house (the breeze: the solo's running arpeggios)
-    ('f-sp-rain', 2, 0),        #   a spring shower on the lane (the thunder: tremolo and rushing scales), and the sun again
-    ('f-su-tree', 3, 1.0),      # SUMMER (G minor): the tree in full leaf at noon (the heat: long sighs)
-    ('f-su-perch', 2, 0),       #   up in it at the top perch (the birds in the heat)
-    ('f-su-sun', 2, 0),         #   the sunflowers (the gusts: the violins' runs)
-    ('f-su-storm', 2, 0),       #   the storm in the yard (everyone, tremolo, the scales rushing down)
-    ('f-su-eve', 2, 0),         #   a summer evening, the tree in the last of the sun (hushed)
-    ('f-au-tree', 3, 1.0),      # AUTUMN (F major, a country dance): the tree gone gold
-    ('f-au-conkers', 2, 0),     #   the conkers falling (the solo tumbling)
-    ('f-au-creeper', 2, 0),     #   the creeper crimson (the horns, on the violins)
-    ('f-au-church', 2, 0),      #   St. Gertrude's in the gold lindens (the chase)
-    ('f-au-fire', 2, 0),        #   dusk, the fire (the sleepers: slow chords)
-    ('f-wi-tree', 3, 1.0),      # WINTER (F minor): the tree bare, snowing (shivering: the chord built up note by note)
-    ('f-wi-snowman', 2, 0),     #   a snowman (chattering teeth)
-    ('f-wi-crown', 2, 0),       #   snow along every branch (the wind)
-    ('f-wi-night', 2, 0),       #   the lane at night under the lamps (a largo in E flat, the rain on the window in pizzicato)
-    ('f-year', 3, 1.0),         # THE YEAR turned back to May at the same place: the spring's tune again. The end card
-], 'cards': [('fs-title', 0.3, 2.4, 0.7), ('fs-spring', 0.9, 2.8, 0.45), ('fs-summer', 11.5, 13.8, 0.45), ('fs-autumn', 22.5, 24.8, 0.45),
-             ('fs-winter', 33.5, 35.8, 0.45), ('fs-end', 42.6, None, 1.0)]}
+MUTOPIA = 'https://www.mutopiaproject.org/ftp/VivaldiA/O8/{0}/{0}-mids.zip'   # (the four concertos, each a zip of its movements' MIDI)
+SOUNDFONT = 'https://ftp.osuosl.org/pub/musescore/soundfont/MuseScore_General/MuseScore_General.sf3'
+PARTS = {1: 'solo', 2: 'v1', 3: 'v2', 4: 'va', 5: 'vc'}   # (the Mutopia scores' tracks: the solo violin, the first and second violins, the violas, the cellos)
+# The film, by its music: each segment an excerpt of a movement, from bar `from` to bar `to` (as the score counts them, from 1), its shots
+# cut on its bar lines (shot in seasons-shots.js, bars, how it comes in: 0 a cut, more a dissolve that long centred on the bar line), its
+# words in its bars ([card in cards.mjs, in, out (None: to the end), fade], counted in bars from the segment's start); `chord`: the next bar's
+# first chord held this many seconds to close it
+SEGMENTS = [
+    {'name': 'spring', 'score': 'spring/spring-score.mid', 'from': 1, 'to': 14, 'shots': [   # Spring, I. Allegro: the ritornello
+        ('f-sp-tree', 3, 0),        # the chestnut in flower from over the gardens. The title, the season's name
+        ('f-sp-candles', 3, 0),     # up along the crown, the candles (the ritornello's echo)
+        ('f-sp-apple', 2, 0),       # an apple tree in blossom
+        ('f-sp-lilac', 2, 0),       # the lilacs by our house
+        ('f-sp-tulips', 3, 0),      # the tulips and daffodils in the first plot (the ritornello's close)
+    ], 'cards': [('fs-title', 0.2, 2.6, 0.7), ('fs-spring', 0.7, 2.85, 0.45)]},
+    {'name': 'heat', 'score': 'summer/summer-score.mid', 'from': 1, 'to': 12, 'shots': [   # Summer, I. Allegro non molto: the languor of the heat
+        ('f-su-tree', 6, 1.0),      # the chestnut in full leaf, a July noon
+        ('f-su-sun', 5, 0),         # the sunflowers against the sky
+    ], 'cards': [('fs-summer', 0.6, 5.6, 0.45)]},
+    {'name': 'storm', 'score': 'summer/summer-score-2.mid', 'from': 1, 'to': 11, 'chord': 0.9, 'shots': [   # Summer, III. Presto: the storm
+        ('f-su-storm', 5, 0),       # the storm breaking over the yard (and the bar's silence in it)
+        ('f-su-rain', 5, 0),        # the rain on the lane, the scales rushing down
+    ], 'cards': []},
+    {'name': 'autumn', 'score': 'autumn/autumn-score.mid', 'from': 1, 'to': 14, 'shots': [   # Autumn, I. Allegro: the country dance
+        ('f-au-tree', 3, 1.0),      # the chestnut gone gold
+        ('f-au-conkers', 3, 0),     # the conkers falling and splitting
+        ('f-au-creeper', 2, 0),     # the creeper crimson on the workshop's wall
+        ('f-au-church', 2, 0),      # St. Gertrude's in the gold lindens
+        ('f-au-fire', 3, 0),        # dusk, the fire, the chestnuts roasting
+    ], 'cards': [('fs-autumn', 0.3, 2.85, 0.45)]},
+    {'name': 'winter', 'score': 'winter/winter-score.mid', 'from': 1, 'to': 15, 'shots': [   # Winter, I. Allegro non molto: the cold
+        ('f-wi-tree', 4, 1.0),      # the chestnut bare in the snow, snowing (the chord built up from the bass)
+        ('f-wi-snowman', 3, 0),     # a snowman
+        ('f-wi-crown', 4, 0),       # snow along every branch
+        ('f-wi-night', 3, 0),       # the lane at night under the lamps (the solo's chattering teeth)
+    ], 'cards': [('fs-winter', 0.35, 3.7, 0.45)]},
+    {'name': 'year', 'score': 'spring/spring-score.mid', 'from': 1, 'to': 7, 'chord': 3.2, 'shots': [   # Spring again, to its first cadence
+        ('f-year', 6, 1.0),         # the year turned back to May at the same place over the gardens. The end card
+    ], 'cards': [('fs-end', 2.6, None, 1.0)]},
+]
+TAIL = 1.2          # seconds after the last chord's hold: its ring under the end card
+
+
+def fetch(url, dest):
+    if not os.path.exists(dest):
+        os.makedirs(os.path.dirname(dest), exist_ok=True)
+        print(f'  downloading {url}')
+        urllib.request.urlretrieve(url, dest + '.part'); os.replace(dest + '.part', dest)
+    return dest
+
+
+def scores():
+    """the four concertos' MIDI files from the Mutopia Project, each into its own folder under work/mutopia/"""
+    base = os.path.join(HERE, 'work', 'mutopia')
+    for s in ('spring', 'summer', 'autumn', 'winter'):
+        z = fetch(MUTOPIA.format(s), os.path.join(base, s, f'{s}-mids.zip'))
+        if not os.path.exists(os.path.join(base, s, f'{s}-score.mid')):
+            zipfile.ZipFile(z).extractall(os.path.join(base, s))
+    return base
+
+
+def excerpt(path, a, b, chord=0.0):
+    """the notes of bars a..b-1 of a score (bars counted from 1), as [start s, length s, key, velocity, part], from the excerpt's start;
+    with `chord`, the notes that start on bar b's first beat too, held that long. -> (notes, seconds per bar, length in seconds)"""
+    m = smf.read(path); B = smf.bars(m); t0, t1 = B[a - 1], B[b - 1]
+    s0, s1 = smf.seconds(m, t0), smf.seconds(m, t1); notes = []
+    for ti, ev in enumerate(m['tracks']):
+        if ti not in PARTS:
+            continue
+        on = {}
+        for t, k, d in ev:
+            if not isinstance(k, int) or k & 0xf0 not in (0x80, 0x90):
+                continue
+            if k & 0xf0 == 0x90 and d[1] > 0:
+                on[d[0]] = (t, d[1])
+            elif d[0] in on:
+                st, v = on.pop(d[0])
+                if t0 <= st < t1:
+                    ss, se = smf.seconds(m, st), smf.seconds(m, t)
+                    notes.append([round(ss - s0, 4), round(min(se, s1 + 0.15) - ss, 4), d[0], v, PARTS[ti]])
+                elif chord and st == t1:
+                    notes.append([round(s1 - s0, 4), chord, d[0], v, PARTS[ti]])
+    return sorted(notes), (s1 - s0) / (b - a), s1 - s0 + chord
 
 
 def plan_edit(fps, only=None):
-    from make_yard import FILMS
-    FILMS['seasons'] = FILM
-    return yard_plan(fps, 'seasons', only)
+    """the segments laid end to end; each shot from half its dissolve before its bar line to half the next one's after; the words"""
+    base, t, shots, cards, notes, sections = scores(), 0.0, [], [], [], {}
+    for g in SEGMENTS:
+        ns, bar, dur = excerpt(os.path.join(base, g['score']), g['from'], g['to'], g.get('chord', 0))
+        if g is SEGMENTS[-1]:
+            dur += TAIL
+        sections[g['name']] = round(t, 3)
+        notes += [{'t': round(t + n[0], 4), 'd': n[1], 'm': n[2], 'v': n[3], 'part': n[4]} for n in ns]
+        b = 0
+        for name, bars, xf in g['shots']:
+            shots.append({'name': name, 'at': t + b * bar, 'xf': xf}); b += bars
+        cards += [{'card': c, 'in': t + i * bar, 'out': None if o is None else t + o * bar, 'fade': f} for c, i, o, f in g['cards']]
+        t += dur
+    total = t
+    for i, s in enumerate(shots):
+        a = s['at'] - s['xf'] / 2; nxt = shots[i + 1] if i + 1 < len(shots) else None
+        e = (nxt['at'] + nxt['xf'] / 2) if nxt else total
+        fa, fb = round(a * fps), round(e * fps)
+        s.update({'start': fa / fps, 'frames': fb - fa, 'dur': (fb - fa) / fps, 'lead': s['at'] - fa / fps, 'bar0': 0, 'card': None, 'move': 1})
+    if only:
+        names = [s['name'] for s in shots]
+        bad = [n for n in only if n not in names]
+        if bad:
+            mt.die(f"no shot called {', '.join(bad)} (the shots: {', '.join(names)})")
+        shots = [s for s in shots if s['name'] in only]; t = 0.0
+        for s in shots:
+            s['start'], s['xf'] = t, 0; t += s['dur']
+        total, cards = t, []
+    for c in cards:
+        if c['out'] is None:
+            c['out'] = total + 1
+    return shots, cards, total, notes, sections
 
 
 def main():
@@ -62,7 +152,7 @@ def main():
     ap.add_argument('--stills', action='store_true', help='only the first, middle and last frame of each shot, tiled')
     ap.add_argument('--silent', action='store_true', help='no sound at all')
     ap.add_argument('--music-only', action='store_true', help='only make the music (work/seasons/music.wav)')
-    ap.add_argument('--ambient', type=float, default=1.6, help="how loud the game's own sound is under the music (the birds, the rain, the wind, the fire)")
+    ap.add_argument('--ambient', type=float, default=1.4, help="how loud the game's own sound is under the music (the birds, the rain, the wind, the fire)")
     ap.add_argument('--out', help='output file (default: kashtan-seasons-LANG-WxH-LAYOUT-Ns.mp4 here)')
     ap.add_argument('--work', help='folder for the intermediate files (default: work/seasons)')
     ap.add_argument('--port', type=int, default=0, help='port to serve the game on (default: any free one)')
@@ -78,22 +168,22 @@ def main():
     ss = a.supersample or (2 if w * h <= 2560 * 1440 else 1)
     ss = min(ss, max(1.0, math.floor(math.sqrt(mt.MAX_DRAWN / (w * h)) * 100) / 100))
     only = [s.strip() for s in a.shots.split(',')] if a.shots else None
-    plan, cards, total = plan_edit(a.fps, only)
-    BPM, BEATS, TAIL = FILM['bpm'], FILM['beats'], FILM['tail']; BAR = BEATS * 60 / BPM
+    plan, cards, total, notes, sections = plan_edit(a.fps, only)
     layout = 'scope' if w / h > 2.1 else 'landscape' if w > h else 'square' if w == h else 'portrait'
     out = os.path.abspath(a.out or os.path.join(HERE, f'kashtan-seasons-{a.lang}-{w}x{h}{mt.rate_tag(a.fps)}-{layout}-{round(total)}s.mp4'))
     work = os.path.abspath(a.work or os.path.join(HERE, 'work', 'seasons'))
-    print(f'{a.lang}: {w}x{h} {layout} at {a.fps} fps, drawn at {int(w * ss)}x{int(h * ss)}; {total:.1f} s, {len(plan)} shots, {BPM} a minute ({BAR:.3f} s a bar)')
+    print(f'{a.lang}: {w}x{h} {layout} at {a.fps} fps, drawn at {int(w * ss)}x{int(h * ss)}; {total:.1f} s, {len(plan)} shots, {len(notes)} notes of Vivaldi')
     print('  ' + '  '.join(f"{s['name']} {s['dur']:.2f}" for s in plan))
 
     os.makedirs(work, exist_ok=True)
     music = os.path.join(work, 'music.wav')
+    sf = fetch(SOUNDFONT, os.path.join(HERE, 'work', 'soundfont', 'MuseScore_General.sf3'))
     plan_json = {'lang': a.lang, 'width': w, 'height': h, 'fps': a.fps, 'supersample': ss, 'xf': 0, 'total': total, 'layout': layout, 'jpegq': 0.94,
                  'shots': plan, 'cards': cards, 'shotFiles': ['shots.js', 'seasons-shots.js'], 'gameMusic': False,
-                 'music': {'film': 'seasons', 'bpm': BPM, 'beats': BEATS, 'bars': sum(e[1] for e in FILM['edit']), 'tail': TAIL, 'out': music}}
+                 'music': {'film': 'seasons', 'notes': notes, 'sections': sections, 'total': total, 'soundfont': sf, 'out': music}}
     t0 = time.time()
     if a.music_only:
-        json.dump(plan_json, open(os.path.join(work, 'plan.json'), 'w'), indent=1)
+        json.dump(plan_json, open(os.path.join(work, 'plan.json'), 'w'))
         mt.node('seasons-music.mjs', work)
         print(f'\n{music}  ({time.time() - t0:.0f} s)')
         return
@@ -102,7 +192,7 @@ def main():
     site = mt.build_site(work)
     srv, port = mt.serve(site, a.port)
     plan_json.update({'port': port, 'site': site})
-    json.dump(plan_json, open(os.path.join(work, 'plan.json'), 'w'), indent=1)
+    json.dump(plan_json, open(os.path.join(work, 'plan.json'), 'w'))
     try:
         if a.stills:
             print('\nstills')

@@ -140,9 +140,9 @@ export const ROOMW = {
 function roomw(){ return ROOMW[plan.lang] || ROOMW.en; }
 // The Four Seasons (make_seasons.py): its title over the chestnut in flower, each season's name as it begins, the game's own title at the end
 export const SEASONSW = {
-  en: { name: 'Kashtan', others: 'Каштан · Kastaņa', title: 'The Four Seasons', seasons: { spring: 'Spring', summer: 'Summer', autumn: 'Autumn', winter: 'Winter' } },
-  ru: { name: 'Каштан', others: 'Kashtan · Kastaņa', title: 'Времена года', seasons: { spring: 'Весна', summer: 'Лето', autumn: 'Осень', winter: 'Зима' } },
-  lv: { name: 'Kastaņa', others: 'Kashtan · Каштан', title: 'Gadalaiki', seasons: { spring: 'Pavasaris', summer: 'Vasara', autumn: 'Rudens', winter: 'Ziema' } } };
+  en: { name: 'Kashtan', others: 'Каштан · Kastaņa', title: 'The Four Seasons', credit: 'Music: Antonio Vivaldi, The Four Seasons · from the Mutopia Project’s editions, CC BY-SA 3.0', seasons: { spring: 'Spring', summer: 'Summer', autumn: 'Autumn', winter: 'Winter' } },
+  ru: { name: 'Каштан', others: 'Kashtan · Kastaņa', title: 'Времена года', credit: 'Музыка: Антонио Вивальди, «Времена года» · по изданиям Mutopia Project, CC BY-SA 3.0', seasons: { spring: 'Весна', summer: 'Лето', autumn: 'Осень', winter: 'Зима' } },
+  lv: { name: 'Kastaņa', others: 'Kashtan · Каштан', title: 'Gadalaiki', credit: 'Mūzika: Antonio Vivaldi, «Gadalaiki» · pēc Mutopia Project izdevumiem, CC BY-SA 3.0', seasons: { spring: 'Pavasaris', summer: 'Vasara', autumn: 'Rudens', winter: 'Ziema' } } };
 function seasonsw(){ return SEASONSW[plan.lang] || SEASONSW.en; }
 // the cards; make_trailer.py's EDIT table says which shot each one goes over
 export const CARDS = {
@@ -196,7 +196,7 @@ export const CARDS = {
   // The Four Seasons (make_seasons.py): the title over the chestnut in flower, each season's name, the game's own title at the end
   'fs-title': `<div class="ctitle"><h2>${seasonsw().title}</h2></div>`,
   ...Object.fromEntries(Object.entries(seasonsw().seasons).map(([k, t]) => ['fs-' + k, `<div class="lowshade"></div><div class="lbl"><span>${t}</span></div>`])),
-  'fs-end': `<div class="shade"></div><div class="end"><div class="ru">${seasonsw().others}</div><h1>${seasonsw().name}</h1><div class="sub">Engelsa iela 78 · Rīga · 1984</div><div class="url">rioffe.github.io/kashtan</div></div>`,
+  'fs-end': `<div class="shade"></div><div class="end"><div class="ru">${seasonsw().others}</div><h1>${seasonsw().name}</h1><div class="sub">Engelsa iela 78 · Rīga · 1984</div><div class="url">rioffe.github.io/kashtan</div><div class="credit">${seasonsw().credit}</div></div>`,   // (the music's credit, as its licence asks)
 };
 // landscape: laid out for 1920x1080, captions low in the frame as in the game
 const CSS_WIDE = `
@@ -224,6 +224,7 @@ const CSS_WIDE = `
   .ctitle h2{font-family:'Cormorant Garamond',Georgia,serif;font-style:italic;font-weight:600;font-size:124px;line-height:1;margin:0;color:#fff7ea;
     text-shadow:0 0 30px rgba(0,0,0,.35),0 2px 18px rgba(0,0,0,.6)}
   .end .sub{margin:8px 0 0}
+  .credit{font-family:Inter,system-ui,sans-serif;font-size:17px;letter-spacing:.04em;color:rgba(244,239,230,.72);margin-top:22px}
   .lbl{position:absolute;left:110px;bottom:104px;font-family:Inter,system-ui,sans-serif;font-weight:500;font-size:26px;letter-spacing:.24em;text-transform:uppercase;
     color:#f4efe6;text-shadow:0 1px 12px rgba(0,0,0,.85),0 0 2px rgba(0,0,0,.6)}
   .lbl span{display:inline-block;padding-top:14px;border-top:2px solid rgba(232,194,122,.85)}
@@ -263,6 +264,7 @@ const CSS_TALL = `
   .ctitle h2{font-family:'Cormorant Garamond',Georgia,serif;font-style:italic;font-weight:600;font-size:118px;line-height:1.05;margin:0;color:#fff7ea;text-wrap:balance;
     text-shadow:0 0 30px rgba(0,0,0,.35),0 2px 18px rgba(0,0,0,.6)}
   .end .sub{margin:10px 0 0}
+  .credit{font-family:Inter,system-ui,sans-serif;font-size:22px;line-height:1.4;letter-spacing:.03em;color:rgba(244,239,230,.72);margin-top:26px}
   .lbl{position:absolute;left:110px;right:110px;bottom:28vh;text-align:center;font-family:Inter,system-ui,sans-serif;font-weight:500;font-size:28px;line-height:1.5;letter-spacing:.22em;
     text-transform:uppercase;color:#f4efe6;text-wrap:balance;text-shadow:0 1px 14px rgba(0,0,0,.9),0 0 3px rgba(0,0,0,.7)}
   .lbl span{display:inline-block;padding-top:16px;border-top:2px solid rgba(232,194,122,.85)}
