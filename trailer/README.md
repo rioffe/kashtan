@@ -449,6 +449,8 @@ python3 make_seasons.py               # -> kashtan-seasons-en-1920x1080-landscap
 python3 make_seasons.py --lang ru     # the words in Russian (lv: Latvian)
 python3 make_seasons.py --size 720p --stills   # look at its shots first (work/seasons/stills/)
 python3 make_seasons.py --music-only  # just the music -> work/seasons/music.wav
+python3 make_seasons.py --synth web   # the music played in Chrome instead of FluidSynth -> ...-120s-web.mp4
+python3 make_seasons.py --synth web --reuse   # the same, keeping the last render's pictures, words and sound: only the music new
 ```
 
 Kashtan's year, a season at a time, to Vivaldi's own Four Seasons. Each season opens on the chestnut from the same place
@@ -467,12 +469,18 @@ season's name comes up as it begins.
   3.0](https://creativecommons.org/licenses/by-sa/3.0/): the end card credits them, and the film's soundtrack is shared
   under the same licence. `make_seasons.py` downloads their MIDI files into `work/mutopia/` the first time (they are not
   in the repository), cuts the excerpts at their bar lines (`SEGMENTS`) and lays the shots on those bar lines; each
-  movement keeps the tempo its edition gives it. `seasons-music.mjs` plays the notes through the recorded samples of the
+  movement keeps the tempo its edition gives it. The notes are played through the recorded samples of the
   [MuseScore General](https://ftp.osuosl.org/pub/musescore/soundfont/MuseScore_General/) SoundFont (MIT licence:
   FluidR3 by Frank Wen, FluidR3Mono by Michael Cowgill, adapted by S. Christian Collins), downloaded into
   `work/soundfont/`: the solo violin, the first and second violins and the violas as a string section, the cellos with
-  the double basses an octave under them and the harpsichord on the bass line, in Chrome's Web Audio, offline, so it is
-  the same every run. `sf2.mjs` reads the SoundFont and `smf.py` the scores.
+  the double basses an octave under them and the harpsichord on the bass line. By default
+  [FluidSynth](https://www.fluidsynth.org/) plays them (`brew install fluid-synth`): `fluid_music` writes them into a
+  MIDI file, each part on its own channel with its instrument, level and place, and FluidSynth renders it with its own
+  reverb, the same every run. With `--synth web` Chrome's Web Audio plays them instead (`seasons-music.mjs`, with
+  `sf2.mjs` reading the SoundFont), for when FluidSynth isn't installed; it does the SoundFont's essentials, where
+  FluidSynth knows the format fully. `smf.py` reads the scores and writes FluidSynth's MIDI. `--reuse` keeps the
+  pictures, the words and the game's sound from the last render in the work folder, so trying the other player takes
+  a minute, not ten.
 
 ## The files
 
@@ -505,11 +513,11 @@ season's name comes up as it begins.
 | `make_room.py` | My Room's driver: its tempo, its edit in bars and its words (`FILM`). |
 | `room-shots.js` | Its shots: the room in the game's window mode, the treasures where the game's close views find them, the seasons and the cameras. Loaded after `shots.js`. |
 | `room-music.mjs` | Its music: a theme for piano, celesta and cello in waltz time and its four variations, into `work/room/music.wav`. |
-| `make_seasons.py` | The Four Seasons' driver: its segments of Vivaldi, each an excerpt of a movement with the shots on its bar lines and its words (`SEGMENTS`); it downloads the scores and the SoundFont into `work/`. |
+| `make_seasons.py` | The Four Seasons' driver: its segments of Vivaldi, each an excerpt of a movement with the shots on its bar lines and its words (`SEGMENTS`); it downloads the scores and the SoundFont into `work/`, and has FluidSynth play the music (`fluid_music`). |
 | `seasons-shots.js` | Its shots: the chestnut from the same place each season (`treeCam`), the yard, the gardens and the town in each, the year turning back to May. Loaded after `shots.js`. |
-| `seasons-music.mjs` | Its music: the excerpts' notes played through the SoundFont's samples, into `work/seasons/music.wav`. |
+| `seasons-music.mjs` | Its music played in Chrome instead (`--synth web`): the excerpts' notes through the SoundFont's samples, into `work/seasons/music-web.wav`. |
 | `sf2.mjs` | Reads a SoundFont (SF2, or SF3 with its samples Ogg-compressed): a General MIDI instrument's zones and samples. |
-| `smf.py` | Reads and writes Standard MIDI Files: a score's tracks, notes, tempo and bars. |
+| `smf.py` | Reads and writes Standard MIDI Files: a score's tracks, notes, tempo and bars; the MIDI FluidSynth plays. |
 | `ARCHITECTURE.md`, `.pdf` | How the parts fit together. The PDF is built from the Markdown with `spec2pdf.sh --no-click ARCHITECTURE.md`, run in this folder (pandoc, XeLaTeX and mermaid-filter; the script is in the speccheck project). |
 | `work/` | Everything intermediate. Safe to delete. |
 

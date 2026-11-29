@@ -325,4 +325,4 @@ bottom (a spire, a gable) stays in. A tall frame at the 16:9 lens would be tunne
 | its music | `room-music.mjs` |
 | The Four Seasons: its excerpts of Vivaldi, the shots on their bar lines, and its words | `SEGMENTS` in `make_seasons.py`; `SEASONSW` in `cards.mjs` |
 | the seasons, the tree's one frame, the cameras | `FS`, `treeCam`, `FSHOTS` in `seasons-shots.js` |
-| its music: the scores' notes through a SoundFont's samples | `seasons-music.mjs` (`PARTS`: which instrument plays which part); `sf2.mjs`; `smf.py` |
+| its music: the scores' notes through a SoundFont's samples | `fluid_music` and `FLUID` (each part's channel, instrument, level and place) in `make_seasons.py`, played by FluidSynth; or, with `--synth web`, `seasons-music.mjs` (`PARTS`) and `sf2.mjs`; `smf.py` |

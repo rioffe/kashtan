@@ -9,10 +9,13 @@ to Spring's opening again.
     python3 make_seasons.py --lang ru     # the words in Russian (lv: Latvian)
     python3 make_seasons.py --stills      # look at the shots first (first, middle and last frame of each)
     python3 make_seasons.py --music-only  # just the music -> work/seasons/music.wav
+    python3 make_seasons.py --synth web   # the music played by the SoundFont in Chrome instead of FluidSynth -> ...-120s-web.mp4
+    python3 make_seasons.py --synth web --reuse   # the same, keeping the last render's pictures, words and sound (only the music new)
 
 The music is Antonio Vivaldi's Le quattro stagioni (Op. 8 Nos. 1-4) from the Mutopia Project's editions, licensed CC BY-SA 3.0, which
 this downloads into work/mutopia/ the first time; it is played through the MuseScore General SoundFont (MIT), downloaded into
-work/soundfont/, by seasons-music.mjs (sf2.mjs reads the SoundFont, smf.py the scores). It uses the trailer's machinery (make_trailer.py,
+work/soundfont/, by FluidSynth (brew install fluid-synth), or with --synth web by seasons-music.mjs in Chrome's Web Audio (sf2.mjs reads
+the SoundFont for it); smf.py reads the scores and writes FluidSynth's MIDI. It uses the trailer's machinery (make_trailer.py,
 render.mjs, audio.mjs, cards.mjs) with its own shots (seasons-shots.js).
 """
 import argparse, json, math, os, shutil, subprocess, sys, time, urllib.request, zipfile
@@ -141,6 +144,44 @@ def plan_edit(fps, only=None):
     return shots, cards, total, notes, sections
 
 
+# the music, played by FluidSynth (as the film is made unless --synth web says Chrome): the parts on their own MIDI channels with the same instruments as seasons-music.mjs (the solo
+# violin; the first and second violins and the violas on the string section; the cellos, the double basses an octave under them, the
+# harpsichord on the bass line), their levels and places as controllers, FluidSynth's own reverb over them
+FLUID = {'solo': [(0, 40, 112, 64, 0)], 'v1': [(1, 48, 96, 34, 0)], 'v2': [(2, 48, 92, 96, 0)], 'va': [(3, 48, 86, 74, 0)],
+         'vc': [(4, 42, 102, 86, 0), (5, 43, 78, 94, -12), (6, 6, 70, 54, 0)]}   # (channel, program, volume, pan, octave shift)
+
+
+def fluid_music(work, notes, total, soundfont, out):
+    """the notes into a MIDI file (120 a minute, 960 to the crotchet: a tick is 1/1920 s, so each note keeps its time to the
+    sample's half-millisecond), played by FluidSynth through the SoundFont, peak-normalized to -1 dBFS"""
+    exe = shutil.which('fluidsynth')
+    if not exe:
+        mt.die('no fluidsynth on the PATH to play the music: brew install fluid-synth, or --synth web to play it in Chrome instead')
+    import random
+    rng, tk = random.Random(1725), lambda sec: max(0, round(sec * 1920))
+    tracks = [[(0, 'meta', (0x51, (500000).to_bytes(3, 'big'))), (0, 'meta', (0x58, bytes([4, 2, 24, 8])))]]
+    for part, voices in FLUID.items():
+        for ch, prog, vol, pan, octv in voices:
+            ev = [(0, 0xc0 | ch, bytes([prog])), (0, 0xb0 | ch, bytes([7, vol])), (0, 0xb0 | ch, bytes([10, pan])), (0, 0xb0 | ch, bytes([91, 64])), (0, 0xb0 | ch, bytes([93, 0]))]
+            for n in notes:
+                if n['part'] != part:
+                    continue
+                t = n['t'] + (rng.random() - 0.5) * 0.008; v = max(1, min(127, round(n['v'] * (0.94 + 0.12 * rng.random()))))
+                ev += [(tk(t), 0x90 | ch, bytes([n['m'] + octv, v])), (tk(t + n['d']), 0x80 | ch, bytes([n['m'] + octv, 0]))]
+            tracks.append(sorted(ev, key=lambda e: (e[0], e[1] & 0xf0 == 0x90)))   # (at the same tick, a note's end before the next one's start)
+    tracks[0].append((tk(total + 1.5), 'meta', (0x2f, b'')))
+    mid, raw = os.path.join(work, 'music-fluidsynth.mid'), os.path.join(work, 'music-fluidsynth-raw.wav')
+    smf.write({'fmt': 1, 'div': 960, 'tracks': tracks}, mid)
+    subprocess.run([exe, '-ni', '-q', '-F', raw, '-r', '48000', '-g', '0.6', '-o', 'synth.polyphony=512', '-o', 'synth.reverb.active=1',
+                    '-o', 'synth.reverb.room-size=0.62', '-o', 'synth.reverb.damp=0.35', '-o', 'synth.reverb.width=0.9', '-o', 'synth.reverb.level=0.55',
+                    '-o', 'synth.chorus.active=0', soundfont, mid], check=True)
+    vd = subprocess.run(['ffmpeg', '-hide_banner', '-i', raw, '-t', f'{total + 0.5:.3f}', '-af', 'volumedetect', '-f', 'null', '-'], capture_output=True, text=True).stderr
+    peak = float(vd.split('max_volume:')[1].split('dB')[0])
+    subprocess.run(['ffmpeg', '-loglevel', 'error', '-y', '-i', raw, '-t', f'{total + 0.5:.3f}', '-af', f'volume={-1 - peak:.2f}dB',
+                    '-ar', '48000', '-ac', '2', '-c:a', 'pcm_s16le', out], check=True)
+    print(f'  {len(notes)} notes through FluidSynth, {total:.1f} s; peak {peak:.1f} dBFS before normalizing')
+
+
 def main():
     ap = argparse.ArgumentParser(description='Make The Four Seasons.', formatter_class=argparse.ArgumentDefaultsHelpFormatter)
     ap.add_argument('--lang', default='en', choices=['en', 'ru', 'lv'], help="the words' language (and the game's): English, Russian, Latvian")
@@ -152,6 +193,8 @@ def main():
     ap.add_argument('--stills', action='store_true', help='only the first, middle and last frame of each shot, tiled')
     ap.add_argument('--silent', action='store_true', help='no sound at all')
     ap.add_argument('--music-only', action='store_true', help='only make the music (work/seasons/music.wav)')
+    ap.add_argument('--synth', default='fluidsynth', choices=['fluidsynth', 'web'], help="what plays the music through the SoundFont: FluidSynth (brew install fluid-synth), or Chrome's Web Audio (seasons-music.mjs); web goes in the name")
+    ap.add_argument('--reuse', action='store_true', help="keep the last render's pictures, words and game sound in the work folder: only make the music and put the film together again")
     ap.add_argument('--ambient', type=float, default=1.4, help="how loud the game's own sound is under the music (the birds, the rain, the wind, the fire)")
     ap.add_argument('--out', help='output file (default: kashtan-seasons-LANG-WxH-LAYOUT-Ns.mp4 here)')
     ap.add_argument('--work', help='folder for the intermediate files (default: work/seasons)')
@@ -170,22 +213,34 @@ def main():
     only = [s.strip() for s in a.shots.split(',')] if a.shots else None
     plan, cards, total, notes, sections = plan_edit(a.fps, only)
     layout = 'scope' if w / h > 2.1 else 'landscape' if w > h else 'square' if w == h else 'portrait'
-    out = os.path.abspath(a.out or os.path.join(HERE, f'kashtan-seasons-{a.lang}-{w}x{h}{mt.rate_tag(a.fps)}-{layout}-{round(total)}s.mp4'))
+    tag = '-web' if a.synth == 'web' else ''
+    out = os.path.abspath(a.out or os.path.join(HERE, f'kashtan-seasons-{a.lang}-{w}x{h}{mt.rate_tag(a.fps)}-{layout}-{round(total)}s{tag}.mp4'))
     work = os.path.abspath(a.work or os.path.join(HERE, 'work', 'seasons'))
     print(f'{a.lang}: {w}x{h} {layout} at {a.fps} fps, drawn at {int(w * ss)}x{int(h * ss)}; {total:.1f} s, {len(plan)} shots, {len(notes)} notes of Vivaldi')
     print('  ' + '  '.join(f"{s['name']} {s['dur']:.2f}" for s in plan))
 
     os.makedirs(work, exist_ok=True)
-    music = os.path.join(work, 'music.wav')
+    music = os.path.join(work, 'music-web.wav' if a.synth == 'web' else 'music.wav')
     sf = fetch(SOUNDFONT, os.path.join(HERE, 'work', 'soundfont', 'MuseScore_General.sf3'))
     plan_json = {'lang': a.lang, 'width': w, 'height': h, 'fps': a.fps, 'supersample': ss, 'xf': 0, 'total': total, 'layout': layout, 'jpegq': 0.94,
                  'shots': plan, 'cards': cards, 'shotFiles': ['shots.js', 'seasons-shots.js'], 'gameMusic': False,
                  'music': {'film': 'seasons', 'notes': notes, 'sections': sections, 'total': total, 'soundfont': sf, 'out': music}}
     t0 = time.time()
+    make_music = lambda: fluid_music(work, notes, total, sf, music) if a.synth == 'fluidsynth' else mt.node('seasons-music.mjs', work)
     if a.music_only:
         json.dump(plan_json, open(os.path.join(work, 'plan.json'), 'w'))
-        mt.node('seasons-music.mjs', work)
+        make_music()
         print(f'\n{music}  ({time.time() - t0:.0f} s)')
+        return
+    if a.reuse:   # (the pictures, the words and the game's sound as the last render left them: the same plan, so the same frames)
+        need = [os.path.join(work, 'clips', s['name'] + '.mp4') for s in plan] + [os.path.join(work, 'audio.wav')]
+        missing = [p for p in need if not os.path.exists(p)]
+        if missing or a.silent or a.stills:
+            mt.die(f"--reuse: the last render's {os.path.relpath(missing[0], HERE) if missing else 'sound'} is not there to keep; render without --reuse first")
+        print('\nmusic'); json.dump(plan_json, open(os.path.join(work, 'plan.json'), 'w')); make_music()
+        print('\ntogether')
+        mt.assemble(work, plan, cards, total, w, h, a.fps, a.crf, out, False, music=music, ambient=a.ambient)
+        print(f'\n{out}\n{w}x{h}, {total:.1f} s, {os.path.getsize(out) / 1e6:.0f} MB, made in {time.time() - t0:.0f} s')
         return
     for sub in ('clips', 'cards', 'stills'):
         shutil.rmtree(os.path.join(work, sub), ignore_errors=True)
@@ -203,7 +258,7 @@ def main():
         mt.node('render.mjs', 'render', work)
         if not a.silent:
             print('\nmusic')
-            mt.node('seasons-music.mjs', work)
+            make_music()
             print('\nsound')
             mt.node('audio.mjs', work)
             subprocess.run(['ffmpeg', '-loglevel', 'error', '-y', '-i', os.path.join(work, 'audio.webm'), '-c:a', 'pcm_s16le',
