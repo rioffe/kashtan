@@ -30,8 +30,9 @@ blocks south across Stabu is the Great Choral Synagogue, and as you come near it
 Two more things are yours. Leaning against the wall to the right of our entrance is the Orlyonok, the bicycle my parents finally
 bought me when I was twelve: click it and ride round the yard and out into the streets. Up in my room are the desk lamp, the Easter
 cactus on the sill, and, on the table, the Post machine book, an Elektronika B3-34 calculator, a porcelain *Young bather*, and a
-1984 Ferrari Formula 1 built from Salvo bricks. Dad's chess set is set up on the sofa, and my Zenit-3M camera stands on the
-bookshelf among the books.
+1984 Ferrari Formula 1 built from Salvo bricks. Dad's chess set is set up on the sofa, under the political map of the world as it
+was in 1984 (drawn from [Natural Earth](https://www.naturalearthdata.com/)'s public-domain data), and my Zenit-3M camera stands on
+the bookshelf among the books.
 
 Plays in English, Russian (Русский) or Latvian (Latviešu): pick on the title screen or with the
 EN / RU / LV button (or `?lang=ru`, `?lang=lv`).

@@ -25,6 +25,7 @@ Line numbers below are approximate and drift with every change. Each section of 
 |---------------------|-------------------------------------------------------------------------|
 | `index.html`        | the game                                                                |
 | `models/bather.glb` | the *Young bather* figurine (1.3 MB, meshopt-compressed, ~90k triangles) |
+| `tools/worldmap.py`  | packs Natural Earth's countries (public domain), as the world was in 1984, into `index.html`'s `WORLD` for the map on my wall |
 | `README.md`         | for players: what there is, the controls, the three-tap secrets         |
 | `setting.md`        | the original brief                                                      |
 | `ARCHITECTURE.md`   | this file                                                               |
@@ -245,6 +246,9 @@ There are hundreds of street lamps and thousands of windows, far too many for Th
 (layered value noise drawn at quarter resolution, used for damp, soot, rust and moss) and `reflect` (what a window pane mirrors).
 The town's houses all share one 4096×2048 sheet of fifteen facade designs, `AN`, plus masks for glass, storey and tint.
 
+What is looked at from a hand's breadth is painted with `hiTex(w, h, k, draw)`: the same drawing at `k` times the size (the notebook
+and the Post machine book four times, the map on the wall four times, 4096×2400), filtered at 16× anisotropy.
+
 Because `freeCanvases` discards the canvases after the first frame, textures are painted once, at load, and never redrawn.
 Whatever changes at runtime changes through uniforms, instance attributes or a `DataTexture` (`LEAFCOV`).
 
@@ -254,7 +258,9 @@ Whatever changes at runtime changes through uniforms, instance attributes or a `
   `chimneyInto`, and turned into a few large `BufferGeometry` meshes. `mergeGeometries` joins parts. `spent(...)` empties the
   source arrays once a geometry is made, so they aren't kept twice.
 - Anything numerous is an `InstancedMesh`: the chestnut's leaves and blossom, every bush's shoots, flowers, fruit, falling leaves,
-  chimney smoke. Seasons change these by rewriting instance matrices (scale 0 hides one) and instance colours.
+  chimney smoke. Seasons change these by rewriting instance matrices (scale 0 hides one) and instance colours. An instanced mesh whose
+  instances all start at scale 0 (the cactus's new segments, buds and flowers) has `frustumCulled = false`: three.js bounds it by its
+  instances as they first are, a point, and would hide it whenever that point leaves the frame.
 - LOD has two halves. In the shader, `lodify` draws an instance only on one side of `lodU.d` (12 m) from `lodU.eye`, so a plant can
   have a detailed near mesh and a cheap far mesh drawn from the same instance list. On the CPU, systems split into spatial blocks
   expose `lod()`, called every frame, which hides the near meshes of blocks out of range. Many fine details (roof seams, raindrop
@@ -453,7 +459,12 @@ Call it after changing the mode, season, time, weather or language.
   (`NUTs`, `spawnNut`, `updateNuts`) are gathered by walking over them.
 - **Snowmen** (`SNOWMEN`, `makeSnowman`, `updateSnowmen`) are built in stages and melt as `S` moves into spring.
 - **The room.** It holds the desk lamp, the calculator, and the window (`winOpen`). The Easter cactus (`CACTUS.update(age, day)`)
-  has an age, `PLANT_A`, that runs on with the year. The chess set (`CHESS`) has lathe-turned pieces from `CH_PROF`; `play(dt)`
+  has an age, `PLANT_A`, that runs on with the year. Its flowers stand on their tips on a short tube and open as stars; one whose
+  petals would run into a stem, the pot or a flower open at the same time is turned further up and out, then made a little smaller,
+  and left off if it still has no room (its random numbers drawn all the same, so the others keep theirs). The map of the world over
+  the sofa (`worldMap`) is drawn from `WORLD`, which `tools/worldmap.py` packs from Natural Earth: the countries of 1984 on Miller's
+  projection, cut as Soviet maps cut it, through the Bering Strait (168.5 W), so the Soviet Union is one mass; the Soviet Union pink and the rest in colours their neighbours have not, Moscow, and Rīga on its gulf. The three
+  conkers on the sill each rest on their own lowest point. The chess set (`CHESS`) has lathe-turned pieces from `CH_PROF`; `play(dt)`
   replays game 6 of Fischer–Spassky 1972, and `reflect()` mirrors the pieces in the board. The figurine is a glTF loaded after the
   room is built. Each object on the table has a camera preset in `desk.views[k]`, with its orbit limits. The Zenit-3M on the
   bookshelf (`desk.views.zenit`) is built in millimetres and scaled down; its `dmax` keeps the orbit out of the books round its gap
