@@ -12,7 +12,7 @@ var dv = k => T.desk.views[k].t;
 var off = (t, d, yaw, pitch) => { const cp = Math.cos(pitch); return V(t.x + Math.sin(yaw) * cp * d, t.y + Math.sin(pitch) * d, t.z + Math.cos(yaw) * cp * d); };
 var CONKERS_AT = V(4.96, 8.14, -150.45);   // (the three conkers on the sill, by the table's end of it)
 // the political map of the world over the sofa (2 m by 1.17, its middle at 4.41, 8.92, −153.35, facing into the room) and Rīga's red dot on it
-var MAP_AT = V(4.41, 8.92, -153.35), RIGA_AT = V(4.41, 9.19, -153.48);
+var MAP_AT = V(4.41, 8.92, -153.35), RIGA_AT = V(4.41, 9.11, -153.42);   // (Rīga on the map's Miller projection, 84 N to 66 S, cut at 168.5 W)
 // the room in the game's window mode (where it is lit, and the desk lamp can be on). The cactus's age goes with the season, on through the
 // film's one year: the game ages it only as the season moves on inside a frame, and a shot sets the season between frames, so it would
 // stay as old as it was when the page opened (in flower in May, and in January too)
