@@ -21,6 +21,7 @@ current ones. The music is generative, so it's never quite the same twice.
 | Five Blocks Out, 1080p, 90 s | `python3 make_arch.py`, `--lang ru` or `--lang lv` likewise (see [Five Blocks Out](#five-blocks-out)) |
 | St. Gertrude's, 1080p, 107 s; the Great Choral Synagogue, 98 s | `python3 make_landmarks.py --film church` or `--film synagogue` (see [The landmarks](#the-landmarks)) |
 | The Old Ladies' Gardens, 1080p, 95 s; Our Chestnut, 110 s | `python3 make_yard.py --film gardens` or `--film chestnut` (see [The yard's films](#the-yards-films)) |
+| A Year on the Orlyonok, 1080p, 100 s | `python3 make_bike.py`, `--lang ru` or `--lang lv` for the words in Russian or Latvian (see [A Year on the Orlyonok](#a-year-on-the-orlyonok)) |
 
 ## What you need
 
@@ -358,6 +359,40 @@ under it, the leaves turning, the chestnuts falling, the fire, and the whole yea
   cellos in B minor as the leaves turn, the chestnuts dropping a note at a time, and its height and close, everyone
   together, as the year turns.
 
+## A Year on the Orlyonok
+
+```sh
+python3 make_bike.py                  # -> kashtan-bike-en-1920x1080-landscape-100s.mp4
+python3 make_bike.py --lang ru        # the words in Russian (lv: Latvian)
+python3 make_bike.py --size 720p --stills   # look at its shots first (work/bike/stills/)
+python3 make_bike.py --music-only     # just the music -> work/bike/music.wav
+```
+
+My bike, the red-orange Orlyonok, through a year: every season, the times of day from morning to the small hours, and
+fair, rain, a summer shower and falling snow, round the yard and out into the town, five blocks and no further. It opens
+on the bike against the wall by our door and closes on it leaned against the chestnut, with the game's own lines between:
+getting it the year I turned twelve, and the edge of the five blocks. Spring: through my eyes off from the door, round the
+chestnut under its candles, down the lane by the lilacs, out through the gateway. Summer: past the synagogue, fast down
+Stabu iela at noon, looking up at the houses, round a corner from above, through the lane's puddles in a shower, the
+evening sun on Stabu, the yard at night, St. Gertrude's on the white night. Autumn: the chestnut gold and its leaves
+coming down, rain on the cobbles of Ģertrūdes iela, dusk and the lamps, the edge of the town. Winter: round the chestnut
+in the snow, through my eyes down the lane in the snow, weaving from side to side, a turn on every two beats, round St. Gertrude's on a clear frosty day, Stabu at night under the
+lamps. Then the whole year in one ride round the chestnut, the seasons running on as I go, and the bike leaned against
+the trunk, close enough to fill the frame, the lens widening as it pulls back to the whole tree.
+
+- **The rides are the game's own bike**, moved along a spline through each shot's points at the speeds it gives
+  (`mkRide` in `bike-shots.js`): the steering and the lean come from the curve and the speed, the cranks go round while it
+  pedals and stop as it coasts or slows, the freewheel ticks and the bell rings in the sound pass. Seen from outside the
+  rider has the holiday promo's face (`holiday-shots.js`) with its fur hat in the cold and short black hair otherwise, and
+  the game dresses him for the season.
+- **Spray**: through a puddle (the game's own, found from its meshes) the front wheel throws a fan of water and the back
+  wheel a tail, and a splash is heard; on a wet road a fine tail comes off the back wheel; in the snow, a little powder.
+  Each drop is worked out from where and when it was thrown, so any frame can be drawn on its own.
+- **The music** is original, 4/4 at 120 a minute (a bar 2 s): one ride's tune in G major with a bridge in E minor, the
+  flute in spring, the violins and the glockenspiel in summer, the bridge on the clarinet for the evening, the tune in E
+  minor in the autumn rain, everyone stopping on D's seventh as I brake at the edge of the five blocks, the celesta in the
+  winter, and the bridge for the year, up into A major, with the tune's first half on the flute for home.
+
 ## The files
 
 | file | what it does |
@@ -383,6 +418,9 @@ under it, the leaves turning, the chestnuts falling, the fire, and the whole yea
 | `make_yard.py` | The yard's films' driver: `--film gardens` or `--film chestnut`, each film's tempo, edit in bars and words (`FILMS`). |
 | `yard-shots.js` | The yard's shots: each flower in its season, the tree through its year, the shots that run the season on. Loaded after `shots.js`. |
 | `yard-music.mjs` | Their music: the gardens' pastoral for oboe, flute, clarinet, harp and strings; the chestnut's piano and strings, into `work/FILM/music.wav`. |
+| `make_bike.py` | A Year on the Orlyonok's driver: its tempo, its edit in bars and its words (`FILM`). |
+| `bike-shots.js` | Its shots: the rides (`mkRide`), the rider's hair, the spray, the seasons and the cameras. Loaded after `shots.js` and `holiday-shots.js`. |
+| `bike-music.mjs` | Its music: the ride's tune for flute, clarinet, strings, piano, celesta, glockenspiel, harp, plucked bass and soft drums, into `work/bike/music.wav`. |
 | `ARCHITECTURE.md`, `.pdf` | How the parts fit together. The PDF is built from the Markdown with `spec2pdf.sh --no-click ARCHITECTURE.md`, run in this folder (pandoc, XeLaTeX and mermaid-filter; the script is in the speccheck project). |
 | `work/` | Everything intermediate. Safe to delete. |
 

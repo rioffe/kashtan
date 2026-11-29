@@ -101,6 +101,18 @@ export const YARDW = {
       conkers: 'Kastaņi krita kā mazas brūnas planētas,<br>izlauzdamies no zaļajām čaulām.', fire: 'Mēs sakūrām mazu ugunskuru un cepām kastaņus oglēs.<br>Tie sprāga kā mazi lielgabali.',
       window: 'No mana loga trešajā stāvā<br>koks bija visa pasaule.' } } };
 function yardw(){ return YARDW[plan.lang] || YARDW.en; }
+// A Year on the Orlyonok (make_bike.py): the title high over the bike by our door, the game's own lines about it, its title at the end
+export const BIKEW = {
+  en: { name: 'Kashtan', others: 'Каштан · Kastaņa', title: 'A Year on the Orlyonok',
+    lines: { own: 'My own Orlyonok. The year I turned twelve,<br>my parents finally bought me one.', limit: 'That’s as far as I was allowed to go:<br>five blocks from home, no further.',
+      lean: 'I leaned my bike against the chestnut.' } },
+  ru: { name: 'Каштан', others: 'Kashtan · Kastaņa', title: 'Год на «Орлёнке»',
+    lines: { own: 'Мой собственный «Орлёнок». В двенадцать лет<br>родители наконец купили мне его.', limit: 'Дальше мне было нельзя:<br>не дальше пяти кварталов от дома.',
+      lean: 'Я прислонил велосипед к каштану.' } },
+  lv: { name: 'Kastaņa', others: 'Kashtan · Каштан', title: 'Gads ar «Orļonoku»',
+    lines: { own: 'Mans paša «Orļonoks». Kad man palika divpadsmit,<br>vecāki beidzot man to nopirka.', limit: 'Tālāk man nebija ļauts:<br>ne tālāk par pieciem kvartāliem no mājām.',
+      lean: 'Es atbalstīju riteni pret kastaņu.' } } };
+function bikew(){ return BIKEW[plan.lang] || BIKEW.en; }
 // the cards; make_trailer.py's EDIT table says which shot each one goes over
 export const CARDS = {
   intro: `<div class="cap"><div class="sub">Engelsa iela 78 · Rīga · 1984</div>A long gravel road, the garages, the old ladies’ gardens —<br>and at the end of it, to the right, the tree.</div>`,
@@ -137,6 +149,10 @@ export const CARDS = {
   ...Object.fromEntries(Object.entries(yardw().flowers).map(([k, t]) => ['gd-l-' + k, `<div class="lbl"><span>${t}</span></div>`])),
   ...Object.fromEntries(Object.entries(yardw().lines).map(([k, t]) => ['k-l-' + k, cap(t)])),
   'yard-end': `<div class="shade"></div><div class="end"><div class="ru">${yardw().others}</div><h1>${yardw().name}</h1><div class="sub">Engelsa iela 78 · Rīga · 1984</div><div class="url">rioffe.github.io/kashtan</div></div>`,
+  // A Year on the Orlyonok (make_bike.py): the title over the bike by the door, the game's lines, the game's own title at the end
+  'bike-title': `<div class="ctitle"><h2>${bikew().title}</h2></div>`,
+  ...Object.fromEntries(Object.entries(bikew().lines).map(([k, t]) => ['bike-l-' + k, cap(t)])),
+  'bike-end': `<div class="shade"></div><div class="end"><div class="ru">${bikew().others}</div><h1>${bikew().name}</h1><div class="sub">Engelsa iela 78 · Rīga · 1984</div><div class="url">rioffe.github.io/kashtan</div></div>`,
 };
 // landscape: laid out for 1920x1080, captions low in the frame as in the game
 const CSS_WIDE = `
