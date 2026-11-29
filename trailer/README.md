@@ -22,6 +22,7 @@ current ones. The music is generative, so it's never quite the same twice.
 | St. Gertrude's, 1080p, 107 s; the Great Choral Synagogue, 98 s | `python3 make_landmarks.py --film church` or `--film synagogue` (see [The landmarks](#the-landmarks)) |
 | The Old Ladies' Gardens, 1080p, 95 s; Our Chestnut, 110 s | `python3 make_yard.py --film gardens` or `--film chestnut` (see [The yard's films](#the-yards-films)) |
 | A Year on the Orlyonok, 1080p, 100 s | `python3 make_bike.py`, `--lang ru` or `--lang lv` for the words in Russian or Latvian (see [A Year on the Orlyonok](#a-year-on-the-orlyonok)) |
+| My Room, 1080p, 111 s | `python3 make_room.py`, `--lang ru` or `--lang lv` likewise (see [My Room](#my-room)) |
 
 ## What you need
 
@@ -411,6 +412,35 @@ the trunk, close enough to fill the frame, the lens widening as it pulls back to
   minor in the autumn rain, everyone stopping on D's seventh as I brake at the edge of the five blocks, the celesta in the
   winter, and the bridge for the year, up into A major, with the tune's first half on the flute for home.
 
+## My Room
+
+```sh
+python3 make_room.py                  # -> kashtan-room-en-1920x1080-landscape-111s.mp4
+python3 make_room.py --lang ru        # the words in Russian (lv: Latvian)
+python3 make_room.py --size 720p --stills   # look at its shots first (work/room/stills/)
+python3 make_room.py --music-only     # just the music -> work/room/music.wav
+```
+
+The treasures of my room and the view from its window: the room through one day, the window through one year. A spring
+morning: from the doors at the back, the whole room, 2 m wide and 5 m deep, the window at the end of it full of the
+chestnut in flower; the Easter cactus on the sill in flower with the candles beyond it; the window swinging out over the
+yard. A summer midday, the window open: the notebook with the tree in pencil and the Post machine's exercises,
+Uspensky's book, my Ferrari of Salvo bricks, the porcelain Young Bather, the political map of the world over the sofa
+and Rīga's red dot on it, and out of the window the tree in full leaf. An autumn evening, the lamp on: along the
+bookshelf to my Zenit, the three conkers on the sill, the tree gold at sunset. A winter night: the desk lamp and the
+B3-34's green figures, Dad's chess set on the sofa-bed, the snow falling on the tree with the windows lit round the yard,
+and back from the window into the lamp-lit room. The treasures are named under them; the game's own lines where it has
+them.
+
+- **The room is the game's own**, seen in its window mode, where the room is lit and the desk lamp can be on
+  (`room()` in `room-shots.js`). The things on the table and the shelf are found where the game's own close views look
+  at them (`T.desk.views`), so the camera stays on them if the room changes.
+- **The seasons** are the game's: the cactus flowers in April and May, so the spring is the middle of May, when the
+  chestnut's candles are out too; July; early October, the tree gold; January, snowing.
+- **The music** is original, a theme in F in waltz time (3/4 at 72 a minute, a bar 2.5 s) and a variation for each
+  season: the celesta over the piano's waltz in spring, the violins with the piano running in summer, the cello in D
+  minor in autumn, the piano alone on the winter night, the celesta coming back for the close and over the last chord.
+
 ## The files
 
 | file | what it does |
@@ -439,6 +469,9 @@ the trunk, close enough to fill the frame, the lens widening as it pulls back to
 | `make_bike.py` | A Year on the Orlyonok's driver: its tempo, its edit in bars and its words (`FILM`). |
 | `bike-shots.js` | Its shots: the rides (`mkRide`), the rider's hair, the spray, the seasons and the cameras. Loaded after `shots.js` and `holiday-shots.js`. |
 | `bike-music.mjs` | Its music: the ride's tune for flute, clarinet, strings, piano, celesta, glockenspiel, harp, plucked bass and soft drums, into `work/bike/music.wav`. |
+| `make_room.py` | My Room's driver: its tempo, its edit in bars and its words (`FILM`). |
+| `room-shots.js` | Its shots: the room in the game's window mode, the treasures where the game's close views find them, the seasons and the cameras. Loaded after `shots.js`. |
+| `room-music.mjs` | Its music: a theme for piano, celesta and cello in waltz time and its four variations, into `work/room/music.wav`. |
 | `ARCHITECTURE.md`, `.pdf` | How the parts fit together. The PDF is built from the Markdown with `spec2pdf.sh --no-click ARCHITECTURE.md`, run in this folder (pandoc, XeLaTeX and mermaid-filter; the script is in the speccheck project). |
 | `work/` | Everything intermediate. Safe to delete. |
 

@@ -113,6 +113,31 @@ export const BIKEW = {
     lines: { own: 'Mans paša «Orļonoks». Kad man palika divpadsmit,<br>vecāki beidzot man to nopirka.', limit: 'Tālāk man nebija ļauts:<br>ne tālāk par pieciem kvartāliem no mājām.',
       lean: 'Es atbalstīju riteni pret kastaņu.' } } };
 function bikew(){ return BIKEW[plan.lang] || BIKEW.en; }
+// My Room (make_room.py): its title over the room from the doors; the treasures named as labels; the game's own lines about the window, the
+// notebook, the Ferrari, the Zenit, Dad's chess set and the tree; the game's own title at the end
+export const ROOMW = {
+  en: { name: 'Kashtan', others: 'Каштан · Kastaņa', title: 'My Room',
+    labels: { cactus: 'The Easter cactus on the sill', book: 'V. A. Uspensky · The Post Machine', fig: 'Young Bather · porcelain, the sixties',
+      map: 'The political map of the world · Rīga', conkers: 'Three conkers on the sill', calc: 'Elektronika B3-34' },
+    lines: { open: 'The window swung out over the yard,<br>and the tree came in with the air.', note: 'Some evenings I wrote poems to it<br>in a school notebook.',
+      car: 'My Formula 1: the Ferrari of 1984,<br>built from Salvo bricks.', summer: 'I would sit here for hours,<br>and the tree would sit there with me.',
+      shelf: 'My Zenit-3M, on the shelf among the books.', chess: 'Dad’s chess set, the pieces set up for a game.',
+      winter: 'From my window on the third floor,<br>the tree was the whole world.' } },
+  ru: { name: 'Каштан', others: 'Kashtan · Kastaņa', title: 'Моя комната',
+    labels: { cactus: 'Пасхальный кактус на подоконнике', book: 'В. А. Успенский · «Машина Поста»', fig: '«Купальщица» · фарфор, шестидесятые',
+      map: 'Политическая карта мира · Рига', conkers: 'Три каштана на подоконнике', calc: '«Электроника Б3-34»' },
+    lines: { open: 'Окно распахнулось над двором,<br>и вместе с воздухом в комнату вошло дерево.', note: 'Иногда по вечерам я писал ему стихи<br>в школьной тетради.',
+      car: 'Моя «Формула-1» — «Феррари» 1984 года<br>из кубиков Salvo.', summer: 'Я мог сидеть здесь часами,<br>и дерево было там, со мной.',
+      shelf: 'Мой «Зенит-3М» на полке среди книг.', chess: 'Папины шахматы: фигуры расставлены для партии.',
+      winter: 'Из моего окна на третьем этаже<br>дерево было целым миром.' } },
+  lv: { name: 'Kastaņa', others: 'Kashtan · Каштан', title: 'Mana istaba',
+    labels: { cactus: 'Lieldienu kaktuss uz palodzes', book: 'V. A. Uspenskis · «Posta mašīna»', fig: '«Peldētāja» · porcelāns, sešdesmitie',
+      map: 'Pasaules politiskā karte · Rīga', conkers: 'Trīs kastaņi uz palodzes', calc: '«Elektronika B3-34»' },
+    lines: { open: 'Logs atvērās pāri pagalmam,<br>un kopā ar gaisu istabā ienāca koks.', note: 'Dažos vakaros es tam rakstīju dzejoļus<br>skolas burtnīcā.',
+      car: 'Mana Formula 1 — 1984. gada Ferrari<br>no Salvo kluciem.', summer: 'Es te varēju sēdēt stundām,<br>un koks bija tur, kopā ar mani.',
+      shelf: 'Mans Zenit-3M plauktā starp grāmatām.', chess: 'Tēta šahs: figūras saliktas spēlei.',
+      winter: 'No mana loga trešajā stāvā<br>koks bija visa pasaule.' } } };
+function roomw(){ return ROOMW[plan.lang] || ROOMW.en; }
 // the cards; make_trailer.py's EDIT table says which shot each one goes over
 export const CARDS = {
   intro: `<div class="cap"><div class="sub">Engelsa iela 78 · Rīga · 1984</div>A long gravel road, the garages, the old ladies’ gardens —<br>and at the end of it, to the right, the tree.</div>`,
@@ -156,6 +181,12 @@ export const CARDS = {
   'bike-title': `<div class="ctitle"><h2>${bikew().title}</h2></div>`,
   ...Object.fromEntries(Object.entries(bikew().lines).map(([k, t]) => ['bike-l-' + k, cap(t)])),
   'bike-end': `<div class="shade"></div><div class="end"><div class="ru">${bikew().others}</div><h1>${bikew().name}</h1><div class="sub">Engelsa iela 78 · Rīga · 1984</div><div class="url">rioffe.github.io/kashtan</div></div>`,
+  // My Room (make_room.py): the title over the room from the doors, the treasures' labels, the game's lines, the game's own title at the end
+  'room-title': `<div class="ctitle"><h2>${roomw().title}</h2></div>`,
+  // (a shade under each: they lie over white paper, the white sill, the leaves)
+  ...Object.fromEntries(Object.entries(roomw().labels).map(([k, t]) => ['room-l-' + k, `<div class="lowshade"></div><div class="lbl"><span>${t}</span></div>`])),
+  ...Object.fromEntries(Object.entries(roomw().lines).map(([k, t]) => ['room-' + k, '<div class="lowshade"></div>' + cap(t)])),
+  'room-end': `<div class="shade"></div><div class="end"><div class="ru">${roomw().others}</div><h1>${roomw().name}</h1><div class="sub">Engelsa iela 78 · Rīga · 1984</div><div class="url">rioffe.github.io/kashtan</div></div>`,
 };
 // landscape: laid out for 1920x1080, captions low in the frame as in the game
 const CSS_WIDE = `
