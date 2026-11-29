@@ -42,12 +42,13 @@ var clearOf = (path, fov) => { const half = Math.atan(Math.tan(fov * Math.PI / 3
   for (const k of [0, 1]){ const { p, c } = path(k), f = Math.atan2(c.x - p.x, c.z - p.z);
     for (const L of [T.CHURCH_SQ, T.SYN]){ if (Math.hypot(L.cx - p.x, L.cz - p.z) > 330) continue; let d = Math.atan2(L.cx - p.x, L.cz - p.z) - f; d = Math.abs(Math.atan2(Math.sin(d), Math.cos(d))); m = Math.min(m, d - half - 0.12); } }
   return m; };
-// a shot along a front: from this side, unless a landmark shows from it and not from the other
-var alongShot = (name, mk, side, S, hour, m) => ({ name,
+// a shot along a front: from this side, unless a landmark shows from it and not from the other (fixed: from this side whatever the
+// reckoning, which knows nothing of the houses in between, says)
+var alongShot = (name, mk, side, S, hour, m, fixed) => ({ name,
   setup(){ const a = mk(side), b = mk(-side), fa = fovOf(a, m), fb = fovOf(b, m), ca = clearOf(a, fa), cb = clearOf(b, fb);
-    this.P = ca < 0 && cb > ca ? b : a; world({ S, tod: hour / 24, fov: fovOf(this.P, m) }); },
+    this.P = !fixed && ca < 0 && cb > ca ? b : a; world({ S, tod: hour / 24, fov: fovOf(this.P, m) }); },
   cam(u){ const pre = (ACUR && ACUR.pre) || 0; return aimAt(this.P(ease(clamp01((u - pre) / (1 - pre))))); } });   // (pre: the options' part under the kind's card)
-var house = (name, h, hour, side, l0, l1, more = {}) => alongShot(name, s => frontPath(HSE[h], s, l0, l1, more.y0, more.y1), side, MAY, hour, more.m || 1.1);
+var house = (name, h, hour, side, l0, l1, more = {}) => alongShot(name, s => frontPath(HSE[h], s, l0, l1, more.y0, more.y1), side, MAY, hour, more.m || 1.1, more.fixed);
 var ACUR = null;
 var ASHOTS = [
   // MORNING. From the yard through the gateway in the Stabu houses, the only way into the town, and out into Stabu iela: the title
@@ -69,8 +70,10 @@ var ASHOTS = [
   house('a-frame', 'frame', 13, 1, 7, 1.8),
   // the brick bands
   house('a-bands', 'bands', 14.5, -1, 7, 1.8),
-  // AFTERNOON. Red brick and stone, the castle kind, the sun round on the fronts facing west
-  house('a-castle', 'castle', 15.85, 1, 7, 1.8),
+  // AFTERNOON. Red brick and stone, the castle kind, the sun round on the fronts facing west. From its north side: from the south, St.
+  // Gertrude's spire shows at the top of a scope frame, which reaches round further there (and the synagogue, which the reckoning finds
+  // from the north, is 290 m off behind the whole town)
+  house('a-castle', 'castle', 15.85, -1, 7, 1.8, { fixed: true }),
   // the shops, in Latvian and in Russian, as everything was then: along the ground floors with a long lens
   { name: 'a-shops', setup(){ world({ S: MAY, tod: 16.3 / 24, fov: 30 }); },
     cam: u => { const e = ease(u); return look(on('shop', mix(6, -2, e), 1.6, 9), on('shop', mix(-1, -5, e), 2.8)); } },
