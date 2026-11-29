@@ -23,6 +23,7 @@ current ones. The music is generative, so it's never quite the same twice.
 | The Old Ladies' Gardens, 1080p, 95 s; Our Chestnut, 110 s | `python3 make_yard.py --film gardens` or `--film chestnut` (see [The yard's films](#the-yards-films)) |
 | A Year on the Orlyonok, 1080p, 100 s | `python3 make_bike.py`, `--lang ru` or `--lang lv` for the words in Russian or Latvian (see [A Year on the Orlyonok](#a-year-on-the-orlyonok)) |
 | My Room, 1080p, 111 s | `python3 make_room.py`, `--lang ru` or `--lang lv` likewise (see [My Room](#my-room)) |
+| The Four Seasons, 1080p, 112 s | `python3 make_seasons.py`, `--lang ru` or `--lang lv` likewise (see [The Four Seasons](#the-four-seasons)) |
 
 ## What you need
 
@@ -441,6 +442,32 @@ them.
   season: the celesta over the piano's waltz in spring, the violins with the piano running in summer, the cello in D
   minor in autumn, the piano alone on the winter night, the celesta coming back for the close and over the last chord.
 
+## The Four Seasons
+
+```sh
+python3 make_seasons.py               # -> kashtan-seasons-en-1920x1080-landscape-112s.mp4
+python3 make_seasons.py --lang ru     # the words in Russian (lv: Latvian)
+python3 make_seasons.py --size 720p --stills   # look at its shots first (work/seasons/stills/)
+python3 make_seasons.py --music-only  # just the music -> work/seasons/music.wav
+```
+
+Kashtan's year, a season at a time. Each season opens on the chestnut from the same place over the old ladies' gardens,
+the same frame four times over, so the year shows in the one tree: in flower, in full leaf, gone gold, bare in the snow.
+Then round the yard, the gardens and the town. Spring: up the crown to the candles, an apple tree in blossom, the
+lilacs by our house, a shower on the lane. Summer: up in the tree at the top perch, the sunflowers, a storm in the yard,
+the evening sun. Autumn: the conkers falling and splitting, the creeper crimson on the workshop's wall, St. Gertrude's
+in the gold lindens, the fire at dusk. Winter: a snowman, snow along every branch, the lane at night under the lamps.
+Last, at the same place over the gardens, the year turns from the snow back to May. Each season's name comes up as it
+begins.
+
+- **The music** is an original concerto in Vivaldi's manner for solo violin, strings and harpsichord (4/4 at 100 a
+  minute, a bar 2.4 s): new tunes in the Baroque concerto's ways, a tutti ritornello and the solo's episodes, the
+  continuo under everything, the bass driving in quavers, the pictures painted in sound. Spring in E major, the solo's
+  birdsong and a shower; summer in G minor, the heat, the gusts and the storm; autumn in F major, a country dance, a
+  hunt and the sleepers; winter in F minor, a chord shivering into place, chattering teeth, the wind, then a largo in E
+  flat with the rain in pizzicato; and the spring's ritornello again as the year turns. (Vivaldi's own Four Seasons are
+  public domain, but the machine-readable scores of them found were not, so the music is new.)
+
 ## The files
 
 | file | what it does |
@@ -472,6 +499,9 @@ them.
 | `make_room.py` | My Room's driver: its tempo, its edit in bars and its words (`FILM`). |
 | `room-shots.js` | Its shots: the room in the game's window mode, the treasures where the game's close views find them, the seasons and the cameras. Loaded after `shots.js`. |
 | `room-music.mjs` | Its music: a theme for piano, celesta and cello in waltz time and its four variations, into `work/room/music.wav`. |
+| `make_seasons.py` | The Four Seasons' driver: its tempo, its edit in bars and its words (`FILM`). |
+| `seasons-shots.js` | Its shots: the chestnut from the same place each season (`treeCam`), the yard, the gardens and the town in each, the year turning back to May. Loaded after `shots.js`. |
+| `seasons-music.mjs` | Its music: an original concerto in Vivaldi's manner for solo violin, strings and harpsichord, into `work/seasons/music.wav`. |
 | `ARCHITECTURE.md`, `.pdf` | How the parts fit together. The PDF is built from the Markdown with `spec2pdf.sh --no-click ARCHITECTURE.md`, run in this folder (pandoc, XeLaTeX and mermaid-filter; the script is in the speccheck project). |
 | `work/` | Everything intermediate. Safe to delete. |
 

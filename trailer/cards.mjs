@@ -138,6 +138,12 @@ export const ROOMW = {
       shelf: 'Mans Zenit-3M plauktā starp grāmatām.', chess: 'Tēta šahs: figūras saliktas spēlei.',
       winter: 'No mana loga trešajā stāvā<br>koks bija visa pasaule.' } } };
 function roomw(){ return ROOMW[plan.lang] || ROOMW.en; }
+// The Four Seasons (make_seasons.py): its title over the chestnut in flower, each season's name as it begins, the game's own title at the end
+export const SEASONSW = {
+  en: { name: 'Kashtan', others: 'Каштан · Kastaņa', title: 'The Four Seasons', seasons: { spring: 'Spring', summer: 'Summer', autumn: 'Autumn', winter: 'Winter' } },
+  ru: { name: 'Каштан', others: 'Kashtan · Kastaņa', title: 'Времена года', seasons: { spring: 'Весна', summer: 'Лето', autumn: 'Осень', winter: 'Зима' } },
+  lv: { name: 'Kastaņa', others: 'Kashtan · Каштан', title: 'Gadalaiki', seasons: { spring: 'Pavasaris', summer: 'Vasara', autumn: 'Rudens', winter: 'Ziema' } } };
+function seasonsw(){ return SEASONSW[plan.lang] || SEASONSW.en; }
 // the cards; make_trailer.py's EDIT table says which shot each one goes over
 export const CARDS = {
   intro: `<div class="cap"><div class="sub">Engelsa iela 78 · Rīga · 1984</div>A long gravel road, the garages, the old ladies’ gardens —<br>and at the end of it, to the right, the tree.</div>`,
@@ -187,6 +193,10 @@ export const CARDS = {
   ...Object.fromEntries(Object.entries(roomw().labels).map(([k, t]) => ['room-l-' + k, `<div class="lowshade"></div><div class="lbl"><span>${t}</span></div>`])),
   ...Object.fromEntries(Object.entries(roomw().lines).map(([k, t]) => ['room-' + k, '<div class="lowshade"></div>' + cap(t)])),
   'room-end': `<div class="shade"></div><div class="end"><div class="ru">${roomw().others}</div><h1>${roomw().name}</h1><div class="sub">Engelsa iela 78 · Rīga · 1984</div><div class="url">rioffe.github.io/kashtan</div></div>`,
+  // The Four Seasons (make_seasons.py): the title over the chestnut in flower, each season's name, the game's own title at the end
+  'fs-title': `<div class="ctitle"><h2>${seasonsw().title}</h2></div>`,
+  ...Object.fromEntries(Object.entries(seasonsw().seasons).map(([k, t]) => ['fs-' + k, `<div class="lowshade"></div><div class="lbl"><span>${t}</span></div>`])),
+  'fs-end': `<div class="shade"></div><div class="end"><div class="ru">${seasonsw().others}</div><h1>${seasonsw().name}</h1><div class="sub">Engelsa iela 78 · Rīga · 1984</div><div class="url">rioffe.github.io/kashtan</div></div>`,
 };
 // landscape: laid out for 1920x1080, captions low in the frame as in the game
 const CSS_WIDE = `
