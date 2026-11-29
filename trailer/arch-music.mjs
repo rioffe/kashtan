@@ -6,7 +6,7 @@
 //   midday      8 bars  in G: a broader tune on the violins, the piano running in quavers under it
 //   afternoon   7 bars  in B minor, the tune down in the cellos; then, for the tower, everyone: the tune in octaves, the piano's chords on
 //                       every beat, and an open half close as the light goes
-//   dusk        6 bars  the piano alone again with the strings far off, the tune as it was in the morning; home, and the last chord
+//   evening     6 bars  the piano alone again with the strings far off, the tune as it was in the morning; home, and the last chord
 //                       ringing under the end card
 //   node arch-music.mjs WORK    -> plan.music.out (WORK/music.wav)
 import fs from 'fs';
@@ -104,7 +104,7 @@ async function synth({ bpm, beats, bars, tail }){
   piano(at(0) + 0.02, 38, 0.07, BAR * 2.9); piano(at(0) + 0.05, 50, 0.05, BAR * 2.9);
   play([[0, 1], [69, 1], [74, 1], [78, 1], [76, 2], [74, 1], [71, 1], [76, 1], [73, 1], [69, 1], [67, 1]], 0, (t, m, d) => piano(t, m, 0.11, d * 0.95));
   harm(0, [['D', 4], ['G', 4], ['A7', 4]], (t, [r, ch], d, bar) => { if (bar > 0) piano(t + 0.02, r, 0.07, BAR * 0.95); for (const m of ch) piano(t + BEAT + hum(), m - 12 + (m < 62 ? 12 : 0), 0.035, BEAT * 2.6); });
-  // Stabu iela, the castle, the pilasters: the tune on the piano, the cellos and basses walking under it, the inner strings holding
+  // Stabu iela, the house by the gateway, the pilasters: the tune on the piano, the cellos and basses walking under it, the inner strings holding
   play(T1, 3, (t, m, d) => piano(t, m, 0.13, d * 0.97)); stride(3, T1h, 0.05); walk(3, T1h, 0.022);
   harm(3, T1h, (t, [r, ch], d) => hold(t, ch, d * BEAT, 0.0032, 1300));
   play(T2, 7, (t, m, d) => { piano(t, m, 0.13, d * 0.97); piano(t, m - 12, 0.05, d * 0.9); }); stride(7, T2h, 0.05); walk(7, T2h, 0.024);
@@ -124,7 +124,7 @@ async function synth({ bpm, beats, bars, tail }){
   harm(SEC.tower, TOWh, (t, [r, ch], d) => { const k = clamp((t - at(SEC.tower)) / (3 * BAR), 0, 1);
     for (let b = 0; b < d; b++){ for (const m of ch) piano(t + b * BEAT + hum(), m, 0.045 + 0.02 * k, BEAT * 0.8); piano(t + b * BEAT, r, 0.06 + 0.02 * k, BEAT * 0.9); }
     walkNote(t, r + 12, 0.026, d * BEAT * 0.95); hold(t, ch, d * BEAT, 0.004 + 0.002 * k, 2000); });
-  // DUSK. The piano alone again, the strings far off: the tune as it was in the morning
+  // EVENING. The piano alone again, the strings far off: the tune as it was in the morning
   play(T1, SEC.dusk, (t, m, d) => piano(t, m, 0.105, d * 0.97));
   harm(SEC.dusk, T1h, (t, [r, ch], d) => { piano(t + 0.01, r, 0.06, d * BEAT * 0.96); const arp = [r + 12, ...ch, ch[1] + 12, ...ch.slice().reverse()];
     for (let k = 0; k < d * 2; k++) piano(t + BEAT / 2 + k * BEAT / 2 + hum(), arp[k % arp.length], 0.028, BEAT * 0.6); hold(t, ch, d * BEAT, 0.0024, 1000); });

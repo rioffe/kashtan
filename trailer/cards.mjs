@@ -137,8 +137,11 @@ export const CARDS = {
   // Five Blocks Out (make_arch.py): the title over the gateway, each style's name as a label, the game's lines, the game's own title at the end
   'arch-title': `<div class="ctitle"><h2>${archw().title}</h2></div>`,
   ...Object.fromEntries(Object.entries(archw().styles).map(([k, t]) => ['arch-' + k, `<div class="lbl"><span>${t}</span></div>`])),
-  'arch-works': cap(archw().works), 'arch-roof': capLong(archw().roof),
+  'arch-works': '<div class="lowshade"></div>' + cap(archw().works), 'arch-roof': capLong(archw().roof),   // (the workshops' over the gardens in flower: a shade under it to read it by)
   'arch-end': `<div class="shade"></div><div class="end"><div class="ru">${archw().others}</div><h1>${archw().name}</h1><div class="sub">Engelsa iela 78 · Rīga · 1984</div><div class="url">rioffe.github.io/kashtan</div></div>`,
+  // its options (make_arch.py --options): each kind's name on a dark card before its five houses, and each house's number over it
+  ...Object.fromEntries(Object.entries(archw().styles).flatMap(([k, t], i, all) => [['ao-' + k, `<div class="aoT">${i ? '' : `<div class="aoH">${archw().title} · five houses of each kind, to choose from</div>`}<div class="sub">${i + 1} / ${all.length}</div><h2>${t}</h2></div>`],
+    ...[1, 2, 3, 4, 5].map(n => ['ao-' + k + '-' + n, `<div class="aoN"><b>Option ${n}</b><span>${t}</span></div>`])])),
   // the landmarks' films (make_landmarks.py): the name high over the first shot, the facts, the synagogue's fate, the game's own title
   ...Object.fromEntries(['church', 'synagogue'].flatMap(k => [[k + '-title', `<div class="ctitle"><h2>${landw()[k].title}</h2></div>`], [k + '-fact', cap(landw()[k].fact)]])),
   'synagogue-history': cap(landw().synagogue.history),
@@ -163,6 +166,7 @@ const CSS_WIDE = `
   .cap.long{font-size:40px;line-height:1.3}
   .sub{font-family:Inter,system-ui,sans-serif;font-style:normal;font-size:19px;letter-spacing:.32em;text-transform:uppercase;color:rgba(244,239,230,.82);margin-bottom:18px}
   .shade{position:absolute;inset:0;background:linear-gradient(to bottom,rgba(8,9,12,0) 30%,rgba(8,9,12,.42) 55%,rgba(8,9,12,.78) 100%)}
+  .lowshade{position:absolute;inset:0;background:linear-gradient(to bottom,rgba(8,9,12,0) 52%,rgba(8,9,12,.3) 68%,rgba(8,9,12,.5) 100%)}
   .end{position:absolute;left:0;right:0;bottom:92px;text-align:center;text-shadow:0 2px 20px rgba(0,0,0,.6)}
   .ru{font-family:'Cormorant Garamond',Georgia,serif;font-style:italic;font-size:38px;color:#e8c27a;letter-spacing:.08em}
   h1{font-family:'Cormorant Garamond',Georgia,serif;font-weight:400;font-size:168px;letter-spacing:.04em;line-height:1;margin:6px 0 10px}
@@ -182,6 +186,14 @@ const CSS_WIDE = `
   .lbl{position:absolute;left:110px;bottom:104px;font-family:Inter,system-ui,sans-serif;font-weight:500;font-size:26px;letter-spacing:.24em;text-transform:uppercase;
     color:#f4efe6;text-shadow:0 1px 12px rgba(0,0,0,.85),0 0 2px rgba(0,0,0,.6)}
   .lbl span{display:inline-block;padding-top:14px;border-top:2px solid rgba(232,194,122,.85)}
+  .aoT{position:absolute;inset:0;background:#0d0e11;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+  .aoT h2{font-family:'Cormorant Garamond',Georgia,serif;font-style:italic;font-weight:600;font-size:104px;line-height:1.05;margin:0 80px;color:#fff7ea}
+  .aoT .sub{color:#e8c27a;margin-bottom:26px}
+  .aoH{position:absolute;top:150px;left:0;right:0;font-family:'Cormorant Garamond',Georgia,serif;font-style:italic;font-size:44px;color:rgba(244,239,230,.8)}
+  .aoN{position:absolute;left:96px;top:78px;color:#fff7ea;text-shadow:0 2px 16px rgba(0,0,0,.85),0 0 3px rgba(0,0,0,.7)}
+  .aoN b{display:block;font-family:'Cormorant Garamond',Georgia,serif;font-style:italic;font-weight:600;font-size:96px;line-height:1}
+  .aoN span{display:inline-block;margin-top:14px;padding-top:12px;border-top:2px solid rgba(232,194,122,.9);font-family:Inter,system-ui,sans-serif;font-weight:500;
+    font-size:24px;letter-spacing:.24em;text-transform:uppercase}
   .off{visibility:hidden}`;
 // portrait and square (Reels, Stories, TikTok, Shorts): laid out 1080 wide, the type larger, the lines left to wrap, and everything
 // kept clear of the apps' own furniture: the bottom ~quarter (name, caption, sound), the top ~tenth, the buttons down the right
@@ -193,6 +205,7 @@ const CSS_TALL = `
   .cap.long{font-size:44px;line-height:1.26}
   .sub{font-family:Inter,system-ui,sans-serif;font-style:normal;font-size:22px;letter-spacing:.28em;text-transform:uppercase;color:rgba(244,239,230,.85);margin-bottom:22px;text-wrap:balance}
   .shade{position:absolute;inset:0;background:linear-gradient(to bottom,rgba(8,9,12,0) 28%,rgba(8,9,12,.45) 48%,rgba(8,9,12,.8) 72%,rgba(8,9,12,.86) 100%)}
+  .lowshade{position:absolute;inset:0;background:linear-gradient(to bottom,rgba(8,9,12,0) 52%,rgba(8,9,12,.3) 68%,rgba(8,9,12,.5) 100%)}
   .end{position:absolute;left:120px;right:120px;bottom:27vh;text-align:center;text-shadow:0 2px 20px rgba(0,0,0,.6)}
   .ru{font-family:'Cormorant Garamond',Georgia,serif;font-style:italic;font-size:42px;color:#e8c27a;letter-spacing:.08em}
   h1{font-family:'Cormorant Garamond',Georgia,serif;font-weight:400;font-size:156px;letter-spacing:.04em;line-height:1;margin:8px 0 14px}

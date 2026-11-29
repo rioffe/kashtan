@@ -277,27 +277,45 @@ python3 make_arch.py                            # -> kashtan-arch-en-1920x1080-l
 python3 make_arch.py --lang ru                  # the words in Russian (lv: Latvian) -> kashtan-arch-ru-...
 python3 make_arch.py --size 720p --stills       # look at its shots first (work/arch/stills/)
 python3 make_arch.py --music-only               # just the music -> work/arch/music.wav
+python3 make_arch.py --options                  # five houses of each kind to choose from -> kashtan-arch-options-en-1920x1080-landscape-238s.mp4
+python3 make_arch.py --options --stills --shots castle,ao-perp-2   # some of them, first, middle and last frame
 ```
 
-The town's houses, 90 s, 13 shots, in one October day: five blocks out from the yard every way, as far as I was
-allowed to go. In the morning, out through the gateway in the Stabu houses and down Stabu iela with a long lens; then
-the best house of each kind, its style named under it: the castle kind of red brick and stone, Perpendicular Art
-Nouveau, National Romanticism; at midday Eclectic Art Nouveau and its grand balconies, a front banded in red brick
-with the year in its attic, glazed brick and stucco; in the afternoon yellow brick and its crow-stepped gables, the
-shops' signs in Latvian and Russian, a corner tower against the sky. At dusk, home: up on the workshops' tin roof, and
-on the roof of the tall house on Stabu, the windows coming on and our chestnut over the roofs, with the game's own
-lines about both. St. Gertrude's and the synagogue stay out of every shot, for films of their own.
+The town's houses, 90 s, 13 shots, in one day at the end of May, the chestnut in flower: five blocks out from the
+yard every way, as far as I was allowed to go. In the morning, out through the gateway in the Stabu houses and down
+Stabu iela with a long lens; then the best house of each kind, its style named under it, each when the sun comes
+round onto its front: Eclectic Art Nouveau (the house by our gateway), Perpendicular Art Nouveau, National
+Romanticism; at midday, as the sun gets round to the fronts facing east, yellow brick, the whole house to its gable,
+and glazed brick and stucco, then a front banded in red brick; in the afternoon, on a front facing west, the castle
+kind of red brick and stone, the shops' signs in Latvian and Russian, a corner tower against the sky. In the
+evening, home: up on the workshops' tin roof over the gardens in flower, and at dusk on the roof of the tall house
+on Stabu, the windows coming on and our chestnut in flower over the roofs, with the game's own lines about both.
+St. Gertrude's and the synagogue stay out of every shot, for films of their own.
 
 - **The houses are the town's own.** The town builds each house from a design picked by the world's seeded
-  stream, so each shot names its house by where it stands (`HSE` in `arch-shots.js`: its middle and the way its
-  front faces) and frames it from there (`on()`: a point on a front, across it, up it and out from it).
-- **The light is October's.** The game's sun is Rīga's, at most 24° up in early October, so in a 15 m street the
-  fronts are lit by the sky, and the sun reaches their tops, the gables and the towers. Each shot is a little later
-  in the day than the one before; the changes of light (to midday, to the afternoon, to dusk) are dissolves.
+  stream, so each shot names its house by where it stands (`HSE` in `arch-shots.js`: its middle, the way its front
+  faces, how wide it is, its eaves and the top of its gable) and frames it from there (`onE()`, `on()`: a point on a
+  front, across it, up it and out from it). The houses were chosen from the options (below): castle 2, perp 4,
+  rom 4, ecl 4, bands 3, frame 3, yellow 3, towers 3.
+- **The light is late May's**, the 23rd (`MAY`, 1.74 on the season axis). In a 15 m street a front is lit down to
+  its ground floor only when the sun is high and on it: the fronts facing south from late morning, the ones facing
+  east only around midday, the one facing west in the afternoon. So the kinds come in the order the sun gets round
+  to them, each a little later in the day than the one before (October's sun, at most 24° up, never cleared the
+  houses across the street). Each house is filmed from the far pavement, as far back as one can stand, gliding
+  along it, aimed at its middle and tilted, the lens just wide enough to keep its foot and the top of its gable in
+  the frame all the way. The changes of light (to midday, to the afternoon, to the evening) are dissolves.
 - **The music** is an original promenade for piano and strings (4/4, 96 a minute, so a bar is 2.5 s): the piano
   alone in the gateway; its tune with the cellos and basses walking under it; a broader tune on the violins at
-  midday, in G; the cellos in B minor in the afternoon, then everyone for the tower; and the piano alone again at
-  dusk, to the last chord under the end card.
+  midday, in G; the cellos in B minor in the afternoon, then everyone for the tower; and the piano alone again in
+  the evening, to the last chord under the end card.
+- **The options** (`--options`): to choose the houses from, five of each kind (`AOPT` in `arch-shots.js`), each
+  numbered over it, its kind named on a dark card before the five, no sound. They are seen on a July day, each at the
+  hour the sun is full on its front down to its ground floor (October's sun never clears the houses across a 15 m
+  street, and never reaches a front facing north), found by tracing the sun past the other houses as boxes, then
+  looked at; from the far pavement, as far back as one can stand, gliding in towards square on, the lens fitted to
+  the front and its gable; a corner tower from its crossing. The camera stands on the other side of a house if
+  St. Gertrude's or the synagogue would show from the sun's side. Each shot gets its own cards laid over it alone,
+  and the shots are joined as they are.
 
 ## The landmarks
 

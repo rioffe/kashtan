@@ -1,13 +1,15 @@
 #!/usr/bin/env python3
-"""Five Blocks Out: the town's houses, five blocks out from the yard every way and no further, in one October day, from the morning in
-the gateway to dusk on the tall house's roof: the best house of each kind (the castle kind of red brick and stone, Perpendicular and
-Eclectic Art Nouveau, National Romanticism, plaster banded with brick, glazed brick and stucco, yellow brick), the shops, a corner tower,
-the workshops at home. Their style's name under each; the game's own lines where it has them; an original promenade for piano and strings.
+"""Five Blocks Out: the town's houses, five blocks out from the yard every way and no further, in one day at the end of May, from the
+morning in the gateway to dusk on the tall house's roof: the best house of each kind, each when the sun is full on its front (Eclectic
+Art Nouveau, Perpendicular Art Nouveau, National Romanticism; yellow brick, glazed brick and stucco, plaster banded with brick; the castle
+kind of red brick and stone), the shops, a corner tower, the workshops at home and the chestnut in flower. Their style's name under
+each; the game's own lines where it has them; an original promenade for piano and strings.
 
     python3 make_arch.py                         # 1920x1080, in English -> kashtan-arch-en-1920x1080-landscape-90s.mp4
     python3 make_arch.py --lang ru               # the words in Russian (lv: Latvian)
     python3 make_arch.py --stills                # look at the shots first (first, middle and last frame of each)
     python3 make_arch.py --music-only            # just the music -> work/arch/music.wav
+    python3 make_arch.py --options               # five houses of each kind to choose from -> kashtan-arch-options-en-1920x1080-landscape-238s.mp4
 
 It uses the trailer's machinery (make_trailer.py, render.mjs, audio.mjs, cards.mjs) with its own shots (arch-shots.js) and its own music
 (arch-music.mjs). The edit is counted in bars of the promenade, so every cut falls on a bar line. St. Gertrude's and the synagogue are kept
@@ -26,23 +28,74 @@ BAR = BEATS * 60 / BPM              # 2.5 s: 75 frames at 30 fps, 150 at 60
 EDIT = [
     ('a-gate',   3, 0),     # MORNING: through the gateway into Stabu iela. The title
     ('a-stabu',  2, 0),     #   down Stabu iela with a long lens
-    ('a-castle', 3, 0),     #   red brick and stone. "Eclecticism"
-    ('a-perp',   3, 0),     #   up the pilasters. "Perpendicular Art Nouveau"
-    ('a-rom',    3, 0),     #   the stone and the stepped gable. "National Romanticism"
-    ('a-ecl',    3, 1.2),   # MIDDAY: the grand balconies. "Eclectic Art Nouveau"
-    ('a-bands',  3, 0),     #   the doorway's hood, the bands of brick, the year. "Art Nouveau in plaster and brick"
-    ('a-frame',  2, 0),     #   "Glazed brick and stucco"
-    ('a-yellow', 2, 1.2),   # AFTERNOON: the crow-stepped gables, the corner tower. "Yellow brick"
+    ('a-ecl',    3, 0),     #   the house by our gateway. "Eclectic Art Nouveau"
+    ('a-perp',   3, 0),     #   the pilasters into the gables. "Perpendicular Art Nouveau"
+    ('a-rom',    3, 0),     #   the stone and the steep gable. "National Romanticism"
+    ('a-yellow', 3, 1.2),   # MIDDAY, the sun round on the fronts facing east: the whole house. "Yellow brick"
+    ('a-frame',  3, 0),     #   "Glazed brick and stucco"
+    ('a-bands',  2, 0),     #   "Art Nouveau in plaster and brick"
+    ('a-castle', 2, 1.2),   # AFTERNOON, on the fronts facing west: red brick and stone. "Eclecticism"
     ('a-shops',  2, 0),     #   MAIZE · ХЛЕБ: the shops, in two languages
     ('a-towers', 3, 0),     #   a corner tower against the sky. "Corner towers"
-    ('a-works',  2, 1.2),   # DUSK: home, the workshops. "The workshop roofs: tin that boomed under our feet..."
-    ('a-roof',   4, 0),     #   the tall house's roof: "Six flights up...". The end card
+    ('a-works',  2, 1.2),   # EVENING: home, the workshops. "The workshop roofs: tin that boomed under our feet..."
+    ('a-roof',   4, 0),     #   the tall house's roof at dusk: "Six flights up...". The end card
 ]
 TAIL = 2.5          # seconds after the last bar: the last chord ringing under the end card as it fades
 # the words: [card in cards.mjs, comes in on this bar (fraction allowed), goes on this one, fade]; None: stays to the end
-CARDS = [('arch-title', 0.5, 2.7, 0.7), ('arch-castle', 5.4, 7.7, 0.4), ('arch-perp', 8.4, 10.7, 0.4), ('arch-rom', 11.4, 13.7, 0.4),
-         ('arch-ecl', 14.6, 16.7, 0.4), ('arch-bands', 17.4, 19.7, 0.4), ('arch-frame', 20.3, 21.7, 0.35), ('arch-yellow', 22.6, 23.8, 0.35),
+CARDS = [('arch-title', 0.5, 2.7, 0.7), ('arch-ecl', 5.4, 7.7, 0.4), ('arch-perp', 8.4, 10.7, 0.4), ('arch-rom', 11.4, 13.7, 0.4),
+         ('arch-yellow', 14.6, 16.7, 0.4), ('arch-frame', 17.4, 19.7, 0.4), ('arch-bands', 20.3, 21.7, 0.35), ('arch-castle', 22.6, 23.8, 0.35),
          ('arch-towers', 26.4, 28.6, 0.4), ('arch-works', 29.3, 30.9, 0.4), ('arch-roof', 31.4, 33.9, 0.5), ('arch-end', 34.2, None, 0.9)]
+
+
+# THE OPTIONS (--options): five houses of each kind to choose the film's from (arch-shots.js, AOPT), each on a July day at the hour the sun
+# is full on its front; each kind's name on a dark card before its five, each house's number over it; no music. Each shot carries its own
+# cards, laid over it alone (dozens of cards over a four-minute film, each looped over the whole of it, would be slow), and the shots are
+# then joined end to end
+OPT_KINDS = ['castle', 'perp', 'rom', 'ecl', 'bands', 'frame', 'yellow', 'towers']
+OPT_DUR, OPT_CARD = 5.5, 2.2        # the seconds each house is seen; each kind's card before its first
+
+
+def plan_options(fps, only=None):
+    shots, t = [], 0.0
+    for st in OPT_KINDS:
+        for n in range(1, 6):
+            name = f'ao-{st}-{n}'
+            if only and name not in only and st not in only:
+                continue
+            pre = OPT_CARD if n == 1 else 0
+            fr = round((pre + OPT_DUR) * fps)
+            cards = ([{'card': f'ao-{st}', 'in': 0, 'out': pre, 'fade': 0.3}] if pre else []) + [{'card': name, 'in': pre, 'out': fr / fps, 'fade': 0.25}]
+            shots.append({'name': name, 'start': t, 'frames': fr, 'dur': fr / fps, 'bar0': 0, 'lead': 0, 'xf': 0, 'card': None, 'move': 1,
+                          'pre': pre / (pre + OPT_DUR), 'cards': cards})
+            t += fr / fps
+    if only and not shots:
+        mt.die(f"no option called {', '.join(only)} (the kinds: {', '.join(OPT_KINDS)}; a house: ao-castle-1 and so on)")
+    return shots, t
+
+
+def assemble_options(work, plan, w, h, fps, crf, out):
+    """Each shot with its own cards over it (a kind's card from the cut, fading out to show its first house; a house's number fading in
+    over it and kept to the cut), then all of them joined as they are."""
+    segs = os.path.join(work, 'segs')
+    shutil.rmtree(segs, ignore_errors=True); os.makedirs(segs)
+    for k, s in enumerate(plan):
+        args = ['ffmpeg', '-hide_banner', '-loglevel', 'error', '-y', '-i', os.path.join(work, 'clips', s['name'] + '.mp4')]
+        for c in s['cards']:
+            args += ['-loop', '1', '-framerate', str(fps), '-t', f"{s['dur']:.3f}", '-i', os.path.join(work, 'cards', c['card'] + '.png')]
+        g, prev = [f'[0:v]settb=AVTB,fps={fps},format=yuv444p,setpts=PTS-STARTPTS[b0]'], 'b0'
+        for j, c in enumerate(s['cards']):
+            a, b, f = c['in'], c['out'], c['fade']
+            fades = ([f'fade=t=in:st={a:.3f}:d={f:.2f}:alpha=1'] if a > 0 else []) + ([f'fade=t=out:st={b - f:.3f}:d={f:.2f}:alpha=1'] if b < s['dur'] - 0.01 else [])
+            g.append(f'[{j + 1}:v]' + ','.join([f'scale={w}:{h}', 'format=rgba'] + fades) + f'[c{j}]')
+            g.append(f"[{prev}][c{j}]overlay=enable='between(t,{a:.3f},{b:.3f})':format=auto[b{j + 1}]")
+            prev = f'b{j + 1}'
+        g.append(f'[{prev}]format=yuv420p[v]')
+        seg = os.path.join(segs, f'{k:02d}-{s["name"]}.mp4')
+        subprocess.run(args + ['-filter_complex', ';'.join(g), '-map', '[v]', '-c:v', 'libx264', '-preset', 'slow', '-crf', str(crf), '-r', str(fps), seg], check=True)
+        print(f'  {s["name"]}', end='\n' if k % 5 == 4 else '', flush=True)
+    lst = os.path.join(segs, 'list.txt')
+    open(lst, 'w').write(''.join(f"file '{f}'\n" for f in sorted(os.listdir(segs)) if f.endswith('.mp4')))
+    subprocess.run(['ffmpeg', '-hide_banner', '-loglevel', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', lst, '-c', 'copy', '-movflags', '+faststart', out], check=True)
 
 
 def plan_edit(fps, only=None):
@@ -84,9 +137,10 @@ def main():
     ap.add_argument('--stills', action='store_true', help='only the first, middle and last frame of each shot, tiled')
     ap.add_argument('--silent', action='store_true', help='no sound at all')
     ap.add_argument('--music-only', action='store_true', help='only make the music (work/arch/music.wav)')
+    ap.add_argument('--options', action='store_true', help='not the film: five houses of each kind to choose its from, numbered, without sound (--shots: kinds or houses, e.g. castle,ao-perp-2)')
     ap.add_argument('--ambient', type=float, default=2.0, help="how loud the game's own sound is under the music (the town: the wind, the birds, a dog, the yard)")
     ap.add_argument('--out', help='output file (default: kashtan-arch-LANG-WxH-LAYOUT-Ns.mp4 here)')
-    ap.add_argument('--work', default=os.path.join(HERE, 'work', 'arch'), help='folder for the intermediate files')
+    ap.add_argument('--work', help='folder for the intermediate files (default: work/arch, or work/arch-options)')
     ap.add_argument('--port', type=int, default=0, help='port to serve the game on (default: any free one)')
     a = ap.parse_args()
     sys.stdout.reconfigure(line_buffering=True)
@@ -100,10 +154,16 @@ def main():
     ss = a.supersample or (2 if w * h <= 2560 * 1440 else 1)
     ss = min(ss, max(1.0, math.floor(math.sqrt(mt.MAX_DRAWN / (w * h)) * 100) / 100))
     only = [s.strip() for s in a.shots.split(',')] if a.shots else None
-    plan, cards, total = plan_edit(a.fps, only)
+    if a.options:
+        plan, total = plan_options(a.fps, only)
+        cards = [c for s in plan for c in s['cards']]   # (for cards.mjs to draw: each shot lays its own over itself)
+        a.silent = True
+    else:
+        plan, cards, total = plan_edit(a.fps, only)
     layout = 'scope' if w / h > 2.1 else 'landscape' if w > h else 'square' if w == h else 'portrait'
-    out = os.path.abspath(a.out or os.path.join(HERE, f'kashtan-arch-{a.lang}-{w}x{h}{mt.rate_tag(a.fps)}-{layout}-{round(total)}s.mp4'))
-    work = os.path.abspath(a.work)
+    film = 'arch-options' if a.options else 'arch'
+    out = os.path.abspath(a.out or os.path.join(HERE, f'kashtan-{film}-{a.lang}-{w}x{h}{mt.rate_tag(a.fps)}-{layout}-{round(total)}s.mp4'))
+    work = os.path.abspath(a.work or os.path.join(HERE, 'work', film))
     print(f'{a.lang}: {w}x{h} {layout} at {a.fps} fps, drawn at {int(w * ss)}x{int(h * ss)}; {total:.1f} s, {len(plan)} shots, {BPM} a minute ({BAR:.3f} s a bar)')
     print('  ' + '  '.join(f"{s['name']} {s['dur']:.2f}" for s in plan))
 
@@ -143,7 +203,10 @@ def main():
             print('\nwords')
             mt.node('cards.mjs', work)
         print('\ntogether')
-        mt.assemble(work, plan, cards, total, w, h, a.fps, a.crf, out, a.silent, music=None if a.silent else music, ambient=a.ambient)
+        if a.options:
+            assemble_options(work, plan, w, h, a.fps, a.crf, out)
+        else:
+            mt.assemble(work, plan, cards, total, w, h, a.fps, a.crf, out, a.silent, music=None if a.silent else music, ambient=a.ambient)
     finally:
         srv.terminate()
     print(f'\n{out}\n{w}x{h}, {total:.1f} s, {os.path.getsize(out) / 1e6:.0f} MB, made in {time.time() - t0:.0f} s')
