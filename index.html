@@ -9375,6 +9375,7 @@ const homeWin = new THREE.Group(); scene.add(homeWin);
 
 /* ============================== the neighbourhood cat ============================== */
 function roofY(z, x = GAR_X - 0.1){ let best = null, bd = 1e9; for (const g of GARAGES){ const d = Math.abs(g.z - z); if (d < bd){ bd = d; best = g; } } return (best ? best.h + 0.1 : 2.6) + (GAR_X + 0.1 - x) * 0.03; }
+const CAT_LEG = 1.19;   // the cat's legs, as long against its body as the film's cat's
 const cat = { root: new THREE.Group(), body: new THREE.Group(), chest: new THREE.Group(), head: new THREE.Group(), F: [], H: [], tail: [], ears: [], eyes: [], q: [], state: 'hidden', timer: 7, phase: 0,
   thighD: [0, 0], seen: false, preySeen: false, meowT: 0, where: '', force: null, blinkT: 2, earT: 3, ga: 0, cur: null };
 { // a tuxedo cat after the photo: black, white bib and chin and blaze, white socks; soft fur with a sheen at the edges
@@ -9413,9 +9414,13 @@ const cat = { root: new THREE.Group(), body: new THREE.Group(), chest: new THREE
     g.setAttribute('color', new THREE.BufferAttribute(C, 3)); return g; };
   const E = (rx, ry, rz, ws = 18, hs = 13) => new THREE.SphereGeometry(1, ws, hs).scale(rx, ry, rz);
   const add = (parent, geo, mat, x = 0, y = 0, z = 0, rx = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.rotation.x = rx; m.castShadow = true; parent.add(m); return m; };
-  const limb = (r0, r1, len) => { const g = new THREE.CapsuleGeometry(1, len, 5, 12).translate(0, -len / 2, 0), pa = g.attributes.position;   // tapering, hanging from 0 to -len
-    for (let i = 0; i < pa.count; i++){ const y = pa.getY(i), r = lerp(r0, r1, clamp(-y / len)), yy = y > 0 ? y * r : y < -len ? -len + (y + len) * r : y; pa.setXYZ(i, pa.getX(i) * r, yy, pa.getZ(i) * r); }
-    g.computeVertexNormals(); return g; };
+  // a limb: tapering from r0 at its top (0) to r1 at its foot (-len), round at both ends; turned on a lathe through a profile with rings all
+  // the way along it, so a colour can change partway down (a white stocking from mid-shin), not only blend from end to end
+  const limb = (r0, r1, len) => { const P = [], NC = 5, NL = 14;
+    for (let i = 0; i <= NC; i++){ const a = i / NC * Math.PI / 2; P.push(new THREE.Vector2(Math.max(1e-4, r1 * Math.sin(a)), -len - r1 * Math.cos(a))); }
+    for (let j = 1; j < NL; j++){ const t = j / NL; P.push(new THREE.Vector2(lerp(r1, r0, t), -len + len * t)); }
+    for (let i = 0; i <= NC; i++){ const a = i / NC * Math.PI / 2; P.push(new THREE.Vector2(Math.max(1e-4, r0 * Math.cos(a)), r0 * Math.sin(a))); }
+    const g = new THREE.LatheGeometry(P, 12); g.computeVertexNormals(); return g; };
   const sm = (x, e0, e1) => smooth((x - e0) / (e1 - e0));
   cat.body.position.set(0, 0.22, -0.12); cat.root.add(cat.body);
   add(cat.body, paint(E(0.06, 0.068, 0.08), () => 0), fur, 0, 0.012, 0.0).visible = false;      // (old haunches, replaced by the sculpted body)
@@ -9423,7 +9428,7 @@ const cat = { root: new THREE.Group(), body: new THREE.Group(), chest: new THREE
   cat.chest.position.set(0, 0, 0.118); cat.body.add(cat.chest);   // the chest bone: the body bends here when the cat sits up
   add(cat.chest, paint(E(0.064, 0.082, 0.085), (n) => sm(n.z * 0.92 - n.y * 0.3, 0.68, 0.84) * sm(0.5 - Math.abs(n.x), 0, 0.18)), fur, 0, -0.008, 0.095).visible = false;   // (old chest)
   cat.neck = add(cat.chest, paint(E(0.05, 0.06, 0.07), (n) => sm(n.z * 0.7 - n.y * 0.7, 0.0, 0.3) * sm(0.75 - Math.abs(n.x), 0, 0.25)), fur, 0, 0.05, 0.158, -0.6); cat.neck.visible = false;   // (old neck)
-  cat.head.position.set(0, 0.012, 0.187); cat.head.scale.setScalar(1.24); cat.chest.add(cat.head);   // a big round head carried low and forward, its crown level with the back
+  const HEAD_S = 1.52; cat.head.position.set(0, 0.012, 0.187); cat.head.scale.setScalar(HEAD_S); cat.chest.add(cat.head);   // (the head 3.6 times into the torso's length, as the film's cat's is)   // a big round head carried low and forward, its crown level with the back
   // head: skull with the white blaze, cheeks with a white lower face, whisker pads, chin, nose, eyes, ears, whiskers
   /* the head, after a photograph of a tuxedo cat face on: not a ball but one smooth sculpted skin, a broad rounded wedge, widest at
      the jowls below the eyes, the crown flatter between the ears; the eyes set in shallow sockets; a short nose bridge down to a small
@@ -9511,20 +9516,22 @@ const cat = { root: new THREE.Group(), body: new THREE.Group(), chest: new THREE
       let px = x0, py = y0, pz = z0; for (let k = 0; k < 4; k++){ const t = (k + 1) / 4, nx = x0 + sd * L * t * 0.75, ny = y0 + L * t * 0.55 - 0.01 * t * t, nz = z0 + 0.006 * t - 0.012 * t * t; P.push(px, py, pz, nx, ny, nz); px = nx; py = ny; pz = nz; } }
     const wg = new THREE.BufferGeometry(); wg.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
     cat.head.add(new THREE.LineSegments(wg, new THREE.LineBasicMaterial({ color: '#f2f0ea', transparent: true, opacity: 0.8 }))); }
-  // legs: front (shoulder, elbow, wrist, paw) hanging from the chest; hind (hip, knee, hock, paw) from the haunches. White socks.
+  // legs: front (shoulder, elbow, wrist, paw) hanging from the chest; hind (hip, knee, hock, paw) from the haunches. White socks. LEG: their
+  // length, after the film's cat's (the walk's solver reaches its paws with the same lengths: CAT_LEG)
+  const LEG = CAT_LEG;
   for (const sd of [-1, 1]){ const L = { s: new THREE.Group(), e: new THREE.Group(), w: new THREE.Group(), paw: new THREE.Group(), fold: 0, rest: new V3() };
     L.s.position.set(sd * 0.024, -0.055, 0.095); L.sz = 0.095; cat.chest.add(L.s);
-    add(L.s, paint(limb(0.018, 0.024, 0.112), () => 0), fur, 0, 0.01, 0);   // the upper arm, hidden in the chest but for the elbow
-    L.e.position.set(0, -0.112, 0); L.s.add(L.e); add(L.e, paint(limb(0.024, 0.018, 0.106), () => 0), fur); add(L.e, paint(limb(0.0187, 0.0183, 0.024), () => 1), fur, 0, -0.083, 0);
+    add(L.s, paint(limb(0.018, 0.024, 0.112 * LEG), () => 0), fur, 0, 0.01, 0);   // the upper arm, hidden in the chest but for the elbow
+    L.e.position.set(0, -0.112 * LEG, 0); L.s.add(L.e); add(L.e, paint(limb(0.024, 0.018, 0.106 * LEG), () => 0), fur); add(L.e, paint(limb(0.0187, 0.0183, 0.024 * LEG), () => 1), fur, 0, -0.083 * LEG, 0);
     add(L.e, paint(E(0.0245, 0.026, 0.026), () => 0), fur, 0, 0.002, -0.003);   // the elbow
-    L.w.position.set(0, -0.107, 0); L.e.add(L.w); L.paw.position.set(0, -0.006, 0); L.w.add(L.paw);
+    L.w.position.set(0, -0.107 * LEG, 0); L.e.add(L.w); L.paw.position.set(0, -0.006, 0); L.w.add(L.paw);
     add(L.paw, paint(E(0.0205, 0.0115, 0.026), () => 1), fur, 0, -0.002, 0.009); cat.F.push(L); }
   for (const sd of [-1, 1]){ const L = { h: new THREE.Group(), k: new THREE.Group(), a: new THREE.Group(), paw: new THREE.Group(), fold: 0, rest: new V3() };
     L.h.position.set(sd * 0.04, -0.02, -0.035); cat.body.add(L.h);
-    add(L.h, paint(limb(0.044, 0.031, 0.1), () => 0), fur, sd * -0.006, 0.0, 0.0, -0.3155).scale.set(0.82, 1, 1.2);   // the thigh: black trousers down over the knee
-    L.k.position.set(0, -0.098, 0.032); L.h.add(L.k); add(L.k, paint(limb(0.027, 0.019, 0.118), (n, v) => sm(-v.y, 0.024, 0.036)), fur);   // white from just below the knee: the stocking
-    L.a.position.set(0, -0.118, 0); L.k.add(L.a); add(L.a, paint(limb(0.019, 0.0165, 0.078), () => 1), fur); add(L.a, paint(E(0.0178, 0.019, 0.0195), () => 1), fur, 0, 0.002, -0.001);   // the hock
-    L.paw.position.set(0, -0.078, 0); L.a.add(L.paw); add(L.paw, paint(E(0.0205, 0.0115, 0.028), () => 1), fur, 0, -0.002, 0.011); cat.H.push(L); }
+    add(L.h, paint(limb(0.044, 0.031, 0.1 * LEG), () => 0), fur, sd * -0.01, -0.012, 0.0, -0.3155).scale.set(0.74, 1, 1.12);   // (its top kept inside the haunch)   // the thigh: black trousers down over the knee
+    L.k.position.set(0, -0.098 * LEG, 0.032 * LEG); L.h.add(L.k); add(L.k, paint(limb(0.031, 0.02, 0.118 * LEG), (n, v) => sm(-v.y, 0.075, 0.095)), fur);   // (black down past the knee to mid-shin, the stocking below)   // white from just below the knee: the stocking
+    L.a.position.set(0, -0.118 * LEG, 0); L.k.add(L.a); add(L.a, paint(limb(0.019, 0.0165, 0.078 * LEG), () => 1), fur); add(L.a, paint(E(0.0178, 0.019, 0.0195), () => 1), fur, 0, 0.002, -0.001);   // the hock
+    L.paw.position.set(0, -0.078 * LEG, 0); L.a.add(L.paw); add(L.paw, paint(E(0.0205, 0.0115, 0.028), () => 1), fur, 0, -0.002, 0.011); cat.H.push(L); }
   /* the body as one smooth sculpted skin, lofted through sections measured off a side view of a walking cat: the round rump
      and high hips, the flank tucked up in front of the thighs, deep ribs, a slight dip behind the shoulder blades, the deep chest,
      and the neck rising forward into the head. It is skinned to three bones (body, chest, head) and re-posed every frame,
@@ -9533,10 +9540,12 @@ const cat = { root: new THREE.Group(), body: new THREE.Group(), chest: new THREE
     //            z       y      half-w  half-h  (cat.body space; y up, z forward)
     // traced off a side-on frame of the video: a deep, compact body; the round rump with the tail rising from its top; the haunches
     // swelling down into the thighs; the deep chest; and no neck to speak of, the throat running straight forward into the head
-    const SEC = [[-0.152, 0.012, 0.008, 0.008], [-0.148, 0.013, 0.03, 0.036], [-0.139, 0.015, 0.047, 0.056], [-0.125, 0.016, 0.06, 0.072], [-0.105, 0.012, 0.069, 0.086],
-                 [-0.08, 0.002, 0.074, 0.1], [-0.05, -0.006, 0.075, 0.104], [-0.015, 0.0, 0.072, 0.096], [0.022, 0.006, 0.068, 0.086], [0.06, -0.006, 0.068, 0.094],
-                 [0.095, -0.02, 0.07, 0.1], [0.13, -0.031, 0.068, 0.1], [0.165, -0.035, 0.065, 0.098], [0.198, -0.031, 0.061, 0.093], [0.226, -0.02, 0.057, 0.082],
-                 [0.25, -0.006, 0.053, 0.068], [0.272, 0.004, 0.048, 0.056], [0.295, 0.01, 0.042, 0.046]];
+    // (and its back's line after the film again, side on against a plain wall: highest mid-back, the rump lower and rounding down into the
+    // thighs, the shoulders fuller; the belly as it was)
+    const SEC = [[-0.1409, 0.0035, 0.004, 0.0049], [-0.1389, 0.0032, 0.018, 0.0227], [-0.1343, 0.0025, 0.0315, 0.0397], [-0.1274, 0.0014, 0.0438, 0.0553], [-0.1184, 0.0, 0.0545, 0.0687], [-0.1076, -0.0017, 0.0632, 0.0797], [-0.0954, -0.0036, 0.0696, 0.0878], [-0.0823, -0.0056, 0.0734, 0.0926],   // (the rump: one round end from where the body is at its full depth, no groove round it)
+                 [-0.05, -0.011, 0.075, 0.099], [-0.015, -0.001, 0.072, 0.095], [0.022, 0.0075, 0.068, 0.0875], [0.06, -0.0025, 0.068, 0.0975],
+                 [0.095, -0.0145, 0.07, 0.1055], [0.13, -0.0235, 0.068, 0.1075], [0.165, -0.0265, 0.065, 0.1065], [0.198, -0.0235, 0.061, 0.1005], [0.226, -0.015, 0.057, 0.087],
+                 [0.25, -0.0035, 0.053, 0.0705], [0.272, 0.005, 0.048, 0.057], [0.295, 0.01, 0.042, 0.046]];
     const SHZ = z => z;
     const n = SEC.length, cr1 = (a, i, t) => { const p0 = SEC[Math.max(0, i - 1)][a], p1 = SEC[i][a], p2 = SEC[Math.min(n - 1, i + 1)][a], p3 = SEC[Math.min(n - 1, i + 2)][a];
       return 0.5 * (2 * p1 + (-p0 + p2) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t * t + (-p0 + 3 * p1 - 3 * p2 + p3) * t * t * t); };
@@ -9546,19 +9555,20 @@ const cat = { root: new THREE.Group(), body: new THREE.Group(), chest: new THREE
     const headRestB = chestRest.clone().multiply(headRest);
     const rings = []; for (let j = 0; j <= NV; j++) rings.push(at(j / NV * (n - 1)));
     for (let j = 0; j <= NV; j++){ const [z, y, rx, ry] = rings[j], a = rings[Math.max(0, j - 1)], b = rings[Math.min(NV, j + 1)];
-      const T = new V3(0, b[1] - a[1], b[0] - a[0]).normalize(), up = new V3(0, 1, 0).addScaledVector(T, -T.y).normalize(), side = new V3(1, 0, 0);
+      const T = new V3(0, (b[1] - a[1]) * sm(z, 0.06, 0.16), b[0] - a[0]).normalize(), up = new V3(0, 1, 0).addScaledVector(T, -T.y).normalize(), side = new V3(1, 0, 0);   // (the sections stand square to the spine only where the neck rises; along the back and the rump they stand upright, or a dip in the spine tilts the big rings over the rump's and folds the skin)
       const wc = sm(z, 0.06, 0.2), wh = sm(z, 0.245, 0.292);
       for (let i = 0; i < NU; i++){ const th = i / NU * TAU, c = Math.cos(th), sn = Math.sin(th);
         // a slightly squared section (a cat is flatter at the back and the sides than an ellipse); the belly hangs a touch lower
         const k = 2.0, cx = Math.sign(c) * Math.abs(c) ** (2 / k), sy = Math.sign(sn) * Math.abs(sn) ** (2 / k), sag = 1;
-        const P = new V3(0, y, z).addScaledVector(side, cx * rx).addScaledVector(up, sy * ry * sag); P.z = SHZ(P.z); pos.push(P.x, P.y, P.z);
+        const haunch = sm(-z, -0.03, 0.02), fl = 1 + 0.16 * haunch * sm(-sy, -0.35, 0.45) - 0.1 * haunch * sm(sy, 0.3, 0.9);   // (the thighs: wider low, the pelvis narrower on top)
+        const P = new V3(0, y, z).addScaledVector(side, cx * rx * fl).addScaledVector(up, sy * ry * sag); P.z = SHZ(P.z); pos.push(P.x, P.y, P.z);
         comb.push(-T.x, -T.y - 0.35, -T.z);   // (the fur lies back towards the tail, and a little down the flanks)
         W.push(1 - Math.max(wc, wh), wc * (1 - wh), wh, z > -0.02 && z < 0.24 ? Math.sin(Math.PI * (z + 0.02) / 0.26) : 0);
-        WT.push(Math.sign(P.x) * sm(-P.y, -0.02, 0.07) * sm(P.z, -0.14, -0.1) * (1 - sm(P.z, -0.01, 0.035)) * sm(Math.abs(P.x), 0.01, 0.05));   // the haunch: moves with the thigh
+        WT.push(Math.sign(P.x) * 0.55 * sm(-P.y, -0.01, 0.07) * Math.exp(-(((P.z + 0.035) / 0.042) ** 2)) * sm(Math.abs(P.x), 0.015, 0.06));   // the haunch: the skin round the hip and below it moves with the thigh; not the rump's end, far behind the hip, which would fold over itself
         // the tuxedo's white: a broad bib over the front of the chest, wrapping round its sides to the forelegs, up the throat to the chin,
         // and a strip on along the belly to the hind legs
         const down = -sy, ax = Math.abs(cx);
-        const bib = sm(z, 0.185, 0.215) * sm(down, 0.42 - 2.8 * Math.max(0, z - 0.19), 0.54 - 2.8 * Math.max(0, z - 0.19)) * sm(0.97 - ax, 0, 0.08);
+        const bib = sm(z, 0.2, 0.23) * sm(down, 0.55 - 3 * Math.max(0, z - 0.21), 0.68 - 3 * Math.max(0, z - 0.21)) * sm(0.75 - ax, 0, 0.1);   // (on the chest's front, not round its flanks)
         const throat = sm(z, 0.235, 0.26) * sm(down, -0.35, -0.05);
         const belly = sm(z, -0.06, 0.0) * sm(down, 0.8, 0.93) * sm(0.5 - ax, 0, 0.2);
         const w = clamp(Math.max(bib, throat, belly));
@@ -9585,8 +9595,8 @@ const cat = { root: new THREE.Group(), body: new THREE.Group(), chest: new THREE
       pa.needsUpdate = true; g.computeVertexNormals(); };
   }
   // the tail: twelve segments, thick at the root, a rounded tip
-  let parent = new THREE.Group(); parent.position.set(0, 0.07, -0.106); cat.body.add(parent); cat.tailRoot = parent;
-  for (let i = 0; i < 12; i++){ const seg = new THREE.Group(); if (i) seg.position.z = -0.028; parent.add(seg); const r = lerp(0.021, 0.0145, i / 11);
+  let parent = new THREE.Group(); parent.position.set(0, 0.074, -0.072); cat.body.add(parent); cat.tailRoot = parent;   // (from the top of the rump, as the film's cat's)
+  for (let i = 0; i < 12; i++){ const seg = new THREE.Group(); if (i) seg.position.z = -0.0336; parent.add(seg); const r = lerp(0.021, 0.0145, i / 11);   // (as long as the film's cat's: four fifths of its body)
     cat.tail.push(seg); parent = seg; }
   { // the tail's skin: one smooth tube through the bones, thick at the root, ending in a round tip; rebuilt as the tail moves
     const NR = 12, NS = 44, N = (NS + 1) * NR + 1, g = new THREE.BufferGeometry(), pos = new Float32Array(N * 3), col = new Float32Array(N * 3), idx = [];
@@ -9596,9 +9606,9 @@ const cat = { root: new THREE.Group(), body: new THREE.Group(), chest: new THREE
     g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setIndex(idx);
     const mesh = new THREE.Mesh(g, fur); mesh.castShadow = true; mesh.frustumCulled = false; cat.body.add(mesh);
     const fp = new Float32Array(N * 3), fd = new Float32Array(N * 3);   // (the fur: seeded on the tail laid out straight; combed towards its tip, as it now lies)
-    for (let j = 0; j <= NS; j++) for (let i = 0; i < NR; i++){ const a = i / NR * TAU, o = (j * NR + i) * 3; fp[o] = j / NS * 0.34; fp[o + 1] = Math.cos(a) * 0.018; fp[o + 2] = Math.sin(a) * 0.018; }
-    fp[(N - 1) * 3] = 0.345; g.setAttribute('furP', new THREE.BufferAttribute(fp, 3)); g.setAttribute('furD', new THREE.BufferAttribute(fd, 3)); cat.body.add(furShells(g, 0.013, 0.0015));
-    const P = cat.tail.map(() => new V3()).concat([new V3()]), curve = new THREE.CatmullRomCurve3(P, false, 'centripetal'), inv = new THREE.Matrix4(), end = new V3(0, 0, -0.026);
+    for (let j = 0; j <= NS; j++) for (let i = 0; i < NR; i++){ const a = i / NR * TAU, o = (j * NR + i) * 3; fp[o] = j / NS * 0.4; fp[o + 1] = Math.cos(a) * 0.02; fp[o + 2] = Math.sin(a) * 0.02; }
+    fp[(N - 1) * 3] = 0.405; g.setAttribute('furP', new THREE.BufferAttribute(fp, 3)); g.setAttribute('furD', new THREE.BufferAttribute(fd, 3)); cat.body.add(furShells(g, 0.013, 0.0015));
+    const P = cat.tail.map(() => new V3()).concat([new V3()]), curve = new THREE.CatmullRomCurve3(P, false, 'centripetal'), inv = new THREE.Matrix4(), end = new V3(0, 0, -0.031);
     const C = new V3(), Tn = new V3(), Nn = new V3(1, 0, 0), Bn = new V3(), prevT = new V3(), q = new THREE.Quaternion();
     const Q = new V3(), Q0 = new V3();
     cat.tailSkin = (sitW = 0) => { cat.body.updateMatrixWorld(true); inv.copy(cat.body.matrixWorld).invert();
@@ -9607,7 +9617,7 @@ const cat = { root: new THREE.Group(), body: new THREE.Group(), chest: new THREE
       if (sitW > 0.001){   // sitting: the tail drops to the ground behind and curls round beside the paws
         const g = catPaws(), zc = (g.zF + g.zH) / 2, r = Math.max(0.1, (g.zF - g.zH) / 2 + 0.07), n = P.length - 1;
         Q0.copy(P[0]).applyMatrix4(cat.body.matrixWorld).applyMatrix4(catInv);   // the root, in the cat's ground frame
-        for (let i = 1; i <= n; i++){ const u = i / n, rr = lerp(0.021, 0.015, u);
+        for (let i = 1; i <= n; i++){ const u = i / n, rr = lerp(0.0235, 0.017, u);
           if (u < 0.24){ const k = u / 0.24; Q.set(lerp(Q0.x, 0.02, k), lerp(Q0.y, rr, Math.sqrt(k)), lerp(Q0.z, zc - r * 0.97, k)); }
           else { const a = Math.PI - 0.2 - (u - 0.24) / 0.76 * 1.95; Q.set(Math.sin(a) * r, rr, zc + Math.cos(a) * r); }
           Q.applyMatrix4(cat.root.matrixWorld).applyMatrix4(inv); P[i].lerp(Q, sitW); } }
@@ -9615,7 +9625,7 @@ const cat = { root: new THREE.Group(), body: new THREE.Group(), chest: new THREE
       for (let j = 0; j <= NS; j++){ const u = j / NS; curve.getPoint(u, C); curve.getTangent(u, Tn).normalize();
         if (j) { q.setFromUnitVectors(prevT, Tn); Nn.applyQuaternion(q); }   // carried along the curve without twisting
         Nn.addScaledVector(Tn, -Nn.dot(Tn)).normalize(); Bn.crossVectors(Tn, Nn); prevT.copy(Tn);
-        const r = lerp(0.021, 0.0152, u) * (u > 0.86 ? Math.sqrt(Math.max(0.02, 1 - ((u - 0.86) / 0.14) ** 2)) : 1) * (1 + 0.1 * sm(u, 0.7, 0.86));
+        const r = lerp(0.0235, 0.017, u) * (u > 0.86 ? Math.sqrt(Math.max(0.02, 1 - ((u - 0.86) / 0.14) ** 2)) : 1) * (1 + 0.1 * sm(u, 0.7, 0.86));
         for (let i = 0; i < NR; i++){ const a = i / NR * TAU, ca = Math.cos(a) * r, sa = Math.sin(a) * r, o = (j * NR + i) * 3;
           pos[o] = C.x + Nn.x * ca + Bn.x * sa; pos[o + 1] = C.y + Nn.y * ca + Bn.y * sa; pos[o + 2] = C.z + Nn.z * ca + Bn.z * sa; fd[o] = Tn.x; fd[o + 1] = Tn.y; fd[o + 2] = Tn.z; } }
       curve.getPoint(1, C); pos[(N - 1) * 3] = C.x + Tn.x * 0.004; pos[(N - 1) * 3 + 1] = C.y + Tn.y * 0.004; pos[(N - 1) * 3 + 2] = C.z + Tn.z * 0.004;
@@ -9655,7 +9665,7 @@ const cat = { root: new THREE.Group(), body: new THREE.Group(), chest: new THREE
   // a sparrow it has caught: dead, limp, held across the middle. Its brown back streaked dark, buff underneath, a grey crown and the black
   // bib, the chestnut wings with their white bar (one folded, one hanging half open), the tail's little fan, the head lolling, the feet curled.
   // In metres (the cat's head is drawn 1.24 times its size, so the sparrow is drawn smaller inside it)
-  cat.bird = (() => { const root = new THREE.Group(), g = new THREE.Group(); g.scale.setScalar(1 / 1.24); root.add(g);
+  cat.bird = (() => { const root = new THREE.Group(), g = new THREE.Group(); g.scale.setScalar(1 / HEAD_S); root.add(g);
     const C_ = h => new THREE.Color(h), mix_ = (a, b, t) => a.clone().lerp(b, clamp(t)), hsh = (x, y, z) => { const v = Math.sin(x * 1271.3 + y * 3117.7 + z * 791.1) * 43758.5; return v - Math.floor(v); };
     const coloured = (geo, col) => { const pa = geo.attributes.position, c = new Float32Array(pa.count * 3), v = new V3(); for (let i = 0; i < pa.count; i++){ v.fromBufferAttribute(pa, i); const k = col(v); c[i * 3] = k.r; c[i * 3 + 1] = k.g; c[i * 3 + 2] = k.b; } geo.setAttribute('color', new THREE.BufferAttribute(c, 3)); return geo; };
     const feathers = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, side: THREE.DoubleSide });
@@ -9681,7 +9691,7 @@ const cat = { root: new THREE.Group(), body: new THREE.Group(), chest: new THREE
     for (const sd of [-1, 1]){ part(coloured(new THREE.CylinderGeometry(0.0011, 0.001, 0.016, 5), () => C_('#8c6c5a')), 0.004, -0.019, sd * 0.005, 0.5);
       part(coloured(new THREE.TorusGeometry(0.003, 0.0008, 4, 8, Math.PI * 1.3), () => C_('#8c6c5a')), 0.0, -0.026, sd * 0.005, 0.4); }
     // held across the mouth, slantwise (so its shape shows from most sides), hanging a little to one side
-    g.scale.setScalar(1.12 / 1.24); g.rotation.set(-0.3, 0.75, 0.15); root.position.set(0.006, -0.05, 0.07); return root; })();
+    g.scale.setScalar(1.12 / HEAD_S); g.rotation.set(-0.3, 0.75, 0.15); root.position.set(0.006, -0.05, 0.07); return root; })();
   cat.head.add(cat.mouse, cat.bird); cat.mouse.visible = cat.bird.visible = false;
   cat.root.rotation.order = 'YXZ'; cat.root.visible = false; scene.add(cat.root);
 }
@@ -9880,12 +9890,12 @@ function catGait(wk, S, D){
     catT.set(L.rest.x, 0.011 + dy, L.rest.z + dz).applyMatrix4(catMi);
     if (front){
       const sw = clamp(dz / (A / 2 || 1), -1, 1), sz = L.sz + (sw > 0 ? 0.016 : 0.03) * sw; L.s.position.z = lerp(L.sz, sz, wk);   // the shoulder blade swings with the leg
-      const l1 = 0.112, l2 = 0.107, py = L.s.position.y, pz = L.s.position.z, Dy = catT.y + 0.006 - py, Dz = catT.z - pz;
+      const l1 = 0.112 * CAT_LEG, l2 = 0.107 * CAT_LEG, py = L.s.position.y, pz = L.s.position.z, Dy = catT.y + 0.006 - py, Dz = catT.z - pz;
       const d = clamp(Math.hypot(Dy, Dz), 0.02, (l1 + l2) * 0.999), phi = Math.atan2(-Dz, -Dy), a1 = Math.acos(clamp((l1 * l1 + d * d - l2 * l2) / (2 * l1 * d), -1, 1));
       const t1 = phi + a1, ey = py - l1 * Math.cos(t1), ez = pz - l1 * Math.sin(t1), t2 = Math.atan2(-(catT.z - ez), -(catT.y + 0.006 - ey));   // the elbow behind
       L.s.rotation.x = lerp(L.s.rotation.x, t1, wk); L.e.rotation.x = lerp(L.e.rotation.x, t2 - t1, wk); L.w.rotation.x *= 1 - wk;
     } else {
-      const l1 = 0.1031, l2 = 0.118, l3 = 0.078, th0 = -0.3155, g = 0.5 + flick, py = L.h.position.y, pz = L.h.position.z;
+      const l1 = 0.1031 * CAT_LEG, l2 = 0.118 * CAT_LEG, l3 = 0.078 * CAT_LEG, th0 = -0.3155, g = 0.5 + flick, py = L.h.position.y, pz = L.h.position.z;
       const Ay = -l1 - l3 * Math.cos(g), Az = -l3 * Math.sin(g), LA = Math.hypot(Ay, Az), dl = Math.atan2(-Az, -Ay), Dy = catT.y - py, Dz = catT.z - pz;
       const d = clamp(Math.hypot(Dy, Dz), Math.abs(LA - l2) + 1e-3, (LA + l2) * 0.999), phi = Math.atan2(-Dz, -Dy), aA = Math.acos(clamp((LA * LA + d * d - l2 * l2) / (2 * LA * d), -1, 1));
       const tf = phi - aA - dl, ky = py - l1 * Math.cos(tf), kz = pz - l1 * Math.sin(tf);   // the stifle forward
@@ -9931,7 +9941,7 @@ function updateCat(dt, t){
   c.wk = (c.wk ?? 0) + ((pose === 'walk' ? 1 : 0) - (c.wk ?? 0)) * Math.min(1, dt * 6);   // how much the gait drives the legs (eases in and out of poses)
   // sitting upright: bring the head forward over the chest and stand the neck up under it, so the neck never hides the face
   const sk = clamp(-(c.rx + c.cb) / 1.45);
-  cat.head.position.set(0, lerp(0.012, -0.005, sk), lerp(0.187, 0.2, sk)); cat.neck.position.set(0, lerp(0.05, 0.0, sk), lerp(0.158, 0.15, sk)); cat.neck.rotation.x = lerp(-0.6, 0.2, sk);
+  cat.head.position.set(0, lerp(0.008, -0.005, sk), lerp(0.187, 0.2, sk)); cat.neck.position.set(0, lerp(0.05, 0.0, sk), lerp(0.158, 0.15, sk)); cat.neck.rotation.x = lerp(-0.6, 0.2, sk);
   // the pose's own leg angles: the stance the gait works about
   cat.F.forEach(L => { L.s.position.z = L.sz; L.s.rotation.x = c.F[0]; L.e.rotation.x = c.F[1]; L.w.rotation.x = c.F[2]; L.fold = 0; });
   cat.H.forEach(L => { L.h.rotation.x = c.Hl[0]; L.k.rotation.x = c.Hl[1]; L.a.rotation.x = c.Hl[2]; L.fold = 0; });

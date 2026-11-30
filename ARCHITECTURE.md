@@ -446,6 +446,11 @@ Call it after changing the mode, season, time, weather or language.
   steps: `{ type: 'go', p, speed, jump | climb | tree }` and `{ type: 'pose', pose, dur }`. `updateCat` plays the steps one at a
   time and hides the cat again when the queue is empty. `catRoute` plans its paths, going round the trunk with `treeDetour`.
   `summonCat` is the secret, and `catScare` runs when you kick the tree.
+  Its proportions are the walking film's (`walking cat.mov`, traced side on and overlaid): the legs `CAT_LEG` long against the
+  body (the walk's solver reaches its paws with the same lengths), the head `HEAD_S` big, the back highest mid-back and the rump
+  one round end, the hind legs black down to mid-shin. The body's sections stand upright along the back and the rump and lean
+  square to the spine only where the neck rises (tilted big rings over a dip would fold the skin over itself), and every limb is
+  turned on a lathe with rings all along it, so a stocking's edge can sit partway down a shin.
   Its head (`HEAD`) is one sculpted skin after a photograph of a tuxedo cat: a smooth union of ellipsoids (cranium, jowls, nose
   bridge, muzzle, whisker pads, chin) with the eye sockets carved out, onto which a sphere's points are pushed along their rays;
   the tuxedo's white is painted on it, and the nose, the mouth, the almond eyes in their rims, the cupped ears (`earShell`) and the
