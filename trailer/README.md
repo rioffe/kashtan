@@ -327,6 +327,7 @@ python3 make_landmarks.py --film synagogue       # -> kashtan-synagogue-en-1920x
 python3 make_landmarks.py --film church --lang ru          # the words in Russian (lv: Latvian)
 python3 make_landmarks.py --film synagogue --size 720p --stills   # look at its shots first (work/synagogue/stills/)
 python3 make_landmarks.py --film church --music-only       # just the music -> work/church/music.wav
+python3 make_landmarks.py --film church --synth fluidsynth # the music through FluidSynth instead of Chrome's Web Audio -> ...-107s-fluidsynth.mp4
 ```
 
 Two films, one for each of the town's landmarks, St. Gertrude's Church and the Great Choral Synagogue, each through a
@@ -345,6 +346,12 @@ for the synagogue its burning in 1941 in the trailer's own words, and the game's
   manuals and pedal; a bass stepping down under suspensions; and the chorale's close on the full organ, its last chord
   turned to D major under the bells. For the synagogue a violin over strings and a harp, in the freygish mode on D, turning to G minor in
   spring and D major in summer. The game's own music, *Oyfn Pripetshik* by the synagogue among it, is left out.
+
+  The music is synthesized in Chrome's Web Audio (`landmark-music.mjs`) by default, the same every run, and on the cut's bars to the
+  sample. With `--synth fluidsynth` the same composition is played through FluidSynth instead (`landmark-music.mjs --midi` collects
+  the notes; `make_landmarks.py` writes them into a MIDI file and renders it through the MuseScore General SoundFont, like the Four
+  Seasons: the organ and its pedal on the Church Organ, the bells on Tubular Bells, the violin on Violin, the strings on Strings
+  Fast, the harp on Harp), and the film is named `-fluidsynth`. The synthesized version stays the default, and its film keeps its name.
 
 ## The yard's films
 
@@ -503,7 +510,7 @@ season's name comes up as it begins.
 | `arch-music.mjs` | Five Blocks Out's music, an original promenade for piano and strings, synthesized offline into `work/arch/music.wav`. |
 | `make_landmarks.py` | The landmarks' films' driver: `--film church` or `--film synagogue`, each film's tempo, edit in bars and words (`FILMS`). |
 | `landmark-shots.js` | The landmarks' shots: the seasons, the times of day, the cameras round, over and up each. Loaded after `shots.js`. |
-| `landmark-music.mjs` | Their music: the church's organ chorale and bells, the synagogue's violin, strings and harp, into `work/FILM/music.wav`. |
+| `landmark-music.mjs` | Their music: the church's organ chorale and bells, the synagogue's violin, strings and harp, into `work/FILM/music.wav`; with `--midi`, the same notes into `work/FILM/midi-events.json` for FluidSynth (`--synth fluidsynth`). |
 | `make_yard.py` | The yard's films' driver: `--film gardens` or `--film chestnut`, each film's tempo, edit in bars and words (`FILMS`). |
 | `yard-shots.js` | The yard's shots: each flower in its season, the tree through its year, the shots that run the season on. Loaded after `shots.js`. |
 | `yard-music.mjs` | Their music: the gardens' pastoral for oboe, flute, clarinet, harp and strings; the chestnut's piano and strings, into `work/FILM/music.wav`. |
