@@ -247,6 +247,7 @@ python3 make_cat.py --size 5160x2160            # 2.39:1, 2160 high (drawn at 1.
 python3 make_cat.py --fps 60                    # 60 frames a second -> kashtan-cat-en-1920x1080-60fps-landscape-65s.mp4
 python3 make_cat.py --size 720p --stills        # look at its shots first (work/cat/stills/)
 python3 make_cat.py --music-only                # just the music -> work/cat/music.wav
+python3 make_cat.py --synth fluidsynth         # the music through FluidSynth instead of Chrome's Web Audio -> ...-65s-fluidsynth.mp4
 ```
 
 A year in the life of our cat, spring to winter, 65 s, 9 shots. At dawn in May it comes along the garage roofs' edge
@@ -271,6 +272,13 @@ timing), with its own shots (`cat-shots.js`) and music (`cat-music.mjs`). Its in
   the hunter, the tune turned minor in autumn, a thump and a scamper down the scale for the kick, the celesta in
   winter, and the clarinet once more at the end. Each season gets its own part of the tune, and each cut lands on a
   bar line; the three changes of season are dissolves.
+
+  The music is synthesized in Chrome's Web Audio (`cat-music.mjs`) by default, the same every run, and on the cut's bars to the
+  sample. With `--synth fluidsynth` the same composition is played through FluidSynth instead (`cat-music.mjs --midi` collects
+  the notes; `make_cat.py` writes them into a MIDI file and renders it through the MuseScore General SoundFont, like the landmarks
+  and the Four Seasons: the clarinet on Clarinet, the flute on Flute, the bassoon on Bassoon, the pizzicato strings on Strings
+  Pizzicato, the harp on Harp, the celesta on Celesta, the held strings on Strings Slow, the timpani on Timpani and the woodblock
+  on Xylophone), and the film is named `-fluidsynth`. The synthesized version stays the default, and its film keeps its name.
 
 ## Five Blocks Out
 
@@ -504,7 +512,7 @@ season's name comes up as it begins.
 | `music.mjs` | The holiday promo's music, Jingle Bells, synthesized offline into `work/holiday/music.wav`. |
 | `make_cat.py` | A Life of a Cat's driver: its edit in bars (`EDIT`), its words (`CARDS`), its language (`--lang`). |
 | `cat-shots.js` | A Life of a Cat's shots: the cat put down, its steps queued, driven by the music's clock. Loaded after `holiday-shots.js`. |
-| `cat-music.mjs` | A Life of a Cat's music, an original waltz, synthesized offline into `work/cat/music.wav`. |
+| `cat-music.mjs` | A Life of a Cat's music, an original waltz, synthesized offline into `work/cat/music.wav`; with `--midi`, the same notes into `work/cat/midi-events.json` for FluidSynth (`--synth fluidsynth`). |
 | `make_arch.py` | Five Blocks Out's driver: its edit in bars (`EDIT`), its words (`CARDS`), its language (`--lang`). |
 | `arch-shots.js` | Five Blocks Out's shots: the houses by where they stand, the time of day for each, the cameras. Loaded after `shots.js`. |
 | `arch-music.mjs` | Five Blocks Out's music, an original promenade for piano and strings, synthesized offline into `work/arch/music.wav`. |
