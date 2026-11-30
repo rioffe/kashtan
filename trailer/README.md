@@ -401,6 +401,7 @@ python3 make_bike.py                  # -> kashtan-bike-en-1920x1080-landscape-1
 python3 make_bike.py --lang ru        # the words in Russian (lv: Latvian)
 python3 make_bike.py --size 720p --stills   # look at its shots first (work/bike/stills/)
 python3 make_bike.py --music-only     # just the music -> work/bike/music.wav
+python3 make_bike.py --synth fluidsynth   # the music through FluidSynth instead of Chrome's Web Audio -> ...-100s-fluidsynth.mp4
 ```
 
 My bike, the red-orange Orlyonok, through a year: every season, the times of day from morning to the small hours, and
@@ -427,6 +428,14 @@ the trunk, close enough to fill the frame, the lens widening as it pulls back to
   flute in spring, the violins and the glockenspiel in summer, the bridge on the clarinet for the evening, the tune in E
   minor in the autumn rain, everyone stopping on D's seventh as I brake at the edge of the five blocks, the celesta in the
   winter, and the bridge for the year, up into A major, with the tune's first half on the flute for home.
+
+  The music is synthesized in Chrome's Web Audio (`bike-music.mjs`) by default, the same every run, and on the cut's bars to the
+  sample. With `--synth fluidsynth` the same composition is played through FluidSynth instead (`bike-music.mjs --midi` collects
+  the notes; `make_bike.py` writes them into a MIDI file and renders it through the MuseScore General SoundFont, like the
+  landmarks and the Four Seasons: the piano on Grand Piano, the violins on Violin, the cellos on Cello, the flute on Flute, the
+  clarinet on Clarinet, the celesta on Celesta, the glockenspiel on Glockenspiel, the harp on Harp, the pizzicato bass on Strings
+  Pizzicato, the kick on Timpani and the shaker on Xylophone — the brushes, a noise swish with no SoundFont analog, are left
+  out), and the film is named `-fluidsynth`. The synthesized version stays the default, and its film keeps its name.
 
 ## My Room
 
@@ -524,7 +533,7 @@ season's name comes up as it begins.
 | `yard-music.mjs` | Their music: the gardens' pastoral for oboe, flute, clarinet, harp and strings; the chestnut's piano and strings, into `work/FILM/music.wav`. |
 | `make_bike.py` | A Year on the Orlyonok's driver: its tempo, its edit in bars and its words (`FILM`). |
 | `bike-shots.js` | Its shots: the rides (`mkRide`), the rider's hair, the spray, the seasons and the cameras. Loaded after `shots.js` and `holiday-shots.js`. |
-| `bike-music.mjs` | Its music: the ride's tune for flute, clarinet, strings, piano, celesta, glockenspiel, harp, plucked bass and soft drums, into `work/bike/music.wav`. |
+| `bike-music.mjs` | Its music: the ride's tune for flute, clarinet, strings, piano, celesta, glockenspiel, harp, plucked bass and soft drums, into `work/bike/music.wav`; with `--midi`, the same notes into `work/bike/midi-events.json` for FluidSynth (`--synth fluidsynth`). |
 | `make_room.py` | My Room's driver: its tempo, its edit in bars and its words (`FILM`). |
 | `room-shots.js` | Its shots: the room in the game's window mode, the treasures where the game's close views find them, the seasons and the cameras. Loaded after `shots.js`. |
 | `room-music.mjs` | Its music: a theme for piano, celesta and cello in waltz time and its four variations, into `work/room/music.wav`. |

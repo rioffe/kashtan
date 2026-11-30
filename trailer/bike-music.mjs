@@ -10,30 +10,33 @@
 //     the celesta running up into winter. Winter (32–39): the celesta and the flute, the strings round them, the shaker. The year (40–43):
 //     the bridge, everyone, up through E's seventh into A major. Home (44–47): the tune's first half in A on the flute, slow, the strings
 //     and the harp, the last chord ringing under the end card, the bell.
-//   node bike-music.mjs WORK    -> plan.music.out (WORK/music.wav)
+//   node bike-music.mjs WORK          -> plan.music.out (WORK/music.wav)
+//   node bike-music.mjs WORK --midi   -> WORK/midi-events.json (the same notes, for FluidSynth via make_bike.py --synth fluidsynth)
 import fs from 'fs';
 import path from 'path';
 import { HERE, loadPlan, loadPuppeteer, launch } from './lib.mjs';
 
-const WORK = process.argv[2] || path.join(HERE, 'work', 'bike'), plan = loadPlan(WORK), M = plan.music;
+const WORK = process.argv[2] || path.join(HERE, 'work', 'bike'), midi = process.argv.includes('--midi'), plan = loadPlan(WORK), M = plan.music;
 
-async function synth({ bpm, beats, bars, tail }){
+async function synth({ bpm, beats, bars, tail, midi }){
   const SR = 48000, BEAT = 60 / bpm, BAR = beats * BEAT, LEN = bars * BAR + tail + 0.5, E = BEAT / 2;
-  const ctx = new OfflineAudioContext(2, Math.ceil(LEN * SR), SR);
+  const ctx = midi ? null : new OfflineAudioContext(2, Math.ceil(LEN * SR), SR);
   let seed = 1984; const rnd = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
-  const mtof = m => 440 * 2 ** ((m - 69) / 12), at = (bar, beat = 0) => bar * BAR + beat * BEAT, hum = () => (rnd() - 0.5) * 0.006;
+  const mtof = m => 440 * 2 ** ((m - 69) / 12), at = (bar, beat = 0) => bar * BAR + beat * BEAT, hum = () => (midi ? 0 : (rnd() - 0.5) * 0.006);
   const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+  const events = []; const push = (t, m, v, d, i) => events.push({ t: Math.max(0, t), m, v, d: Math.max(0.05, d), i });
   // the room: a bright small hall under everything, a gentle compressor over it
-  const master = ctx.createGain(), comp = ctx.createDynamicsCompressor();
-  comp.threshold.value = -18; comp.ratio.value = 2.2; comp.attack.value = 0.012; comp.release.value = 0.3; comp.knee.value = 12;
-  master.connect(comp); comp.connect(ctx.destination);
-  const RT = 2.2, rev = ctx.createConvolver(); { const n = Math.floor(SR * RT), b = ctx.createBuffer(2, n, SR);
+  const master = midi ? null : ctx.createGain(), comp = midi ? null : ctx.createDynamicsCompressor();
+  if (!midi){ comp.threshold.value = -18; comp.ratio.value = 2.2; comp.attack.value = 0.012; comp.release.value = 0.3; comp.knee.value = 12;
+    master.connect(comp); comp.connect(ctx.destination); }
+  const RT = 2.2, rev = midi ? null : ctx.createConvolver();
+  if (!midi){ const n = Math.floor(SR * RT), b = ctx.createBuffer(2, n, SR);
     for (let c = 0; c < 2; c++){ const d = b.getChannelData(c); let lp = 0; for (let i = 0; i < n; i++){ const k = i / n; lp += ((rnd() * 2 - 1) - lp) * (0.55 - 0.42 * k); d[i] = lp * Math.exp(-i / SR / (RT / 5.2)) * Math.min(1, i / (SR * 0.01)); } }
     rev.buffer = b; }
-  const revG = ctx.createGain(); revG.gain.value = 0.45; rev.connect(revG); revG.connect(master);
+  const revG = midi ? null : ctx.createGain(); if (!midi){ revG.gain.value = 0.45; rev.connect(revG); revG.connect(master); }
   const bus = (g, send) => { const n = ctx.createGain(); n.gain.value = g; n.connect(master); const s = ctx.createGain(); s.gain.value = send; n.connect(s); s.connect(rev); return n; };
   const soft = (f, send) => { const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = f; lp.Q.value = 0.5; lp.connect(bus(1, send)); return lp; };
-  const noise = ctx.createBuffer(1, SR * 2, SR); { const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = rnd() * 2 - 1; }
+  const noise = midi ? null : ctx.createBuffer(1, SR * 2, SR); if (!midi){ const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = rnd() * 2 - 1; }
   const osc = (type, f, t0, t1, out, detune = 0) => { const o = ctx.createOscillator(); o.type = type; o.frequency.value = f; o.detune.value = detune; o.connect(out); o.start(t0); o.stop(t1); return o; };
   const pan = (p, out) => { const n = ctx.createStereoPanner(); n.pan.value = clamp(p, -1, 1); n.connect(out); return n; };
   const hit = (t, out, v, tau, att = 0.003) => { const g = ctx.createGain(); g.connect(out); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + att); g.gain.setTargetAtTime(0, t + att, tau); return g; };
@@ -49,56 +52,56 @@ async function synth({ bpm, beats, bars, tail }){
     return { k, text: 'peak ' + db(peak) + ' dBFS before normalizing; loudness (RMS) ' + parts.map(([n, b], i) => `${n} ${db(rms(at(b), at(i + 1 < parts.length ? parts[i + 1][1] : bars)))}`).join(' ') + ' dB' }; };
 
   // ---- the instruments
-  const WIND = bus(1, 0.3), STR = soft(5200, 0.4), PNO = soft(6000, 0.24), PZ = bus(1, 0.18), CEL = soft(7000, 0.36), HARP = soft(5000, 0.38);
-  const DRM = (() => { const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 7500; lp.connect(bus(1, 0.1)); return lp; })();
+  const WIND = midi ? null : bus(1, 0.3), STR = midi ? null : soft(5200, 0.4), PNO = midi ? null : soft(6000, 0.24), PZ = midi ? null : bus(1, 0.18), CEL = midi ? null : soft(7000, 0.36), HARP = midi ? null : soft(5000, 0.38);
+  const DRM = midi ? null : (() => { const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 7500; lp.connect(bus(1, 0.1)); return lp; })();
   // the piano (as the chestnut's): a struck string's partials, the upper ones soft and dying first, the damper when the key comes up
-  function piano(t, m, v, dur, p = (m - 62) / 60){ t = Math.max(0, t); const f = mtof(m), o = pan(p, PNO), B = 0.00025 * 2 ** ((m - 60) / 20), ring = 2.4 * 0.5 ** ((m - 60) / 18), off = t + Math.max(0.08, dur), stop = off + 0.8;
+  function piano(t, m, v, dur, p = (m - 62) / 60){ if (midi) return push(t, m, v, dur, 'piano'); t = Math.max(0, t); const f = mtof(m), o = pan(p, PNO), B = 0.00025 * 2 ** ((m - 60) / 20), ring = 2.4 * 0.5 ** ((m - 60) / 18), off = t + Math.max(0.08, dur), stop = off + 0.8;
     for (let n = 1; n <= 9; n++){ const fn = n * f * Math.sqrt(1 + B * n * n); if (fn > 6500) break; const a = v * (n === 1 ? 1 : 0.85 * n ** -1.6), g = ctx.createGain(); g.connect(o);
       g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(a, t + 0.005); g.gain.setTargetAtTime(a * 0.55, t + 0.005, 0.1); g.gain.setTargetAtTime(0, t + 0.2, ring / (1 + 0.45 * (n - 1))); g.gain.setTargetAtTime(0, off, 0.09);
       if (n <= 2){ const h = ctx.createGain(); h.gain.value = 0.5; h.connect(g); osc('sine', fn, t, stop, h, -0.3); osc('sine', fn, t, stop, h, 0.3); } else osc('sine', fn, t, stop, g); }
     noiseHit(t, o, 'lowpass', Math.min(2500, f * 3), 0.7, v * 0.03, 0.006, 0.05); }
   // the strings: three players a note, a band-limited bowed tone, each with a vibrato of their own
-  const SW = (() => { const N = 36, re = new Float32Array(N), im = new Float32Array(N); for (let n = 1; n < N; n++) im[n] = n ** -1.2 * (n % 2 ? 1 : 0.8); return ctx.createPeriodicWave(re, im); })();
-  function strings(t, m, v, dur, { p = 0, att = 0.3, rel = 0.6, cut = 2400, vib = 6, players = 3 } = {}){ t = Math.max(0, t); const f = mtof(m), o = pan(p, STR), g = ctx.createGain(), lp = ctx.createBiquadFilter(), end = t + dur, stop = end + rel + 0.1;
+  const SW = midi ? null : (() => { const N = 36, re = new Float32Array(N), im = new Float32Array(N); for (let n = 1; n < N; n++) im[n] = n ** -1.2 * (n % 2 ? 1 : 0.8); return ctx.createPeriodicWave(re, im); })();
+  function strings(t, m, v, dur, { p = 0, att = 0.3, rel = 0.6, cut = 2400, vib = 6, players = 3 } = {}){ if (midi) return push(t, m, v, dur, 'strings'); t = Math.max(0, t); const f = mtof(m), o = pan(p, STR), g = ctx.createGain(), lp = ctx.createBiquadFilter(), end = t + dur, stop = end + rel + 0.1;
     lp.type = 'lowpass'; lp.frequency.value = Math.min(cut, f * 6); lp.Q.value = 0.35; lp.connect(g); g.connect(o);
     g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + Math.min(att, dur * 0.7)); g.gain.setValueAtTime(v, Math.max(t + Math.min(att, dur * 0.7), end)); g.gain.linearRampToValueAtTime(0, end + rel);
     for (let k = 0; k < players; k++){ const s = ctx.createOscillator(), sg = ctx.createGain(), lfo = ctx.createOscillator(), lg = ctx.createGain();
       s.setPeriodicWave(SW); s.frequency.value = f; s.detune.value = (k - (players - 1) / 2) * 4 + (rnd() - 0.5) * 2; sg.gain.value = 1 / players; s.connect(sg); sg.connect(lp);
       lfo.frequency.value = 4.9 + rnd() * 0.9; lg.gain.setValueAtTime(0, t); lg.gain.linearRampToValueAtTime(0, t + 0.2); lg.gain.linearRampToValueAtTime(vib, t + Math.min(0.9, Math.max(0.25, dur))); lfo.connect(lg); lg.connect(s.detune);
       s.start(t); s.stop(stop); lfo.start(t); lfo.stop(stop); } }
-  const vln = (t, m, v, d) => strings(t, m, v * 2.6, d * 1.02, { p: -0.3, att: 0.08, rel: 0.25, cut: 3400, vib: 7 });
-  const cel = (t, m, v, d) => strings(t, m, v * 2.6, d * 1.02, { p: 0.3, att: 0.12, rel: 0.35, cut: 1800, vib: 6 });
+  const vln = (t, m, v, d) => midi ? push(t, m, v * 2.6, d, 'vln') : strings(t, m, v * 2.6, d * 1.02, { p: -0.3, att: 0.08, rel: 0.25, cut: 3400, vib: 7 });
+  const cel = (t, m, v, d) => midi ? push(t, m, v * 2.6, d, 'cel') : strings(t, m, v * 2.6, d * 1.02, { p: 0.3, att: 0.12, rel: 0.35, cut: 1800, vib: 6 });
   // a held wind note: a soft attack, a vibrato coming in as it is held
   const windNote = (t, dur, v, att, out, build, vib = 10) => { const g = ctx.createGain(), end = t + dur; g.connect(out);
     g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + att); g.gain.setTargetAtTime(v * 0.85, t + att, 0.25); g.gain.setTargetAtTime(0, end, 0.05);
     const lfo = ctx.createOscillator(), lg = ctx.createGain(); lfo.frequency.value = 5.0 + rnd() * 0.5; lg.gain.setValueAtTime(0, t); lg.gain.linearRampToValueAtTime(0, t + Math.min(0.25, dur * 0.5)); lg.gain.linearRampToValueAtTime(dur > 0.45 ? vib : vib * 0.2, t + Math.max(0.3, dur * 0.8)); lfo.connect(lg);
     build(g, lg, end + 0.3); lfo.start(t); lfo.stop(end + 0.3); return g; };
   // the flute: a sine and a little of its octave, a breath in it
-  function flute(t, m, v, dur, p = 0.15){ t = Math.max(0, t); const f = mtof(m), o = pan(p, WIND);
+  function flute(t, m, v, dur, p = 0.15){ if (midi) return push(t, m, v, dur, 'flute'); t = Math.max(0, t); const f = mtof(m), o = pan(p, WIND);
     windNote(t, dur, v, 0.04, o, (g, lg, stop) => { const a = osc('sine', f, t, stop, g), b = ctx.createGain(); b.gain.value = 0.14; b.connect(g); const c = osc('sine', f * 2, t, stop, b); lg.connect(a.detune); lg.connect(c.detune); });
     const s = ctx.createBufferSource(), bf = ctx.createBiquadFilter(), g = ctx.createGain(); s.buffer = noise; bf.type = 'bandpass'; bf.frequency.value = f * 1.5; bf.Q.value = 1.2;
     g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v * 0.05, t + 0.04); g.gain.setTargetAtTime(v * 0.015, t + 0.05, 0.08); g.gain.setTargetAtTime(0, t + dur, 0.04);
     s.connect(bf); bf.connect(g); g.connect(o); s.start(t, rnd()); s.stop(t + dur + 0.3); }
   // the clarinet: odd harmonics, softened, dark below and brighter as it climbs
-  function clar(t, m, v, dur, p = -0.1){ t = Math.max(0, t); const f = mtof(m), o = pan(p, WIND);
+  function clar(t, m, v, dur, p = -0.1){ if (midi) return push(t, m, v, dur, 'clar'); t = Math.max(0, t); const f = mtof(m), o = pan(p, WIND);
     windNote(t, dur, v, 0.03, o, (g, lg, stop) => { const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = Math.min(3800, f * 4.2); lp.Q.value = 0.6; lp.connect(g);
       const s = osc('square', f, t, stop, lp); lg.connect(s.detune); const s2 = osc('sine', f, t, stop, g); lg.connect(s2.detune); }); }
   // the celesta: a little hammer on a bar over a resonator, almost a pure note, its octave there for a moment, ringing and dying away
-  function celesta(t, m, v, p = 0.1){ t = Math.max(0, t); const f = mtof(m), o = pan(p, CEL), tau = 0.9 * 0.5 ** ((m - 84) / 24);
+  function celesta(t, m, v, p = 0.1){ if (midi) return push(t, m, v, 2.0, 'celesta'); t = Math.max(0, t); const f = mtof(m), o = pan(p, CEL), tau = 0.9 * 0.5 ** ((m - 84) / 24);
     osc('sine', f, t, t + tau * 6, hit(t, o, v, tau)); osc('sine', f * 2, t, t + 0.6, hit(t, o, v * 0.18, 0.1)); osc('sine', f * 3.01, t, t + 0.3, hit(t, o, v * 0.04, 0.04)); }
   // the glockenspiel: brighter, its bar's own overtone there for an instant
-  function glock(t, m, v, p = -0.1){ t = Math.max(0, t); const f = mtof(m), o = pan(p, CEL), tau = 0.7 * 0.5 ** ((m - 90) / 24);
+  function glock(t, m, v, p = -0.1){ if (midi) return push(t, m, v, 1.5, 'glock'); t = Math.max(0, t); const f = mtof(m), o = pan(p, CEL), tau = 0.7 * 0.5 ** ((m - 90) / 24);
     osc('sine', f, t, t + tau * 6, hit(t, o, v, tau)); osc('sine', f * 2.76, t, t + 0.4, hit(t, o, v * 0.1, 0.05)); }
   // the harp: a pluck that rings, darkening as it rings
-  function harp(t, m, v, p = (m - 64) / 30){ t = Math.max(0, t); const f = mtof(m), o = pan(p, HARP), lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.setValueAtTime(f * 6, t); lp.frequency.setTargetAtTime(f * 2, t, 0.25);
+  function harp(t, m, v, p = (m - 64) / 30){ if (midi) return push(t, m, v, 2.5, 'harp'); t = Math.max(0, t); const f = mtof(m), o = pan(p, HARP), lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.setValueAtTime(f * 6, t); lp.frequency.setTargetAtTime(f * 2, t, 0.25);
     lp.connect(hit(t, o, v, 1.0 * 0.5 ** ((m - 60) / 30))); osc('triangle', f, t, t + 3.2, lp); osc('sine', f * 2, t, t + 1.4, hit(t, o, v * 0.15, 0.3)); }
   // the bass, plucked: round, gone fast
-  function pizz(t, m, v, p = 0.12){ t = Math.max(0, t); const f = mtof(m), o = pan(p, PZ), lp = ctx.createBiquadFilter(), tau = 0.32 * 0.5 ** ((m - 40) / 24);
+  function pizz(t, m, v, p = 0.12){ if (midi) return push(t, m, v, 0.8, 'pizz'); t = Math.max(0, t); const f = mtof(m), o = pan(p, PZ), lp = ctx.createBiquadFilter(), tau = 0.32 * 0.5 ** ((m - 40) / 24);
     lp.type = 'lowpass'; lp.frequency.setValueAtTime(f * 7, t); lp.frequency.setTargetAtTime(f * 1.6, t, 0.05); lp.connect(hit(t, o, v, tau)); osc('triangle', f, t, t + tau * 6, lp); osc('sine', f, t, t + tau * 6, hit(t, o, v * 0.7, tau * 1.3)); }
   // the drums, soft: a felt kick, the brushes' swish, the shaker
-  const kick = (t, v) => { const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.setValueAtTime(105, t); o.frequency.exponentialRampToValueAtTime(46, t + 0.12); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + 0.004); g.gain.setTargetAtTime(0, t + 0.01, 0.07); o.connect(g); g.connect(DRM); o.start(t); o.stop(t + 0.45); };
-  const brush = (t, v) => noiseHit(t, pan(0.1, DRM), 'bandpass', 2400, 0.55, v, 0.08, 0.35, 0.022);
-  const shaker = (t, v) => noiseHit(t, pan(-0.2, DRM), 'bandpass', 6000, 1.2, v, 0.022, 0.1, 0.008);
+  const kick = (t, v) => { if (midi) return push(t, 31, v, 1.0, 'kick'); const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.setValueAtTime(105, t); o.frequency.exponentialRampToValueAtTime(46, t + 0.12); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + 0.004); g.gain.setTargetAtTime(0, t + 0.01, 0.07); o.connect(g); g.connect(DRM); o.start(t); o.stop(t + 0.45); };
+  const brush = (t, v) => { if (midi) return; noiseHit(t, pan(0.1, DRM), 'bandpass', 2400, 0.55, v, 0.08, 0.35, 0.022); };
+  const shaker = (t, v) => { if (midi) return push(t, 96, v, 0.15, 'shaker'); noiseHit(t, pan(-0.2, DRM), 'bandpass', 6000, 1.2, v, 0.022, 0.1, 0.008); };
 
   // ---- the harmony: each chord's bass (for the plucked bass), and its notes round middle C (for the piano's chords and the strings)
   const CH = { G: [43, [59, 62, 67]], C: [48, [60, 64, 67]], D7: [38, [60, 62, 66]], D: [38, [57, 62, 66]], Dsus: [38, [57, 62, 67]], Am: [45, [60, 64, 69]], Em: [40, [59, 64, 67]],
@@ -181,6 +184,7 @@ async function synth({ bpm, beats, bars, tail }){
   [33, 45, 52, 57, 61, 64, 69, 73, 76, 81].forEach((m, q) => harp(fin + q * 0.1, m, 0.036 - q * 0.0012));
   celesta(at(48, 0.5), 93, 0.04); celesta(at(48, 1), 88, 0.035);
 
+  if (midi) return events;
   const buf = await ctx.startRendering(), L = buf.getChannelData(0), R = buf.getChannelData(1), N = buf.length, rep = report(buf), k = rep.k;
   // 16-bit WAV, 48 kHz stereo
   const out = new DataView(new ArrayBuffer(44 + N * 4)), str = (o, s) => { for (let i = 0; i < s.length; i++) out.setUint8(o + i, s.charCodeAt(i)); };
@@ -195,7 +199,15 @@ const puppeteer = await loadPuppeteer();
 const browser = await launch(puppeteer, WORK, 'music', { width: 400, height: 300 });
 const page = await browser.newPage();
 const t0 = Date.now();
-const [b64, report] = await page.evaluate(synth, { bpm: M.bpm, beats: M.beats || 4, bars: M.bars, tail: M.tail });
-fs.writeFileSync(M.out, Buffer.from(b64, 'base64'));
-await browser.close();
-console.log(`  bike: ${M.bars} bars of ${M.beats || 4} at ${M.bpm} a minute, ${((Date.now() - t0) / 1000).toFixed(1)} s to play; ${report}`);
+if (midi){
+  // the same composition, as notes: WORK/midi-events.json for make_bike.py's FluidSynth path (--synth fluidsynth)
+  const events = await page.evaluate(synth, { bpm: M.bpm, beats: M.beats || 4, bars: M.bars, tail: M.tail, midi: true });
+  fs.writeFileSync(path.join(WORK, 'midi-events.json'), JSON.stringify(events));
+  await browser.close();
+  console.log(`  bike: ${M.bars} bars of ${M.beats || 4} at ${M.bpm} a minute: ${events.length} notes for FluidSynth, ${((Date.now() - t0) / 1000).toFixed(1)} s to collect`);
+} else {
+  const [b64, report] = await page.evaluate(synth, { bpm: M.bpm, beats: M.beats || 4, bars: M.bars, tail: M.tail });
+  fs.writeFileSync(M.out, Buffer.from(b64, 'base64'));
+  await browser.close();
+  console.log(`  bike: ${M.bars} bars of ${M.beats || 4} at ${M.bpm} a minute, ${((Date.now() - t0) / 1000).toFixed(1)} s to play; ${report}`);
+}
