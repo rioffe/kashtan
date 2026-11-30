@@ -5,29 +5,32 @@
 //   verse   8 bars  "Dashing through the snow": glockenspiel, a woodblock trotting, bass and electric piano, oom-pah
 //   chorus 16 bars  "Jingle bells": the tune on electric piano, glockenspiel and horns, walking bass, brushes, strings; a crash on "hey!"
 //   ending  4 bars  "one horse open sleigh" once more, and a last chord with the glockenspiel climbing over it
-//   node music.mjs WORK    -> plan.music.out (WORK/music.wav)
+//   node music.mjs WORK          -> plan.music.out (WORK/music.wav)
+//   node music.mjs WORK --midi   -> WORK/midi-events.json (the same notes, for FluidSynth via make_holiday.py --synth fluidsynth)
 import fs from 'fs';
 import path from 'path';
 import { HERE, loadPlan, loadPuppeteer, launch } from './lib.mjs';
 
-const WORK = process.argv[2] || path.join(HERE, 'work', 'holiday'), plan = loadPlan(WORK), M = plan.music;
+const WORK = process.argv[2] || path.join(HERE, 'work', 'holiday'), midi = process.argv.includes('--midi'), plan = loadPlan(WORK), M = plan.music;
 
-async function synth({ bpm, bars, tail }){
+async function synth({ bpm, bars, tail, midi }){
   const SR = 48000, BEAT = 60 / bpm, BAR = 4 * BEAT, LEN = bars * BAR + tail + 0.5;
-  const ctx = new OfflineAudioContext(2, Math.ceil(LEN * SR), SR);
+  const ctx = midi ? null : new OfflineAudioContext(2, Math.ceil(LEN * SR), SR);
   let seed = 1225; const rnd = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
-  const mtof = m => 440 * 2 ** ((m - 69) / 12), at = (bar, beat = 0) => bar * BAR + beat * BEAT, hum = () => (rnd() - 0.5) * 0.006;
+  const mtof = m => 440 * 2 ** ((m - 69) / 12), at = (bar, beat = 0) => bar * BAR + beat * BEAT, hum = () => (midi ? 0 : (rnd() - 0.5) * 0.006);
+  const events = []; const push = (t, m, v, d, i) => events.push({ t: Math.max(0, t), m, v, d: Math.max(0.05, d), i });
   // the room: a plate of reverb under everything, a gentle compressor over it
-  const master = ctx.createGain(), comp = ctx.createDynamicsCompressor();
-  comp.threshold.value = -16; comp.ratio.value = 2.5; comp.attack.value = 0.008; comp.release.value = 0.25; comp.knee.value = 8;
-  master.connect(comp); comp.connect(ctx.destination);
-  const rev = ctx.createConvolver(); { const n = Math.floor(SR * 2.6), b = ctx.createBuffer(2, n, SR);
+  const master = midi ? null : ctx.createGain(), comp = midi ? null : ctx.createDynamicsCompressor();
+  if (!midi){ comp.threshold.value = -16; comp.ratio.value = 2.5; comp.attack.value = 0.008; comp.release.value = 0.25; comp.knee.value = 8;
+    master.connect(comp); comp.connect(ctx.destination); }
+  const rev = midi ? null : ctx.createConvolver();
+  if (!midi){ const n = Math.floor(SR * 2.6), b = ctx.createBuffer(2, n, SR);
     for (let c = 0; c < 2; c++){ const d = b.getChannelData(c); let lp = 0; for (let i = 0; i < n; i++){ const k = i / n; lp += ((rnd() * 2 - 1) - lp) * (0.75 - 0.5 * k); d[i] = lp * Math.exp(-i / SR / 0.36) * Math.min(1, i / (SR * 0.004)); } }
     rev.buffer = b; }
-  const revG = ctx.createGain(); revG.gain.value = 0.5; rev.connect(revG); revG.connect(master);
+  const revG = midi ? null : ctx.createGain(); if (!midi){ revG.gain.value = 0.5; rev.connect(revG); revG.connect(master); }
   const bus = (g, send) => { const n = ctx.createGain(); n.gain.value = g; n.connect(master); const s = ctx.createGain(); s.gain.value = send; n.connect(s); s.connect(rev); return n; };
-  const GLOCK = bus(1, 0.5), EP = bus(1, 0.28), HORN = bus(1, 0.3), BASS = bus(1, 0.05), PAD = bus(1, 0.45), BELLS = bus(1, 0.22), DRUMS = bus(1, 0.12);
-  const noise = ctx.createBuffer(1, SR * 2, SR); { const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = rnd() * 2 - 1; }
+  const GLOCK = midi ? null : bus(1, 0.5), EP = midi ? null : bus(1, 0.28), HORN = midi ? null : bus(1, 0.3), BASS = midi ? null : bus(1, 0.05), PAD = midi ? null : bus(1, 0.45), BELLS = midi ? null : bus(1, 0.22), DRUMS = midi ? null : bus(1, 0.12);
+  const noise = midi ? null : ctx.createBuffer(1, SR * 2, SR); if (!midi){ const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = rnd() * 2 - 1; }
   const osc = (type, f, t0, t1, out, detune = 0) => { const o = ctx.createOscillator(); o.type = type; o.frequency.value = f; o.detune.value = detune; o.connect(out); o.start(t0); o.stop(t1); return o; };
   const pan = (p, out) => { const n = ctx.createStereoPanner(); n.pan.value = p; n.connect(out); return n; };
   const hit = (t, out, v, tau) => { const g = ctx.createGain(); g.connect(out); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + 0.002); g.gain.setTargetAtTime(0, t + 0.002, tau); return g; };
@@ -36,37 +39,37 @@ async function synth({ bpm, bars, tail }){
 
   // ---- the instruments
   // glockenspiel: the game's bell, struck harder (its upper partials brighter and quicker)
-  function glock(t, m, v, p = (rnd() - 0.5) * 0.3){ const f = mtof(m), o = pan(p, GLOCK);
+  function glock(t, m, v, p = (rnd() - 0.5) * 0.3){ if (midi) return push(t, m, v, 2.0, 'glock'); const f = mtof(m), o = pan(p, GLOCK);
     osc('sine', f, t, t + 3.2, hit(t, o, v, 0.6));
     for (const [r, a, tau] of [[2.76, 0.3, 0.14], [5.4, 0.12, 0.05], [8.93, 0.05, 0.025]]) osc('sine', f * r, t, t + 1, hit(t, o, v * a, tau)); }
   // electric piano: a tine and its bar, FM (a sine modulating a sine at the same pitch, the modulation dying away), quicker up high
-  function ep(t, m, v, dur, p = 0){ const f = mtof(m), o = pan(p, EP), g = ctx.createGain(), end = t + dur, tau = 1.4 * Math.pow(0.5, (m - 60) / 24);
+  function ep(t, m, v, dur, p = 0){ if (midi) return push(t, m, v, dur, 'ep'); const f = mtof(m), o = pan(p, EP), g = ctx.createGain(), end = t + dur, tau = 1.4 * Math.pow(0.5, (m - 60) / 24);
     g.connect(o); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + 0.003); g.gain.setTargetAtTime(0, t + 0.003, tau); g.gain.setTargetAtTime(0, end, 0.07);
     const car = osc('sine', f, t, end + 0.6, g), mod = ctx.createOscillator(), mg = ctx.createGain(); mod.frequency.value = f; mg.gain.setValueAtTime(f * 2.4 * Math.min(1, v * 6), t); mg.gain.setTargetAtTime(f * 0.25, t, 0.16);
     mod.connect(mg); mg.connect(car.frequency); mod.start(t); mod.stop(end + 0.6);
     osc('sine', f * 7, t, t + 0.2, hit(t, o, v * 0.05, 0.02)); }   // (the tine's tick)
   // horns: two sawtooths a few cents apart through a filter that opens on the attack, a vibrato coming in as the note is held
-  function horn(t, m, v, dur, p = 0.15){ const f = mtof(m), o = pan(p, HORN), g = ctx.createGain(), lp = ctx.createBiquadFilter(), end = t + dur;
+  function horn(t, m, v, dur, p = 0.15){ if (midi) return push(t, m, v, dur, 'horn'); const f = mtof(m), o = pan(p, HORN), g = ctx.createGain(), lp = ctx.createBiquadFilter(), end = t + dur;
     lp.type = 'lowpass'; lp.Q.value = 1.2; lp.frequency.setValueAtTime(500, t); lp.frequency.linearRampToValueAtTime(2600, t + 0.05); lp.frequency.setTargetAtTime(1400, t + 0.05, 0.15);
     lp.connect(g); g.connect(o); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + 0.03); g.gain.setTargetAtTime(v * 0.7, t + 0.03, 0.2); g.gain.setTargetAtTime(0, end, 0.05);
     const lfo = ctx.createOscillator(), lg = ctx.createGain(); lfo.frequency.value = 5.4; lg.gain.setValueAtTime(0, t); lg.gain.linearRampToValueAtTime(0, t + 0.18); lg.gain.linearRampToValueAtTime(14, t + 0.5); lfo.connect(lg);
     for (const d of [-6, 6]){ const s = osc('sawtooth', f, t, end + 0.3, lp, d); lg.connect(s.detune); } lfo.start(t); lfo.stop(end + 0.3); }
   // a plucked double bass
-  function bass(t, m, v, dur){ v *= 0.32; const f = mtof(m), g = ctx.createGain(), lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.setValueAtTime(1500, t); lp.frequency.setTargetAtTime(420, t, 0.07);
+  function bass(t, m, v, dur){ if (midi) return push(t, m, v * 0.32, dur, 'bass'); v *= 0.32; const f = mtof(m), g = ctx.createGain(), lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.setValueAtTime(1500, t); lp.frequency.setTargetAtTime(420, t, 0.07);
     lp.connect(g); g.connect(BASS); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + 0.005); g.gain.setTargetAtTime(0, t + 0.005, 0.32); g.gain.setTargetAtTime(0, t + dur, 0.06);
     osc('triangle', f, t, t + dur + 0.4, lp); osc('sine', f, t, t + dur + 0.4, lp); noiseHit(t, BASS, 'lowpass', 300, 0.7, v * 0.25, 0.015, 0.06); }
   // strings, held under the chords
-  function pad(t, notes, dur, v, cut = 1700){ for (const m of notes){ const g = ctx.createGain(), lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = cut; lp.Q.value = 0.3;
+  function pad(t, notes, dur, v, cut = 1700){ if (midi) { for (const m of notes) push(t, m, v, dur, 'pad'); return; } for (const m of notes){ const g = ctx.createGain(), lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = cut; lp.Q.value = 0.3;
     lp.connect(g); g.connect(pan((rnd() - 0.5) * 0.7, PAD)); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + Math.min(0.35, dur * 0.3)); g.gain.setValueAtTime(v, t + dur); g.gain.linearRampToValueAtTime(0, t + dur + 0.45);
     for (const d of [-9, 0, 9]) osc('sawtooth', mtof(m), t, t + dur + 0.5, lp, d + (rnd() - 0.5) * 4); } }
   // sleigh bells: a handful of little bells (two inharmonic partials each, high up) and their rattle, shaken
-  function sleigh(t, v){ v *= 2.5; for (let k = 0; k < 6; k++){ const tt = t + rnd() * 0.018, f = 4200 + rnd() * 3600, g = hit(tt, pan((rnd() - 0.5) * 0.8, BELLS), v * (0.4 + rnd() * 0.6), 0.018 + rnd() * 0.035);
+  function sleigh(t, v){ if (midi) return push(t, 96, v * 2.5, 0.3, 'sleigh'); v *= 2.5; for (let k = 0; k < 6; k++){ const tt = t + rnd() * 0.018, f = 4200 + rnd() * 3600, g = hit(tt, pan((rnd() - 0.5) * 0.8, BELLS), v * (0.4 + rnd() * 0.6), 0.018 + rnd() * 0.035);
       osc('sine', f, tt, tt + 0.25, g); osc('sine', f * 1.47, tt, tt + 0.25, g); }
     noiseHit(t, BELLS, 'highpass', 7000, 0.7, v * 1.6, 0.03, 0.2); }
-  const block = (t, f, v) => { osc('sine', f, t, t + 0.15, hit(t, DRUMS, v, 0.022)); noiseHit(t, DRUMS, 'bandpass', f * 2.2, 6, v * 0.5, 0.01, 0.05); };
-  const kick = (t, v) => { const o = ctx.createOscillator(); o.frequency.setValueAtTime(120, t); o.frequency.exponentialRampToValueAtTime(46, t + 0.09); o.connect(hit(t, DRUMS, v, 0.11)); o.start(t); o.stop(t + 0.5); };
-  const brush = (t, v) => { noiseHit(t, DRUMS, 'bandpass', 2600, 0.6, v, 0.07, 0.3); noiseHit(t - 0.03, DRUMS, 'highpass', 5000, 0.5, v * 0.25, 0.05, 0.1); };
-  const crash = (t, v) => { noiseHit(t, DRUMS, 'highpass', 4800, 0.5, v, 0.9, 3); noiseHit(t, DRUMS, 'bandpass', 3400, 1.5, v * 0.5, 0.4, 2); };
+  const block = (t, f, v) => { if (midi) return push(t, Math.round(69 + 12 * Math.log2(f / 440)), v, 0.15, 'block'); osc('sine', f, t, t + 0.15, hit(t, DRUMS, v, 0.022)); noiseHit(t, DRUMS, 'bandpass', f * 2.2, 6, v * 0.5, 0.01, 0.05); };
+  const kick = (t, v) => { if (midi) return push(t, 31, v, 0.5, 'kick'); const o = ctx.createOscillator(); o.frequency.setValueAtTime(120, t); o.frequency.exponentialRampToValueAtTime(46, t + 0.09); o.connect(hit(t, DRUMS, v, 0.11)); o.start(t); o.stop(t + 0.5); };
+  const brush = (t, v) => { if (midi) return; noiseHit(t, DRUMS, 'bandpass', 2600, 0.6, v, 0.07, 0.3); noiseHit(t - 0.03, DRUMS, 'highpass', 5000, 0.5, v * 0.25, 0.05, 0.1); };
+  const crash = (t, v) => { if (midi) return; noiseHit(t, DRUMS, 'highpass', 4800, 0.5, v, 0.9, 3); noiseHit(t, DRUMS, 'bandpass', 3400, 1.5, v * 0.5, 0.4, 2); };
 
   // ---- the score (G major). Melodies as [note, beats], 0 a rest
   const INTRO = [[74, 1], [74, 1], [72, 1], [69, 1], [67, 2], [0, 2]];
@@ -130,6 +133,7 @@ async function synth({ bpm, bars, tail }){
   for (let i = 0; i < 12; i++) sleigh(fin + i * BEAT / 3, 0.035 * (1 - i / 12));
   crash(fin, 0.025);
 
+  if (midi) return events;
   const buf = await ctx.startRendering(), L = buf.getChannelData(0), R = buf.getChannelData(1), N = buf.length;
   let peak = 0; for (let i = 0; i < N; i++) peak = Math.max(peak, Math.abs(L[i]), Math.abs(R[i]));
   const k = 0.89 / peak, rms = (a, b) => { let s = 0; for (let i = Math.floor(a * SR); i < Math.min(N, b * SR); i++) s += (L[i] * L[i] + R[i] * R[i]) / 2; return Math.sqrt(s / ((b - a) * SR)) * k; };
@@ -148,7 +152,15 @@ const puppeteer = await loadPuppeteer();
 const browser = await launch(puppeteer, WORK, 'music', { width: 400, height: 300 });
 const page = await browser.newPage();
 const t0 = Date.now();
-const [b64, report] = await page.evaluate(synth, { bpm: M.bpm, bars: M.bars, tail: M.tail });
-fs.writeFileSync(M.out, Buffer.from(b64, 'base64'));
-await browser.close();
-console.log(`  ${M.bars} bars at ${M.bpm} a minute, ${((Date.now() - t0) / 1000).toFixed(1)} s to play; ${report}`);
+if (midi){
+  // the same composition, as notes: WORK/midi-events.json for make_holiday.py's FluidSynth path (--synth fluidsynth)
+  const events = await page.evaluate(synth, { bpm: M.bpm, bars: M.bars, tail: M.tail, midi: true });
+  fs.writeFileSync(path.join(WORK, 'midi-events.json'), JSON.stringify(events));
+  await browser.close();
+  console.log(`  ${M.bars} bars at ${M.bpm} a minute: ${events.length} notes for FluidSynth, ${((Date.now() - t0) / 1000).toFixed(1)} s to collect`);
+} else {
+  const [b64, report] = await page.evaluate(synth, { bpm: M.bpm, bars: M.bars, tail: M.tail });
+  fs.writeFileSync(M.out, Buffer.from(b64, 'base64'));
+  await browser.close();
+  console.log(`  ${M.bars} bars at ${M.bpm} a minute, ${((Date.now() - t0) / 1000).toFixed(1)} s to play; ${report}`);
+}

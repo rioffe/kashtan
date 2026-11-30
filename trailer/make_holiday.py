@@ -6,15 +6,19 @@ the gravel lane, then a slalom between them on the Orlyonok to Jingle Bells, and
     python3 make_holiday.py --lang ru                # the end card in Russian (lv: Latvian) -> kashtan-holiday-ru-...
     python3 make_holiday.py --stills                 # look at the shots first (first, middle and last frame of each)
     python3 make_holiday.py --music-only             # just the soundtrack's music -> work/holiday/music.wav
+    python3 make_holiday.py --synth fluidsynth --music-only  # the music through FluidSynth -> work/holiday/music-fluidsynth.wav
+    python3 make_holiday.py --synth fluidsynth      # the same music through FluidSynth, in the film -> ...-51s-fluidsynth.mp4
 
 It uses the trailer's machinery (make_trailer.py, render.mjs, audio.mjs, cards.mjs) with its own shots (holiday-shots.js) and its
 own music (music.mjs). The edit is counted in bars of the music, so every cut falls on a bar line.
 """
-import argparse, json, math, os, shutil, subprocess, sys, time
+import argparse, json, math, os, shutil, subprocess, sys, time, urllib.request
 
 import make_trailer as mt
+import smf
 
 HERE = mt.HERE
+SOUNDFONT = 'https://ftp.osuosl.org/pub/musescore/soundfont/MuseScore_General/MuseScore_General.sf3'
 BPM = 144
 BAR = 240 / BPM                     # 5/3 s: 50 frames at 30 fps, 100 at 60
 # The edit: (shot in holiday-shots.js, bars, how it comes in: 0 is a cut on its first bar line, more is a dissolve that long, centred on it).
@@ -37,6 +41,78 @@ EDIT = [
 TAIL = 1.0          # seconds after the last bar: the last chord ringing under the end card as it fades
 # the end card, in two parts: [card in cards.mjs, comes in on this bar (fraction allowed), fade]; both stay to the end
 CARDS = [('holiday', 26.35, 0.9), ('holiday-play', 27.6, 0.9)]
+
+
+def fetch(url, dest):
+    if not os.path.exists(dest):
+        os.makedirs(os.path.dirname(dest), exist_ok=True)
+        print(f'  downloading {url}')
+        urllib.request.urlretrieve(url, dest + '.part'); os.replace(dest + '.part', dest)
+    return dest
+
+
+# the music, played by FluidSynth (--synth fluidsynth): the same composition as music.mjs, collected as notes by
+# music.mjs --midi and played through the MuseScore General SoundFont (brew install fluid-synth) — the glockenspiel, the electric
+# piano, the horns, the plucked double bass, the held strings, the sleigh bells, the woodblock and the kick
+# (the brushes and the crash, noise swishes with no SoundFont analog, are left out)
+FLUID = {'glock': [(0, 9, 100, 0, 0)], 'ep': [(1, 5, 100, 0, 0)], 'horn': [(2, 56, 70, 0, 0)], 'bass': [(3, 32, 90, 0, 0)],
+         'pad': [(4, 49, 50, 0, 0)], 'sleigh': [(5, 14, 70, 0, 0)], 'block': [(6, 13, 80, 0, 0)], 'kick': [(7, 47, 90, 0, 0)]}   # (channel, program, volume, pan, octave shift)
+# the velocity each instrument's gain is normalized to, over the film: the gains are the synthesis's own (the glockenspiel 0.025-0.2,
+# the electric piano 0.035-0.13, the horns 0.022-0.03, the bass 0.07-0.12, the strings 0.004-0.006, the sleigh bells 0.03-0.125,
+# the woodblock 0.05-0.07, the kick 0.09-0.12)
+TARGET = {'glock': (60, 105), 'ep': (60, 105), 'horn': (55, 85), 'bass': (60, 95), 'pad': (35, 60), 'sleigh': (50, 85),
+          'block': (60, 90), 'kick': (70, 100)}
+
+
+def fluid_music(work, events, total, soundfont, out):
+    """the notes from music.mjs --midi into a MIDI file (120 a minute, 960 to the crotchet: a tick is 1/1920 s, so each
+    note keeps its time to the sample's half-millisecond), played by FluidSynth through the SoundFont, peak-normalized to -1 dBFS"""
+    exe = shutil.which('fluidsynth')
+    if not exe:
+        mt.die('no fluidsynth on the PATH to play the music: brew install fluid-synth, or --synth web to play it in Chrome instead')
+    import random
+    rng, tk = random.Random(1725), lambda sec: max(0, round(sec * 1920))
+    lo, hi = {}, {}
+    for e in events:
+        lo[e['i']] = min(lo.get(e['i'], e['v']), e['v']); hi[e['i']] = max(hi.get(e['i'], e['v']), e['v'])
+    vel = {}
+    for i, (tlo, thi) in TARGET.items():
+        if i not in lo:
+            continue
+        a, b = lo[i], hi[i]
+        if b > a:
+            vel[i] = lambda v, tlo=tlo, thi=thi, a=a, b=b: round(tlo + (thi - tlo) * (v - a) / (b - a))
+        else:
+            vel[i] = lambda v, tlo=tlo, thi=thi: (tlo + thi) // 2
+    notes = [{'t': e['t'], 'd': min(e['d'], max(0.05, total + 1.5 - e['t'])), 'm': e['m'], 'v': vel[e['i']](e['v']), 'part': e['i']} for e in events]
+    tracks = [[(0, 'meta', (0x51, (500000).to_bytes(3, 'big'))), (0, 'meta', (0x58, bytes([4, 2, 24, 8])))]]
+    for part, voices in FLUID.items():
+        for ch, prog, vol, pan, octv in voices:
+            ev = [(0, 0xc0 | ch, bytes([prog])), (0, 0xb0 | ch, bytes([7, vol])), (0, 0xb0 | ch, bytes([10, pan])), (0, 0xb0 | ch, bytes([91, 64])), (0, 0xb0 | ch, bytes([93, 0]))]
+            for n in notes:
+                if n['part'] != part:
+                    continue
+                t = n['t'] + (rng.random() - 0.5) * 0.008
+                v = max(1, min(127, round(n['v'] * (0.94 + 0.12 * rng.random()))))
+                ev += [(tk(t), 0x90 | ch, bytes([n['m'] + octv, v])), (tk(t + n['d']), 0x80 | ch, bytes([n['m'] + octv, 0]))]
+            if len(ev) > 5:   # (the five channel-setup events, and the notes: an empty track is left out)
+                tracks.append(sorted(ev, key=lambda e: (e[0], e[1] & 0xf0 == 0x90)))   # (at the same tick, a note's end before the next one's start)
+    tracks[0].append((tk(total + 1.5), 'meta', (0x2f, b'')))
+    mid, raw = os.path.join(work, 'music-fluidsynth.mid'), os.path.join(work, 'music-fluidsynth-raw.wav')
+    smf.write({'fmt': 1, 'div': 960, 'tracks': tracks}, mid)
+    subprocess.run([exe, '-ni', '-q', '-F', raw, '-r', '48000', '-g', '0.6', '-o', 'synth.polyphony=512', '-o', 'synth.reverb.active=1',
+                    '-o', 'synth.reverb.room-size=0.62', '-o', 'synth.reverb.damp=0.35', '-o', 'synth.reverb.width=0.9', '-o', 'synth.reverb.level=0.55',
+                    '-o', 'synth.chorus.active=0', soundfont, mid], check=True)
+    # a gentle compressor over the raw render (the web version's compressor), then the peak normalized to -1 dBFS
+    comp = os.path.join(work, 'music-fluidsynth-comp.wav')
+    subprocess.run(['ffmpeg', '-loglevel', 'error', '-y', '-i', raw, '-t', f'{total + 0.5:.3f}', '-af',
+                    'acompressor=threshold=0.03:ratio=2.5:attack=20:release=400', comp], check=True)
+    vd = subprocess.run(['ffmpeg', '-hide_banner', '-i', comp, '-t', f'{total + 0.5:.3f}', '-af', 'volumedetect', '-f', 'null', '-'], capture_output=True, text=True).stderr
+    peak = float(vd.split('max_volume:')[1].split('dB')[0])
+    subprocess.run(['ffmpeg', '-loglevel', 'error', '-y', '-i', comp, '-t', f'{total + 0.5:.3f}', '-af', f'volume={-1 - peak:.2f}dB',
+                    '-ar', '48000', '-ac', '2', '-c:a', 'pcm_s16le', out], check=True)
+    os.remove(comp)
+    print(f'  {len(notes)} notes through FluidSynth, {total:.1f} s; peak {peak:.1f} dBFS before normalizing')
 
 
 def plan_edit(fps, only=None):
@@ -78,6 +154,7 @@ def main():
     ap.add_argument('--stills', action='store_true', help='only the first, middle and last frame of each shot, tiled')
     ap.add_argument('--silent', action='store_true', help='no sound at all')
     ap.add_argument('--music-only', action='store_true', help='only make the music (work/holiday/music.wav)')
+    ap.add_argument('--synth', default='web', choices=['web', 'fluidsynth'], help="what plays the music: Chrome's Web Audio (music.mjs), or FluidSynth through the SoundFont (the same composition as MIDI); fluidsynth goes in the name")
     ap.add_argument('--ambient', type=float, default=3.0, help="how loud the game's own sound is under the music (3: the bike bell as loud as the tune)")
     ap.add_argument('--out', help='output file (default: kashtan-holiday-LANG-WxH-LAYOUT-Ns.mp4 here)')
     ap.add_argument('--work', default=os.path.join(HERE, 'work', 'holiday'), help='folder for the intermediate files')
@@ -96,20 +173,30 @@ def main():
     only = [s.strip() for s in a.shots.split(',')] if a.shots else None
     plan, cards, total = plan_edit(a.fps, only)
     layout = 'scope' if w / h > 2.1 else 'landscape' if w > h else 'square' if w == h else 'portrait'
-    out = os.path.abspath(a.out or os.path.join(HERE, f'kashtan-holiday-{a.lang}-{w}x{h}{mt.rate_tag(a.fps)}-{layout}-{round(total)}s.mp4'))
+    tag = '-fluidsynth' if a.synth == 'fluidsynth' else ''
+    out = os.path.abspath(a.out or os.path.join(HERE, f'kashtan-holiday-{a.lang}-{w}x{h}{mt.rate_tag(a.fps)}-{layout}-{round(total)}s{tag}.mp4'))
     work = os.path.abspath(a.work)
     print(f'{a.lang}: {w}x{h} {layout} at {a.fps} fps, drawn at {int(w * ss)}x{int(h * ss)}; {total:.1f} s, {len(plan)} shots, {BPM} a minute ({BAR:.3f} s a bar)')
     print('  ' + '  '.join(f"{s['name']} {s['dur']:.2f}" for s in plan))
 
     os.makedirs(work, exist_ok=True)
-    music = os.path.join(work, 'music.wav')
+    music = os.path.join(work, 'music-fluidsynth.wav' if a.synth == 'fluidsynth' else 'music.wav')
+    sf = fetch(SOUNDFONT, os.path.join(HERE, 'work', 'soundfont', 'MuseScore_General.sf3')) if a.synth == 'fluidsynth' else None
     plan_json = {'lang': a.lang, 'width': w, 'height': h, 'fps': a.fps, 'supersample': ss, 'xf': 0, 'total': total, 'layout': layout, 'jpegq': 0.94,
                  'shots': plan, 'cards': cards, 'shotFiles': ['shots.js', 'holiday-shots.js'], 'gameMusic': False,
                  'music': {'bpm': BPM, 'bars': sum(e[1] for e in EDIT), 'tail': TAIL, 'out': music}}
     t0 = time.time()
+
+    def make_music():
+        if a.synth == 'fluidsynth':
+            mt.node('music.mjs', work, '--midi')
+            fluid_music(work, json.load(open(os.path.join(work, 'midi-events.json'))), total, sf, music)
+        else:
+            mt.node('music.mjs', work)
+
     if a.music_only:
         json.dump(plan_json, open(os.path.join(work, 'plan.json'), 'w'), indent=1)
-        mt.node('music.mjs', work)
+        make_music()
         print(f'\n{music}  ({time.time() - t0:.0f} s)')
         return
     for sub in ('clips', 'cards', 'stills'):
@@ -128,7 +215,7 @@ def main():
         mt.node('render.mjs', 'render', work)
         if not a.silent:
             print('\nmusic')
-            mt.node('music.mjs', work)
+            make_music()
             print('\nsound')
             mt.node('audio.mjs', work)
             subprocess.run(['ffmpeg', '-loglevel', 'error', '-y', '-i', os.path.join(work, 'audio.webm'), '-c:a', 'pcm_s16le',
