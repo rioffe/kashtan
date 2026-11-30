@@ -9381,6 +9381,30 @@ const cat = { root: new THREE.Group(), body: new THREE.Group(), chest: new THREE
   let cs_ = 4711; const cr = () => { cs_ = cs_ + 0x6D2B79F5 | 0; let t = Math.imul(cs_ ^ cs_ >>> 15, 1 | cs_); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
   const BLACK = new THREE.Color(0.03, 0.028, 0.032), WHITE = new THREE.Color(0.86, 0.85, 0.82), tmp = new THREE.Color();
   const fur = new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.82, sheen: 1, sheenRoughness: 0.5, sheenColor: new THREE.Color('#34343a') });
+  /* the fur itself: shells (the old way of real-time fur, Lengyel and others, 2001). A skin is drawn again FUR_N times as one instanced
+     mesh, each copy (gl_InstanceID) pushed a step further out along the surface, combed: lying back along `furD` (towards the tail; on
+     the tail, towards its tip) and drooping a little as it goes. At each step a fragment is kept only where a hair reaches that high:
+     the hairs are seeded on `furP`, a place on the skin that doesn't move as it bends (the body's rest pose, a straightened tail), one
+     in each `cell`, each its own length, thick and close at the roots so no skin shows, tapering to the tips; so what is kept stacks
+     up into hairs, and the outline goes soft. The roots darker, as fur is, down in itself; alpha to coverage for the hairs' edges. The
+     shells cast no shadow (the skin does), and are left off at a distance (cat.fur) */
+  const FUR_N = PHONE ? 8 : 20; cat.fur = [];
+  const furShells = (g, len, cell) => { const m = fur.clone(); m.alphaToCoverage = true; m.customProgramCacheKey = () => g.attributes.furK ? 'furK' : 'fur';   // (two programs: with a length per vertex, and without)
+    m.onBeforeCompile = sh => { Object.assign(sh.uniforms, { furLen: { value: len }, furN: { value: FUR_N }, furCell: { value: cell } });
+      sh.vertexShader = 'attribute vec3 furP;\nattribute vec3 furD;\n' + (g.attributes.furK ? 'attribute float furK;\n' : 'const float furK = 1.0;\n') + 'uniform float furLen;\nuniform float furN;\nvarying vec3 vFurP;\nvarying float vFurH;\nvarying float vFurK;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+        float furH = (float(gl_InstanceID) + 1.0) / furN; vec3 fnrm = normalize(objectNormal), fcmb = furD - fnrm * dot(furD, fnrm);
+        transformed += furLen * furK * (fnrm * furH + (fcmb * 1.5 + vec3(0.0, -0.25, 0.0)) * furH * furH); vFurP = furP; vFurH = furH / max(furK, 0.001); vFurK = furK;`);   // (lying close: a short-haired cat's coat; furK: shorter here, to nothing)
+      sh.fragmentShader = 'uniform float furCell;\nvarying vec3 vFurP;\nvarying float vFurH;\nvarying float vFurK;\n' + sh.fragmentShader.replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
+        if (vFurK < 0.34) discard;   // (fur this short is bare skin: its shells would lie on it and flicker)
+        vec3 fq = vFurP / furCell, fc = floor(fq); float furA = 0.0;
+        for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) for (int k = -1; k <= 1; k++){
+          vec3 cc = fc + vec3(i, j, k), r = fract(sin(vec3(dot(cc, vec3(127.1, 311.7, 74.7)), dot(cc, vec3(269.5, 183.3, 246.1)), dot(cc, vec3(113.5, 271.9, 124.6)))) * 43758.5453);
+          float L = 0.55 + 0.45 * fract(r.x * 7.13 + r.z * 3.71); if (vFurH > L) continue;   // (this hair's length, of the fur's)
+          float t = vFurH / L, rad = mix(0.95, 0.16, pow(t, 0.7)); furA = max(furA, smoothstep(rad, rad * 0.72, length(fq - cc - r))); }
+        if (furA < 0.03) discard;`).replace('#include <color_fragment>', `#include <color_fragment>
+        diffuseColor.rgb *= mix(0.8, 1.04, vFurH); diffuseColor.a = furA;`); };
+    const im = new THREE.InstancedMesh(g, m, FUR_N); for (let i = 0; i < FUR_N; i++) im.setMatrixAt(i, new THREE.Matrix4());
+    im.castShadow = false; im.receiveShadow = true; im.frustumCulled = false; cat.fur.push(im); return im; };
   // paint white into a geometry where white(n, p) says so (n: unit direction from the shape's centre, p: local position)
   const paint = (g, white) => { const pa = g.attributes.position, C = new Float32Array(pa.count * 3), v = new V3(), n = new V3();
     g.computeBoundingBox(); const c = g.boundingBox.getCenter(new V3()), sz = g.boundingBox.getSize(new V3());
@@ -9401,27 +9425,90 @@ const cat = { root: new THREE.Group(), body: new THREE.Group(), chest: new THREE
   cat.neck = add(cat.chest, paint(E(0.05, 0.06, 0.07), (n) => sm(n.z * 0.7 - n.y * 0.7, 0.0, 0.3) * sm(0.75 - Math.abs(n.x), 0, 0.25)), fur, 0, 0.05, 0.158, -0.6); cat.neck.visible = false;   // (old neck)
   cat.head.position.set(0, 0.012, 0.187); cat.head.scale.setScalar(1.24); cat.chest.add(cat.head);   // a big round head carried low and forward, its crown level with the back
   // head: skull with the white blaze, cheeks with a white lower face, whisker pads, chin, nose, eyes, ears, whiskers
-  add(cat.head, paint(E(0.048, 0.046, 0.05), (n) => sm(n.z, 0.72, 0.86) * sm(0.07 + 0.32 * Math.max(0, 0.25 - n.y) - Math.abs(n.x), 0, 0.05) * sm(0.42 - n.y, 0, 0.12)), fur);
-  add(cat.head, paint(E(0.056, 0.04, 0.043), (n) => Math.max(sm(n.z, 0.38, 0.62) * sm(0.22 - n.y, 0, 0.25) * sm(0.75 - Math.abs(n.x), 0, 0.2), sm(-n.y, 0.5, 0.78), sm(n.z, 0.74, 0.88) * sm(0.3 - Math.abs(n.x), 0, 0.1))), fur, 0, -0.017, 0.008);
-  for (const sd of [-1, 1]) add(cat.head, paint(E(0.012, 0.0098, 0.009), () => 1), fur, sd * 0.0102, -0.021, 0.0395);
-  add(cat.head, paint(E(0.013, 0.01, 0.013), () => 1), fur, 0, -0.037, 0.031);
-  add(cat.head, E(0.0072, 0.005, 0.005, 10, 8), new THREE.MeshStandardMaterial({ color: '#c98a8e', roughness: 0.45 }), 0, -0.0085, 0.054);   // a pink nose
-  add(cat.head, paint(E(0.0062, 0.016, 0.0028), () => 1), fur, 0, 0.003, 0.0478, -0.35);   // the white blaze up the bridge of the nose, between the eyes
+  /* the head, after a photograph of a tuxedo cat face on: not a ball but one smooth sculpted skin, a broad rounded wedge, widest at
+     the jowls below the eyes, the crown flatter between the ears; the eyes set in shallow sockets; a short nose bridge down to a small
+     muzzle, its two plump whisker pads either side of the philtrum, a small chin under them. Made as a smooth union of ellipsoids (a
+     distance field), the sockets carved out of it, and a sphere's points pushed along their rays out onto it. The tuxedo painted on:
+     a narrow white blaze up between the eyes, opening below them into the white muzzle and chin and on under the jaw to the throat;
+     the cheeks black down to the corners of the mouth */
+  const HEAD = (() => {
+    const ell = (p, c, r) => (Math.hypot((p.x - c[0]) / r[0], (p.y - c[1]) / r[1], (p.z - c[2]) / r[2]) - 1) * Math.min(r[0], r[1], r[2]);
+    const smin = (a, b, k) => { const h = clamp(0.5 + 0.5 * (b - a) / k); return b + (a - b) * h - k * h * (1 - h); }, smax = (a, b, k) => -smin(-a, -b, k);
+    const PARTS = [[[0, 0.01, -0.004], [0.041, 0.034, 0.043]],       // the cranium, its crown flatter between the ears
+      [[0, -0.01, 0.004], [0.054, 0.031, 0.039]],                     // the jowls: the face's breadth, below the eyes
+      [[0, 0.003, 0.027], [0.016, 0.021, 0.016]],                     // the bridge of the nose, the brow over it
+      [[0, -0.018, 0.033], [0.019, 0.015, 0.016]],                    // the muzzle
+      [[-0.0092, -0.021, 0.04], [0.0112, 0.0092, 0.0095]], [[0.0092, -0.021, 0.04], [0.0112, 0.0092, 0.0095]],   // the whisker pads
+      [[0, -0.031, 0.029], [0.0105, 0.0075, 0.0105]]];                // the chin
+    const sk = new V3(), sock = (p, sd) => { const dx = p.x - sd * 0.0195, dy = p.y - 0.006, a = -sd * 0.17;   // (in the slanted eye's own frame)
+      sk.set(dx * Math.cos(a) - dy * Math.sin(a), dx * Math.sin(a) + dy * Math.cos(a), p.z - 0.04); return ell(sk, [0, 0, 0], [0.0122, 0.0076, 0.0062]); };
+    const f = p => { let d = ell(p, PARTS[0][0], PARTS[0][1]); for (let i = 1; i < PARTS.length; i++) d = smin(d, ell(p, PARTS[i][0], PARTS[i][1]), i < 4 ? 0.01 : 0.004);
+      for (const sd of [-1, 1]) d = smax(d, -sock(p, sd), 0.003); return d; };
+    const C0 = new V3(0, -0.004, 0), q = new V3();
+    const onto = (dir) => { let t = 0.12; while (t > 0.002 && f(q.copy(dir).multiplyScalar(t).add(C0)) > 0) t -= 0.0008;   // (the outermost crossing along the ray)
+      let lo = t, hi = t + 0.0008; for (let k = 0; k < 18; k++){ const m = (lo + hi) / 2; if (f(q.copy(dir).multiplyScalar(m).add(C0)) > 0) hi = m; else lo = m; } return q.copy(dir).multiplyScalar(lo).add(C0).clone(); };
+    // a point on the face, straight in from in front of it at (x, y)
+    const front = (x, y) => { let z = 0.08; while (z > -0.02 && f(q.set(x, y, z)) > 0) z -= 0.0004; let lo = z, hi = z + 0.0004; for (let k = 0; k < 16; k++){ const m = (lo + hi) / 2; if (f(q.set(x, y, m)) > 0) hi = m; else lo = m; } return new V3(x, y, lo); };
+    const g = new THREE.SphereGeometry(1, 96, 72), pa = g.attributes.position, d = new V3();
+    for (let i = 0; i < pa.count; i++){ d.fromBufferAttribute(pa, i).normalize(); const P = onto(d); pa.setXYZ(i, P.x, P.y, P.z); }
+    g.computeVertexNormals();
+    const nrm = g.attributes.normal, C = new Float32Array(pa.count * 3), v = new V3();
+    for (let i = 0; i < pa.count; i++){ v.fromBufferAttribute(pa, i); const ax = Math.abs(v.x), y = v.y, ny = nrm.getY(i);
+      const wB = lerp(0.0028, 0.0085, clamp((0.021 - y) / 0.026));                                                   // the blaze, narrow up between the eyes
+      const blaze = sm(v.z, 0.022, 0.032) * sm(wB - ax, -0.0006, 0.0008) * sm(0.021 - y, 0, 0.003);
+      const yM = -0.004 - Math.max(0, ax - 0.008) - 60 * Math.max(0, ax - 0.008) ** 2;                               // the muzzle's edge, out and steeply down past the mouth's corners
+      const muzzle = sm(yM - y, -0.0012, 0.0012) * sm(v.z, -0.004, 0.012);
+      const throat = sm(-ny, 0.3, 0.6) * sm(v.z, -0.03, -0.012) * sm(0.022 - ax, 0, 0.01);                        // and on under the jaw, to the bib
+      tmp.copy(BLACK).lerp(WHITE, clamp(Math.max(blaze, muzzle, throat))); C[i * 3] = tmp.r; C[i * 3 + 1] = tmp.g; C[i * 3 + 2] = tmp.b; }
+    g.setAttribute('color', new THREE.BufferAttribute(C, 3));
+    return { g, front }; })();
+  cat.skull = add(cat.head, HEAD.g, fur);
+  // the nose leather: a small rounded triangle, its point down, pink, tipped a little to the ground; the nostrils notched at its sides
+  { const s = new THREE.Shape(), w = 0.0058, h = 0.0074; s.moveTo(-w + 0.0012, 0); s.lineTo(w - 0.0012, 0); s.quadraticCurveTo(w, 0, w * 0.86, -0.0016);
+    s.quadraticCurveTo(w * 0.62, -0.0026, w * 0.7, -0.0036); s.lineTo(0.0012, -h + 0.001); s.quadraticCurveTo(0, -h, -0.0012, -h + 0.001); s.lineTo(-w * 0.7, -0.0036);
+    s.quadraticCurveTo(-w * 0.62, -0.0026, -w * 0.86, -0.0016); s.quadraticCurveTo(-w, 0, -w + 0.0012, 0);
+    const ng = new THREE.ExtrudeGeometry(s, { depth: 0.0016, bevelEnabled: true, bevelThickness: 0.0009, bevelSize: 0.0008, bevelSegments: 3, curveSegments: 6 });
+    const top = HEAD.front(0, -0.0078), zz = Math.max(...[-0.0078, -0.0105, -0.013, -0.0152].map(y => HEAD.front(0, y).z + (y + 0.0078) * Math.tan(0.32)));
+    add(cat.head, ng, new THREE.MeshStandardMaterial({ color: '#c88a90', roughness: 0.5 }), 0, top.y, zz - 0.0006, 0.32); }
+  // the mouth: the philtrum down from the nose, and the lips out to either side from under it, an inverted Y, dark on the white
+  { const mm = new THREE.MeshStandardMaterial({ color: '#4a3a3c', roughness: 0.8 }), tube = pts => { const c = new THREE.CatmullRomCurve3(pts.map(([x, y]) => HEAD.front(x, y).add(new V3(0, 0, 0.0002))));
+      add(cat.head, new THREE.TubeGeometry(c, 16, 0.0003, 5), mm); };
+    tube([[0, -0.0156], [0, -0.0196], [0, -0.0234]]);
+    for (const sd of [-1, 1]) tube([[0, -0.0234], [sd * 0.0032, -0.0249], [sd * 0.006, -0.0259], [sd * 0.0082, -0.0268]]); }
   const eyeTex = tex(256, 128, (g, w, h) => { g.fillStyle = '#4a5a1a'; g.fillRect(0, 0, w, h); const cx = w * 0.25, cy = h / 2;
     const gr = g.createRadialGradient(cx, cy, 2, cx, cy, 30); gr.addColorStop(0, '#e2e86a'); gr.addColorStop(0.6, '#b7c84a'); gr.addColorStop(0.92, '#7a9430'); gr.addColorStop(1, '#2a3410');
     g.fillStyle = gr; g.beginPath(); g.ellipse(cx, cy, 26, 40, 0, 0, TAU); g.fill();
     for (let i = 0; i < 40; i++){ const a = cr() * TAU; g.strokeStyle = `rgba(90,110,30,${0.2 + cr() * 0.3})`; g.beginPath(); g.moveTo(cx + Math.cos(a) * 6, cy + Math.sin(a) * 9); g.lineTo(cx + Math.cos(a) * 24, cy + Math.sin(a) * 37); g.stroke(); }
     g.fillStyle = '#050505'; g.beginPath(); g.ellipse(cx, cy, 3.2, 30, 0, 0, TAU); g.fill(); });
   cat.eyeMat = new THREE.MeshPhysicalMaterial({ map: eyeTex, roughness: 0.15, clearcoat: 1, clearcoatRoughness: 0.05, emissive: '#b8d040', emissiveMap: eyeTex, emissiveIntensity: 0.1 });
-  for (const sd of [-1, 1]){ const eg = new THREE.Group(); eg.position.set(sd * 0.0195, 0.006, 0.04); eg.rotation.set(0.05, sd * 0.38, sd * -0.12); cat.head.add(eg); cat.eyes.push(eg);
-    add(eg, new THREE.SphereGeometry(0.0105, 16, 12).scale(1.2, 0.85, 0.65), cat.eyeMat); }
-  const earOut = new THREE.ConeGeometry(0.025, 0.047, 14, 1, false).scale(1, 1, 0.42).translate(0, 0.023, 0);
-  const earIn = new THREE.ShapeGeometry(new THREE.Shape([new THREE.Vector2(-0.018, 0.002), new THREE.Vector2(0.018, 0.002), new THREE.Vector2(0.003, 0.039), new THREE.Vector2(-0.003, 0.039)]));
-  for (const sd of [-1, 1]){ const eg = new THREE.Group(); eg.position.set(sd * 0.028, 0.036, -0.004); eg.rotation.set(-0.1, sd * 0.5, -sd * 0.3); cat.head.add(eg); cat.ears.push(eg);
-    add(eg, paint(earOut, () => 0), fur); add(eg, earIn, new THREE.MeshStandardMaterial({ color: '#ab7c7f', roughness: 0.9, side: THREE.DoubleSide }), 0, 0, 0.0088); }
+  // the eyes: almond-shaped, a little slanted (their outer corners higher), each in a dark rim, set in its socket
+  const rimM = new THREE.MeshStandardMaterial({ color: '#0b0a0c', roughness: 0.5 });
+  for (const sd of [-1, 1]){ const eg = new THREE.Group(); eg.position.set(sd * 0.0195, 0.006, 0.0315); eg.rotation.set(0.05, sd * 0.36, sd * 0.17); cat.head.add(eg); cat.eyes.push(eg);
+    add(eg, new THREE.SphereGeometry(0.0098, 24, 16).scale(1.18, 0.86, 0.62), cat.eyeMat);
+    add(eg, new THREE.TorusGeometry(1, 0.11, 6, 44).scale(0.0102, 0.0066, 0.008), rimM, 0, 0, 0.0036); }
+  /* the ears: big, broad at the base and set wide, tilted out; cupped, the back black fur, the inside dark with a dusky pink at its
+     heart, and pale hairs growing up out of it from the base */
+  const earShell = (inside) => { const NU = 16, NV = 14, pos = [], col = [], idx = [], W = 0.0275, H = 0.046, D = 0.0085;
+    for (let i = 0; i <= NU; i++){ const u = i / NU, hw = W * (1 - u) ** 0.78 * (0.86 + 0.34 * u * (1 - u)) * (inside ? 0.93 : 1) + (inside ? 0 : 0.0006);
+      for (let j = 0; j <= NV; j++){ const vv = j / NV * 2 - 1, x = vv * hw, y = u * H * (inside ? 0.97 : 1), z = -D * (1 - vv * vv) * (1 - u) ** 0.55 - (inside ? 0 : 0.0013);
+        pos.push(x, y, z);
+        const k = inside ? sm(0.8 - Math.abs(vv), 0, 0.3) * sm(u, 0.06, 0.26) * (1 - sm(u, 0.72, 0.9)) : 0; tmp.copy(BLACK).lerp(EARPINK, k); col.push(tmp.r, tmp.g, tmp.b); } }   // (dusky, shadowed in the cup, the black fur over its edges)
+    for (let i = 0; i < NU; i++) for (let j = 0; j < NV; j++){ const a = i * (NV + 1) + j, b = a + NV + 1; if (inside) idx.push(a, a + 1, b, a + 1, b + 1, b); else idx.push(a, b, a + 1, a + 1, b, b + 1); }   // (the lining facing forward, the back facing back)
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx); g.computeVertexNormals(); return g; };
+  const EARPINK = new THREE.Color('#6f4b4f'), earInM = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 }), tuftM = new THREE.LineBasicMaterial({ color: '#cbc5bb', transparent: true, opacity: 0.42 });
+  for (const sd of [-1, 1]){ const eg = new THREE.Group(); eg.position.set(sd * 0.032, 0.027, -0.006); eg.rotation.set(-0.12, sd * 0.25, -sd * 0.42); cat.head.add(eg); cat.ears.push(eg);
+    const back = add(eg, earShell(false), fur); back.userData.furLen = 0.0022; add(eg, earShell(true), earInM);
+    // (the hairs inside: rooted low in the cup, ending inside the ear's edge, well short of its tip)
+    const hw = u => 0.0275 * (1 - u) ** 0.78 * (0.86 + 0.34 * u * (1 - u)) * 0.93, T = [];
+    for (let i = 0; i < 18; i++){ const u0 = 0.05 + cr() * 0.22, u1 = Math.min(0.6, u0 + 0.12 + cr() * 0.18), k = (cr() - 0.5) * 1.3;
+      const x0 = k * hw(u0) * 0.6, x1 = k * hw(u1) * 0.7, z0 = -0.0085 * (1 - (x0 / hw(u0)) ** 2) * (1 - u0) ** 0.55 + 0.0005;
+      T.push(x0, u0 * 0.046, z0, x1, u1 * 0.046, z0 + 0.0035 + cr() * 0.002); }
+    const tg = new THREE.BufferGeometry(); tg.setAttribute('position', new THREE.Float32BufferAttribute(T, 3)); eg.add(new THREE.LineSegments(tg, tuftM)); }
   { const P = []; for (const sd of [-1, 1]) for (let i = 0; i < 9; i++){ const a0 = (i / 8 - 0.5) * 0.5, L = 0.052 + cr() * 0.02, ox = sd * (0.008 + cr() * 0.008), oy = -0.018 - cr() * 0.008;
-      let px = sd * 0.012 + ox, py = oy, pz = 0.046; for (let k = 0; k < 4; k++){ const t = (k + 1) / 4, nx = sd * 0.012 + ox + sd * L * t, ny = oy + Math.sin(a0) * L * t - 0.012 * t * t, nz = 0.046 + 0.02 * t - 0.035 * t * t;
+      let px = sd * 0.012 + ox, py = oy, pz = 0.047; for (let k = 0; k < 4; k++){ const t = (k + 1) / 4, nx = sd * 0.012 + ox + sd * L * t, ny = oy + Math.sin(a0) * L * t - 0.012 * t * t, nz = 0.047 + 0.02 * t - 0.035 * t * t;
         P.push(px, py, pz, nx, ny, nz); px = nx; py = ny; pz = nz; } }
+    for (const sd of [-1, 1]) for (let i = 0; i < 4; i++){ const L = 0.03 + cr() * 0.016, x0 = sd * (0.013 + i * 0.0028), y0 = 0.0175 + cr() * 0.002, z0 = 0.036 - i * 0.0012;   // (the brow whiskers, up and out over the eyes)
+      let px = x0, py = y0, pz = z0; for (let k = 0; k < 4; k++){ const t = (k + 1) / 4, nx = x0 + sd * L * t * 0.75, ny = y0 + L * t * 0.55 - 0.01 * t * t, nz = z0 + 0.006 * t - 0.012 * t * t; P.push(px, py, pz, nx, ny, nz); px = nx; py = ny; pz = nz; } }
     const wg = new THREE.BufferGeometry(); wg.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
     cat.head.add(new THREE.LineSegments(wg, new THREE.LineBasicMaterial({ color: '#f2f0ea', transparent: true, opacity: 0.8 }))); }
   // legs: front (shoulder, elbow, wrist, paw) hanging from the chest; hind (hip, knee, hock, paw) from the haunches. White socks.
@@ -9454,7 +9541,7 @@ const cat = { root: new THREE.Group(), body: new THREE.Group(), chest: new THREE
     const n = SEC.length, cr1 = (a, i, t) => { const p0 = SEC[Math.max(0, i - 1)][a], p1 = SEC[i][a], p2 = SEC[Math.min(n - 1, i + 1)][a], p3 = SEC[Math.min(n - 1, i + 2)][a];
       return 0.5 * (2 * p1 + (-p0 + p2) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t * t + (-p0 + 3 * p1 - 3 * p2 + p3) * t * t * t); };
     const at = u => { const i = Math.min(n - 2, Math.floor(u)), t = u - i; return [cr1(0, i, t), cr1(1, i, t), cr1(2, i, t), cr1(3, i, t)]; };
-    const NV = 64, NU = 24, pos = [], col = [], W = [], WT = [], idx = [];
+    const NV = 64, NU = 24, pos = [], col = [], W = [], WT = [], idx = [], comb = [];
     const chestRest = new THREE.Matrix4().compose(cat.chest.position, new THREE.Quaternion(), new V3(1, 1, 1)), headRest = new THREE.Matrix4().compose(cat.head.position, new THREE.Quaternion(), cat.head.scale);
     const headRestB = chestRest.clone().multiply(headRest);
     const rings = []; for (let j = 0; j <= NV; j++) rings.push(at(j / NV * (n - 1)));
@@ -9465,6 +9552,7 @@ const cat = { root: new THREE.Group(), body: new THREE.Group(), chest: new THREE
         // a slightly squared section (a cat is flatter at the back and the sides than an ellipse); the belly hangs a touch lower
         const k = 2.0, cx = Math.sign(c) * Math.abs(c) ** (2 / k), sy = Math.sign(sn) * Math.abs(sn) ** (2 / k), sag = 1;
         const P = new V3(0, y, z).addScaledVector(side, cx * rx).addScaledVector(up, sy * ry * sag); P.z = SHZ(P.z); pos.push(P.x, P.y, P.z);
+        comb.push(-T.x, -T.y - 0.35, -T.z);   // (the fur lies back towards the tail, and a little down the flanks)
         W.push(1 - Math.max(wc, wh), wc * (1 - wh), wh, z > -0.02 && z < 0.24 ? Math.sin(Math.PI * (z + 0.02) / 0.26) : 0);
         WT.push(Math.sign(P.x) * sm(-P.y, -0.02, 0.07) * sm(P.z, -0.14, -0.1) * (1 - sm(P.z, -0.01, 0.035)) * sm(Math.abs(P.x), 0.01, 0.05));   // the haunch: moves with the thigh
         // the tuxedo's white: a broad bib over the front of the chest, wrapping round its sides to the forelegs, up the throat to the chin,
@@ -9475,14 +9563,17 @@ const cat = { root: new THREE.Group(), body: new THREE.Group(), chest: new THREE
         const belly = sm(z, -0.06, 0.0) * sm(down, 0.8, 0.93) * sm(0.5 - ax, 0, 0.2);
         const w = clamp(Math.max(bib, throat, belly));
         tmp.copy(BLACK).lerp(WHITE, w); col.push(tmp.r, tmp.g, tmp.b); } }
-    pos.push(SEC[0][0] - 0.004, SEC[0][1], 0); pos.splice(pos.length - 3, 3, 0, SEC[0][1], SEC[0][0] - 0.004); W.push(1, 0, 0, 0); WT.push(0); col.push(BLACK.r, BLACK.g, BLACK.b);   // the point of the rump
+    pos.push(SEC[0][0] - 0.004, SEC[0][1], 0); pos.splice(pos.length - 3, 3, 0, SEC[0][1], SEC[0][0] - 0.004); W.push(1, 0, 0, 0); WT.push(0); col.push(BLACK.r, BLACK.g, BLACK.b); comb.push(0, -0.3, -1);   // the point of the rump
     const tip = (NV + 1) * NU;
     for (let j = 0; j < NV; j++) for (let i = 0; i < NU; i++){ const a = j * NU + i, b = j * NU + (i + 1) % NU; idx.push(a, b, a + NU, b, b + NU, a + NU); }
     for (let i = 0; i < NU; i++) idx.push(tip, (i + 1) % NU, i);
     const g = new THREE.BufferGeometry(), rest = new Float32Array(pos); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx); g.computeVertexNormals();
     const mesh = new THREE.Mesh(g, fur); mesh.castShadow = true; mesh.frustumCulled = false; cat.body.add(mesh);
+    g.setAttribute('furP', new THREE.BufferAttribute(rest, 3)); g.setAttribute('furD', new THREE.Float32BufferAttribute(comb, 3)); cat.body.add(furShells(g, 0.008, 0.0013));
     const Mc = new THREE.Matrix4(), Mh = new THREE.Matrix4(), cInv = chestRest.clone().invert(), hInv = headRestB.clone().invert(), v = new V3(), a = new V3(), b2 = new V3();
-    cat.skin = (breath = 1) => { cat.chest.updateMatrix(); cat.head.updateMatrix(); Mc.multiplyMatrices(cat.chest.matrix, cInv); Mh.multiplyMatrices(cat.chest.matrix, cat.head.matrix).multiply(hInv);
+    const furV = new V3();
+    cat.skin = (breath = 1) => { const fd = camera.position.distanceTo(cat.root.getWorldPosition(furV)); for (const m of cat.fur) m.visible = fd < 14;   // (the fur's shells only near enough to tell)
+      cat.chest.updateMatrix(); cat.head.updateMatrix(); Mc.multiplyMatrices(cat.chest.matrix, cInv); Mh.multiplyMatrices(cat.chest.matrix, cat.head.matrix).multiply(hInv);
       const pa = g.attributes.position, A = pa.array;
       for (let i = 0, m = pa.count; i < m; i++){ const wb = W[i * 4], wc = W[i * 4 + 1], wh = W[i * 4 + 2], br = 1 + (breath - 1) * W[i * 4 + 3];
         v.set(rest[i * 3] * br, rest[i * 3 + 1], rest[i * 3 + 2]); if (br !== 1) v.y = 0.008 + (v.y - 0.008) * br;
@@ -9504,6 +9595,9 @@ const cat = { root: new THREE.Group(), body: new THREE.Group(), chest: new THREE
     for (let i = 0; i < NR; i++) idx.push(NS * NR + i, NS * NR + (i + 1) % NR, N - 1);
     g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setIndex(idx);
     const mesh = new THREE.Mesh(g, fur); mesh.castShadow = true; mesh.frustumCulled = false; cat.body.add(mesh);
+    const fp = new Float32Array(N * 3), fd = new Float32Array(N * 3);   // (the fur: seeded on the tail laid out straight; combed towards its tip, as it now lies)
+    for (let j = 0; j <= NS; j++) for (let i = 0; i < NR; i++){ const a = i / NR * TAU, o = (j * NR + i) * 3; fp[o] = j / NS * 0.34; fp[o + 1] = Math.cos(a) * 0.018; fp[o + 2] = Math.sin(a) * 0.018; }
+    fp[(N - 1) * 3] = 0.345; g.setAttribute('furP', new THREE.BufferAttribute(fp, 3)); g.setAttribute('furD', new THREE.BufferAttribute(fd, 3)); cat.body.add(furShells(g, 0.013, 0.0015));
     const P = cat.tail.map(() => new V3()).concat([new V3()]), curve = new THREE.CatmullRomCurve3(P, false, 'centripetal'), inv = new THREE.Matrix4(), end = new V3(0, 0, -0.026);
     const C = new V3(), Tn = new V3(), Nn = new V3(1, 0, 0), Bn = new V3(), prevT = new V3(), q = new THREE.Quaternion();
     const Q = new V3(), Q0 = new V3();
@@ -9523,10 +9617,38 @@ const cat = { root: new THREE.Group(), body: new THREE.Group(), chest: new THREE
         Nn.addScaledVector(Tn, -Nn.dot(Tn)).normalize(); Bn.crossVectors(Tn, Nn); prevT.copy(Tn);
         const r = lerp(0.021, 0.0152, u) * (u > 0.86 ? Math.sqrt(Math.max(0.02, 1 - ((u - 0.86) / 0.14) ** 2)) : 1) * (1 + 0.1 * sm(u, 0.7, 0.86));
         for (let i = 0; i < NR; i++){ const a = i / NR * TAU, ca = Math.cos(a) * r, sa = Math.sin(a) * r, o = (j * NR + i) * 3;
-          pos[o] = C.x + Nn.x * ca + Bn.x * sa; pos[o + 1] = C.y + Nn.y * ca + Bn.y * sa; pos[o + 2] = C.z + Nn.z * ca + Bn.z * sa; } }
+          pos[o] = C.x + Nn.x * ca + Bn.x * sa; pos[o + 1] = C.y + Nn.y * ca + Bn.y * sa; pos[o + 2] = C.z + Nn.z * ca + Bn.z * sa; fd[o] = Tn.x; fd[o + 1] = Tn.y; fd[o + 2] = Tn.z; } }
       curve.getPoint(1, C); pos[(N - 1) * 3] = C.x + Tn.x * 0.004; pos[(N - 1) * 3 + 1] = C.y + Tn.y * 0.004; pos[(N - 1) * 3 + 2] = C.z + Tn.z * 0.004;
+      fd[(N - 1) * 3] = Tn.x; fd[(N - 1) * 3 + 1] = Tn.y; fd[(N - 1) * 3 + 2] = Tn.z; g.attributes.furD.needsUpdate = true;
       g.attributes.position.needsUpdate = true; g.computeVertexNormals(); };
   }
+  // the fur of the cat's other parts, the head's and the legs' (each one shape that moves whole, so its hairs are seeded on its own
+  // points): short, as a short-haired cat's face and legs are, and shorter still on a small shape (a quarter of its thinnest half-width);
+  // combed back on the head, down the legs; the ears' backs too. Not the insides of the ears, the eyes or the nose: their materials are their own
+  { const furry = []; cat.root.traverse(o => { if (o.isMesh && !o.isInstancedMesh && o.material === fur && o.visible && !o.geometry.attributes.furP) furry.push(o); });
+    const inHead = o => { for (let p = o.parent; p; p = p.parent) if (p === cat.head) return true; return false; };
+    const Pv = new V3(), Qv = new V3();
+    for (const m of furry){ m.geometry.computeBoundingBox(); const b = m.geometry.boundingBox.getSize(new V3()); m.userData.furVol = b.x * b.y * b.z; m.updateMatrix(); }
+    for (const m of furry){ const g = m.geometry; g.computeBoundingBox(); const sz = g.boundingBox.getSize(new V3()), thin = Math.min(sz.x, sz.y, sz.z) / 2;
+      const head = inHead(m), len = m.userData.furLen ?? Math.min(head ? 0.0028 : 0.006, thin * 0.25); if (len < 0.0012) continue;
+      const pa = g.attributes.position, dir = head ? [0, -0.3, -1] : [0, -1, 0], D = new Float32Array(pa.count * 3);
+      for (let i = 0; i < pa.count; i++) D.set(dir, i * 3);
+      // (the skull's hairs shorten to nothing round the eyes, which sit in it at (±0.0195, 0.006, 0.04), 1.3 cm across)
+      const F = new Float32Array(pa.count); for (let i = 0; i < pa.count; i++){ const x = pa.getX(i), y = pa.getY(i), z = pa.getZ(i);
+        const eyeE = sd => { const dx = x - sd * 0.0195, dy = y - 0.006, a = -sd * 0.17; return Math.hypot((dx * Math.cos(a) - dy * Math.sin(a)) / 0.0112, (dx * Math.sin(a) + dy * Math.cos(a)) / 0.0074); };
+        F[i] = m !== cat.skull ? 1 : (z < 0.015 ? 1 : clamp((Math.min(eyeE(-1), eyeE(1)) - 1) / 0.5))
+          * (z < 0.02 ? 1 : sm(Math.hypot(x, y + 0.011) - 0.0058, 0, 0.0025) * (0.55 + 0.45 * sm(Math.min(Math.hypot(x, Math.max(0, y + 0.0156) + Math.max(0, -0.0234 - y)), Math.abs(y + 0.0249 + 0.2 * Math.abs(x)) + Math.max(0, Math.abs(x) - 0.009)) - 0.0008, 0, 0.002))
+          * (0.32 + 0.68 * sm(Math.hypot(x, y + 0.019) - 0.012, 0, 0.014)));   // (clear of the eyes, in their almonds; bare at the nose, thinner along the mouth; short on the muzzle)
+        // (and where the skin faces the way the fur is combed, a leg's rounded end, the hairs would stand straight out like a brush: short there)
+        if (!head){ const ny = g.attributes.normal.getY(i); F[i] *= 1 - 0.85 * smooth((-ny - 0.55) / 0.35); }
+        // (and where a smaller part of the other colour lies over this one under the same joint, a white sock over a black leg, the two
+        // skins nearly one: this one's hairs go, over it and for a centimetre round it, or they would grow out through the sock's)
+        const c = g.attributes.color; Pv.set(x, y, z).applyMatrix4(m.matrix);
+        for (const o of m.parent.children){ if (o === m || !furry.includes(o) || o.userData.furVol >= m.userData.furVol) continue;
+          const oc = o.geometry.attributes.color, op = o.geometry.attributes.position; o.updateMatrix(); let d = Infinity;
+          for (let k = 0; k < op.count; k++){ if (Math.abs(oc.getX(k) - c.getX(i)) < 0.3) continue; Qv.fromBufferAttribute(op, k).applyMatrix4(o.matrix); d = Math.min(d, Pv.distanceTo(Qv)); }
+          F[i] *= smooth((d - 0.002) / 0.012); } }
+      g.setAttribute('furP', pa.clone()); g.setAttribute('furD', new THREE.BufferAttribute(D, 3)); g.setAttribute('furK', new THREE.BufferAttribute(F, 1)); m.add(furShells(g, len, head ? 0.0011 : 0.0012)); } }
   cat.mouse = new THREE.Group(); add(cat.mouse, E(0.025, 0.02, 0.047, 12, 9), new THREE.MeshStandardMaterial({ color: '#7a7068' }), 0, 0, 0);
   add(cat.mouse, new THREE.CylinderGeometry(0.004, 0.003, 0.08, 4).rotateX(Math.PI / 2 - 0.4).translate(0, -0.015, -0.07), new THREE.MeshStandardMaterial({ color: '#b09a90' }), 0, 0, 0);
   cat.mouse.rotation.set(0.2, Math.PI / 2, 1.2); cat.mouse.position.set(0, -0.04, 0.07);

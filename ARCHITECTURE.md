@@ -446,6 +446,14 @@ Call it after changing the mode, season, time, weather or language.
   steps: `{ type: 'go', p, speed, jump | climb | tree }` and `{ type: 'pose', pose, dur }`. `updateCat` plays the steps one at a
   time and hides the cat again when the queue is empty. `catRoute` plans its paths, going round the trunk with `treeDetour`.
   `summonCat` is the secret, and `catScare` runs when you kick the tree.
+  Its head (`HEAD`) is one sculpted skin after a photograph of a tuxedo cat: a smooth union of ellipsoids (cranium, jowls, nose
+  bridge, muzzle, whisker pads, chin) with the eye sockets carved out, onto which a sphere's points are pushed along their rays;
+  the tuxedo's white is painted on it, and the nose, the mouth, the almond eyes in their rims, the cupped ears (`earShell`) and the
+  whiskers are set on it with `HEAD.front(x, y)`. Its fur is shells (`furShells`): each skin drawn again `FUR_N` times (8 on
+  phones) as one instanced mesh, each copy pushed out along the surface and combed (`furD`), a fragment kept only where a hair
+  seeded on `furP` (a place on the skin that doesn't move as it bends) reaches that high. `furK` shortens it per vertex: clear of
+  the eyes, bare at the nose and the muzzle (fur that short is left off: its shells would flicker on the skin), and away where a
+  smaller part of the other colour overlaps (a sock over a leg). The shells cast no shadow and are hidden beyond 14 m.
 - **Birds** (`BIRDS`) switch between flying and perching, and all fly off when the trunk is kicked.
 - **The bike** (`BIKE`) is a closure module with its own model, physics and interface: `mount`, `dismount`, `step`, `update`,
   `parkHere`, `bell`, `riding`, `roll`. Its reflectors (front, back, the pedals') are retroreflective: their material
