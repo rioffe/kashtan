@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>g-snowtop — camera debug</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body { margin: 0; background: #17181a; color: #e8e8e8; font: 13px/1.45 system-ui, sans-serif; }
+  #wrap { display: flex; height: 100vh; }
+  #gameWrap { flex: 1; display: flex; align-items: center; justify-content: center; padding: 14px; min-width: 0; }
+  #game { width: 100%; max-width: 1600px; aspect-ratio: 16/9; max-height: 100%; border: 1px solid #333; background: #000; }
+  #panel { width: 310px; flex-shrink: 0; padding: 14px; overflow-y: auto; background: #202124; border-left: 1px solid #333; }
+  h1 { font-size: 15px; margin: 0 0 2px; font-weight: 600; }
+  .sub { color: #9a9a9a; margin: 0 0 10px; font-size: 12px; }
+  .group { border-top: 1px solid #2e2f31; padding-top: 8px; margin-top: 10px; }
+  .group:first-of-type { border-top: 0; margin-top: 0; padding-top: 0; }
+  .group h2 { font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: #8b8b8b; margin: 0 0 4px; font-weight: 600; }
+  label { display: block; margin: 9px 0 1px; color: #c9c9c9; }
+  label .val { float: right; color: #fff; font-variant-numeric: tabular-nums; }
+  input[type=range] { width: 100%; accent-color: #d98e3a; }
+  .row { display: flex; gap: 8px; margin-top: 14px; }
+  button { flex: 1; padding: 8px 6px; background: #2e2f31; color: #eee; border: 1px solid #444; border-radius: 6px; cursor: pointer; font-size: 13px; }
+  button:hover { background: #3a3b3d; }
+  button.primary { background: #d98e3a; border-color: #d98e3a; color: #1a1a1a; font-weight: 600; }
+  button.primary:hover { background: #e8a04a; }
+  #status { margin-top: 12px; color: #7fd07f; min-height: 1.2em; font-size: 12px; }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <div id="gameWrap"><iframe id="game" src="/index.html?s=0.3&tod=0.655&noui" title="game"></iframe></div>
+  <div id="panel">
+    <h1>g-snowtop</h1>
+    <p class="sub">St. Gertrude’s from above, snow on the roofs. Winter, afternoon, sun low in the south-west. The shot’s setup is fixed; only the camera is yours.</p>
+
+    <div class="group">
+      <h2>Camera</h2>
+      <label>Bearing start <span class="val" id="v-a0"></span></label>
+      <input type="range" id="a0" min="0" max="2.5" step="0.01" value="0.5">
+      <label>Bearing end <span class="val" id="v-a1"></span></label>
+      <input type="range" id="a1" min="0" max="2.5" step="0.01" value="1.56">
+      <label>Radius <span class="val" id="v-r"></span></label>
+      <input type="range" id="r" min="20" max="200" step="1" value="90">
+      <label>Height <span class="val" id="v-h"></span></label>
+      <input type="range" id="h" min="5" max="200" step="1" value="84">
+    </div>
+
+    <div class="group">
+      <h2>Look at</h2>
+      <label>x <span class="val" id="v-lx"></span></label>
+      <input type="range" id="lx" min="-260" max="-100" step="1" value="-155">
+      <label>y <span class="val" id="v-ly"></span></label>
+      <input type="range" id="ly" min="0" max="100" step="1" value="34">
+      <label>z <span class="val" id="v-lz"></span></label>
+      <input type="range" id="lz" min="-260" max="-150" step="1" value="-217">
+    </div>
+
+    <div class="group">
+      <h2>Lens &amp; progress</h2>
+      <label>fov <span class="val" id="v-fov"></span></label>
+      <input type="range" id="fov" min="20" max="70" step="0.5" value="40.5">
+      <label>u <span class="val" id="v-u"></span></label>
+      <input type="range" id="u" min="0" max="1" step="0.001" value="0">
+    </div>
+
+    <div class="row">
+      <button class="primary" id="play">Play</button>
+      <button id="shot">Screenshot</button>
+      <button id="reset">Reset</button>
+    </div>
+    <div id="status">loading the game…</div>
+  </div>
+</div>
+<script>
+const frame = document.getElementById('game');
+const $ = id => document.getElementById(id);
+const DEFAULTS = { a0: 0.5, a1: 1.56, r: 90, h: 84, lx: -155, ly: 34, lz: -217, fov: 40.5, u: 0 };
+const P = { ...DEFAULTS };
+
+function sync() {
+  const w = frame.contentWindow;
+  if (!w || !w.__T) return;
+  w.__setU(P.u, 0);
+  w.__T.camera.fov = P.fov;
+  w.__T.camera.updateProjectionMatrix();
+  $('v-a0').textContent = P.a0.toFixed(2);
+  $('v-a1').textContent = P.a1.toFixed(2);
+  $('v-r').textContent = P.r.toFixed(0) + ' m';
+  $('v-h').textContent = P.h.toFixed(0) + ' m';
+  $('v-lx').textContent = P.lx.toFixed(0);
+  $('v-ly').textContent = P.ly.toFixed(0);
+  $('v-lz').textContent = P.lz.toFixed(0);
+  $('v-fov').textContent = P.fov.toFixed(1);
+  $('v-u').textContent = P.u.toFixed(3);
+}
+
+function applyCamLock() {
+  const w = frame.contentWindow;
+  w.__camLock = () => {
+    const e = w.ease(w.U.u);
+    const a = w.mix(P.a0, P.a1, e);
+    const p = w.around(w.CHC, a, P.r, P.h);
+    const q = w.V(P.lx, P.ly, P.lz);
+    return w.look(p, q);
+  };
+}
+
+function bind() {
+  for (const key of Object.keys(DEFAULTS)) {
+    const el = $(key);
+    el.value = P[key];
+    el.addEventListener('input', () => { P[key] = +el.value; sync(); });
+  }
+  $('reset').addEventListener('click', () => {
+    Object.assign(P, DEFAULTS);
+    for (const key of Object.keys(DEFAULTS)) $(key).value = P[key];
+    sync();
+  });
+  $('play').addEventListener('click', () => {
+    if (playTimer) { clearInterval(playTimer); playTimer = null; $('play').textContent = 'Play'; return; }
+    P.u = 0; $('play').textContent = 'Stop';
+    const t0 = performance.now(), dur = 10000;
+    playTimer = setInterval(() => {
+      const t = (performance.now() - t0) / dur;
+      if (t >= 1) { P.u = 1; clearInterval(playTimer); playTimer = null; $('play').textContent = 'Play'; }
+      else P.u = t;
+      $('u').value = P.u; sync();
+    }, 33);
+  });
+  $('shot').addEventListener('click', () => {
+    const w = frame.contentWindow;
+    w.requestAnimationFrame(() => {
+      const cv = w.document.querySelector('canvas');
+      const a = document.createElement('a');
+      a.download = 'g-snowtop.png';
+      a.href = cv.toDataURL('image/png');
+      a.click();
+    });
+  });
+}
+let playTimer = null;
+
+(async () => {
+  try {
+    const w = frame.contentWindow;
+    while (!(w && w.__T && w.__T.started)) await new Promise(r => setTimeout(r, 300));
+    $('status').textContent = 'game up; letting it settle…';
+    await new Promise(r => setTimeout(r, 6000));
+    const src = await (await fetch('/debug-shots.js')).text();
+    w.eval(src);
+    const i = w.SHOTS.findIndex(s => s.name === 'g-snowtop');
+    if (i < 0) throw new Error('g-snowtop not found in the shots');
+    await w.SHOT_BEGIN(i, {});
+    applyCamLock();
+    bind();
+    sync();
+    $('status').textContent = 'ready';
+  } catch (e) {
+    $('status').textContent = 'error: ' + e.message;
+  }
+})();
+</script>
+</body>
+</html>

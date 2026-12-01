@@ -23,8 +23,8 @@ var LSHOTS = [
   { name: 'g-clock', setup(){ world({ S: WIN, tod: 0.56, fov: 11 }); },
     cam: u => { const e = ease(u); return look(V(-100, 2.0, mix(-210.4, -211.0, e)), V(-145, mix(25.65, 31, e), -217)); } },   // (off the street's middle: the lamp over it out of the way, at 2.39:1 too)
   // the afternoon, the sun low in the south-west: from above, round the snow on its steep roofs
-  { name: 'g-snowtop', setup(){ world({ S: WIN, tod: 0.655, fov: 42 }); },
-    cam: u => { const e = ease(u); return look(around(CHC, mix(0.5, 1.45, e), 78, 62), V(CHC.x + 6, 14, CHC.z)); } },
+  { name: 'g-snowtop', setup(){ world({ S: WIN, tod: 0.655, fov: 40.5 }); },
+    cam: u => { const e = ease(u); return look(around(CHC, mix(0.5, 1.56, e), 90, 84), V(-155, 34, CHC.z)); } },
   // SPRING. Morning: from the square's south side, the sun on the nave and the tower
   { name: 'g-lindens', setup(){ world({ S: SPR, tod: 0.33, fov: 54 }); },
     cam: u => { const e = ease(u); return look(V(mix(-161, -157, e), 1.6, mix(-183, -185, e)), V(-149.5, mix(22, 34, e), -217)); } },

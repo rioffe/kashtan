@@ -165,6 +165,7 @@ def main():
     ap.add_argument('--supersample', type=float, help='draw each frame this many times larger and scale it down (default 2 up to 1440p, 1 above)')
     ap.add_argument('--crf', type=int, default=16, help='x264 quality: lower is better and bigger')
     ap.add_argument('--shots', help='only these shots, comma-separated (cut together, without the end card)')
+    ap.add_argument('--list-shots', action='store_true', help="list this film\u2019s shots and exit")
     ap.add_argument('--stills', action='store_true', help='only the first, middle and last frame of each shot, tiled')
     ap.add_argument('--silent', action='store_true', help='no sound at all')
     ap.add_argument('--music-only', action='store_true', help='only make the music (work/FILM/music.wav)')
@@ -175,6 +176,13 @@ def main():
     ap.add_argument('--port', type=int, default=0, help='port to serve the game on (default: any free one)')
     a = ap.parse_args()
     sys.stdout.reconfigure(line_buffering=True)
+    if a.list_shots:
+        plan, _, total = plan_edit(a.fps, a.film)
+        F = FILMS[a.film]
+        print(f'{a.film}: {len(plan)} shots, {total:.1f} s, {F["bpm"]} a minute')
+        for s in plan:
+            print(f'  {s["name"]:<12} {s["bars"]} bars  {s["dur"]:.2f} s  starts at {s["start"]:.2f} s  ({"dissolve" if s["xf"] else "cut"})')
+        return
 
     presets = {'720p': (1280, 720), '1080p': (1920, 1080), '1440p': (2560, 1440), '4k': (3840, 2160), '2160p': (3840, 2160)}
     try:
