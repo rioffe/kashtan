@@ -14,29 +14,32 @@
 //     at night only the strings' soft chords and the piano's high notes, like stars. Autumn: B minor, the tune on the cellos, then the
 //     chestnuts dropping a note at a time, the basses plucked. The fire: the tune's beginning, the cellos a sixth under it. The year: its
 //     height and its close, the violins and the piano together, and the last chord of D ringing under the end card
-//   node yard-music.mjs WORK    -> plan.music.out (WORK/music.wav)
+//   node yard-music.mjs WORK          -> plan.music.out (WORK/music.wav)
+//   node yard-music.mjs WORK --midi   -> WORK/midi-events.json (the same notes, for FluidSynth via make_yard.py --synth fluidsynth)
 import fs from 'fs';
 import path from 'path';
 import { HERE, loadPlan, loadPuppeteer, launch } from './lib.mjs';
 
-const WORK = process.argv[2] || path.join(HERE, 'work', 'gardens'), plan = loadPlan(WORK), M = plan.music;
+const WORK = process.argv[2] || path.join(HERE, 'work', 'gardens'), midi = process.argv.includes('--midi'), plan = loadPlan(WORK), M = plan.music;
 
-async function synth({ film, bpm, beats, bars, tail }){
+async function synth({ film, bpm, beats, bars, tail, midi }){
   const SR = 48000, BEAT = 60 / bpm, BAR = beats * BEAT, LEN = bars * BAR + tail + 0.5, GD = film === 'gardens';
-  const ctx = new OfflineAudioContext(2, Math.ceil(LEN * SR), SR);
+  const ctx = midi ? null : new OfflineAudioContext(2, Math.ceil(LEN * SR), SR);
   let seed = GD ? 1955 : 1984; const rnd = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
-  const mtof = m => 440 * 2 ** ((m - 69) / 12), at = (bar, beat = 0) => bar * BAR + beat * BEAT, hum = () => (rnd() - 0.5) * 0.008;
+  const mtof = m => 440 * 2 ** ((m - 69) / 12), at = (bar, beat = 0) => bar * BAR + beat * BEAT, hum = () => (midi ? 0 : (rnd() - 0.5) * 0.008);
   const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+  const events = []; const push = (t, m, v, d, i) => events.push({ t: Math.max(0, t), m, v, d: Math.max(0.05, d), i });
   // the room: a warm hall of reverb under everything, a gentle compressor over it
-  const master = ctx.createGain(), comp = ctx.createDynamicsCompressor();
-  comp.threshold.value = -17; comp.ratio.value = 2; comp.attack.value = 0.015; comp.release.value = 0.35; comp.knee.value = 12;
-  master.connect(comp); comp.connect(ctx.destination);
-  const RT = GD ? 3.0 : 3.4, rev = ctx.createConvolver(); { const n = Math.floor(SR * RT), b = ctx.createBuffer(2, n, SR);
+  const master = midi ? null : ctx.createGain(), comp = midi ? null : ctx.createDynamicsCompressor();
+  if (!midi){ comp.threshold.value = -17; comp.ratio.value = 2; comp.attack.value = 0.015; comp.release.value = 0.35; comp.knee.value = 12;
+    master.connect(comp); comp.connect(ctx.destination); }
+  const RT = GD ? 3.0 : 3.4, rev = midi ? null : ctx.createConvolver();
+  if (!midi){ const n = Math.floor(SR * RT), b = ctx.createBuffer(2, n, SR);
     for (let c = 0; c < 2; c++){ const d = b.getChannelData(c); let lp = 0; for (let i = 0; i < n; i++){ const k = i / n; lp += ((rnd() * 2 - 1) - lp) * (0.55 - 0.42 * k); d[i] = lp * Math.exp(-i / SR / (RT / 5.2)) * Math.min(1, i / (SR * 0.012)); } }
     rev.buffer = b; }
-  const revG = ctx.createGain(); revG.gain.value = 0.5; rev.connect(revG); revG.connect(master);
+  const revG = midi ? null : ctx.createGain(); if (!midi){ revG.gain.value = 0.5; rev.connect(revG); revG.connect(master); }
   const bus = (g, send) => { const n = ctx.createGain(); n.gain.value = g; n.connect(master); const s = ctx.createGain(); s.gain.value = send; n.connect(s); s.connect(rev); return n; };
-  const noise = ctx.createBuffer(1, SR * 2, SR); { const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = rnd() * 2 - 1; }
+  const noise = midi ? null : ctx.createBuffer(1, SR * 2, SR); if (!midi){ const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = rnd() * 2 - 1; }
   const osc = (type, f, t0, t1, out, detune = 0) => { const o = ctx.createOscillator(); o.type = type; o.frequency.value = f; o.detune.value = detune; o.connect(out); o.start(t0); o.stop(t1); return o; };
   const pan = (p, out) => { const n = ctx.createStereoPanner(); n.pan.value = clamp(p, -1, 1); n.connect(out); return n; };
   const hit = (t, out, v, tau) => { const g = ctx.createGain(); g.connect(out); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + 0.003); g.gain.setTargetAtTime(0, t + 0.003, tau); return g; };
@@ -57,49 +60,52 @@ async function synth({ film, bpm, beats, bars, tail }){
     const lfo = ctx.createOscillator(), lg = ctx.createGain(); lfo.frequency.value = 5.0 + rnd() * 0.5; lg.gain.setValueAtTime(0, t); lg.gain.linearRampToValueAtTime(0, t + Math.min(0.3, dur * 0.5)); lg.gain.linearRampToValueAtTime(dur > 0.5 ? vib : vib * 0.25, t + Math.max(0.35, dur * 0.8)); lfo.connect(lg);
     build(g, lg, end + 0.3); lfo.start(t); lfo.stop(end + 0.3); return g; };
   // a bowed string section: three saws a few cents apart through a soft low-pass, the bow's attack, a vibrato as the note is held
-  function bow(t, m, v, dur, { att = 0.16, rel = 0.4, cut = 2600, p = 0, out, vib = 1 } = {}){ t = Math.max(0, t); const f = mtof(m), o = pan(p, out), g = ctx.createGain(), lp = ctx.createBiquadFilter(), end = t + dur, stop = end + rel + 0.05;
+  function bow(t, m, v, dur, { att = 0.16, rel = 0.4, cut = 2600, p = 0, out, vib = 1 } = {}){ if (midi) return; t = Math.max(0, t); const f = mtof(m), o = pan(p, out), g = ctx.createGain(), lp = ctx.createBiquadFilter(), end = t + dur, stop = end + rel + 0.05;
     lp.type = 'lowpass'; lp.frequency.value = Math.min(cut, f * 7); lp.Q.value = 0.5; lp.connect(g); g.connect(o);
     g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + Math.min(att, dur * 0.6)); g.gain.setValueAtTime(v, Math.max(t + Math.min(att, dur * 0.6), end - 0.02)); g.gain.linearRampToValueAtTime(0, end + rel);
     const lfo = ctx.createOscillator(), lg = ctx.createGain(); lfo.frequency.value = 5.1 + rnd() * 0.7; lfo.connect(lg); lg.gain.setValueAtTime(0, t); lg.gain.linearRampToValueAtTime(0, t + Math.min(0.25, dur * 0.4));
     lg.gain.linearRampToValueAtTime(dur > 0.6 ? 8 * vib : 2 * vib, t + Math.min(0.8, dur)); lfo.start(t); lfo.stop(stop);
     for (const d of [-7, 0, 7]){ const s = osc('sawtooth', f, t, stop, lp, d + (rnd() - 0.5) * 4); lg.connect(s.detune); } }
   // the harp: a pluck that rings, darkening as it rings
-  function harp(t, m, v, out, p = (m - 64) / 30){ t = Math.max(0, t); const f = mtof(m), o = pan(p, out), lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.setValueAtTime(f * 6, t); lp.frequency.setTargetAtTime(f * 2, t, 0.25);
+  function harp(t, m, v, out, p = (m - 64) / 30){ if (midi) return push(t, m, v * 0.55, 1.1 * Math.pow(0.5, (m - 60) / 30) + 0.25, 'harp'); t = Math.max(0, t); const f = mtof(m), o = pan(p, out), lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.setValueAtTime(f * 6, t); lp.frequency.setTargetAtTime(f * 2, t, 0.25);
     lp.connect(hit(t, o, v, 1.1 * Math.pow(0.5, (m - 60) / 30))); osc('triangle', f, t, t + 3.5, lp); osc('sine', f * 2, t, t + 1.5, hit(t, o, v * 0.15, 0.3)); }
   // a plucked string (pizzicato): bright for a moment, gone fast, quicker up high
-  function pizz(t, m, v, out, p = 0.25){ t = Math.max(0, t); const f = mtof(m), o = pan(p, out), lp = ctx.createBiquadFilter(), tau = 0.3 * Math.pow(0.5, (m - 40) / 24);
+  function pizz(t, m, v, out, p = 0.25){ if (midi) return push(t, m, v, 0.8, 'pizz'); t = Math.max(0, t); const f = mtof(m), o = pan(p, out), lp = ctx.createBiquadFilter(), tau = 0.3 * Math.pow(0.5, (m - 40) / 24);
     lp.type = 'lowpass'; lp.frequency.setValueAtTime(f * 8, t); lp.frequency.setTargetAtTime(f * 1.5, t, 0.05); lp.connect(hit(t, o, v, tau)); osc('triangle', f, t, t + tau * 6, lp); osc('sawtooth', f, t, t + tau * 6, hit(t, lp, v * 0.3, tau * 0.5)); }
 
   let SEC;
   if (GD){
     // ---------------- THE OLD LADIES' GARDENS: oboe, flute, clarinet, harp and strings ----------------
     const E = BEAT / 3;   // a quaver, six to the bar
-    const WIND = bus(1, 0.34), STR = bus(1, 0.42), HARP = bus(1, 0.42), PZ = bus(1, 0.22);
+    const WIND = midi ? null : bus(1, 0.34), STR = midi ? null : bus(1, 0.42), HARP = midi ? null : bus(1, 0.42), PZ = midi ? null : bus(1, 0.22);
     // the oboe: a reed through the body's two resonances, nasal and sweet
-    function oboe(t, m, v, dur, p = -0.12){ const f = mtof(m), o = pan(p, WIND);
+    function oboe(t, m, v, dur, p = -0.12){ if (midi) return push(t, m, v, dur, 'oboe'); const f = mtof(m), o = pan(p, WIND);
       windNote(t, dur, v, 0.04, o, (g, lg, stop) => { const hp = ctx.createBiquadFilter(), p1 = ctx.createBiquadFilter(), p2 = ctx.createBiquadFilter(), lp = ctx.createBiquadFilter();
         hp.type = 'highpass'; hp.frequency.value = 320; p1.type = 'peaking'; p1.frequency.value = 1150; p1.Q.value = 1.5; p1.gain.value = 10; p2.type = 'peaking'; p2.frequency.value = 2900; p2.Q.value = 2; p2.gain.value = 5;
         lp.type = 'lowpass'; lp.frequency.value = 5200; lp.Q.value = 0.6; hp.connect(p1); p1.connect(p2); p2.connect(lp); lp.connect(g);
         const s = osc('sawtooth', f, t, stop, hp); lg.connect(s.detune); }, 9);
       noiseHit(t, o, 'bandpass', 2400, 1.5, v * 0.06, 0.04, 0.12); }
     // the flute: a sine and a little of its octave, airy, a breath in it
-    function flute(t, m, v, dur, p = 0.18){ const f = mtof(m), o = pan(p, WIND);
+    function flute(t, m, v, dur, p = 0.18){ if (midi) return push(t, m, v, dur, 'flute'); const f = mtof(m), o = pan(p, WIND);
       windNote(t, dur, v, 0.06, o, (g, lg, stop) => { const a = osc('sine', f, t, stop, g), b = ctx.createGain(); b.gain.value = 0.14; b.connect(g); const c = osc('sine', f * 2, t, stop, b); lg.connect(a.detune); lg.connect(c.detune); });
       const s = ctx.createBufferSource(), bf = ctx.createBiquadFilter(), g = ctx.createGain(); s.buffer = noise; bf.type = 'bandpass'; bf.frequency.value = f * 1.5; bf.Q.value = 1.2;
       g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v * 0.06, t + 0.05); g.gain.setTargetAtTime(v * 0.02, t + 0.06, 0.1); g.gain.setTargetAtTime(0, t + dur, 0.05);
       s.connect(bf); bf.connect(g); g.connect(o); s.start(t, rnd()); s.stop(t + dur + 0.3); }
     // the clarinet: odd harmonics (a square wave, softened), dark below, brighter as it climbs
-    function clar(t, m, v, dur, p = 0.05){ const f = mtof(m), o = pan(p, WIND);
+    function clar(t, m, v, dur, p = 0.05){ if (midi) return push(t, m, v, dur, 'clar'); const f = mtof(m), o = pan(p, WIND);
       windNote(t, dur, v, 0.035, o, (g, lg, stop) => { const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = Math.min(4000, f * 4.5); lp.Q.value = 0.6; lp.connect(g);
         const s = osc('square', f, t, stop, lp); lg.connect(s.detune); const s2 = osc('sine', f, t, stop, g); lg.connect(s2.detune); }); }
     // the strings: violins (left), violas, cellos (right), basses
-    const vln = (t, m, v, dur, o = {}) => bow(t, m, v, dur, { p: -0.35, cut: 3400, out: STR, ...o });
-    const low = (t, m, v, dur) => { bow(t, m, v, dur, { p: 0.3, cut: 900, att: 0.3, out: STR, vib: 0.4 }); bow(t, m - 12, v * 0.6, dur, { p: 0.2, cut: 500, att: 0.3, out: STR, vib: 0.2 }); };
+    const vln = (t, m, v, dur, o = {}) => midi ? push(t, m, v, dur, 'violin') : bow(t, m, v, dur, { p: -0.35, cut: 3400, out: STR, ...o });
+    const low = (t, m, v, dur, midiScale = 1) => { if (midi) { push(t, m, v * midiScale, dur, 'bass'); push(t, m - 12, v * 0.6 * midiScale, dur, 'bass'); return; } bow(t, m, v, dur, { p: 0.3, cut: 900, att: 0.3, out: STR, vib: 0.4 }); bow(t, m - 12, v * 0.6, dur, { p: 0.2, cut: 500, att: 0.3, out: STR, vib: 0.2 }); };
     const CH = { F: [41, [60, 65, 69]], Bb: [46, [62, 65, 70]], C7: [48, [60, 64, 70]], C: [48, [60, 64, 67]], Gm: [43, [62, 67, 70]], Dm: [38, [62, 65, 69]], A7: [45, [61, 64, 67]],
       G7: [43, [59, 62, 65]], Eb: [39, [63, 67, 70]], F7: [41, [60, 63, 69]], Cm: [36, [60, 63, 67]], Gm7: [43, [62, 65, 70]] };
     const T_ = (c, k) => [CH[c][0] + k, CH[c][1].map(m => m + k)];   // a chord moved by k semitones
     // under the tune: the strings holding each chord, the bass on its root; the harp up and down it in the siciliana's quavers
     const under = (seq, t0, { v = 1, arp = 1, k = 0, pz = 0 } = {}) => harm(seq, t0, E, (t, c, d) => { const [r, ch] = T_(c, k);
+      if (midi) { for (const m of ch) push(t, m - 12, 0.0032 * v, d * 0.98, 'strings'); low(t, r, 0.0055 * v, d * 0.98);
+        if (pz) for (let q = 0; q < d / E; q += 3) pizz(t + q * E, r - (q ? 12 : 0), 0.05 * pz, PZ);
+        if (arp){ const tones = [r + 12, ch[0], ch[1], ch[2], ch[0] + 12, ch[1] + 12]; for (let q = 0; q < Math.round(d / E); q++) harp(t + q * E, tones[q % 6], 0.042 * arp * (q % 3 ? 0.7 : 1), HARP); } return; }
       for (const m of ch) bow(t, m - 12, 0.0032 * v, d * 0.98, { p: (m - 60) / 25, cut: 1300, att: 0.4, rel: 0.5, out: STR, vib: 0.5 }); low(t, r, 0.0055 * v, d * 0.98);
       if (pz) for (let q = 0; q < d / E; q += 3) pizz(t + q * E, r - (q ? 12 : 0), 0.05 * pz, PZ);
       if (arp){ const tones = [r + 12, ch[0], ch[1], ch[2], ch[0] + 12, ch[1] + 12]; for (let q = 0; q < Math.round(d / E); q++) harp(t + q * E + hum(), tones[q % 6], 0.042 * arp * (q % 3 ? 0.7 : 1), HARP); } });
@@ -111,7 +117,7 @@ async function synth({ film, bpm, beats, bars, tail }){
     const up = (mel, k) => mel.map(([m, d]) => [m ? m + k : 0, d]);
     SEC = { march: 0, april: 5, may: 7, june: 14, august: 22, september: 24, october: 26, november: 32 };
     // MARCH (bars 0–2). The low strings' F, the harp rising up an F chord and a B♭ one, the flute's call over it
-    low(at(0), 41, 0.006, BAR * 3); bow(at(0), 48, 0.0035, BAR * 3, { p: 0.15, cut: 900, att: 1.2, out: STR, vib: 0.4 });
+    low(at(0), 41, 0.006, BAR * 3, 0.35); if (midi) push(at(0), 48, 0.0035, BAR * 3, 'strings'); else bow(at(0), 48, 0.0035, BAR * 3, { p: 0.15, cut: 900, att: 1.2, out: STR, vib: 0.4 });
     [53, 57, 60, 65, 69, 72].forEach((m, q) => harp(at(0) + q * E * 1.5, m, 0.04, HARP)); [58, 62, 65, 70, 74, 77].forEach((m, q) => harp(at(1) + q * E * 1.5, m, 0.035, HARP));
     play([[0, 3], [72, 1.5], [74, 0.5], [77, 1], [76, 3], [72, 3]], at(1), E, (t, m, d) => flute(t, m, 0.05, d * 0.95));
     // the snowdrops and the crocuses (3–6): the flute's tune, the clarinet echoing its second half; the strings and the harp soft
@@ -133,7 +139,8 @@ async function synth({ film, bpm, beats, bars, tail }){
     // to A's seventh for October's D minor
     const MARCH = [[72, 1], [76, 1], [79, 1], [77, 1], [76, 1], [74, 1], [72, 1], [77, 1], [81, 1], [79, 1], [76, 1], [73, 1]];
     play(MARCH, at(24), E, (t, m, d) => { oboe(t, m, 0.075, Math.min(d, E) * 0.6); flute(t, m + 12, 0.038, Math.min(d, E) * 0.55); });
-    harm([['C', 3], ['G7', 3], ['F', 3], ['A7', 3]], at(24), E, (t, c, d) => { const [r, ch] = CH[c]; for (let q = 0; q < d / E; q += 1.5) pizz(t + q * E, q % 3 ? ch[0] : r, 0.075, PZ); for (const m of ch) bow(t, m - 12, 0.0036, d * 0.95, { cut: 1200, att: 0.3, out: STR, vib: 0.4 }); });
+    harm([['C', 3], ['G7', 3], ['F', 3], ['A7', 3]], at(24), E, (t, c, d) => { const [r, ch] = CH[c]; for (let q = 0; q < d / E; q += 1.5) pizz(t + q * E, q % 3 ? ch[0] : r, 0.075, PZ);
+      if (midi) { for (const m of ch) push(t, m - 12, 0.0036, d * 0.95, 'strings'); } else { for (const m of ch) bow(t, m - 12, 0.0036, d * 0.95, { cut: 1200, att: 0.3, out: STR, vib: 0.4 }); } });
     // OCTOBER (26–31). The tune in D minor on the oboe; then the clarinet's falling close, a half close on A
     play([...T1, ...T2, ...T3, ...T4], at(26), E, (t, m, d) => oboe(t, m, 0.055, d * 0.95));
     under([['Dm', 6], ['Gm', 3], ['A7', 3], ['Dm', 3], ['Gm', 3], ['Dm', 3], ['A7', 3]], at(26), { v: 0.95, arp: 0.85 });
@@ -142,16 +149,17 @@ async function synth({ film, bpm, beats, bars, tail }){
     // NOVEMBER (32–34). The flute alone over the strings, the tune's first bar and its close; the last chord of F, the harp up through it
     play([...T1, [74, 1.5], [72, 0.5], [70, 1], [69, 1.5], [67, 0.5], [64, 1]], at(32), E, (t, m, d) => flute(t, m, 0.05, d * 0.95));
     under([['F', 6], ['Bb', 3], ['C7', 3]], at(32), { v: 0.7, arp: 0.5 });
-    const fin = at(34); flute(fin, 65, 0.045, BAR + tail * 0.6); for (const m of [53, 60, 65, 69, 72]) bow(fin, m, 0.0035, BAR + tail * 0.7, { p: (m - 62) / 25, cut: 1200, att: 0.5, rel: 1.5, out: STR, vib: 0.4 });
+    const fin = at(34); flute(fin, 65, 0.045, BAR + tail * 0.6);
+    if (midi) { for (const m of [53, 60, 65, 69, 72]) push(fin, m, 0.0035, BAR + tail * 0.7, 'strings'); } else { for (const m of [53, 60, 65, 69, 72]) bow(fin, m, 0.0035, BAR + tail * 0.7, { p: (m - 62) / 25, cut: 1200, att: 0.5, rel: 1.5, out: STR, vib: 0.4 }); }
     low(fin, 41, 0.006, BAR + tail * 0.7); [41, 48, 53, 57, 60, 65, 69, 72, 77, 81].forEach((m, q) => harp(fin + q * 0.11, m, 0.04, HARP));
   } else {
     // ---------------- OUR CHESTNUT: a piano and strings ----------------
     // the piano through a soft low-pass (no glassy top), the strings warm, both into the hall
     const soft = (f, send) => { const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = f; lp.Q.value = 0.5; lp.connect(bus(1, send)); return lp; };
-    const PNO = soft(6000, 0.3), STR = soft(5000, 0.42), PZ = bus(1, 0.25);
+    const PNO = midi ? null : soft(6000, 0.3), STR = midi ? null : soft(5000, 0.42), PZ = midi ? null : bus(1, 0.25);
     // the piano: a struck string's partials, a hair sharp as they climb, the upper ones soft and dying first; a quick fall from the strike
     // into the long ring (shorter up high); the damper easing it off when the key comes up; the two strings of a note a third of a cent apart
-    function piano(t, m, v, dur, p = (m - 62) / 60){ t = Math.max(0, t); const f = mtof(m), o = pan(p, PNO), B = 0.00025 * 2 ** ((m - 60) / 20), ring = 2.6 * 0.5 ** ((m - 60) / 18);
+    function piano(t, m, v, dur, p = (m - 62) / 60){ if (midi) return push(t, m, v, dur, 'piano'); t = Math.max(0, t); const f = mtof(m), o = pan(p, PNO), B = 0.00025 * 2 ** ((m - 60) / 20), ring = 2.6 * 0.5 ** ((m - 60) / 18);
       const off = t + Math.max(0.12, dur), stop = off + 1.0;
       for (let n = 1; n <= 10; n++){ const fn = n * f * Math.sqrt(1 + B * n * n); if (fn > 6500) break;
         const a = v * (n === 1 ? 1 : 0.85 * n ** -1.6), g = ctx.createGain(); g.connect(o);
@@ -161,8 +169,8 @@ async function synth({ film, bpm, beats, bars, tail }){
       const s = ctx.createBufferSource(), bf = ctx.createBiquadFilter(); s.buffer = noise; bf.type = 'lowpass'; bf.frequency.value = Math.min(2500, f * 3); s.connect(bf); bf.connect(hit(t, o, v * 0.035, 0.006)); s.start(t, rnd() * 1.5); s.stop(t + 0.05); }
     // the strings: each note three players a few cents apart, each with a vibrato of their own coming in as the note is held, a band-limited
     // bowed tone (its harmonics falling off as a bowed string's do) through a soft low-pass; slow to come in, slow to go
-    const SW = (() => { const N = 36, re = new Float32Array(N), im = new Float32Array(N); for (let n = 1; n < N; n++) im[n] = n ** -1.2 * (n % 2 ? 1 : 0.8); return ctx.createPeriodicWave(re, im); })();
-    function strings(t, m, v, dur, { p = 0, att = 0.35, rel = 0.7, cut = 2400, vib = 6, players = 3 } = {}){ t = Math.max(0, t); const f = mtof(m), o = pan(p, STR), g = ctx.createGain(), lp = ctx.createBiquadFilter(), end = t + dur, stop = end + rel + 0.1;
+    const SW = midi ? null : (() => { const N = 36, re = new Float32Array(N), im = new Float32Array(N); for (let n = 1; n < N; n++) im[n] = n ** -1.2 * (n % 2 ? 1 : 0.8); return ctx.createPeriodicWave(re, im); })();
+    function strings(t, m, v, dur, { p = 0, att = 0.35, rel = 0.7, cut = 2400, vib = 6, players = 3 } = {}){ if (midi) return; t = Math.max(0, t); const f = mtof(m), o = pan(p, STR), g = ctx.createGain(), lp = ctx.createBiquadFilter(), end = t + dur, stop = end + rel + 0.1;
       lp.type = 'lowpass'; lp.frequency.value = Math.min(cut, f * 6); lp.Q.value = 0.35; lp.connect(g); g.connect(o);
       g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + Math.min(att, dur * 0.7)); g.gain.setValueAtTime(v, Math.max(t + Math.min(att, dur * 0.7), end)); g.gain.linearRampToValueAtTime(0, end + rel);
       for (let k = 0; k < players; k++){ const s = ctx.createOscillator(), sg = ctx.createGain(), lfo = ctx.createOscillator(), lg = ctx.createGain();
@@ -171,8 +179,8 @@ async function synth({ film, bpm, beats, bars, tail }){
         s.start(t); s.stop(stop); lfo.start(t); lfo.stop(stop); } }
     // the sections: violins on the left, cellos on the right; a tune legato, an inner part held
     // (a tune's level is given as the piano's would be: a bowed tone's peak is its level, a struck one's falls away at once)
-    const vlnTune = (t, m, v, d) => strings(t, m, v * 2.6, d * 1.02, { p: -0.3, att: 0.14, rel: 0.35, cut: 3200, vib: 8 });
-    const celTune = (t, m, v, d) => strings(t, m, v * 2.6, d * 1.02, { p: 0.3, att: 0.16, rel: 0.4, cut: m > 60 ? 2600 : 1600, vib: 7 });
+    const vlnTune = (t, m, v, d) => midi ? push(t, m, v * 2.6, d, 'violin') : strings(t, m, v * 2.6, d * 1.02, { p: -0.3, att: 0.14, rel: 0.35, cut: 3200, vib: 8 });
+    const celTune = (t, m, v, d) => midi ? push(t, m, v * 2.6, d, 'cello') : strings(t, m, v * 2.6, d * 1.02, { p: 0.3, att: 0.16, rel: 0.4, cut: m > 60 ? 2600 : 1600, vib: 7 });
     const PZB = (t, m, v) => pizz(t, m, v, PZ, 0.2);
     // the chords: the bass, and the left hand's notes within an octave and a half above it
     const CH = { D: [38, [50, 57, 62, 66]], Dmaj7: [38, [50, 57, 61, 66]], 'D/F#': [42, [50, 57, 62, 66]], Em7: [40, [52, 59, 62, 67]], Em: [40, [52, 59, 64, 67]],
@@ -182,7 +190,9 @@ async function synth({ film, bpm, beats, bars, tail }){
     const lh = (seq, t0, v = 0.03) => harm(seq, t0, BEAT, (t, c, d) => { const [b, ch] = CH[c], up = [ch[0], ch[1], ch[2], ch[3], ch[2], ch[1]], n = Math.round(d / (BEAT / 2));
       piano(t, b, v * 1.1, d); for (let q = 1; q < n; q++) piano(t + q * BEAT / 2 + hum(), up[(q - 1) % 6], v * (q % 2 ? 0.65 : 0.8), d - q * BEAT / 2); });
     // the strings holding the chord under it, soft: its notes an octave up, and the cellos on the bass
-    const pad = (seq, t0, v = 1) => harm(seq, t0, BEAT, (t, c, d) => { const [b, ch] = CH[c]; for (const m of ch.slice(1)) strings(t, m + 12, 0.0045 * v, d, { p: (m - 55) / 25, att: 0.6, rel: 0.9, cut: 1800, vib: 4 });
+    const pad = (seq, t0, v = 1) => harm(seq, t0, BEAT, (t, c, d) => { const [b, ch] = CH[c];
+      if (midi) { for (const m of ch.slice(1)) push(t, m + 12, 0.0045 * v, d, 'strings'); push(t, b + 12, 0.006 * v, d, 'bass'); return; }
+      for (const m of ch.slice(1)) strings(t, m + 12, 0.0045 * v, d, { p: (m - 55) / 25, att: 0.6, rel: 0.9, cut: 1800, vib: 4 });
       strings(t, b + 12, 0.006 * v, d, { p: 0.3, att: 0.6, rel: 0.9, cut: 900, vib: 3 }); });
     // the tune: eight bars in D major, falling 3, 2, 1, answered, rising to its height in the sixth bar and home; and its shape in B minor
     const T1 = [[78, 2], [76, 1], [74, 1]], T2 = [[76, 1.5], [78, 0.5], [79, 1], [78, 0.5], [76, 0.5]], T3 = [[78, 1.5], [76, 0.5], [74, 1], [71, 1]], T4 = [[69, 1], [73, 1], [76, 2]],
@@ -222,11 +232,13 @@ async function synth({ film, bpm, beats, bars, tail }){
     play([...T6, ...T7], at(29), BEAT, (t, m, d) => { vlnTune(t, m, 0.019, d); piano(t, m, 0.05, d); piano(t, m - 12, 0.03, d); });
     play([[43, 3], [42, 1], [40, 2], [45, 2]], at(29), BEAT, (t, m, d) => celTune(t, m, 0.016, d)); lh([...H6, ...H7], at(29), 0.032); pad([...H6, ...H7], at(29), 1.1);
     const fin = at(31), long = BAR + tail * 0.85;
-    vlnTune(fin, 74, 0.017, long); piano(fin, 74, 0.05, long); celTune(fin, 50, 0.014, long); strings(fin, 38, 0.01, long, { p: 0.3, att: 0.5, rel: 1.5, cut: 700, vib: 3 });
-    for (const m of [57, 62, 66, 69]) strings(fin, m, 0.005, long, { p: (m - 62) / 20, att: 0.8, rel: 1.5, cut: 1800, vib: 4 });
+    vlnTune(fin, 74, 0.017, long); piano(fin, 74, 0.05, long); celTune(fin, 50, 0.014, long);
+    if (midi) { push(fin, 38, 0.01, long, 'bass'); for (const m of [57, 62, 66, 69]) push(fin, m, 0.005, long, 'strings'); }
+    else { strings(fin, 38, 0.01, long, { p: 0.3, att: 0.5, rel: 1.5, cut: 700, vib: 3 }); for (const m of [57, 62, 66, 69]) strings(fin, m, 0.005, long, { p: (m - 62) / 20, att: 0.8, rel: 1.5, cut: 1800, vib: 4 }); }
     [26, 38, 45, 50, 54, 57, 62, 66, 69, 74].forEach((m, q) => piano(fin + q * 0.13, m, 0.034 - q * 0.0015, long));
   }
 
+  if (midi) return events;
   const buf = await ctx.startRendering(), L = buf.getChannelData(0), R = buf.getChannelData(1), N = buf.length, rep = report(SEC)(buf), k = rep.k;
   // 16-bit WAV, 48 kHz stereo
   const out = new DataView(new ArrayBuffer(44 + N * 4)), str = (o, s) => { for (let i = 0; i < s.length; i++) out.setUint8(o + i, s.charCodeAt(i)); };
@@ -241,7 +253,15 @@ const puppeteer = await loadPuppeteer();
 const browser = await launch(puppeteer, WORK, 'music', { width: 400, height: 300 });
 const page = await browser.newPage();
 const t0 = Date.now();
-const [b64, report] = await page.evaluate(synth, { film: M.film, bpm: M.bpm, beats: M.beats || 4, bars: M.bars, tail: M.tail });
-fs.writeFileSync(M.out, Buffer.from(b64, 'base64'));
-await browser.close();
-console.log(`  ${M.film}: ${M.bars} bars of ${M.beats || 4} at ${M.bpm} a minute, ${((Date.now() - t0) / 1000).toFixed(1)} s to play; ${report}`);
+if (midi){
+  // the same composition, as notes: WORK/midi-events.json for make_yard.py's FluidSynth path (--synth fluidsynth)
+  const events = await page.evaluate(synth, { film: M.film, bpm: M.bpm, beats: M.beats || 4, bars: M.bars, tail: M.tail, midi: true });
+  fs.writeFileSync(path.join(WORK, 'midi-events.json'), JSON.stringify(events));
+  await browser.close();
+  console.log(`  ${M.film}: ${M.bars} bars of ${M.beats || 4} at ${M.bpm} a minute: ${events.length} notes for FluidSynth, ${((Date.now() - t0) / 1000).toFixed(1)} s to collect`);
+} else {
+  const [b64, report] = await page.evaluate(synth, { film: M.film, bpm: M.bpm, beats: M.beats || 4, bars: M.bars, tail: M.tail });
+  fs.writeFileSync(M.out, Buffer.from(b64, 'base64'));
+  await browser.close();
+  console.log(`  ${M.film}: ${M.bars} bars of ${M.beats || 4} at ${M.bpm} a minute, ${((Date.now() - t0) / 1000).toFixed(1)} s to play; ${report}`);
+}
