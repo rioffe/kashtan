@@ -172,6 +172,23 @@ This writes `work/stills/NN-<shot>-{a,b,c}.jpg` (first, middle and last frame of
 size, plus `work/stills/sheet-N.jpg`, which tiles four shots to an image. It takes under a minute. Use it after
 changing a shot, or after changing the game, since a new bush can end up in front of a camera.
 
+## Camera debug
+
+```sh
+node debug-g-snowtop.mjs          # opens the page on the g-snowtop shot
+node debug-g-snowtop.mjs g-clock  # or any other church or synagogue shot
+```
+
+This serves the game (with the trailer hook) and the camera debug page on a local port and opens it in the
+browser. Pick any church or synagogue shot from the dropdown; its setup (season, time of day, weather, shadows)
+is fixed, and only the camera is yours. In Shot mode the shot plays at u 0→1 (the u slider scrubs it). In Free
+mode the shot's own camera is off and the camera is a blend of a Start and an End pose — switch between them
+with the tabs; the u slider and Play blend between them (the default Start/End poses are the shot's own camera
+at u 0 and u 1, each with the shot's own lens). Each pose has its own fov; the lens blends with u like the
+camera. Screenshots save as `<shot>.png`. The page talks to the game through `window.__T`.
+
+Stop it with Ctrl-C in the terminal where it runs (or close the browser tab and stop the server).
+
 ## The holiday promo
 
 ```sh
