@@ -591,6 +591,7 @@ season's name comes up as it begins.
 | `sf2.mjs` | Reads a SoundFont (SF2, or SF3 with its samples Ogg-compressed): a General MIDI instrument's zones and samples. |
 | `smf.py` | Reads and writes Standard MIDI Files: a score's tracks, notes, tempo and bars; the MIDI FluidSynth plays. |
 | `filter_wind.py` | Filters the wind out of a film's soundtrack: spectral subtraction of the noise floor from the ambient track (the game's own sound), then the same re-mix chain, re-muxed with the video copied unchanged. |
+| `prepend_frame.py` | Prepends a frame from a given time in a video to its beginning: `python3 prepend_frame.py VIDEO SECONDS` writes `<name>-prepend-frame.mp4`, the frame at SECONDS as the first frame and the original audio delayed by one frame. |
 | `ARCHITECTURE.md`, `.pdf` | How the parts fit together. The PDF is built from the Markdown with `spec2pdf.sh --no-click ARCHITECTURE.md`, run in this folder (pandoc, XeLaTeX and mermaid-filter; the script is in the speccheck project). |
 | `work/` | Everything intermediate. Safe to delete. |
 
