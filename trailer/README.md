@@ -296,6 +296,7 @@ python3 make_arch.py                            # -> kashtan-arch-en-1920x1080-l
 python3 make_arch.py --lang ru                  # the words in Russian (lv: Latvian) -> kashtan-arch-ru-...
 python3 make_arch.py --size 720p --stills       # look at its shots first (work/arch/stills/)
 python3 make_arch.py --music-only               # just the music -> work/arch/music.wav
+python3 make_arch.py --synth fluidsynth         # the music through FluidSynth instead of Chrome's Web Audio -> ...-90s-fluidsynth.mp4
 python3 make_arch.py --options                  # five houses of each kind to choose from -> kashtan-arch-options-en-1920x1080-landscape-238s.mp4
 python3 make_arch.py --options --stills --shots castle,ao-perp-2   # some of them, first, middle and last frame
 ```
@@ -327,6 +328,12 @@ St. Gertrude's and the synagogue stay out of every shot, for films of their own.
   alone in the gateway; its tune with the cellos and basses walking under it; a broader tune on the violins at
   midday, in G; the cellos in B minor in the afternoon, then everyone for the tower; and the piano alone again in
   the evening, to the last chord under the end card.
+
+  The music is synthesized in Chrome's Web Audio (`arch-music.mjs`) by default, the same every run, and on the cut's bars to the
+  sample. With `--synth fluidsynth` the same composition is played through FluidSynth instead (`arch-music.mjs --midi` collects
+  the notes; `make_arch.py` writes them into a MIDI file and renders it through the MuseScore General SoundFont, like the landmarks
+  and the Four Seasons: the piano on Piano, the violins on Violin, the cellos on Cello, the held strings on Strings Slow and the
+  basses on Contrabass), and the film is named `-fluidsynth`. The synthesized version stays the default, and its film keeps its name.
 - **The options** (`--options`): to choose the houses from, five of each kind (`AOPT` in `arch-shots.js`), each
   numbered over it, its kind named on a dark card before the five, no sound. They are seen on a July day, each at the
   hour the sun is full on its front down to its ground floor (October's sun never clears the houses across a 15 m

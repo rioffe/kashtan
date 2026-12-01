@@ -9,15 +9,18 @@ each; the game's own lines where it has them; an original promenade for piano an
     python3 make_arch.py --lang ru               # the words in Russian (lv: Latvian)
     python3 make_arch.py --stills                # look at the shots first (first, middle and last frame of each)
     python3 make_arch.py --music-only            # just the music -> work/arch/music.wav
+    python3 make_arch.py --synth fluidsynth --music-only  # the music through FluidSynth -> work/arch/music-fluidsynth.wav
+    python3 make_arch.py --synth fluidsynth      # the same music through FluidSynth, in the film -> ...-90s-fluidsynth.mp4
     python3 make_arch.py --options               # five houses of each kind to choose from -> kashtan-arch-options-en-1920x1080-landscape-238s.mp4
 
 It uses the trailer's machinery (make_trailer.py, render.mjs, audio.mjs, cards.mjs) with its own shots (arch-shots.js) and its own music
 (arch-music.mjs). The edit is counted in bars of the promenade, so every cut falls on a bar line. St. Gertrude's and the synagogue are kept
 out of it: they have films of their own.
 """
-import argparse, json, math, os, shutil, subprocess, sys, time
+import argparse, json, math, os, shutil, subprocess, sys, time, urllib.request
 
 import make_trailer as mt
+import smf
 
 HERE = mt.HERE
 BPM = 96
@@ -53,6 +56,78 @@ CARDS = [('arch-title', 0.5, 2.7, 0.7), ('arch-ecl', 5.4, 7.7, 0.4), ('arch-perp
 # then joined end to end
 OPT_KINDS = ['castle', 'perp', 'rom', 'ecl', 'bands', 'frame', 'yellow', 'towers']
 OPT_DUR, OPT_CARD = 5.5, 2.2        # the seconds each house is seen; each kind's card before its first
+
+
+SOUNDFONT = 'https://ftp.osuosl.org/pub/musescore/soundfont/MuseScore_General/MuseScore_General.sf3'
+
+
+def fetch(url, dest):
+    if not os.path.exists(dest):
+        os.makedirs(os.path.dirname(dest), exist_ok=True)
+        print(f'  downloading {url}')
+        urllib.request.urlretrieve(url, dest + '.part'); os.replace(dest + '.part', dest)
+    return dest
+
+
+# the music, played by FluidSynth (--synth fluidsynth): the same composition as arch-music.mjs, collected as notes by
+# arch-music.mjs --midi and played through the MuseScore General SoundFont (brew install fluid-synth) — the piano, the
+# violins, the cellos (the walking bass an octave under them) and the held strings
+FLUID = {'piano': [(0, 0, 100, 0, 0)], 'violin': [(1, 40, 110, 0, 0)], 'cello': [(2, 42, 90, 0, 0)],
+         'strings': [(3, 49, 60, 0, 0)], 'bass': [(4, 43, 90, 0, 0)]}   # (channel, program, volume, pan, octave shift)
+# the velocity each instrument's gain is normalized to, over the film: the gains are the synthesis's own (the piano 0.026-0.13,
+# the violins 0.012-0.04, the cellos 0.02-0.05, the held strings 0.0024-0.0057, the basses 0.011-0.018)
+TARGET = {'piano': (60, 100), 'violin': (55, 95), 'cello': (55, 90), 'strings': (35, 60), 'bass': (55, 85)}
+
+
+def fluid_music(work, events, total, soundfont, out):
+    """the notes from arch-music.mjs --midi into a MIDI file (120 a minute, 960 to the crotchet: a tick is 1/1920 s, so each
+    note keeps its time to the sample's half-millisecond), played by FluidSynth through the SoundFont, peak-normalized to -1 dBFS"""
+    exe = shutil.which('fluidsynth')
+    if not exe:
+        mt.die('no fluidsynth on the PATH to play the music: brew install fluid-synth, or --synth web to play it in Chrome instead')
+    import random
+    rng, tk = random.Random(1725), lambda sec: max(0, round(sec * 1920))
+    lo, hi = {}, {}
+    for e in events:
+        lo[e['i']] = min(lo.get(e['i'], e['v']), e['v']); hi[e['i']] = max(hi.get(e['i'], e['v']), e['v'])
+    vel = {}
+    for i, (tlo, thi) in TARGET.items():
+        if i not in lo:
+            continue
+        a, b = lo[i], hi[i]
+        if b > a:
+            vel[i] = lambda v, tlo=tlo, thi=thi, a=a, b=b: round(tlo + (thi - tlo) * (v - a) / (b - a))
+        else:
+            vel[i] = lambda v, tlo=tlo, thi=thi: (tlo + thi) // 2
+    notes = [{'t': e['t'], 'd': min(e['d'], max(0.05, total + 1.5 - e['t'])), 'm': e['m'], 'v': vel[e['i']](e['v']), 'part': e['i']} for e in events]
+    tracks = [[(0, 'meta', (0x51, (500000).to_bytes(3, 'big'))), (0, 'meta', (0x58, bytes([4, 2, 24, 8])))]]
+    for part, voices in FLUID.items():
+        for ch, prog, vol, pan, octv in voices:
+            ev = [(0, 0xc0 | ch, bytes([prog])), (0, 0xb0 | ch, bytes([7, vol])), (0, 0xb0 | ch, bytes([10, pan])), (0, 0xb0 | ch, bytes([91, 64])), (0, 0xb0 | ch, bytes([93, 0]))]
+            for n in notes:
+                if n['part'] != part:
+                    continue
+                t = n['t'] + (rng.random() - 0.5) * 0.008
+                v = max(1, min(127, round(n['v'] * (0.94 + 0.12 * rng.random()))))
+                ev += [(tk(t), 0x90 | ch, bytes([n['m'] + octv, v])), (tk(t + n['d']), 0x80 | ch, bytes([n['m'] + octv, 0]))]
+            if len(ev) > 5:   # (the five channel-setup events, and the notes: an empty track is left out)
+                tracks.append(sorted(ev, key=lambda e: (e[0], e[1] & 0xf0 == 0x90)))   # (at the same tick, a note's end before the next one's start)
+    tracks[0].append((tk(total + 1.5), 'meta', (0x2f, b'')))
+    mid, raw = os.path.join(work, 'music-fluidsynth.mid'), os.path.join(work, 'music-fluidsynth-raw.wav')
+    smf.write({'fmt': 1, 'div': 960, 'tracks': tracks}, mid)
+    subprocess.run([exe, '-ni', '-q', '-F', raw, '-r', '48000', '-g', '0.6', '-o', 'synth.polyphony=512', '-o', 'synth.reverb.active=1',
+                    '-o', 'synth.reverb.room-size=0.62', '-o', 'synth.reverb.damp=0.35', '-o', 'synth.reverb.width=0.9', '-o', 'synth.reverb.level=0.55',
+                    '-o', 'synth.chorus.active=0', soundfont, mid], check=True)
+    # a gentle compressor over the raw render (the web version's compressor), then the peak normalized to -1 dBFS
+    comp = os.path.join(work, 'music-fluidsynth-comp.wav')
+    subprocess.run(['ffmpeg', '-loglevel', 'error', '-y', '-i', raw, '-t', f'{total + 0.5:.3f}', '-af',
+                    'acompressor=threshold=0.03:ratio=2.5:attack=20:release=400', comp], check=True)
+    vd = subprocess.run(['ffmpeg', '-hide_banner', '-i', comp, '-t', f'{total + 0.5:.3f}', '-af', 'volumedetect', '-f', 'null', '-'], capture_output=True, text=True).stderr
+    peak = float(vd.split('max_volume:')[1].split('dB')[0])
+    subprocess.run(['ffmpeg', '-loglevel', 'error', '-y', '-i', comp, '-t', f'{total + 0.5:.3f}', '-af', f'volume={-1 - peak:.2f}dB',
+                    '-ar', '48000', '-ac', '2', '-c:a', 'pcm_s16le', out], check=True)
+    os.remove(comp)
+    print(f'  {len(notes)} notes through FluidSynth, {total:.1f} s; peak {peak:.1f} dBFS before normalizing')
 
 
 def plan_options(fps, only=None):
@@ -137,6 +212,7 @@ def main():
     ap.add_argument('--stills', action='store_true', help='only the first, middle and last frame of each shot, tiled')
     ap.add_argument('--silent', action='store_true', help='no sound at all')
     ap.add_argument('--music-only', action='store_true', help='only make the music (work/arch/music.wav)')
+    ap.add_argument('--synth', default='web', choices=['web', 'fluidsynth'], help="what plays the music: Chrome's Web Audio (arch-music.mjs), or FluidSynth through the SoundFont (the same composition as MIDI); fluidsynth goes in the name")
     ap.add_argument('--options', action='store_true', help='not the film: five houses of each kind to choose its from, numbered, without sound (--shots: kinds or houses, e.g. castle,ao-perp-2)')
     ap.add_argument('--ambient', type=float, default=2.0, help="how loud the game's own sound is under the music (the town: the wind, the birds, a dog, the yard)")
     ap.add_argument('--out', help='output file (default: kashtan-arch-LANG-WxH-LAYOUT-Ns.mp4 here)')
@@ -162,20 +238,30 @@ def main():
         plan, cards, total = plan_edit(a.fps, only)
     layout = 'scope' if w / h > 2.1 else 'landscape' if w > h else 'square' if w == h else 'portrait'
     film = 'arch-options' if a.options else 'arch'
-    out = os.path.abspath(a.out or os.path.join(HERE, f'kashtan-{film}-{a.lang}-{w}x{h}{mt.rate_tag(a.fps)}-{layout}-{round(total)}s.mp4'))
+    tag = '-fluidsynth' if a.synth == 'fluidsynth' and not a.options else ''
+    out = os.path.abspath(a.out or os.path.join(HERE, f'kashtan-{film}-{a.lang}-{w}x{h}{mt.rate_tag(a.fps)}-{layout}-{round(total)}s{tag}.mp4'))
     work = os.path.abspath(a.work or os.path.join(HERE, 'work', film))
     print(f'{a.lang}: {w}x{h} {layout} at {a.fps} fps, drawn at {int(w * ss)}x{int(h * ss)}; {total:.1f} s, {len(plan)} shots, {BPM} a minute ({BAR:.3f} s a bar)')
     print('  ' + '  '.join(f"{s['name']} {s['dur']:.2f}" for s in plan))
 
     os.makedirs(work, exist_ok=True)
-    music = os.path.join(work, 'music.wav')
+    music = os.path.join(work, 'music-fluidsynth.wav' if a.synth == 'fluidsynth' else 'music.wav')
+    sf = fetch(SOUNDFONT, os.path.join(HERE, 'work', 'soundfont', 'MuseScore_General.sf3')) if a.synth == 'fluidsynth' and not a.options else None
     plan_json = {'lang': a.lang, 'width': w, 'height': h, 'fps': a.fps, 'supersample': ss, 'xf': 0, 'total': total, 'layout': layout, 'jpegq': 0.94,
                  'shots': plan, 'cards': cards, 'shotFiles': ['shots.js', 'arch-shots.js'], 'gameMusic': False,
                  'music': {'bpm': BPM, 'beats': BEATS, 'bars': sum(e[1] for e in EDIT), 'tail': TAIL, 'out': music}}
     t0 = time.time()
+
+    def make_music():
+        if a.synth == 'fluidsynth':
+            mt.node('arch-music.mjs', work, '--midi')
+            fluid_music(work, json.load(open(os.path.join(work, 'midi-events.json'))), total, sf, music)
+        else:
+            mt.node('arch-music.mjs', work)
+
     if a.music_only:
         json.dump(plan_json, open(os.path.join(work, 'plan.json'), 'w'), indent=1)
-        mt.node('arch-music.mjs', work)
+        make_music()
         print(f'\n{music}  ({time.time() - t0:.0f} s)')
         return
     for sub in ('clips', 'cards', 'stills'):
@@ -194,7 +280,7 @@ def main():
         mt.node('render.mjs', 'render', work)
         if not a.silent:
             print('\nmusic')
-            mt.node('arch-music.mjs', work)
+            make_music()
             print('\nsound')
             mt.node('audio.mjs', work)
             subprocess.run(['ffmpeg', '-loglevel', 'error', '-y', '-i', os.path.join(work, 'audio.webm'), '-c:a', 'pcm_s16le',
