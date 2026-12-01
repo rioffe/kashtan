@@ -403,6 +403,21 @@ under it, the leaves turning, the chestnuts falling, the fire, and the whole yea
   cellos in B minor as the leaves turn, the chestnuts dropping a note at a time, and its height and close, everyone
   together, as the year turns.
 
+### Filtering the wind
+
+The game's own sound (the wind, the birds, the fire) is recorded into `work/FILM/audio.wav` and mixed under the music.
+The wind is a low-level, constant bandpass noise (~380 Hz) — the floor of that track — and it can be filtered out without
+losing the birds, the rustle, the rain and the fire's transients:
+
+```sh
+python3 filter_wind.py kashtan-chestnut-en-1920x1080-landscape-110s-fluidsynth.mp4
+```
+
+It spectrally subtracts the noise floor from the ambient track (the wind and the fire's steady rumble go; the rest
+survives), re-mixes it with the music through the same chain the film was made with (amix, acompressor, loudnorm, afade),
+and re-muxes with the video copied unchanged — a new `<name>-windless.mp4` next to the original, which is never modified.
+`--alpha` and `--beta` tune how hard the floor is subtracted (default 3.5 and 0.08).
+
 ## A Year on the Orlyonok
 
 ```sh
@@ -551,6 +566,7 @@ season's name comes up as it begins.
 | `seasons-music.mjs` | Its music played in Chrome instead (`--synth web`): the excerpts' notes through the SoundFont's samples, into `work/seasons/music-web.wav`. |
 | `sf2.mjs` | Reads a SoundFont (SF2, or SF3 with its samples Ogg-compressed): a General MIDI instrument's zones and samples. |
 | `smf.py` | Reads and writes Standard MIDI Files: a score's tracks, notes, tempo and bars; the MIDI FluidSynth plays. |
+| `filter_wind.py` | Filters the wind out of a film's soundtrack: spectral subtraction of the noise floor from the ambient track (the game's own sound), then the same re-mix chain, re-muxed with the video copied unchanged. |
 | `ARCHITECTURE.md`, `.pdf` | How the parts fit together. The PDF is built from the Markdown with `spec2pdf.sh --no-click ARCHITECTURE.md`, run in this folder (pandoc, XeLaTeX and mermaid-filter; the script is in the speccheck project). |
 | `work/` | Everything intermediate. Safe to delete. |
 
