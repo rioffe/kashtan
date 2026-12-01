@@ -9352,10 +9352,14 @@ const homeWin = new THREE.Group(); scene.add(homeWin);
     g.fillStyle = 'rgba(240,240,232,.5)'; g.fillRect(0, 0, w * 0.1, h); g.fillRect(w * 0.9, 0, w * 0.1, h);                      // tulle pushed aside
   };
   const roomTex = tex(140, 170, (g, w, h) => drawRoom(g, w, h, false)), roomGlow = tex(140, 170, (g, w, h) => drawRoom(g, w, h, true));
-  homeWin.userData.room = new THREE.MeshStandardMaterial({ map: roomTex, emissive: '#ffffff', emissiveMap: roomGlow, emissiveIntensity: 0, roughness: 1 });
+  // (the room is 4 mm off the facade, which paints this window too: from 80 m down the lane that is one step of the depth buffer, and the
+  // two took turns, frame by frame. The whole window is drawn a fixed four steps nearer, so it is over the wall from any distance, its
+  // frames and glass over the room as before)
+  const ahead = { polygonOffset: true, polygonOffsetFactor: 0, polygonOffsetUnits: -4 };
+  homeWin.userData.room = new THREE.MeshStandardMaterial({ map: roomTex, emissive: '#ffffff', emissiveMap: roomGlow, emissiveIntensity: 0, roughness: 1, ...ahead });
   const pane = new THREE.Mesh(new THREE.PlaneGeometry(wx1 - wx0, wy1 - wy0), homeWin.userData.room); pane.position.set(HOME.x, (wy0 + wy1) / 2, z); homeWin.add(pane);
-  const white = new THREE.MeshStandardMaterial({ color: '#e8e6de', roughness: 0.7 });
-  homeWin.userData.glass = new THREE.MeshStandardMaterial({ color: '#b8ccd8', transparent: true, opacity: 0.35, roughness: 0.05, metalness: 0.6, depthWrite: false, side: THREE.DoubleSide });
+  const white = new THREE.MeshStandardMaterial({ color: '#e8e6de', roughness: 0.7, ...ahead });
+  homeWin.userData.glass = new THREE.MeshStandardMaterial({ color: '#b8ccd8', transparent: true, opacity: 0.35, roughness: 0.05, metalness: 0.6, depthWrite: false, side: THREE.DoubleSide, ...ahead });
   const box = (w, h, d, x, y, zz, parent, m = white) => { const me = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); me.position.set(x, y, zz); parent.add(me); return me; };
   // the same shape as the rest of the house: outer frame, a fixed two-light transom, two casements below that open out
   const o = 0.075, tY = wy1 - 0.28 * (wy1 - wy0), tA = tY - 0.03, tB = tY + 0.03, zf = z + 0.02;
