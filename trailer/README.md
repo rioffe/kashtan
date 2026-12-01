@@ -182,6 +182,7 @@ python3 make_holiday.py --size 4k               # 3840x2160
 python3 make_holiday.py --size 1080x1920        # for Instagram Reels: portrait, the end card in the tall layout
 python3 make_holiday.py --size 720p --stills    # look at its shots first (work/holiday/stills/)
 python3 make_holiday.py --music-only            # just the music -> work/holiday/music.wav
+python3 make_holiday.py --synth fluidsynth      # the music through FluidSynth instead of Chrome's Web Audio -> ...-51s-fluidsynth.mp4
 python3 make_holiday.py --shots h-front,h-pov2  # a few shots alone, cut together, no end card
 ```
 
@@ -206,6 +207,14 @@ music (`music.mjs`). Its intermediate files go in `work/holiday/`.
   The game's own generative music is left out. Its other sounds stay under the tune at `--ambient` (3, so the bike bell rings as loud as the tune): the wind,
   my steps, the crunch of each snowman going up, the freewheel ticking and the bike bell, rung on "Jingle", on
   "hey!" and on the last "sleigh".
+
+  With `--synth fluidsynth` the same composition is played through FluidSynth instead (`music.mjs --midi` collects
+  the notes; `make_holiday.py` writes them into a MIDI file and renders it through the MuseScore General SoundFont: the electric
+  piano on FM Electric Piano, the horns on Trumpet, the plucked bass on Acoustic Bass, the held strings on Strings Slow, the woodblock
+  on Xylophone and the kick on Timpani). The glockenspiel, the sleigh bells, the brushes and the crashes are the
+  web synth's own — a handful of inharmonic partials and their rattle, noise swishes, with no SoundFont analog worth using — so they
+  are rendered by `music.mjs --glock`, `--bells` and `--noise` and mixed in at the same level as the rest. The film is named `-fluidsynth`.
+  The synthesized version stays the default, and its film keeps its name.
 - **Cut to the bar.** `EDIT` in `make_holiday.py` counts in bars, and every cut lands on a bar line. The one dissolve
   is into the dusk shot, centred on its bar. Each shot is told where it falls in the music, so beats line up inside
   shots too: the snowmen going up on the beat, and the ride passing one lane snowman on each bar of the chorus's

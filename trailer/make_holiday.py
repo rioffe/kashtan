@@ -52,21 +52,23 @@ def fetch(url, dest):
 
 
 # the music, played by FluidSynth (--synth fluidsynth): the same composition as music.mjs, collected as notes by
-# music.mjs --midi and played through the MuseScore General SoundFont (brew install fluid-synth) — the glockenspiel, the electric
-# piano, the horns, the plucked double bass, the held strings, the sleigh bells, the woodblock and the kick
-# (the brushes and the crash, noise swishes with no SoundFont analog, are left out)
-FLUID = {'glock': [(0, 9, 100, 0, 0)], 'ep': [(1, 5, 100, 0, 0)], 'horn': [(2, 56, 70, 0, 0)], 'bass': [(3, 32, 90, 0, 0)],
-         'pad': [(4, 49, 50, 0, 0)], 'sleigh': [(5, 14, 70, 0, 0)], 'block': [(6, 13, 80, 0, 0)], 'kick': [(7, 47, 90, 0, 0)]}   # (channel, program, volume, pan, octave shift)
-# the velocity each instrument's gain is normalized to, over the film: the gains are the synthesis's own (the glockenspiel 0.025-0.2,
-# the electric piano 0.035-0.13, the horns 0.022-0.03, the bass 0.07-0.12, the strings 0.004-0.006, the sleigh bells 0.03-0.125,
-# the woodblock 0.05-0.07, the kick 0.09-0.12)
-TARGET = {'glock': (60, 105), 'ep': (60, 105), 'horn': (55, 85), 'bass': (60, 95), 'pad': (35, 60), 'sleigh': (50, 85),
+# music.mjs --midi and played through the MuseScore General SoundFont (brew install fluid-synth) — the electric
+# piano, the horns, the plucked double bass, the held strings, the woodblock and the kick. The glockenspiel, the sleigh bells, the brushes and the
+# crashes are left out of the MIDI: they are the web synth's own (inharmonic partials and their rattle, noise swishes), rendered by
+# music.mjs --glock, --bells and --noise and mixed in
+FLUID = {'ep': [(1, 5, 100, 0, 0)], 'horn': [(2, 56, 70, 0, 0)], 'bass': [(3, 32, 90, 0, 0)],
+         'pad': [(4, 49, 50, 0, 0)], 'block': [(6, 13, 80, 0, 0)], 'kick': [(7, 47, 90, 0, 0)]}   # (channel, program, volume, pan, octave shift)
+# the velocity each instrument's gain is normalized to, over the film: the gains are the synthesis's own (the electric
+# piano 0.035-0.13, the horns 0.022-0.03, the bass 0.07-0.12, the strings 0.004-0.006, the woodblock 0.05-0.07,
+# the kick 0.09-0.12)
+TARGET = {'ep': (60, 105), 'horn': (55, 85), 'bass': (60, 95), 'pad': (35, 60),
           'block': (60, 90), 'kick': (70, 100)}
 
 
-def fluid_music(work, events, total, soundfont, out):
+def fluid_music(work, events, total, soundfont, out, glock=None, bells=None, noise=None):
     """the notes from music.mjs --midi into a MIDI file (120 a minute, 960 to the crotchet: a tick is 1/1920 s, so each
-    note keeps its time to the sample's half-millisecond), played by FluidSynth through the SoundFont, peak-normalized to -1 dBFS"""
+    note keeps its time to the sample's half-millisecond), played by FluidSynth through the SoundFont, peak-normalized to -1 dBFS;
+    the glockenspiel (music.mjs --glock), the sleigh bells (music.mjs --bells) and the brushes and the crashes (music.mjs --noise) are mixed in at the same level as the rest"""
     exe = shutil.which('fluidsynth')
     if not exe:
         mt.die('no fluidsynth on the PATH to play the music: brew install fluid-synth, or --synth web to play it in Chrome instead')
@@ -103,6 +105,23 @@ def fluid_music(work, events, total, soundfont, out):
     subprocess.run([exe, '-ni', '-q', '-F', raw, '-r', '48000', '-g', '0.6', '-o', 'synth.polyphony=512', '-o', 'synth.reverb.active=1',
                     '-o', 'synth.reverb.room-size=0.62', '-o', 'synth.reverb.damp=0.35', '-o', 'synth.reverb.width=0.9', '-o', 'synth.reverb.level=0.55',
                     '-o', 'synth.chorus.active=0', soundfont, mid], check=True)
+    mixed = None
+    extra = [p for p in (glock, bells, noise) if p]
+    if extra:
+        # the web-synthesized parts of the composition (the glockenspiel, the sleigh bells and the brushes and the crashes), mixed in at the same level
+        # as the rest — they are the web synth's own, with no SoundFont analog worth using
+        peak_of = lambda path: float(subprocess.run(['ffmpeg', '-hide_banner', '-i', path, '-t', f'{total + 0.5:.3f}', '-af', 'volumedetect', '-f', 'null', '-'],
+                                                    capture_output=True, text=True).stderr.split('max_volume:')[1].split('dB')[0])
+        raw_peak = peak_of(raw)
+        inputs, filters, parts = ['-i', raw], [], ['[0:a]']
+        for i, path in enumerate(extra):
+            inputs += ['-i', path]
+            filters.append(f'[{i + 1}:a]volume={raw_peak - peak_of(path):.2f}dB[m{i}]')
+            parts.append(f'[m{i}]')
+        filter_complex = ';'.join(filters) + ';' + ''.join(parts) + f'amix=inputs={len(parts)}:normalize=0[m]'
+        mixed = os.path.join(work, 'music-fluidsynth-mixed.wav')
+        subprocess.run(['ffmpeg', '-loglevel', 'error', '-y', *inputs, '-filter_complex', filter_complex, '-map', '[m]', mixed], check=True)
+        raw = mixed
     # a gentle compressor over the raw render (the web version's compressor), then the peak normalized to -1 dBFS
     comp = os.path.join(work, 'music-fluidsynth-comp.wav')
     subprocess.run(['ffmpeg', '-loglevel', 'error', '-y', '-i', raw, '-t', f'{total + 0.5:.3f}', '-af',
@@ -112,6 +131,8 @@ def fluid_music(work, events, total, soundfont, out):
     subprocess.run(['ffmpeg', '-loglevel', 'error', '-y', '-i', comp, '-t', f'{total + 0.5:.3f}', '-af', f'volume={-1 - peak:.2f}dB',
                     '-ar', '48000', '-ac', '2', '-c:a', 'pcm_s16le', out], check=True)
     os.remove(comp)
+    if mixed:
+        os.remove(mixed)
     print(f'  {len(notes)} notes through FluidSynth, {total:.1f} s; peak {peak:.1f} dBFS before normalizing')
 
 
@@ -189,8 +210,9 @@ def main():
 
     def make_music():
         if a.synth == 'fluidsynth':
-            mt.node('music.mjs', work, '--midi')
-            fluid_music(work, json.load(open(os.path.join(work, 'midi-events.json'))), total, sf, music)
+            mt.node('music.mjs', work, '--midi', '--glock', '--bells', '--noise')
+            fluid_music(work, json.load(open(os.path.join(work, 'midi-events.json'))), total, sf, music,
+                        glock=os.path.join(work, 'glock.wav'), bells=os.path.join(work, 'bells.wav'), noise=os.path.join(work, 'noise.wav'))
         else:
             mt.node('music.mjs', work)
 
