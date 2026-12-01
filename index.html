@@ -786,7 +786,7 @@ const FIRE = new V3(TREE.x - 4.2, 0, TREE.z + 7.5);
 const hemi = new THREE.HemisphereLight(0xcfe3ff, 0x5a5040, 0.9); scene.add(hemi);
 const sun = new THREE.DirectionalLight(0xffffff, 3); sun.castShadow = true;
 sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -48, right: 48, top: 48, bottom: -48, near: 1, far: 320 });
-sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.04; scene.add(sun, sun.target);
+sun.shadow.normalBias = 0.04; scene.add(sun, sun.target);   // (its depth, and the bias that goes with it, set in updateEnv by how low the sun is)
 // and a second, coarser map, of the town out into the haze, so the shadows don't stop sixty metres up the street: its own light gives nothing,
 // it only shades the sun where the near map runs out (the two blended over the near map's last tenth). Drawn again only when the sun has moved,
 // or we have walked or looked far enough off its centre
@@ -10691,13 +10691,17 @@ function updateEnv(sp){
   scene.fog.density = 0.0032 + sp.snow * 0.0025 + sp.snowfall * 0.002 + env.night * 0.0015 + W.cloud * 0.0008 + W.rain * 0.004;
   LAMP.k.value = 1 - smooth((env.day - 0.1) / 0.5); LAMP.fog.value = scene.fog.density; if (LAMP.upd) LAMP.upd(LAMP.k.value);   // the street lamps: on at dusk, off by full day
   const sunI = 3.2 * smooth(e / 0.12) * (1 - over * 0.55) * (1 - W.cloud * 0.55);
-  const tgt = camera.position.clone().add(new V3(-Math.sin(cam.yaw), 0, -Math.cos(cam.yaw)).multiplyScalar(18)); tgt.y = 0;
-  if (tgt.distanceTo(TREE) < 45) tgt.lerp(TREE, 0.5);
+  const hold = window.__shadowAt, tgt = hold ? new V3(hold.x, 0, hold.z) : camera.position.clone().add(new V3(-Math.sin(cam.yaw), 0, -Math.cos(cam.yaw)).multiplyScalar(18)); tgt.y = 0;   // (debug: a shot may hold the near map over what it looks at)
+  if (!hold && tgt.distanceTo(TREE) < 45) tgt.lerp(TREE, 0.5);
   { const d = e > -0.03 ? sunDir : moonDir, sx = SNAP.x.crossVectors(SNAP.up, d).normalize(), sy = SNAP.y.crossVectors(d, sx), T = (sun.shadow.camera.right - sun.shadow.camera.left) / sun.shadow.mapSize.x, a = tgt.dot(sx), b = tgt.dot(sy);
     tgt.addScaledVector(sx, Math.round(a / T) * T - a).addScaledVector(sy, Math.round(b / T) * T - b); }   // (the near map moved by whole texels only, so its small shadows hold still as we walk and look about)
   sun.target.position.copy(tgt);
-  if (e > -0.03){ sun.position.copy(tgt).addScaledVector(sunDir, 120); ramp(SUNLIGHT, e, sun.color); sun.intensity = sunI; }
-  else { sun.position.copy(tgt).addScaledVector(moonDir, 120); sun.color.set('#9fb4ff'); sun.intensity = 0.45 * env.night * smooth((-0.03 - e) / 0.06); }   // (the moon's light comes up from nothing, so the hand-over from the sun's, with both dark, is never seen)
+  // the near map reaches back towards the light as far as the longest shadow falling into it (the cross, 65 m up, at the sun's height),
+  // so a low sun's shadows from far up the street are in it as they are in the far map; the bias kept at 0.13 m whatever depth it spans
+  { const y = Math.max(e > -0.03 ? sunDir.y : moonDir.y, 0.077), back = Math.min(900, Math.max(120, 70 * Math.sqrt(1 - y * y) / y)), c = sun.shadow.camera;
+    c.far = back + 200; c.updateProjectionMatrix(); sun.shadow.bias = -0.128 / (c.far - c.near);
+    if (e > -0.03){ sun.position.copy(tgt).addScaledVector(sunDir, back); ramp(SUNLIGHT, e, sun.color); sun.intensity = sunI; }
+    else { sun.position.copy(tgt).addScaledVector(moonDir, back); sun.color.set('#9fb4ff'); sun.intensity = 0.45 * env.night * smooth((-0.03 - e) / 0.06); } }   // (the moon's light comes up from nothing, so the hand-over from the sun's, with both dark, is never seen)
   { const fd = e > -0.03 ? sunDir : moonDir, fw = camera.getWorldDirection(FAR.v); fw.y = 0; fw.normalize();   // the far map: centred ahead of where we look, on a coarse grid
     const ft = FAR.u.copy(camera.position).addScaledVector(fw, FAR.ahead); ft.set(Math.round(ft.x / FAR.snap) * FAR.snap, 0, Math.round(ft.z / FAR.snap) * FAR.snap);
     if (!FAR.on || ft.x !== FAR.t.x || ft.z !== FAR.t.z || fd.angleTo(FAR.d) > 0.0015){ FAR.on = true; FAR.t.copy(ft); FAR.d.copy(fd); sunFar.target.position.copy(ft); sunFar.position.copy(ft).addScaledVector(fd, FAR.dist); sunFar.shadow.needsUpdate = true; } }

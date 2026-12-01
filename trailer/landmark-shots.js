@@ -22,8 +22,9 @@ var LSHOTS = [
   // midday: the clock on the tower's east face, close, snow on its hood; up to the belfry
   { name: 'g-clock', setup(){ world({ S: WIN, tod: 0.56, fov: 11 }); },
     cam: u => { const e = ease(u); return look(V(-100, 2.0, mix(-210.4, -211.0, e)), V(-145, mix(25.65, 31, e), -217)); } },   // (off the street's middle: the lamp over it out of the way, at 2.39:1 too)
-  // the afternoon, the sun low in the south-west: from above, round the snow on its steep roofs
-  { name: 'g-snowtop', setup(){ world({ S: WIN, tod: 0.655, fov: 40.5 }); },
+  // the afternoon, the sun low in the south-west: from above, round the snow on its steep roofs (the near shadows held over the church as
+  // the camera goes round, so their edge does not sweep across it)
+  { name: 'g-snowtop', setup(){ world({ S: WIN, tod: 0.655, fov: 40.5 }); window.__shadowAt = CHC; },
     cam: u => { const e = ease(u); return look(around(CHC, mix(0.5, 1.56, e), 90, 84), V(-155, 34, CHC.z)); } },
   // SPRING. Morning: from the square's south side, the sun on the nave and the tower
   { name: 'g-lindens', setup(){ world({ S: SPR, tod: 0.33, fov: 54 }); },
@@ -61,7 +62,7 @@ var LSHOTS = [
   { name: 's-corner', setup(){ world({ S: WIN, tod: 0.56, fov: 46 }); },
     cam: u => { const e = ease(u); return look(V(mix(40, 37, e), 1.7, mix(137, 139, e)), V(mix(10, 6, e), 10, 165)); } },
   // dusk: from above, round the snow on its yard and its roof, the lindens bare, the lamps coming on
-  { name: 's-snowroof', setup(){ world({ S: WIN, tod: 0.705, fov: 44 }); },
+  { name: 's-snowroof', setup(){ world({ S: WIN, tod: 0.705, fov: 44 }); window.__shadowAt = SYC; },   // (the near shadows held over it as the camera goes round)
     cam: u => { const e = ease(u); return look(around(SYC, mix(1.9, 2.9, e), 62, 52), V(SYC.x, 8, SYC.z)); } },
   // SPRING. Early morning, the sun low in the north-east on its long side: along it, through the railing and the lindens in new leaf
   { name: 's-railing', setup(){ world({ S: SPR, tod: 0.3, fov: 46 }); },
@@ -70,7 +71,7 @@ var LSHOTS = [
   { name: 's-gable', setup(){ world({ S: SPR, tod: 0.6, fov: 48 }); },
     cam: u => { const e = ease(u); return look(V(mix(34, 31, e), mix(1.6, 15, e), 169.6), V(21.4, mix(6, 23.5, e), 169)); } },
   // the evening, the sun low in the north-west: from above, round it
-  { name: 's-orbit', setup(){ world({ S: SPR, tod: 0.875, fov: 44 }); },
+  { name: 's-orbit', setup(){ world({ S: SPR, tod: 0.875, fov: 44 }); window.__shadowAt = SYC; },   // (the near shadows held over it as the camera goes round)
     cam: u => { const e = ease(u); return look(around(SYC, mix(4.3, 5.4, e), 52, 40), V(SYC.x, 9, SYC.z)); } },
   // SUMMER. Morning: close along the long side, the stained glass in its windows, the lindens in flower in front of them
   { name: 's-glass', setup(){ world({ S: SUM, tod: 0.31, fov: 40 }); },

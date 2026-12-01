@@ -26,7 +26,7 @@ function world({ S, tod, weather = 'fair', fov = 50, tallFov, scopeFov, mode = '
   T.mode = mode; T.camera.fov = T.camera.aspect < 1 ? Math.min(75, tallFov ?? fov * 1.3) : T.camera.aspect > 2.1 ? (scopeFov ?? fov) : fov; T.camera.near = 0.1; T.camera.updateProjectionMatrix();
   for (const L of T.FLs) L.on = false; for (const n of T.NUTs){ n.on = false; n.h = 0; } T.lastLeaf = T.SP(S).leaf;
   T.winOpen.target = T.winOpen.v = 0; T.deskLamp.on = lamp; { const F = T.fire; F.lit = false; F.flameK = F.emberK = 0; for (const sp of F.smoke){ sp.userData.life = 0; sp.visible = false; } F.on = true; T.updateFire(0.016, 0, 0); }
-  T.keys.clear(); window.__camLock = null;
+  T.keys.clear(); window.__camLock = null; window.__shadowAt = null;
   for (const sm of T.SNOWMEN) sm.g.visible = false;
   T.cat.root.visible = false; T.cat.q = []; T.cat.state = 'hidden'; T.cat.timer = 9999; T.cat.force = null; }
 function near(n){ T.camera.near = n; T.camera.updateProjectionMatrix(); }

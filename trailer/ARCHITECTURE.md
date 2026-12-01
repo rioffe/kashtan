@@ -90,10 +90,13 @@ to the real one.
 The game is opened with its debug switches `?s=1.62&tod=0.36&noui`. `s` skips the title screen and marks the game
 started (without starting its audio). `noui` hides every DOM overlay, leaving only the canvas.
 
-### Two hooks in the game's frame loop
+### Three hooks in the game's frame loop
 
 - **`window.__camLock`** is read at the end of every frame, just before rendering. If set, it returns
   `[position, yaw, pitch]` and the camera is put there. Shots drive the camera through it.
+- **`window.__shadowAt`**, if set, holds the sun's near shadow map (96 m across) centred over that point instead
+  of 18 m ahead of the player. An orbit shot sets it so the map's edge doesn't sweep across what it looks at.
+  `world()` clears it.
 - **`mode = 'free'`** is a mode none of the game's movement code handles. With it the walking, climbing and window
   logic leave the camera alone. The exceptions:
   - **`window`:** desk shots use it, because the desk lamp lights the room only in that mode.
