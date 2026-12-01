@@ -22,7 +22,8 @@ await page.setViewport({ width: 960, height: 540, deviceScaleFactor: 1 });
 await page.evaluateOnNewDocument(HOOK);
 await openGame(page, plan);
 await page.evaluate(() => { window.__AUDIO = true; });
-for (const f of plan.shotFiles ?? ['shots.js']) await page.evaluate(fs.readFileSync(path.join(HERE, f), 'utf8'));
+const shotFile = f => { const inWork = path.join(WORK, f); return fs.existsSync(inWork) ? inWork : path.join(HERE, f); };
+for (const f of plan.shotFiles ?? ['shots.js']) await page.evaluate(fs.readFileSync(shotFile(f), 'utf8'));
 console.log(`recording ${plan.total.toFixed(1)} s of sound in real time`);
 page.on('console', m => { const t = m.text(); if (t.startsWith('AUD')) console.log('  ' + t.slice(4)); });
 const b64 = await page.evaluate(async (timeline, total, lead) => {

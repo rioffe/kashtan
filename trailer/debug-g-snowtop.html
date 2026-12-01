@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>g-snowtop — camera debug</title>
+<title>camera debug</title>
 <style>
   * { box-sizing: border-box; }
   html, body { height: 100%; }
@@ -10,9 +10,10 @@
   #wrap { display: flex; height: 100vh; }
   #gameWrap { flex: 1; display: flex; align-items: center; justify-content: center; padding: 14px; min-width: 0; }
   #game { width: 100%; max-width: 1600px; aspect-ratio: 16/9; max-height: 100%; border: 1px solid #333; background: #000; }
-  #panel { width: 310px; flex-shrink: 0; padding: 14px; overflow-y: auto; background: #202124; border-left: 1px solid #333; }
+  #panel { width: 320px; flex-shrink: 0; padding: 14px; overflow-y: auto; background: #202124; border-left: 1px solid #333; }
   h1 { font-size: 15px; margin: 0 0 2px; font-weight: 600; }
   .sub { color: #9a9a9a; margin: 0 0 10px; font-size: 12px; }
+  select { width: 100%; padding: 6px; background: #2e2f31; color: #eee; border: 1px solid #444; border-radius: 6px; font-size: 13px; }
   .group { border-top: 1px solid #2e2f31; padding-top: 8px; margin-top: 10px; }
   .group:first-of-type { border-top: 0; margin-top: 0; padding-top: 0; }
   .group h2 { font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: #8b8b8b; margin: 0 0 4px; font-weight: 600; }
@@ -21,9 +22,10 @@
   input[type=range] { width: 100%; accent-color: #d98e3a; }
   .row { display: flex; gap: 8px; margin-top: 14px; }
   button { flex: 1; padding: 8px 6px; background: #2e2f31; color: #eee; border: 1px solid #444; border-radius: 6px; cursor: pointer; font-size: 13px; }
-  button:hover { background: #3a3b3d; }
+  button:hover:not(:disabled) { background: #3a3b3d; }
+  button:disabled { opacity: 0.4; cursor: default; }
   button.primary { background: #d98e3a; border-color: #d98e3a; color: #1a1a1a; font-weight: 600; }
-  button.primary:hover { background: #e8a04a; }
+  button.primary:hover:not(:disabled) { background: #e8a04a; }
   #status { margin-top: 12px; color: #7fd07f; min-height: 1.2em; font-size: 12px; }
 </style>
 </head>
@@ -31,131 +33,362 @@
 <div id="wrap">
   <div id="gameWrap"><iframe id="game" src="/index.html?s=0.3&tod=0.655&noui" title="game"></iframe></div>
   <div id="panel">
-    <h1>g-snowtop</h1>
-    <p class="sub">St. Gertrude’s from above, snow on the roofs. Winter, afternoon, sun low in the south-west. The shot’s setup is fixed; only the camera is yours.</p>
+    <h1 id="h1-name">camera debug</h1>
+    <p class="sub">Any church or synagogue shot. The shot’s setup is fixed; the camera is yours.</p>
+
+    <label for="shot">Shot</label>
+    <select id="shot"></select>
 
     <div class="group">
-      <h2>Camera</h2>
-      <label>Bearing start <span class="val" id="v-a0"></span></label>
-      <input type="range" id="a0" min="0" max="2.5" step="0.01" value="0.5">
-      <label>Bearing end <span class="val" id="v-a1"></span></label>
-      <input type="range" id="a1" min="0" max="2.5" step="0.01" value="1.56">
-      <label>Radius <span class="val" id="v-r"></span></label>
-      <input type="range" id="r" min="20" max="200" step="1" value="90">
-      <label>Height <span class="val" id="v-h"></span></label>
-      <input type="range" id="h" min="5" max="200" step="1" value="84">
+      <h2>Mode</h2>
+      <div class="row" style="margin-top:6px">
+        <button id="modeShot" class="primary">Shot</button>
+        <button id="modeFree">Free</button>
+      </div>
     </div>
 
     <div class="group">
-      <h2>Look at</h2>
-      <label>x <span class="val" id="v-lx"></span></label>
-      <input type="range" id="lx" min="-260" max="-100" step="1" value="-155">
-      <label>y <span class="val" id="v-ly"></span></label>
-      <input type="range" id="ly" min="0" max="100" step="1" value="34">
-      <label>z <span class="val" id="v-lz"></span></label>
-      <input type="range" id="lz" min="-260" max="-150" step="1" value="-217">
-    </div>
-
-    <div class="group">
-      <h2>Lens &amp; progress</h2>
-      <label>fov <span class="val" id="v-fov"></span></label>
-      <input type="range" id="fov" min="20" max="70" step="0.5" value="40.5">
+      <h2>u</h2>
       <label>u <span class="val" id="v-u"></span></label>
       <input type="range" id="u" min="0" max="1" step="0.001" value="0">
     </div>
 
+    <div class="group" id="freeGroup" style="display:none">
+      <h2 id="poseH2">Start pose</h2>
+      <div class="row" style="margin-top:6px">
+        <button id="tabStart" class="primary">Start</button>
+        <button id="tabEnd">End</button>
+      </div>
+      <label>x <span class="val" id="v-px"></span></label><input type="range" id="px">
+      <label>y <span class="val" id="v-py"></span></label><input type="range" id="py">
+      <label>z <span class="val" id="v-pz"></span></label><input type="range" id="pz">
+      <h2 style="margin-top:10px">Look at</h2>
+      <label>x <span class="val" id="v-lx"></span></label><input type="range" id="lx">
+      <label>y <span class="val" id="v-ly"></span></label><input type="range" id="ly">
+      <label>z <span class="val" id="v-lz"></span></label><input type="range" id="lz">
+    </div>
+
+    <div class="group">
+      <h2>Lens</h2>
+      <label><span id="fovLabel">fov</span> <span class="val" id="v-fov"></span></label>
+      <input type="range" id="fov" min="10" max="75" step="0.5" value="40.5">
+    </div>
+
     <div class="row">
       <button class="primary" id="play">Play</button>
-      <button id="shot">Screenshot</button>
+      <button id="snap">Screenshot</button>
       <button id="reset">Reset</button>
     </div>
+    <div class="row">
+      <button id="save">Save</button>
+      <button id="load">Load</button>
+    </div>
+    <input type="file" id="loadFile" accept=".json,application/json" hidden>
     <div id="status">loading the game…</div>
   </div>
 </div>
 <script>
 const frame = document.getElementById('game');
 const $ = id => document.getElementById(id);
-const DEFAULTS = { a0: 0.5, a1: 1.56, r: 90, h: 84, lx: -155, ly: 34, lz: -217, fov: 40.5, u: 0 };
-const P = { ...DEFAULTS };
+let w = null;
+let LSHOTS = [];
+let curName = null;
+let curShot = null;
+let defaultFov = 40.5;
+let mode = 'shot';
+let pose = 'start';
+const P = { u: 0, fov: 40.5,
+  start: { px: 0, py: 0, pz: 0, lx: 0, ly: 0, lz: 0, fov: 40.5 },
+  end:   { px: 0, py: 0, pz: 0, lx: 0, ly: 0, lz: 0, fov: 40.5 } };
+const RANGE = {
+  px: [-300, 150, 0.5], py: [0, 160, 0.1], pz: [-300, 240, 0.5],
+  lx: [-300, 150, 0.5], ly: [0, 120, 0.1], lz: [-300, 240, 0.5],
+};
+let playTimer = null;
+const store = {};        // per-shot tuned state, kept across shot switches
+let freeReady = false;   // whether P.start/P.end are real (not zero placeholders)
 
-function sync() {
-  const w = frame.contentWindow;
-  if (!w || !w.__T) return;
-  w.__setU(P.u, 0);
-  w.__T.camera.fov = P.fov;
-  w.__T.camera.updateProjectionMatrix();
-  $('v-a0').textContent = P.a0.toFixed(2);
-  $('v-a1').textContent = P.a1.toFixed(2);
-  $('v-r').textContent = P.r.toFixed(0) + ' m';
-  $('v-h').textContent = P.h.toFixed(0) + ' m';
-  $('v-lx').textContent = P.lx.toFixed(0);
-  $('v-ly').textContent = P.ly.toFixed(0);
-  $('v-lz').textContent = P.lz.toFixed(0);
-  $('v-fov').textContent = P.fov.toFixed(1);
-  $('v-u').textContent = P.u.toFixed(3);
+function snapshot() {
+  if (!curName) return;
+  const s = { mode, pose, u: P.u, fov: P.fov };
+  if (freeReady) { s.start = { ...P.start }; s.end = { ...P.end }; }
+  store[curName] = s;
 }
 
-function applyCamLock() {
-  const w = frame.contentWindow;
+function stopPlay() { if (playTimer) { clearInterval(playTimer); playTimer = null; } $('play').textContent = 'Play'; }
+
+function currentFov() {
+  if (mode === 'free') return w.mix(P.start.fov, P.end.fov, w.ease(P.u));
+  return P.fov;
+}
+
+function updateFovLabel() {
+  $('fovLabel').textContent = mode === 'free' ? 'fov (' + pose + ')' : 'fov';
+}
+
+function sync() {
+  if (!w || !w.__T) return;
+  w.__setU(P.u, 0);
+  const fov = currentFov();
+  w.__T.camera.fov = fov;
+  w.__T.camera.updateProjectionMatrix();
+  $('v-u').textContent = P.u.toFixed(3);
+  $('v-fov').textContent = fov.toFixed(1);
+  const cur = P[pose];
+  $('v-px').textContent = cur.px.toFixed(1);
+  $('v-py').textContent = cur.py.toFixed(1);
+  $('v-pz').textContent = cur.pz.toFixed(1);
+  $('v-lx').textContent = cur.lx.toFixed(1);
+  $('v-ly').textContent = cur.ly.toFixed(1);
+  $('v-lz').textContent = cur.lz.toFixed(1);
+  snapshot();
+}
+
+function applyFreeLock() {
   w.__camLock = () => {
-    const e = w.ease(w.U.u);
-    const a = w.mix(P.a0, P.a1, e);
-    const p = w.around(w.CHC, a, P.r, P.h);
-    const q = w.V(P.lx, P.ly, P.lz);
+    const e = w.ease(P.u);
+    const p = w.V(
+      w.mix(P.start.px, P.end.px, e),
+      w.mix(P.start.py, P.end.py, e),
+      w.mix(P.start.pz, P.end.pz, e));
+    const q = w.V(
+      w.mix(P.start.lx, P.end.lx, e),
+      w.mix(P.start.ly, P.end.ly, e),
+      w.mix(P.start.lz, P.end.lz, e));
     return w.look(p, q);
   };
 }
 
-function bind() {
-  for (const key of Object.keys(DEFAULTS)) {
-    const el = $(key);
-    el.value = P[key];
-    el.addEventListener('input', () => { P[key] = +el.value; sync(); });
+function applyShotLock() {
+  w.__camLock = curShot && curShot.cam ? () => curShot.cam(w.U.u, w.U.f) : null;
+}
+
+function loadPoseSliders() {
+  const cur = P[pose];
+  for (const k of ['px','py','pz','lx','ly','lz']) {
+    const [mn, mx, step] = RANGE[k];
+    const el = $(k);
+    el.min = mn; el.max = mx; el.step = step; el.value = cur[k];
   }
-  $('reset').addEventListener('click', () => {
-    Object.assign(P, DEFAULTS);
-    for (const key of Object.keys(DEFAULTS)) $(key).value = P[key];
+  $('poseH2').textContent = pose === 'start' ? 'Start pose' : 'End pose';
+  $('tabStart').classList.toggle('primary', pose === 'start');
+  $('tabEnd').classList.toggle('primary', pose === 'end');
+  $('fov').value = P[pose].fov;
+  updateFovLabel();
+}
+
+function poseFromCam(cam) {
+  const p = cam[0], yaw = cam[1], pitch = cam[2];
+  const L = 60, cp = Math.cos(pitch);
+  return {
+    px: p.x, py: p.y, pz: p.z,
+    lx: p.x - Math.sin(yaw) * cp * L,
+    ly: p.y + Math.sin(pitch) * L,
+    lz: p.z - Math.cos(yaw) * cp * L,
+  };
+}
+
+function initFreeCamera() {
+  P.start = Object.assign(poseFromCam(curShot.cam(0, 0)), { fov: defaultFov });
+  P.end = Object.assign(poseFromCam(curShot.cam(1, 0)), { fov: defaultFov });
+  freeReady = true;
+  loadPoseSliders();
+  applyFreeLock();
+}
+
+function setMode(m) {
+  stopPlay();
+  snapshot();
+  mode = m;
+  $('modeShot').classList.toggle('primary', m === 'shot');
+  $('modeFree').classList.toggle('primary', m === 'free');
+  $('freeGroup').style.display = m === 'free' ? '' : 'none';
+  if (m === 'shot') {
+    applyShotLock();
+    $('fov').value = P.fov;
+    updateFovLabel();
+  } else if (freeReady) {
+    loadPoseSliders();
+    applyFreeLock();
+  } else {
+    initFreeCamera();
+  }
+  sync();
+  $('status').textContent = 'ready — ' + m + ' mode';
+}
+
+async function applyShotState(name) {
+  const sh = LSHOTS.find(s => s.name === name);
+  if (!sh) { $('status').textContent = 'error: no shot "' + name + '"'; return; }
+  const idx = w.SHOTS.indexOf(sh);
+  await w.SHOT_BEGIN(idx, {});
+  curName = sh.name;
+  curShot = sh;
+  $('h1-name').textContent = sh.name;
+  defaultFov = w.__T.camera.fov;
+  const saved = store[sh.name];
+  if (saved) {
+    mode = saved.mode; pose = saved.pose; P.u = saved.u; P.fov = saved.fov;
+    if (saved.start) { P.start = { ...saved.start }; P.end = { ...saved.end }; freeReady = true; }
+    else freeReady = false;
+  } else {
+    mode = 'shot'; pose = 'start'; P.u = 0; P.fov = defaultFov; freeReady = false;
+  }
+  $('u').value = P.u;
+  $('modeShot').classList.toggle('primary', mode === 'shot');
+  $('modeFree').classList.toggle('primary', mode === 'free');
+  $('freeGroup').style.display = mode === 'free' ? '' : 'none';
+  if (mode === 'free') {
+    if (freeReady) { loadPoseSliders(); applyFreeLock(); }
+    else initFreeCamera();
+  } else {
+    applyShotLock();
+    $('fov').value = P.fov;
+    updateFovLabel();
+  }
+  sync();
+  $('status').textContent = 'ready — ' + mode + ' mode';
+}
+
+async function selectShot(name) {
+  stopPlay();
+  snapshot();   // stores the previous shot's state under its name
+  await applyShotState(name);
+}
+
+function sanitizeEntry(s) {
+  if (!s || typeof s !== 'object') return null;
+  const num = (v, d) => (typeof v === 'number' && isFinite(v)) ? v : d;
+  const pose = p => {
+    if (!p || typeof p !== 'object') return null;
+    const out = {};
+    for (const k of ['px','py','pz','lx','ly','lz']) {
+      if (typeof p[k] !== 'number' || !isFinite(p[k])) return null;
+      out[k] = p[k];
+    }
+    out.fov = num(p.fov, 40.5);
+    return out;
+  };
+  const entry = {
+    mode: s.mode === 'free' ? 'free' : 'shot',
+    pose: s.pose === 'end' ? 'end' : 'start',
+    u: Math.min(1, Math.max(0, num(s.u, 0))),
+    fov: num(s.fov, 40.5),
+  };
+  if (s.start && s.end) {
+    const a = pose(s.start), b = pose(s.end);
+    if (a && b) { entry.start = a; entry.end = b; }
+  }
+  return entry;
+}
+
+function saveAll() {
+  snapshot();
+  const data = { version: 1, shots: store };
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'camera-debug-state.json';
+  a.click();
+  URL.revokeObjectURL(a.href);
+  $('status').textContent = 'saved ' + Object.keys(data.shots).length + ' shots';
+}
+
+async function loadAll(file) {
+  const data = JSON.parse(await file.text());
+  if (!data || typeof data !== 'object' || !data.shots || typeof data.shots !== 'object')
+    throw new Error('not a camera-debug state file');
+  const shots = {};
+  for (const [name, s] of Object.entries(data.shots)) {
+    const clean = sanitizeEntry(s);
+    if (clean) shots[name] = clean;
+  }
+  for (const k of Object.keys(store)) delete store[k];
+  Object.assign(store, shots);
+  stopPlay();
+  await applyShotState(curName);
+  $('status').textContent = 'loaded ' + Object.keys(shots).length + ' shots';
+}
+
+function bind() {
+  for (const key of ['px','py','pz','lx','ly','lz']) {
+    const el = $(key);
+    el.addEventListener('input', () => { P[pose][key] = +el.value; sync(); });
+  }
+  $('fov').addEventListener('input', () => {
+    if (mode === 'free') P[pose].fov = +$('fov').value;
+    else P.fov = +$('fov').value;
     sync();
   });
+  $('u').addEventListener('input', () => { P.u = +$('u').value; sync(); });
+  $('tabStart').addEventListener('click', () => { pose = 'start'; stopPlay(); P.u = 0; $('u').value = 0; loadPoseSliders(); sync(); });
+  $('tabEnd').addEventListener('click', () => { pose = 'end'; stopPlay(); P.u = 1; $('u').value = 1; loadPoseSliders(); sync(); });
+  $('modeShot').addEventListener('click', () => setMode('shot'));
+  $('modeFree').addEventListener('click', () => setMode('free'));
+  $('shot').addEventListener('change', () => selectShot($('shot').value));
+  $('reset').addEventListener('click', () => {
+    stopPlay();
+    delete store[curName];
+    freeReady = false;
+    P.u = 0; $('u').value = 0;
+    P.fov = defaultFov; $('fov').value = P.fov;
+    if (mode === 'free') initFreeCamera();
+    else updateFovLabel();
+    sync();
+  });
+  $('save').addEventListener('click', saveAll);
+  $('load').addEventListener('click', () => $('loadFile').click());
+  $('loadFile').addEventListener('change', e => {
+    const file = e.target.files[0];
+    e.target.value = '';
+    if (!file) return;
+    loadAll(file).catch(err => { $('status').textContent = 'error loading file: ' + err.message; });
+  });
   $('play').addEventListener('click', () => {
-    if (playTimer) { clearInterval(playTimer); playTimer = null; $('play').textContent = 'Play'; return; }
-    P.u = 0; $('play').textContent = 'Stop';
+    if (playTimer) { stopPlay(); return; }
+    P.u = 0; $('u').value = 0;
+    $('play').textContent = 'Stop';
     const t0 = performance.now(), dur = 10000;
     playTimer = setInterval(() => {
       const t = (performance.now() - t0) / dur;
-      if (t >= 1) { P.u = 1; clearInterval(playTimer); playTimer = null; $('play').textContent = 'Play'; }
+      if (t >= 1) { P.u = 1; stopPlay(); }
       else P.u = t;
       $('u').value = P.u; sync();
     }, 33);
   });
-  $('shot').addEventListener('click', () => {
-    const w = frame.contentWindow;
+  $('snap').addEventListener('click', () => {
     w.requestAnimationFrame(() => {
       const cv = w.document.querySelector('canvas');
       const a = document.createElement('a');
-      a.download = 'g-snowtop.png';
+      a.download = curName + '.png';
       a.href = cv.toDataURL('image/png');
       a.click();
     });
   });
 }
-let playTimer = null;
 
 (async () => {
   try {
-    const w = frame.contentWindow;
+    w = frame.contentWindow;
     while (!(w && w.__T && w.__T.started)) await new Promise(r => setTimeout(r, 300));
     $('status').textContent = 'game up; letting it settle…';
     await new Promise(r => setTimeout(r, 6000));
     const src = await (await fetch('/debug-shots.js')).text();
     w.eval(src);
-    const i = w.SHOTS.findIndex(s => s.name === 'g-snowtop');
-    if (i < 0) throw new Error('g-snowtop not found in the shots');
-    await w.SHOT_BEGIN(i, {});
-    applyCamLock();
+    LSHOTS = w.LSHOTS;
+    const sel = $('shot');
+    const church = LSHOTS.filter(s => s.name.startsWith('g-'));
+    const syn = LSHOTS.filter(s => s.name.startsWith('s-'));
+    const og1 = document.createElement('optgroup'); og1.label = 'St. Gertrude’s';
+    for (const s of church) { const o = document.createElement('option'); o.value = s.name; o.textContent = s.name; og1.appendChild(o); }
+    const og2 = document.createElement('optgroup'); og2.label = 'The Great Choral Synagogue';
+    for (const s of syn) { const o = document.createElement('option'); o.value = s.name; o.textContent = s.name; og2.appendChild(o); }
+    sel.appendChild(og1); sel.appendChild(og2);
+    const want = new URLSearchParams(location.search).get('shot') || 'g-snowtop';
+    if (!LSHOTS.some(s => s.name === want)) { $('status').textContent = 'error: unknown shot "' + want + '"'; return; }
+    sel.value = want;
     bind();
-    sync();
-    $('status').textContent = 'ready';
+    await selectShot(want);
   } catch (e) {
     $('status').textContent = 'error: ' + e.message;
   }

@@ -35,7 +35,8 @@ await openGame(page, plan);
 // game, drawing to the full canvas size, would then show only the lower left of every frame
 { const [cw, ch, bw, bh] = await page.evaluate(() => { const r = __T.renderer, g = r.getContext(); return [r.domElement.width, r.domElement.height, g.drawingBufferWidth, g.drawingBufferHeight]; });
   if (bw < cw || bh < ch){ console.error(`the browser drew to a ${bw}x${bh} buffer for a ${cw}x${ch} canvas: the frames would be cropped. Use a smaller --supersample.`); await browser.close(); process.exit(1); } }
-for (const f of plan.shotFiles ?? ['shots.js']) await page.evaluate(fs.readFileSync(path.join(HERE, f), 'utf8'));   // (a cut's own shots after the trailer's, which they may use)
+const shotFile = f => { const inWork = path.join(WORK, f); return fs.existsSync(inWork) ? inWork : path.join(HERE, f); };   // (a cut's own shots after the trailer's, which they may use)
+for (const f of plan.shotFiles ?? ['shots.js']) await page.evaluate(fs.readFileSync(shotFile(f), 'utf8'));
 await page.evaluate(() => window.__vtOn());
 console.log(`game up in ${((Date.now() - t0) / 1000).toFixed(1)} s; drawing at ${Math.floor(W * SS)}x${Math.floor(H * SS)}, ${FPS} fps`);
 

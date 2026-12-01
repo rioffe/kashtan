@@ -6,6 +6,7 @@ of day, from the streets round it and from above. Each with its name, what the g
     python3 make_landmarks.py --film synagogue       # -> kashtan-synagogue-en-1920x1080-landscape-98s.mp4
     python3 make_landmarks.py --film church --lang ru          # the words in Russian (lv: Latvian)
     python3 make_landmarks.py --film church --stills           # look at the shots first (first, middle and last frame of each)
+    python3 make_landmarks.py --film church --tuned camera-debug-state.json   # each tuned shot gets its tuned start and end poses and fovs
     python3 make_landmarks.py --film church --music-only       # just the music -> work/church/music.wav
     python3 make_landmarks.py --film church --synth fluidsynth --music-only  # the music through FluidSynth -> work/church/music-fluidsynth.wav
     python3 make_landmarks.py --film church --synth fluidsynth # the same music through FluidSynth, in the film -> ...-107s-fluidsynth.mp4
@@ -127,6 +128,62 @@ def fluid_music(work, events, total, soundfont, out):
     print(f'  {len(notes)} notes through FluidSynth, {total:.1f} s; peak {peak:.1f} dBFS before normalizing')
 
 
+def load_tuned(path):
+    """The debug page's tuned camera parameters (camera-debug-state.json): per shot, its mode, and (free mode) its start and end
+    poses and fovs, or (shot mode) its fov. Anything unreadable is skipped with a note."""
+    try:
+        with open(path) as f:
+            data = json.load(f)
+    except (OSError, ValueError) as e:
+        mt.die(f'{path}: {e}')
+    if not isinstance(data, dict) or not isinstance(data.get('shots'), dict):
+        mt.die(f'{path}: want a camera-debug state file ({{"shots": {{...}}}})')
+    tuned = {}
+    for name, t in data['shots'].items():
+        if not isinstance(t, dict):
+            continue
+        mode = t.get('mode')
+        if mode == 'free' and isinstance(t.get('start'), dict) and isinstance(t.get('end'), dict):
+            try:
+                st = {k: float(t['start'][k]) for k in ['px', 'py', 'pz', 'lx', 'ly', 'lz', 'fov']}
+                en = {k: float(t['end'][k]) for k in ['px', 'py', 'pz', 'lx', 'ly', 'lz', 'fov']}
+            except (KeyError, TypeError, ValueError):
+                print(f'  tuned shot {name}: bad pose, skipped')
+                continue
+            tuned[name] = {'mode': 'free', 'start': st, 'end': en}
+        elif mode == 'shot' and isinstance(t.get('fov'), (int, float)) and not isinstance(t.get('fov'), bool):
+            tuned[name] = {'mode': 'shot', 'fov': float(t['fov'])}
+        else:
+            print(f'  tuned shot {name}: nothing to tune, skipped')
+    return tuned
+
+
+def tuned_js(tuned):
+    """The JS that overrides the tuned shots' camera in the game: each tuned shot gets its tuned start and end poses and fovs
+    (free mode: the camera eases from the start to the end pose, its lens from the start to the end fov) or, in shot mode, the
+    shot's own camera with its lens tuned."""
+    return '\n'.join([
+        '// Tuned camera parameters from the debug page (camera-debug-state.json)',
+        'var TUNED = ' + json.dumps(tuned, indent=2) + ';',
+        '// the lens for the current frame: the same aspect handling world() gives (a tall frame sees far less across at the same lens)',
+        'function tunedFov(f){ return T.camera.aspect < 1 ? Math.min(75, f * 1.3) : f; }',
+        'for (const name in TUNED){',
+        '  const sh = SHOTS.find(s => s.name === name);',
+        '  if (!sh){ console.log(\'tuned shot \' + name + \' is not in the shots: skipped\'); continue; }',
+        '  const t = TUNED[name];',
+        '  if (t.mode === \'free\'){',
+        '    const st = t.start, en = t.end;',
+        '    sh.cam = u => { const e = ease(u);',
+        '      T.camera.fov = tunedFov(mix(st.fov, en.fov, e)); T.camera.updateProjectionMatrix();',
+        '      return look(V(mix(st.px, en.px, e), mix(st.py, en.py, e), mix(st.pz, en.pz, e)),',
+        '                  V(mix(st.lx, en.lx, e), mix(st.ly, en.ly, e), mix(st.lz, en.lz, e))); };',
+        '  } else {',
+        '    const origCam = sh.cam;',
+        '    sh.cam = u => { T.camera.fov = tunedFov(t.fov); T.camera.updateProjectionMatrix(); return origCam(u, U.f); };',
+        '  }',
+        '}'])
+
+
 def plan_edit(fps, film, only=None):
     F = FILMS[film]; EDIT, TAIL, CARDS, BAR = F['edit'], F['tail'], F['cards'], BEATS * 60 / F['bpm']
     shots, bar = [], 0
@@ -173,6 +230,7 @@ def main():
     ap.add_argument('--ambient', type=float, default=2.0, help="how loud the game's own sound is under the music (the wind, the birds, the snow)")
     ap.add_argument('--out', help='output file (default: kashtan-FILM-LANG-WxH-LAYOUT-Ns.mp4 here)')
     ap.add_argument('--work', help='folder for the intermediate files (default: work/FILM)')
+    ap.add_argument('--tuned', help='tuned camera parameters from the debug page (camera-debug-state.json): each tuned shot gets its tuned start and end poses and fovs')
     ap.add_argument('--port', type=int, default=0, help='port to serve the game on (default: any free one)')
     a = ap.parse_args()
     sys.stdout.reconfigure(line_buffering=True)
@@ -203,10 +261,19 @@ def main():
     print('  ' + '  '.join(f"{s['name']} {s['dur']:.2f}" for s in plan))
 
     os.makedirs(work, exist_ok=True)
+    tuned = load_tuned(a.tuned) if a.tuned else {}
+    if tuned:
+        plan_names = {s['name'] for s in plan}
+        for name in tuned:
+            if name not in plan_names:
+                print(f'  note: tuned shot {name} is not in this run, ignored')
+        with open(os.path.join(work, 'tuned.js'), 'w') as f:
+            f.write(tuned_js(tuned))
+        print(f'  tuned: {len(tuned)} shots from {a.tuned}')
     music = os.path.join(work, 'music-fluidsynth.wav' if a.synth == 'fluidsynth' else 'music.wav')
     sf = fetch(SOUNDFONT, os.path.join(HERE, 'work', 'soundfont', 'MuseScore_General.sf3')) if a.synth == 'fluidsynth' else None
     plan_json = {'lang': a.lang, 'width': w, 'height': h, 'fps': a.fps, 'supersample': ss, 'xf': 0, 'total': total, 'layout': layout, 'jpegq': 0.94,
-                 'shots': plan, 'cards': cards, 'shotFiles': ['shots.js', 'landmark-shots.js'], 'gameMusic': False,
+                 'shots': plan, 'cards': cards, 'shotFiles': ['shots.js', 'landmark-shots.js'] + (['tuned.js'] if tuned else []), 'gameMusic': False,
                  'music': {'film': a.film, 'bpm': BPM, 'beats': BEATS, 'bars': sum(e[1] for e in F['edit']), 'tail': TAIL, 'out': music}}
     t0 = time.time()
 
