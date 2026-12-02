@@ -166,7 +166,8 @@ loudest point in the symphony.
 python3 make_symphony.py --video                       # the whole symphony's film, 1080p
 python3 make_symphony.py --video --movement 4          # one movement's film, over that movement alone
 python3 make_symphony.py --video --stills --size 720p  # the first, middle and last frame of each shot, tiled
-python3 make_symphony.py --video --size 4k             # larger (also --fps, --crf, --supersample)
+python3 make_symphony.py --video --size 4k             # larger (also --fps, --crf, --supersample, --codec)
+python3 make_symphony.py --video --size 5160x2160 --fps 60 --best   # the 2.39:1 master: drawn at 8875x3715, 10-bit HEVC
 ```
 
 The pictures are the films' own shots, cut on the symphony's bar lines. Each movement's edit (`EDIT` in
@@ -197,3 +198,6 @@ The pictures are the films' own shots, cut on the symphony's bar lines. Each mov
 - **How long it takes:** at 1080p with supersampling, a whole run takes about an hour (61 minutes; 2.9 GB at the
   default `--crf 16`, about 20 Mb/s). `--reuse` keeps each pass's pictures where its shots, size and frame rate haven't
   changed, so changing the words or the music takes a few minutes. The 720p stills of every shot take about 8½ minutes.
+- **`--best`**, as the trailer's: supersample 2 at any size, as far as Chrome allows (5160×2160 is drawn at 1.72×); the
+  frames grabbed at JPEG 0.97; each movement kept near-lossless (CRF 4) until the last encode; then CRF 12 with x264's
+  slower preset, or CRF 14 with 10-bit HEVC (tagged `hvc1`), which is picked for frames larger than 4096×2304.

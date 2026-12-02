@@ -8,6 +8,7 @@ MuseScore General SoundFont (brew install fluid-synth); and its film, the films'
     python3 make_symphony.py --video          # -> kashtan-symphony-1920x1080-landscape-1126s.mp4: the whole symphony's film
     python3 make_symphony.py --video --movement 3          # one movement's film, over that movement alone
     python3 make_symphony.py --video --stills --size 720p  # look at the shots first (work/symphony/film/*/stills/)
+    python3 make_symphony.py --video --size 5160x2160 --fps 60 --best   # the highest quality: drawn at 8875x3715, 10-bit HEVC
 
 symphony-music.mjs writes each movement's notes (work/symphony/mvtN.json: part, time and length in seconds, note, velocity; and when
 each bar begins); this puts them in a MIDI file, an instrument to each part, plays it and normalizes it. For the film it draws each
@@ -236,9 +237,14 @@ def video(a, work, sf):
     except ValueError:
         mt.die(f'--size {a.size}: want WIDTHxHEIGHT, e.g. 1920x1080')
     w, h, fps = w + w % 2, h + h % 2, a.fps
-    ss = a.supersample or (2 if w * h <= 2560 * 1440 else 1)
+    ss = a.supersample or (2 if a.best or w * h <= 2560 * 1440 else 1)
     ss = min(ss, max(1.0, math.floor(math.sqrt(mt.MAX_DRAWN / (w * h)) * 100) / 100))
     layout = 'scope' if w / h > 2.1 else 'landscape' if w > h else 'square' if w == h else 'portrait'
+    # as the trailer's: H.264 where it plays, 10-bit HEVC for frames larger than H.264 plays on most machines; --best at CRF 12 (x264) or 14
+    # (x265, about the same), its frames grabbed at JPEG 0.97, and each movement kept near-lossless until the last encode
+    codec = a.codec or ('hevc' if w > 4096 or h > 2304 or w * h > 4096 * 2304 else 'h264')
+    crf = (14 if codec == 'hevc' else 12) if a.best and a.crf == 16 else a.crf
+    mid = 4 if a.best else 10   # (the movements' and the silences' CRF, before the last encode)
     which = [int(a.movement)] if a.movement and a.movement != 'all' else list(MOVEMENTS)
     film = os.path.join(work, 'film')
     os.makedirs(film, exist_ok=True)
@@ -259,11 +265,11 @@ def video(a, work, sf):
     plans = {n: plan_movement(n, scores[n], fps) for n in which}
     passes = {k: v for n in which for k, v in passes_of(n, plans[n][0]).items()}
     total = sum(scores[n]['total'] + (GAP.get(n, 0) if n != which[-1] else 0) for n in which)
-    print(f'\n{w}x{h} {layout} at {fps} fps, drawn at {int(w * ss)}x{int(h * ss)}; {total:.1f} s, {sum(len(plans[n][0]) for n in which)} shots in {len(passes)} passes')
+    print(f'\n{w}x{h} {layout} at {fps} fps, drawn at {int(w * ss)}x{int(h * ss)}, {codec} CRF {crf}; {total:.1f} s, {sum(len(plans[n][0]) for n in which)} shots in {len(passes)} passes')
 
     site = mt.build_site(film)
     srv, port = mt.serve(site, a.port)
-    base = {'lang': 'en', 'width': w, 'height': h, 'fps': fps, 'supersample': ss, 'xf': 0, 'layout': layout, 'jpegq': 0.94, 'gameMusic': False, 'port': port, 'site': site}
+    base = {'lang': 'en', 'width': w, 'height': h, 'fps': fps, 'supersample': ss, 'xf': 0, 'layout': layout, 'jpegq': 0.97 if a.best else 0.94, 'gameMusic': False, 'port': port, 'site': site}
     try:
         print('\npictures' if not a.stills else '\nstills')
         for name, (f, shots) in passes.items():
@@ -310,19 +316,25 @@ def video(a, work, sf):
                 os.symlink(os.path.join(film, f'm{n}-{f}' + (f'-{j}' if j > 1 else ''), 'clips', s['name'] + '.mp4'), clip)
             plan.append({**s, 'name': f'{k:02d}-{s["name"]}'})
         seg = os.path.join(d, 'movement.mp4')
-        mt.assemble(d, plan, cards, scores[n]['total'], w, h, fps, 10, seg, True)
+        mt.assemble(d, plan, cards, scores[n]['total'], w, h, fps, mid, seg, True)
         segs.append(seg)
         if n != which[-1] and GAP.get(n):
             gap, g = os.path.join(film, f'gap{n}.mp4'), GAP[n]
             subprocess.run(['ffmpeg', '-loglevel', 'error', '-y', '-loop', '1', '-framerate', str(fps), '-t', f'{g:.3f}', '-i', os.path.join(film, 'cards', GAP_CARD[n] + '.png'),
-                            '-vf', f'scale={w}:{h},format=yuv420p,fade=t=in:st=0:d=0.8,fade=t=out:st={g - 0.8:.3f}:d=0.8', '-c:v', 'libx264', '-crf', '10', '-r', str(fps), gap], check=True)
+                            '-vf', f'scale={w}:{h},format=yuv420p,fade=t=in:st=0:d=0.8,fade=t=out:st={g - 0.8:.3f}:d=0.8', '-c:v', 'libx264', '-crf', str(mid), '-r', str(fps), gap], check=True)
             segs.append(gap)
     tag = f'-{which[0]}-{MOVEMENTS[which[0]]}' if len(which) == 1 else ''
     out = os.path.abspath(a.out or os.path.join(HERE, f'kashtan-symphony{tag}-{w}x{h}{mt.rate_tag(fps)}-{layout}-{round(total)}s.mp4'))
     ins = [x for s in segs for x in ('-i', s)]
+    pix = 'yuv420p10le' if codec == 'hevc' else 'yuv420p'
+    if codec == 'hevc':   # (10-bit HEVC, tagged hvc1 so QuickTime and Apple's decoders take it)
+        venc = ['-c:v', 'libx265', '-preset', 'slow', '-crf', str(crf), '-profile:v', 'main10', '-tag:v', 'hvc1',
+                '-x265-params', f'keyint={2 * fps}:min-keyint={fps}:colorprim=bt709:transfer=bt709:colormatrix=bt709:log-level=error']
+    else:
+        venc = ['-c:v', 'libx264', '-preset', 'slower' if a.best else 'slow', *(['-tune', 'film'] if a.best else []), '-crf', str(crf), '-profile:v', 'high', '-g', str(2 * fps)]
     subprocess.run(['ffmpeg', '-hide_banner', '-loglevel', 'error', '-stats', '-y', *ins, '-i', music,
-                    '-filter_complex', ''.join(f'[{i}:v]' for i in range(len(segs))) + f'concat=n={len(segs)}:v=1:a=0,fps={fps},format=yuv420p[v]',
-                    '-map', '[v]', '-map', f'{len(segs)}:a', '-c:v', 'libx264', '-preset', 'slow', '-crf', str(a.crf), '-profile:v', 'high', '-g', str(2 * fps),
+                    '-filter_complex', ''.join(f'[{i}:v]' for i in range(len(segs))) + f'concat=n={len(segs)}:v=1:a=0,fps={fps},format={pix}[v]',
+                    '-map', '[v]', '-map', f'{len(segs)}:a', *venc, '-pix_fmt', pix,
                     '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-c:a', 'aac', '-b:a', '320k',
                     '-movflags', '+faststart', '-t', f'{total:.3f}', out], check=True)
     print(f'\n{out}\n{w}x{h}, {total:.1f} s, {os.path.getsize(out) / 1e6:.0f} MB, made in {time.time() - t0:.0f} s')
@@ -336,7 +348,10 @@ def main():
     ap.add_argument('--size', default='1920x1080', help='with --video: WIDTHxHEIGHT, or 720p, 1080p, 1440p, 4k')
     ap.add_argument('--fps', type=int, default=30, help='with --video: frames per second')
     ap.add_argument('--supersample', type=float, help='with --video: draw each frame this many times larger and scale it down (default 2 up to 1440p, 1 above)')
-    ap.add_argument('--crf', type=int, default=16, help='with --video: x264 quality, lower is better and bigger')
+    ap.add_argument('--crf', type=int, default=16, help='with --video: quality, lower is better and bigger (16 is near transparent)')
+    ap.add_argument('--best', action='store_true', help='with --video: highest quality, as the trailer\'s: supersample 2 at any size (as far as Chrome allows), '
+                    'CRF 12 with x264 preset slower (CRF 14 with x265), frames grabbed at JPEG 0.97, the movements near-lossless until the last encode')
+    ap.add_argument('--codec', choices=['h264', 'hevc'], help='with --video: h264 (plays everywhere) or hevc (10-bit; default for frames larger than 4096x2304)')
     ap.add_argument('--port', type=int, default=0, help='with --video: port to serve the game on (default: any free one)')
     ap.add_argument('--reuse', action='store_true', help="with --video: keep each pass's pictures from the last render where its shots, size and frame rate are the same")
     ap.add_argument('--work', default=os.path.join(HERE, 'work', 'symphony'), help='folder for the intermediate files')

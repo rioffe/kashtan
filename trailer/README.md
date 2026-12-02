@@ -563,6 +563,7 @@ python3 make_symphony.py --movement 4     # one movement -> kashtan-symphony-4-t
 python3 make_symphony.py --video          # its film -> kashtan-symphony-1920x1080-landscape-1126s.mp4
 python3 make_symphony.py --video --movement 3          # one movement's film, over that movement alone
 python3 make_symphony.py --video --stills --size 720p  # look at its shots first (work/symphony/film/*/stills/)
+python3 make_symphony.py --video --size 5160x2160 --fps 60 --best   # the 2.39:1 master, 10-bit HEVC
 ```
 
 A symphony in D major in five movements, made from the films' own tunes, with the chestnut's tune as its main theme.
