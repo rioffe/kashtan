@@ -116,36 +116,53 @@ var cap_ = (x, y, z, ax, ay, az, bx, by, bz, r0, r1) => { const abx = bx - ax, a
 var rbox_ = (qx, qy, qz, bx, by, bz, r) => { const dx = Math.abs(qx) - bx + r, dy = Math.abs(qy) - by + r, dz = Math.abs(qz) - bz + r;
   return Math.hypot(Math.max(dx, 0), Math.max(dy, 0), Math.max(dz, 0)) + Math.min(Math.max(dx, dy, dz), 0) - r; };
 var sstep_ = (a, b, x) => { const t = clampV((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
-var FACE = { eye: [0.0705, -0.0215, 0.0302], eyeR: 0.0118,
-  mouthY: z => -0.0697 + 0.004 * (z / 0.02) ** 2, mouthX: z => 0.0915 - 32 * z * z };   // (the mouth a little smile, round the face)
+// (the mouth wider than the nose, whose wings reach 1.7 cm either side: its corners 2.7 cm out, on the face's curve so they show; a good
+// way under the nose, and forward of where it meets the face, so the skin between them faces out to the light instead of down into
+// the nose's shade)
+var FACE = { eye: [0.0705, -0.0215, 0.0302], eyeR: 0.0118, mouthW: 0.027,
+  mouthY: z => -0.0745 + 0.004 * (z / 0.027) ** 2, mouthX: z => 0.0895 - 13 * z * z };   // (where the lips meet: a little smile, round the face)
+FACE.nostril = (x, y, az) => ell_(x, y, az, 0.0948, -0.0553, 0.0055, 0.0028, 0.0015, 0.0022);
 FACE.ear = (x, y, az) => ell_(x, y, az, -0.006, -0.025, 0.067, 0.0125, 0.026, 0.0075);
 FACE.socket = (x, y, az) => ell_(x, y, az, 0.0795, -0.022, 0.0302, 0.0095, 0.0049, 0.0132);
-FACE.mouth = (x, y, z) => { const zc = clampV(z, -0.02, 0.02); return Math.hypot(x - FACE.mouthX(zc), y - FACE.mouthY(zc), z - zc); };
-FACE.lips = (x, y, z) => Math.min(ell_(x, y, z, 0.0819, -0.0637, 0, 0.0071, 0.0063, 0.0205), ell_(x, y, z, 0.0795, -0.0761, 0, 0.0073, 0.0063, 0.0185));   // (full, the lower a little fuller)
+FACE.mouth = (x, y, z) => { const zc = clampV(z, -FACE.mouthW + 0.001, FACE.mouthW - 0.001); return Math.hypot(x - FACE.mouthX(zc), y - FACE.mouthY(zc), z - zc); };
+// the lips: each swept along the mouth, round it and up at its corners, its section an ellipse that is tallest and fullest in the
+// middle and thins to the corners. The upper one's top edge in a bow (two peaks either side of a dip under the nose); the lower one
+// fuller, tucked a little behind it; where they meet, a crease
+var el2_ = (X, Y, rx, ry) => { const k0 = Math.hypot(X / rx, Y / ry), k1 = Math.hypot(X / (rx * rx), Y / (ry * ry)); return k1 ? k0 * (k0 - 1) / k1 : -Math.min(rx, ry); };
+FACE.lips = (x, y, z) => { const W = FACE.mouthW, zc = clampV(z, -W, W), az = Math.abs(zc), t = az / W, env = Math.sqrt(Math.max(0, 1 - t ** 4));   // (full most of the way out)
+  const cx = FACE.mouthX(zc), cy = FACE.mouthY(zc), g = (a, s) => Math.exp(-((a / s) ** 2));
+  const hu = 0.0052 * (0.25 + 0.75 * env) * (1 + 0.16 * g(az - 0.0045, 0.003) - 0.2 * g(az, 0.0022)), pu = 0.0036 * (0.3 + 0.7 * env);   // (its height, its depth)
+  const hl = 0.0068 * (0.25 + 0.75 * env), pl = 0.0042 * (0.3 + 0.7 * env);
+  const up = el2_(x - (cx - 0.69 * pu), y - (cy + 0.45 * hu), pu, 0.62 * hu), lo = el2_(x - (cx - 0.59 * pl - 0.0005), y - (cy - 0.5 * hl), pl, 0.62 * hl);
+  const d = Math.min(up, lo), dz = Math.abs(z) - az;
+  return dz > 0 ? Math.hypot(Math.max(d, 0), dz) + Math.min(d, 0) : d; };
 FACE.sdf = (x, y, z) => { const az = Math.abs(z);
   let d = ell_(x, y, z, -0.01, 0.014, 0, 0.094, 0.098, 0.072);                                               // the skull
   d = smin_(d, ell_(x, y, z, 0.036, -0.038, 0, 0.054, 0.064, 0.053), 0.025);                                  // the face
   d = smin_(d, ell_(x, y, z, 0.06, -0.09, 0, 0.026, 0.022, 0.025), 0.018);                                    // the chin
   d = smin_(d, cap_(x, y, az, 0.058, -0.094, 0.013, 0.0, -0.074, 0.043, 0.012, 0.014), 0.02);                // the jaw, back to under the ears
   d = smin_(d, ell_(x, y, az, 0.064, -0.037, 0.034, 0.022, 0.018, 0.02), 0.014);                             // the cheeks
+  d = smin_(d, ell_(x, y, az, 0.056, -0.07, 0.031, 0.02, 0.022, 0.018), 0.015);                              // (and down beside the mouth, a boy's, so it doesn't stand out of the face as a muzzle)
+  d = smin_(d, ell_(x, y, z, 0.0795, -0.064, 0, 0.0095, 0.008, 0.018), 0.006);                               // (the skin over the upper lip, from under the nose out to the lip: no groove across it)
   d = smin_(d, cap_(x, y, z, 0.0765, -0.0045, -0.042, 0.0765, -0.0045, 0.042, 0.009, 0.009), 0.012);         // the brow
   d = smin_(d, smin_(cap_(x, y, z, 0.083, -0.017, 0, 0.097, -0.044, 0, 0.006, 0.008),                        // the nose: its bridge,
-    smin_(ell_(x, y, z, 0.097, -0.047, 0, 0.0102, 0.009, 0.0098), ell_(x, y, az, 0.0885, -0.0508, 0.0104, 0.0076, 0.0064, 0.0066), 0.006), 0.006), 0.008);   // its tip, its wings
-  d = smin_(d, FACE.lips(x, y, z), 0.006);                                                                    // the lips
+    smin_(ell_(x, y, z, 0.097, -0.047, 0, 0.0102, 0.009, 0.0098), ell_(x, y, az, 0.0885, -0.0508, 0.0104, 0.0076, 0.0064, 0.0066), 0.006), 0.006), 0.012);   // its tip, its wings (into the face smoothly, no crease under it)
+  d = smin_(d, FACE.lips(x, y, z), 0.003);                                                                    // the lips
   d = smin_(d, FACE.ear(x, y, az), 0.005);                                                                    // the ears
   d = smax_(d, -ell_(x, y, az, -0.004, -0.028, 0.0735, 0.0075, 0.0145, 0.0035), 0.0025);                     // (the hollow of each)
   d = smin_(d, cap_(x, y, z, -0.014, -0.06, 0, -0.03, -0.19, 0, 0.041, 0.044), 0.03);                        // the neck
-  d = smax_(d, -ell_(x, y, az, 0.0955, -0.0562, 0.0055, 0.0034, 0.0021, 0.0029), 0.002);                      // the nostrils
+  d = smax_(d, -FACE.nostril(x, y, az), 0.0015);                                                              // the nostrils (small, under the nose, out of sight from in front)
   d = smax_(d, -FACE.socket(x, y, az), 0.0035);                                                               // the eyes' openings
   return d; };
 // the colour at a point on it (linear RGB)
 var C3_ = h => { const c = new T.THREE.Color(h); return [c.r, c.g, c.b]; }, mixc_ = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
 var n3_ = (x, y, z) => Math.sin(x * 830 + Math.sin(y * 610) * 2) * Math.sin(y * 790 + z * 340) * Math.sin(z * 920 + x * 270);   // (a little unevenness)
-FACE.col = (() => { const SKIN = C3_('#eebfa2'), ROSE = C3_('#e2867a'), LIP = C3_('#c25552'), MOUTH = C3_('#7a2c2a'), BROW = C3_('#15110e'), HAIR = C3_('#141110'), LASH = C3_('#2e211b'), LID = C3_('#d9a089');
+FACE.col = (() => { const SKIN = C3_('#eebfa2'), ROSE = C3_('#e2867a'), LIP = C3_('#c25552'), MOUTH = C3_('#7a2c2a'), BROW = C3_('#15110e'), HAIR = C3_('#141110'), LASH = C3_('#2e211b'), LID = C3_('#d9a089'), NOSTRIL = C3_('#5a2c26');
   return (x, y, z) => { const az = Math.abs(z); let c = SKIN;
     c = mixc_(c, ROSE, 0.5 * Math.exp(-((x - 0.072) ** 2 + (y + 0.044) ** 2 + (az - 0.037) ** 2) / (2 * 0.012 ** 2)));   // cheeks red with the cold
     c = mixc_(c, ROSE, 0.3 * Math.exp(-((x - 0.105) ** 2 + (y + 0.048) ** 2 + z * z) / (2 * 0.008 ** 2)));             // and the nose
-    if (x > 0.07 && y < -0.055 && y > -0.086) c = mixc_(c, LIP, 0.88 * sstep_(0.0024, 0.0008, FACE.lips(x, y, z)) * sstep_(0.0215, 0.0155, az) * sstep_(-0.0566, -0.0586, y));   // the lips, red (out to the blended surface over them, not up to the nose)
+    if (x > 0.07 && y < -0.055 && y > -0.092) c = mixc_(c, LIP, 0.88 * sstep_(0.0013, 0.0003, FACE.lips(x, y, z)) * sstep_(FACE.mouthW + 0.0005, FACE.mouthW - 0.0035, az) * sstep_(-0.0566, -0.0586, y));   // the lips, red to their edges (not up to the nose)
+    c = mixc_(c, NOSTRIL, sstep_(0.0012, 0.0002, FACE.nostril(x, y, az)));                                                                  // the nostrils, dark in
     c = mixc_(c, MOUTH, 0.8 * sstep_(0.0017, 0.0006, FACE.mouth(x, y, z)));                                                                  // and between them
     if (x > 0.062 && az > 0.01 && az < 0.05){ const u = (az - 0.031) / 0.018, yb = -0.0035 + 0.0038 * (1 - u * u) - 0.001 * u, th = 0.0031 - 0.001 * clampV(u, 0, 1) + 0.0004 * n3_(x, y, z);   // the brows
       c = mixc_(c, BROW, 0.92 * sstep_(th, th * 0.45, Math.abs(y - yb)) * sstep_(0.049, 0.043, az) * sstep_(0.01, 0.015, az)); }
@@ -206,7 +223,7 @@ function sdfMesh(sdf, col, box, h, mat, uv){ const THREE = T.THREE, { pos, nor, 
 var rng_ = s => () => ((s = (s * 16807) % 2147483647) - 1) / 2147483646;
 // the head, its eyes and its hat, built once
 function face(){ if (HOL.face) return HOL.face; const THREE = T.THREE, g = new THREE.Group(), t0 = performance.now();
-  g.add(sdfMesh(FACE.sdf, FACE.col, [-0.115, -0.2, -0.1, 0.245, 0.33, 0.2], 0.0019,
+  g.add(sdfMesh(FACE.sdf, FACE.col, [-0.115, -0.2, -0.1, 0.245, 0.33, 0.2], 0.0012,   // (fine enough for the lips' shape)
     new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.55, sheen: 0.4, sheenColor: new THREE.Color('#ffcab2'), sheenRoughness: 0.5 })));
   g.add(sdfMesh(HAT.sdf, HAT.col, [-0.13, -0.005, -0.125, 0.27, 0.16, 0.25], 0.0024, furMat(),
     (x, y, z) => [(Math.atan2(z, x - HAT.c[0]) / Math.PI + 1) * 5, (y + Math.hypot(x, z) * 0.3) * 30]));
