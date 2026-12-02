@@ -1,7 +1,8 @@
-// The symphony "Kashtan" in D major (make_symphony.py): five movements built from the films' own tunes, written as notes for FluidSynth.
+// The symphony "Kashtan" in D major (make_symphony.py): six movements built from the films' own tunes, written as notes for FluidSynth.
 // The chestnut's tune (yard-music.mjs) is the main theme; its first three notes, F♯–E–D (x), drive the whole piece. The other films give
 // it company: the bike and the cat a leaping tune of play (bike-music.mjs, cat-music.mjs), the room and the gardens a tune of home
-// (room-music.mjs, yard-music.mjs), the synagogue its freygish lament, the chestnut's x with its E lowered to E♭ (landmark-music.mjs).
+// (room-music.mjs, yard-music.mjs), the synagogue its freygish lament, the chestnut's x with its E lowered to E♭ (landmark-music.mjs),
+// and the rowan its romance in A minor, whose close, C–B–A, is x in minor (yard-music.mjs).
 //   I    The Yard. An Andante introduction in B minor (72 a minute): the chestnut's tune on the piano, as in its film's winter, a horn
 //        answering; the dominant, a timpani roll, and a quickening into the Allegro (120). Exposition: the bike's groove; the chestnut's
 //        tune on the violins (first subject), then the whole orchestra; x in a sequence to E's seventh; the bike's tune in A major on the
@@ -31,12 +32,18 @@
 //        close on D. Then the tune an octave up, pressing, the violins with it, louder, the tempo pushing; and the fire (4 July 1941):
 //        everyone, the harp silent, the strings trembling on E♭ and C's diminished seventh, the horns with x♭ twice as slow, the timpani;
 //        cut off on D; silence. The close, low and soft, on the violin; x♭ once more, high and alone; the bare fifth, D and A, held. No
-//        major chord: the finale begins from it
-//   V    Finale: Our Chestnut. Variations through the year, in D major (72 a minute), straight on from the lament's bare fifth: the
-//        violin's F♯–E♭–D, and its E♭ rising to E; the piano finds x, and the chestnut's tune comes back whole, on the piano, as in its
+//        major chord: the rowan begins from it
+//   V    Elegy: The Rowan. Three-four (66 a minute), in A minor, straight on from the lament: its D falls away, the A held; the rowan's
+//        tune (yard-music.mjs) on the celesta, high, over held strings, its first note the E the lament had lowered; its second tune, in
+//        C, on the violins, then the cellos, to E for a half close; the tune's middle on the celesta again, then single notes, a few at a
+//        time, as the birds take the berries; the solo violin, silent till now, holding E; the tune's close on it, and A major, held:
+//        the finale's dominant
+//   VI   Finale: Our Chestnut. Variations through the year, in D major (72 a minute), straight on from the rowan's A: the violin's
+//        F–E–D, x in minor, then its F rising to F♯; the piano finds x, and the chestnut's tune comes back whole, on the piano, as in its
 //        film. Winter: B minor, the piano, then an octave up with the celesta for the snow. Spring: the cellos sing it, the violins take its
 //        second half. Summer: the piano, the cellos singing under it. Night: the strings' D and G with their sevenths, the piano's high
-//        notes like stars. Autumn: B minor on the cellos, the chestnuts dropping, the basses plucked. Then everyone comes back to the tree:
+//        notes like stars, the rowan's tune far off on the flute, in D, landing on x. Autumn: B minor on the cellos, the chestnuts
+//        dropping, the basses plucked. Then everyone comes back to the tree:
 //        the tune on the horns and the cellos, and over it, two bars each, the cat's tune, the bike's, the gardens', the room's, all in D;
 //        then the synagogue's violin, its tune now in D major. The tune, everyone, the timpani; its height and its close twice as slow;
 //        x three times, quieter; the last chord of D rolled up the piano, ringing
@@ -461,7 +468,7 @@ function movement4(){
   // THE CLOSE (35–38), low and soft on the violin; the strings under it, no harp
   play('solo', [...A3, [67, 1], [70, 1], [69, 1], [67, 1], [66, 1.5], [63, 0.5], [62, 2]], 35, { v: MP - 4, leg: 0.97 });
   under([['Cm', 4], ['Gm', 2], ['D', 2], ['Gm', 2], ['Cm', 2], ['Eb', 2], ['D', 2]], 35, PP + 6, false);
-  // x♭ once more (39), high and alone; the bare fifth, D and A, held (40–43): the finale begins from it
+  // x♭ once more (39), high and alone; the bare fifth, D and A, held (40–43): the rowan begins from it
   play('solo', [[78, 2], [75, 1], [74, 1]], 39, { k: 12, v: P }); note('cb', pos(39), 38, PP, 4);
   const fin = pos(40), long = 14;
   for (const [i, m, v] of [['cb', 38, P], ['cb', 26, PP + 6], ['vc', 45, P - 4], ['vc', 50, P - 6], ['pad', 57, PP + 4], ['pad', 62, PP]]) note(i, fin, m, v, long, 1);
@@ -469,8 +476,45 @@ function movement4(){
   return S.finish(fin + long, 2);
 }
 
-// ======================================== V. FINALE: OUR CHESTNUT ========================================
+// ======================================== V. ELEGY: THE ROWAN ========================================
 function movement5(){
+  const S = score({ beats: 3, tempo: [[0, 66], [26, 66, 52], [27, 52]] }), K = kit(S), { play, note, pos } = S;
+  // the rowan's tune (yard-music.mjs), eight bars in A minor, falling 5, 4, 3, 2, 1 and climbing back (E D | C B A | B C | D |
+  // F E | D C B | C B G♯ | A), its close C–B–A x in minor; its chords
+  const R1 = [[76, 2], [74, 1], [72, 1], [71, 1], [69, 1]], R2 = [[71, 2], [72, 1], [74, 3], [77, 2], [76, 1]], R3 = [[74, 1], [72, 1], [71, 1], [72, 1.5], [71, 0.5], [68, 1], [69, 3]];
+  const RH = [['Am', 6], ['E7', 3], ['Dm', 6], ['E7', 3], ['Am', 2], ['E7', 1], ['Am', 3]];
+  // its second tune, in C major, rising where the first fell, to E for a half close; its chords
+  const B1 = [[72, 1], [76, 1], [79, 1], [81, 2], [79, 1], [77, 1], [76, 1], [74, 1], [76, 3]], B2 = [[74, 1], [77, 1], [81, 1], [83, 2], [81, 1], [79, 1], [77, 1], [74, 1], [76, 3]];
+  const BH1 = [['C', 3], ['F', 3], ['Dm', 3], ['C', 3]], BH2 = [['Dm', 3], ['G7', 6], ['E', 3]];
+
+  // OUT OF THE LAMENT (0–1). Its D falls away, its A held, low; the harp up A minor's chord, its E the first E since the lament's
+  note('cb', pos(0), 33, P, 6); note('vc', pos(0), 45, P - 4, 6); note('pad', pos(0), 57, PP + 4, 6);
+  [45, 52, 57, 60, 64, 69].forEach((m, k) => note('harp', pos(1, k * 0.5), m, P + 4, 3, 1));
+  // WINTER (2–9). The tune on the celesta, high, over the strings held, far off
+  play('celesta', [...R1, ...R2, ...R3], 2, { k: 12, v: MP, leg: 1 }); K.pad(RH, 2, PP + 4, { lo: 57, hi: 72 });
+  // THE CLIMB (10–17). The second tune on the violins, the celesta catching its head, the harp under it; then the cellos have it, the
+  // violins holding over them; to E, a half close
+  play('vln1', B1, 10, { v: MP }); play('celesta', B1.slice(0, 3), 10, { k: 12, v: P + 4, leg: 1 }); K.pad(BH1, 10, P - 4, { lo: 55, hi: 67 }); K.arp(BH1, 10, P - 6, 48);
+  play('vc', B2, 14, { k: -12, v: MF - 4 }); play('vln1', [[81, 3], [79, 3], [77, 3], [80, 3]], 14, { v: P + 4 }); K.pad(BH2, 14, P - 6, { lo: 59, hi: 71, vc: false }); K.arp(BH2, 14, P - 8, 48);
+  // THE BERRIES IN THE SNOW (18–23). The tune's middle on the celesta again, over E's seventh and D minor; then single notes, a few at a
+  // time, as the birds take the berries; under the last of them, the solo violin's E, from nothing
+  play('celesta', R2, 18, { k: 12, v: MP - 4, leg: 1 }); K.pad([['E7', 3], ['Dm', 6]], 18, PP + 2, { lo: 57, hi: 72 });
+  [[21, 0.5, 92], [21, 2, 88], [22, 0.25, 84], [22, 1.5, 81], [23, 0.5, 86]].forEach(([b, bt, m]) => note('celesta', pos(b, bt), m, P, 2, 1));
+  K.pad([['E7', 3], ['Am', 2], ['E7', 4]], 21, PP, { lo: 56, hi: 71 }); note('solo', pos(22, 1), 76, PP, 5);
+  // THE CLOSE (24–26). The tune's close on the violin, the cellos under it, the harp coming in; the celesta's F an octave over it
+  note('celesta', pos(24), 89, P - 4, 2, 1); play('solo', [[77, 2], [76, 1], ...R3.slice(0, 6)], 24, { v: (b) => MP - 4 + b * 1.2, leg: 0.97 });
+  play('vc', [[62, 3], [59, 3], [57, 2], [56, 1]], 24, { v: MP - 4 }); K.pad([['Dm', 3], ['E7', 3], ['Am', 2], ['E7', 1]], 24, hair(P - 4, MP - 4), { lo: 57, hi: 69 });
+  K.arp([['E7', 3], ['Am', 2], ['E7', 1]], 25, P - 4, 45);
+  // A MAJOR (27), held: the violin's A, the harp up through it, the celesta's high A; the finale's dominant
+  const fin = pos(27), long = 6;
+  note('solo', fin, 69, MP - 4, long, 1); note('vc', fin, 45, P, long, 1); note('cb', fin, 33, P, long, 1);
+  for (const m of [57, 61, 64]) note('pad', fin, m, P - 4, long, 1);
+  [45, 52, 57, 61, 64, 69, 73, 76, 81].forEach((m, q) => note('harp', fin + q * 0.4, m, MP - 2 * q, long, 1)); note('celesta', fin + 1.8, 93, P, 3, 1);
+  return S.finish(fin + long, 1);
+}
+
+// ======================================== VI. FINALE: OUR CHESTNUT ========================================
+function movement6(){
   const S = score({ beats: 4, tempo: [[0, 56, 72], [4, 72], [63, 72, 66], [64, 76], [72, 76, 62], [76, 62, 50], [78, 50]] }), K = kit(S), { play, note, pos } = S;
   const under = (seq, bar, v = P, o = {}) => { K.lh(seq, bar, v - 6); K.pad(seq, bar, v, { lo: 57, hi: 74, ...o }); };
   // the synagogue's tune back in major: E♭, B♭ and C raised to E, B and C♯
@@ -479,10 +523,10 @@ function movement5(){
     [69, 1], [74, 1], [75, 1.5], [74, 0.5], [72, 1], [70, 1], [69, 2], [67, 1], [70, 0.5], [69, 0.5], [66, 1], [62, 1]]);
   const SYNH = [['D', 2], ['G', 2], ['D', 2], ['A7', 1], ['D', 1], ['Bm', 2], ['G', 2], ['D', 2], ['A', 2], ['D', 1], ['A', 3], ['A', 2], ['D', 2], ['G', 2], ['D', 2]];
 
-  // OUT OF THE LAMENT (0–3). Its bare fifth still held; the violin's F♯–E♭–D, then its E♭ rising to E; the piano finds x, the horns D
-  // major under it; the half close, A, C♯, E
-  note('cb', pos(0), 38, P, 16); note('vc', pos(0), 45, P - 4, 16); note('pad', pos(0), 57, PP + 4, 8); note('pad', pos(0), 62, PP, 8);
-  play('solo', [[78, 2], [75, 1], [74, 1], [78, 2], [75, 1], [76, 1]], 0, { v: P + 4, leg: 0.98 });
+  // OUT OF THE ROWAN (0–3). Its A still held in the basses; the violin's F–E–D, x in minor, then its F rising to F♯; the piano finds x
+  // over D, the horns D major under it; the half close, A, C♯, E
+  note('cb', pos(0), 33, P, 8); note('vc', pos(0), 45, P - 4, 8); K.pad([['Dm/A', 4], ['D/A', 4]], 0, PP + 4, { lo: 57, hi: 69, vc: false, cb: false });
+  play('solo', [[77, 2], [76, 1], [74, 1], [78, 2], [76, 1], [74, 1]], 0, { v: P + 4, leg: 0.98 }); note('cb', pos(2), 38, P, 8);
   play('piano', X, 2, { v: MP, leg: 1 }); K.lh([['D', 4], ['A', 4]], 2, P - 8); K.horns([['D', 4]], 2, PP + 6); K.pad([['D', 4], ['A', 4]], 2, PP + 6, { lo: 62, hi: 74, cb: false });
   play('piano', [[69, 1], [73, 1], [76, 2]], 3, { v: MP - 4, leg: 1 });
   // THE TUNE (4–11), whole, on the piano, the strings far off
@@ -498,7 +542,7 @@ function movement5(){
   // NIGHT (36–39). The strings' D and G with their sevenths, the piano's high notes here and there like stars, the flute far off
   under([['Dmaj7', 4], ['Gmaj7', 4], ['Dmaj7', 4], ['Gmaj7', 4]], 36, PP + 6);
   [[0.5, 81], [1.5, 90], [2.5, 85], [3.25, 88], [4.5, 83], [5.5, 90], [6.5, 86], [7.25, 81], [8.5, 85], [9.5, 93], [11, 88], [12.5, 90], [14, 86]].forEach(([b, m]) => note('piano', pos(36) + b, m, P, 1.5, 1));
-  play('flute', [[0, 4], [78, 4], [79, 4], [78, 4]], 36, { v: PP + 6 });
+  play('flute', [[0, 4], [81, 2], [79, 1], [78, 1], [76, 2], [74, 2], [0, 4]], 36, { v: P });   // (the rowan's tune, far off, in D: its close is x)
   // AUTUMN (40–47). B minor: the cellos have it, the piano under it; the chestnuts dropping a note at a time, the basses plucked
   play('vc', MT, 40, { k: -12, v: MF }); under(MH, 40, P - 4, { vc: false, lo: 62, hi: 78 });
   [[46, 2.5, 78], [46, 3.25, 73], [47, 0, 71], [47, 0.75, 67], [47, 1.5, 64], [47, 2, 73], [47, 2.75, 67], [47, 3.25, 64], [47, 3.75, 61]].forEach(([b, bt, m]) => note('piano', pos(b, bt), m, MP, 0.7, 1));
@@ -538,7 +582,7 @@ function movement5(){
   return S.finish(fin + long, 3);
 }
 
-const MOVEMENTS = { 1: movement1, 2: movement2, 3: movement3, 4: movement4, 5: movement5 };
+const MOVEMENTS = { 1: movement1, 2: movement2, 3: movement3, 4: movement4, 5: movement5, 6: movement6 };
 if (!MOVEMENTS[MOVEMENT]) { console.error(`no movement ${MOVEMENT} yet (written: ${Object.keys(MOVEMENTS).join(', ')})`); process.exit(2); }
 const { events, total, bars } = MOVEMENTS[MOVEMENT]();
 fs.mkdirSync(WORK, { recursive: true });

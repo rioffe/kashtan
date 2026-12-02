@@ -24,7 +24,7 @@ current ones. The music is generative, so it's never quite the same twice.
 | A Year on the Orlyonok, 1080p, 100 s | `python3 make_bike.py`, `--lang ru` or `--lang lv` for the words in Russian or Latvian (see [A Year on the Orlyonok](#a-year-on-the-orlyonok)) |
 | My Room, 1080p, 111 s | `python3 make_room.py`, `--lang ru` or `--lang lv` likewise (see [My Room](#my-room)) |
 | The Four Seasons, 1080p, 120 s | `python3 make_seasons.py`, `--lang ru` or `--lang lv` likewise (see [The Four Seasons](#the-four-seasons)) |
-| Symphony "Kashtan", 18¾ min: the music; its film, 1080p | `python3 make_symphony.py --movement all`, or `--movement 1` to `5` for one movement; `python3 make_symphony.py --video` for the film (see [The symphony](#the-symphony)) |
+| Symphony "Kashtan", 20 min: the music; its film, 1080p | `python3 make_symphony.py --movement all`, or `--movement 1` to `6` for one movement; `python3 make_symphony.py --video` for the film (see [The symphony](#the-symphony)) |
 
 ## What you need
 
@@ -558,32 +558,33 @@ season's name comes up as it begins.
 ## The symphony
 
 ```sh
-python3 make_symphony.py --movement all   # -> kashtan-symphony-fluidsynth.wav and .mp3 (tagged, a chapter to each movement), 18¾ min
+python3 make_symphony.py --movement all   # -> kashtan-symphony-fluidsynth.wav and .mp3 (tagged, a chapter to each movement), 20 min
 python3 make_symphony.py --movement 4     # one movement -> kashtan-symphony-4-the-synagogue-fluidsynth.wav
-python3 make_symphony.py --video          # its film -> kashtan-symphony-1920x1080-landscape-1126s.mp4
+python3 make_symphony.py --video          # its film -> kashtan-symphony-1920x1080-landscape-1208s.mp4
 python3 make_symphony.py --video --movement 3          # one movement's film, over that movement alone
 python3 make_symphony.py --video --stills --size 720p  # look at its shots first (work/symphony/film/*/stills/)
 python3 make_symphony.py --video --size 5160x2160 --fps 60 --best   # the 2.39:1 master, 10-bit HEVC
 ```
 
-A symphony in D major in five movements, made from the films' own tunes, with the chestnut's tune as its main theme.
+A symphony in D major in six movements, made from the films' own tunes, with the chestnut's tune as its main theme.
 I The Yard: the chestnut's tune and the bike's, in sonata form. II The Old Ladies' Gardens: a siciliana on the gardens'
 tune, the room's tune in its middle. III Scherzo: The Cat, with a trio on the room's waltz. IV Lament: The Great Choral
 Synagogue, the synagogue's violin in the freygish mode and the chestnut's tune with its E lowered to E♭, up to the fire of
-4 July 1941. V Finale: Our Chestnut, straight on from the lament: the E♭ rises back to E, the tune goes through the year,
-and all the films' tunes come back over it. [SYMPHONY.md](SYMPHONY.md) has the movements bar by bar, the motifs and the
-orchestra.
+4 July 1941. V Elegy: The Rowan, straight on from the lament: the rowan's tune in A minor on the celesta, its berries in
+the snow, its first note the E given back. VI Finale: Our Chestnut, straight on from the rowan: the minor third rises to
+F♯, the tune goes through the year, and all the films' tunes come back over it. [SYMPHONY.md](SYMPHONY.md) has the
+movements bar by bar, the motifs and the orchestra.
 
 - **The music** is played by FluidSynth (`brew install fluid-synth`) through the MuseScore General SoundFont, which is
   downloaded into `work/soundfont/` the first time, as for the yard's films.
 - **The score** is `symphony-music.mjs`, one function per movement, run by Node without Chrome. It writes each
   movement's notes into `work/symphony/mvtN.json`, and `make_symphony.py` plays them.
 - **The levels:** one movement on its own is normalized to −1 dBFS. The whole symphony is normalized once, so each
-  movement keeps its own level. It has 6 s between the movements, and none between the lament and the finale.
+  movement keeps its own level. It has 6 s between the movements, and none after the lament or the rowan.
 - **Orchestra additions:** two horns and a solo violin, which none of the films has. The violas share the second
   violins' channel, because a MIDI file has fifteen channels besides the drums'.
 - **The film** is the films' own shots, cut on the symphony's bar lines (`EDIT` in `make_symphony.py`): the chestnut's,
-  the bike's, the gardens', the cat's, the room's, the synagogue's, the Four Seasons' and the trailer's. Each film's shots
+  the bike's, the gardens', the rowan's, the cat's, the room's, the synagogue's, the Four Seasons' and the trailer's. Each film's shots
   are drawn in a page with that film's own shot files, a pass of `render.mjs` for each film in each movement. The cat's
   and the bike's shots keep time in seconds, so they go where the symphony's bar is 2 s, as in their own films (the
   first movement's Allegro, the scherzo). The rest follow their camera from start to end however long they're held.

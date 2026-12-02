@@ -1,11 +1,11 @@
-VIDEO       kashtan-symphony-1920x1080-landscape-1126s.mp4
+VIDEO       kashtan-symphony-1920x1080-landscape-1208s.mp4
 THUMBNAIL   kashtan-symphony-thumbnail.jpg
 
 TITLE
-Symphony “Kashtan” in D major — five movements on a chestnut tree in Rīga, 1984
+Symphony “Kashtan” in D major — six movements on a chestnut tree in Rīga, 1984
 
 DESCRIPTION
-A symphony in five movements made from the music of Kashtan, a game about a chestnut tree: the yard of 78 Engelsa iela (now Stabu iela), Rīga, in 1984. The chestnut's own tune is its main theme; the cat's, the bike's, the old ladies' gardens', my room's and the Great Choral Synagogue's tunes come to it. Every picture is the game itself, rendered frame by frame.
+A symphony in six movements made from the music of Kashtan, a game about a chestnut tree: the yard of 78 Engelsa iela (now Stabu iela), Rīga, in 1984. The chestnut's own tune is its main theme; the cat's, the bike's, the old ladies' gardens', my room's, the Great Choral Synagogue's and the rowan's tunes come to it. Every picture is the game itself, rendered frame by frame.
 
 ▶ Play Kashtan free: https://rioffe.github.io/kashtan/
 English · Русский · Latviešu · on a computer or an iPad
@@ -14,17 +14,19 @@ English · Русский · Latviešu · on a computer or an iPad
 4:46 II. The Old Ladies’ Gardens (Pastorale)
 7:35 III. Scherzo: The Cat – Trio: My Room
 11:10 IV. Lament: The Great Choral Synagogue
-14:07 V. Finale: Our Chestnut
+14:07 V. Elegy: The Rowan
+15:29 VI. Finale: Our Chestnut
 
 I. The Yard. The chestnut's tune in B minor on the piano, in the snow; then out with the bike, the Orlyonok, through the yard and the town, its tune in A major, round to the edge of the five blocks, and home.
 II. The Old Ladies’ Gardens. A siciliana for oboe, flute and harp: the flowers in the order they come out, from the snowdrops to the first snow, the room's waltz in the middle.
 III. Scherzo: The Cat. The cat on the clarinet, the bassoon strutting with its sparrow, the kick; a trio on the room's waltz for celesta and piano, round my room through the day.
 IV. Lament: The Great Choral Synagogue. A solo violin in the freygish mode. The chestnut's tune comes back with its E lowered to E♭, and becomes the synagogue's. The city's largest synagogue, completed in 1871, was burned down on July 4, 1941, during the Nazi occupation.
-V. Finale: Our Chestnut. Straight on from the lament, the E♭ rises back to E. The chestnut's tune goes through the year, and every other tune comes back over it.
+V. Elegy: The Rowan. Straight on from the lament, a slow waltz in A minor: the rowan by the last garage, its red berries under the snow, the celesta's tune beginning on the E the lament had lowered. The Riga ghetto's Jews were shot at Rumbula on 30 November and 8 December 1941, in the snow.
+VI. Finale: Our Chestnut. Straight on from the rowan, the minor third rises to F♯. The chestnut's tune goes through the year, and every other tune comes back over it.
 
 The music is original, written note by note and played by FluidSynth through the MuseScore General SoundFont. The pictures are the game's own shots from its films, cut on the symphony's bar lines.
 
 #Kashtan #Symphony #Riga
 
 TAGS
-Kashtan, Каштан, Kastaņa, symphony, Symphony in D major, orchestral music, classical music, new music, original score, chestnut tree, Riga, Rīga, Latvia, Riga 1984, Soviet Latvia, Great Choral Synagogue, Riga synagogue, freygish, lament, siciliana, scherzo, solo violin, FluidSynth, MuseScore General, indie game, game music, browser game, WebGL, Three.js, childhood memories
+Kashtan, Каштан, Kastaņa, symphony, Symphony in D major, orchestral music, classical music, new music, original score, chestnut tree, rowan, Riga, Rīga, Latvia, Riga 1984, Soviet Latvia, Great Choral Synagogue, Riga synagogue, Rumbula, freygish, lament, elegy, siciliana, scherzo, solo violin, FluidSynth, MuseScore General, indie game, game music, browser game, WebGL, Three.js, childhood memories

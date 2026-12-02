@@ -158,7 +158,7 @@ export const SEASONSW = {
 function seasonsw(){ return SEASONSW[plan.lang] || SEASONSW.en; }
 // the symphony's movements (make_symphony.py --video): each one's number, its kind and its name
 export const SYMW = [['I', 'Andante · Allegro', 'The Yard'], ['II', 'Pastorale', 'The Old Ladies’ Gardens'], ['III', 'Scherzo · Trio', 'The Cat · My Room'],
-  ['IV', 'Lament', 'The Great Choral Synagogue'], ['V', 'Finale', 'Our Chestnut']];
+  ['IV', 'Lament', 'The Great Choral Synagogue'], ['V', 'Elegy', 'The Rowan'], ['VI', 'Finale', 'Our Chestnut']];
 // the cards; make_trailer.py's EDIT table says which shot each one goes over
 export const CARDS = {
   intro: `<div class="cap"><div class="sub">Engelsa iela 78 · Rīga · 1984</div>A long gravel road, the garages, the old ladies’ gardens —<br>and at the end of it, to the right, the tree.</div>`,

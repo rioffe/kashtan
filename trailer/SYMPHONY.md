@@ -1,14 +1,14 @@
 # Symphony "Kashtan" in D major
 
-A symphony in five movements built from the films' own tunes, about 18¾ minutes. The chestnut's tune is the main theme. It is
+A symphony in six movements built from the films' own tunes, about 20 minutes. The chestnut's tune is the main theme. It is
 played by [FluidSynth](https://www.fluidsynth.org/) through the MuseScore General SoundFont, and it has a film made of the
 films' own shots (see [The film](#the-film)).
 
 ```sh
 python3 make_symphony.py --movement all   # -> kashtan-symphony-fluidsynth.wav, the whole symphony, and its .mp3: tagged, a chapter to a movement
 python3 make_symphony.py --movement 1     # -> kashtan-symphony-1-the-yard-fluidsynth.wav (2 the-gardens, 3 the-cat,
-                                          #    4 the-synagogue, 5 our-chestnut)
-python3 make_symphony.py --video          # -> kashtan-symphony-1920x1080-landscape-1126s.mp4, the film
+                                          #    4 the-synagogue, 5 the-rowan, 6 our-chestnut)
+python3 make_symphony.py --video          # -> kashtan-symphony-1920x1080-landscape-1208s.mp4, the film
 ```
 
 | movement | key, tempo | length |
@@ -17,21 +17,24 @@ python3 make_symphony.py --video          # -> kashtan-symphony-1920x1080-landsc
 | II The Old Ladies' Gardens | B♭ major, 6/8, 46 dotted crotchets a minute | 2:43 |
 | III Scherzo: The Cat; Trio: My Room | G major at 90, trio in C at 72; 3/4 | 3:29 |
 | IV Lament: The Great Choral Synagogue | D freygish (D E♭ F♯ G A B♭ C), Adagio 60 | 2:57 |
-| V Finale: Our Chestnut | D major, 72 | 4:38 |
+| V Elegy: The Rowan | A minor, 3/4 at 66 | 1:22 |
+| VI Finale: Our Chestnut | D major, 72 | 4:38 |
 
 ## The material
 
-The six films' tunes share more than their settings. Four motifs come out of them:
+The seven films' tunes share more than their settings. Five motifs come out of them:
 
 | motif | source | notes | its part in the symphony |
 |---|---|---|---|
 | **x**, the chestnut | `yard-music.mjs`, Our Chestnut, D major | **F♯–E–D**, falling 3, 2, 1; the tune rises to its height in the sixth bar and comes home | the main theme; x drives the whole piece |
 | **x♭**, freygish | the synagogue's cadence (`landmark-music.mjs`) | **F♯–G–E♭–D** | x with its E lowered to E♭: the synagogue's tune grows out of the chestnut's |
+| **xₘ**, the rowan | the rowan (`yard-music.mjs`), A minor | **E–D–C–B–A**, falling 5 to 1; its close **C–B–A** | x in minor (in D, F–E–D); in D major its head, A–G–F♯–E–D, lands on x |
 | **β**, play | the cat (`cat-music.mjs`) and the bike (`bike-music.mjs`), both in G | cat D–B–C–D–G–F♯, bike D–B–D–G–F♯ | one leaping motif of childhood, against x's fall |
 | **γ**, home | the room (`room-music.mjs`) and the gardens (`yard-music.mjs`), both in F | room A–C–F–E, gardens A–B♭–C–F–E | the slow, settled material |
 
 The chestnut and the synagogue are both in D, and one note, E against E♭, turns one into the other. The symphony's story
-rests on that note: the chestnut's E is lowered to E♭ in the lament, and in the finale it rises back to E.
+rests on that note: the chestnut's E is lowered to E♭ in the lament; the rowan, in A minor, begins on E, the note given back,
+though still in minor; and in the finale the minor third F rises to F♯, and x is whole again.
 
 ## I. The Yard
 
@@ -94,20 +97,35 @@ Adagio in D freygish. The synagogue burned on 4 July 1941.
 | 30–33 | The fire | everyone, the harp silent: the strings trembling on C's diminished seventh and E♭, the horns with x♭ at half speed, the woodwinds and the violin wailing, the timpani rolling; cut off on D |
 | 34 | Silence | one soft timpani D |
 | 35–38 | The close | low and soft on the violin, no harp |
-| 39–43 | Ending | x♭ once more, high and alone; the bare fifth, D and A, held. No major chord: the finale begins from it |
+| 39–43 | Ending | x♭ once more, high and alone; the bare fifth, D and A, held. No major chord: the rowan begins from it |
 
-## V. Finale: Our Chestnut
+## V. Elegy: The Rowan
 
-Variations through the year, in D major, straight on from the lament.
+A slow waltz in A minor, three-four at 66, sung as a Russian romance is, straight on from the lament. The rowan grows by the last
+garage; its red berries under the snow follow the synagogue's fire. The ghetto's Jews were shot at Rumbula on 30 November and
+8 December 1941, in the snow.
 
 | bars | section | what happens |
 |---|---|---|
-| 0–3 | Out of the lament | the bare fifth still held; the violin's F♯–E♭–D twice, its E♭ rising to E the second time; the piano finds x, the horns D major under it |
+| 0–1 | Out of the lament | its D falls away, its A held low; the harp up A minor's chord, its E the first E since the lament |
+| 2–9 | Winter | the rowan's tune on the celesta, high, over the strings held, far off |
+| 10–17 | The climb | its second tune, in C, on the violins, the celesta catching its head, the harp under it; then the cellos, the violins holding over them; to E, a half close |
+| 18–23 | The berries in the snow | the tune's middle on the celesta again; single notes, a few at a time, as the birds take the berries; under the last, the solo violin's E, from nothing |
+| 24–26 | The close | the tune's close on the solo violin, silent till now, the cellos under it, the harp coming in |
+| 27 | Ending | A major, held, the harp up through it, the celesta's high A: the finale's dominant |
+
+## VI. Finale: Our Chestnut
+
+Variations through the year, in D major, straight on from the rowan.
+
+| bars | section | what happens |
+|---|---|---|
+| 0–3 | Out of the rowan | its A still held in the basses; the violin's F–E–D, x in minor, then its F rising to F♯; the piano finds x over D, the horns D major under it |
 | 4–11 | The tune | the chestnut's tune whole, on the piano, as in its film |
 | 12–19 | Winter | B minor on the piano, its second half an octave up with the celesta, for the snow |
 | 20–27 | Spring | the cellos sing it, the violins take its second half; a bird or two on the flute |
 | 28–35 | Summer | the piano has it, the cellos singing a part under it |
-| 36–39 | Night | the strings' D and G with their sevenths, the piano's high notes like stars |
+| 36–39 | Night | the strings' D and G with their sevenths, the piano's high notes like stars; the rowan's tune far off on the flute, in D, landing on x |
 | 40–47 | Autumn | B minor on the cellos; the chestnuts dropping a note at a time on the piano; the basses plucked |
 | 48–55 | Back to the tree | the tune on the horns and the cellos; over it, two bars each, all in D: the cat (clarinet and flute), the bike (flute), the gardens (oboe), the room (celesta) |
 | 56–63 | The synagogue | the solo violin with its tune now in D major (E♭, B♭, C raised to E, B, C♯), the harp under it; A's seventh, swelling |
@@ -141,11 +159,11 @@ level, its place on the stage and its reverb (`PARTS` in `make_symphony.py`).
   reverb; then a gentle compressor over it.
   - **One movement:** normalized to −1 dBFS on its own.
   - **The whole symphony** (`--movement all`): each movement is rendered at its own level, the movements are joined with
-    6 s between them (none between the lament and the finale), and the whole is normalized once, so the quiet movements
+    6 s between them (none after the lament or the rowan), and the whole is normalized once, so the quiet movements
     stay quiet.
   - **Downloads:** the SoundFont is fetched into `work/soundfont/` the first time (`fetch` in `make_yard.py`).
 - **The same every run:** the score is written out, not generated, and the small variations in timing and velocity come
-  from a fixed seed.
+  from a fixed seed for each movement (`SEED`).
 
 ## Levels in the whole
 
@@ -155,10 +173,11 @@ level, its place on the stage and its reverb (`PARTS` in `make_symphony.py`).
 | II The Gardens | −20.3 dB |
 | III The Cat | −22.7 dB |
 | IV The Synagogue | −19.6 dB |
-| V Our Chestnut | −19.6 dB |
+| V The Rowan | −23.1 dB |
+| VI Our Chestnut | −19.7 dB |
 
-The whole is −16.8 LUFS, with a loudness range of 11.6 LU. The lament's mean is held down by its silences; the fire is the
-loudest point in the symphony.
+The whole is −17.0 LUFS, with a loudness range of 11.8 LU. The lament's mean is held down by its silences; the rowan is the
+quietest movement; the fire is the loudest point in the symphony.
 
 ## The film
 
@@ -179,7 +198,8 @@ The pictures are the films' own shots, cut on the symphony's bar lines. Each mov
 | II The Old Ladies' Gardens | the gardens' flowers in the order they come out, the gladioli for the September march, the room's window over the yard for the room's tune, the chestnut in flower over the gardens under the cellos, the first snow at the end |
 | III The Cat; My Room | the cat's life for the scherzo: the sparrow for the bassoon's strut, the climb in autumn, the kick on the kick; the room's treasures through the day for the trio; the cat again, and the bike answering it, for the scherzo's return |
 | IV The Great Choral Synagogue | the synagogue through its year; the chestnut bare in the snow for its tune in freygish; dusk over the town for the fire; a bar of black for the silence; its winter night with its fate in the trailer's words, and its gables held to the end |
-| V Our Chestnut | the chestnut through the year from the Four Seasons and its own film; the cat, the bike, the gardens and the room for their tunes; the synagogue in summer for its violin in major; the year turned back to May for the whole orchestra; the year from my window under the last chord and the end card |
+| V The Rowan | its berries in the snow for the celesta's tune; up onto the last garage and the scarlet berries for the climb; November's bare branches and the birds' winter for the single notes; the snow again for the close |
+| VI Our Chestnut | the chestnut through the year from the Four Seasons and its own film; the cat, the bike, the gardens and the room for their tunes; the synagogue in summer for its violin in major; the year turned back to May for the whole orchestra; the year from my window under the last chord and the end card |
 
 - **Which page draws a shot:** each film's shots need that film's own shot files (`SHOT_FILES`), so each movement is
   drawn a film at a time, a pass of `render.mjs` each. A shot used twice in one movement is drawn in a second pass.

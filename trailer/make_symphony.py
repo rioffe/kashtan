@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""The symphony "Kashtan" in D major: the films' tunes made into five movements (symphony-music.mjs), played by FluidSynth through the
+"""The symphony "Kashtan" in D major: the films' tunes made into six movements (symphony-music.mjs), played by FluidSynth through the
 MuseScore General SoundFont (brew install fluid-synth); and its film, the films' own shots cut on its bar lines.
 
     python3 make_symphony.py --movement 1     # -> kashtan-symphony-1-the-yard-fluidsynth.wav (and work/symphony/mvt1.wav)
-    python3 make_symphony.py --movement all   # -> kashtan-symphony-fluidsynth.wav: all five, at their own levels, the lament straight into the finale;
+    python3 make_symphony.py --movement all   # -> kashtan-symphony-fluidsynth.wav: all six, at their own levels, the lament, the rowan and the finale played straight on;
                                               #    and kashtan-symphony-fluidsynth.mp3, tagged (MP3_TAGS), a chapter to each movement (CHAPTERS)
-    python3 make_symphony.py --video          # -> kashtan-symphony-1920x1080-landscape-1126s.mp4: the whole symphony's film
+    python3 make_symphony.py --video          # -> kashtan-symphony-1920x1080-landscape-1208s.mp4: the whole symphony's film
     python3 make_symphony.py --video --movement 3          # one movement's film, over that movement alone
     python3 make_symphony.py --video --stills --size 720p  # look at the shots first (work/symphony/film/*/stills/)
     python3 make_symphony.py --video --size 5160x2160 --fps 60 --best   # the highest quality: drawn at 8875x3715, 10-bit HEVC
@@ -22,7 +22,9 @@ import smf
 from make_yard import fetch, SOUNDFONT
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-MOVEMENTS = {1: 'the-yard', 2: 'the-gardens', 3: 'the-cat', 4: 'the-synagogue', 5: 'our-chestnut'}
+MOVEMENTS = {1: 'the-yard', 2: 'the-gardens', 3: 'the-cat', 4: 'the-synagogue', 5: 'the-rowan', 6: 'our-chestnut'}
+# each movement's seed for the small variations in timing and velocity (the rowan's as its film's)
+SEED = {1: 1985, 2: 1986, 3: 1987, 4: 1988, 5: 1972, 6: 1989}
 # each part: General MIDI program, volume, pan (0 left, 64 centre, 127 right), reverb send; the orchestra seated as on a stage
 PARTS = {
     'vln1': (48, 108, 30, 70), 'vln2': (48, 96, 44, 70), 'vc': (42, 104, 92, 70), 'cb': (43, 100, 100, 70),
@@ -76,18 +78,18 @@ def render(events, total, soundfont, work, out, seed, normalize=True, fade=2.0):
     print(f'  {len(events)} notes, {len(used)} parts through FluidSynth, {total:.1f} s; peak {peak:.1f} dBFS' + (' before normalizing' if normalize else ''))
 
 
-# the silence after each movement in the whole symphony: the lament goes straight on into the finale
-GAP = {1: 6.0, 2: 6.0, 3: 6.0, 4: 0.0}
+# the silence after each movement in the whole symphony: the lament goes straight on into the rowan, the rowan into the finale
+GAP = {1: 6.0, 2: 6.0, 3: 6.0, 4: 0.0, 5: 0.0}
 
 
 # the MP3's tags (ID3v2.4), and each movement's chapter title
 MP3_TAGS = {'title': 'Symphony "Kashtan" in D major', 'artist': 'Robert Ioffe', 'album_artist': 'Robert Ioffe', 'composer': 'Robert Ioffe',
             'album': 'Kashtan', 'genre': 'Classical', 'date': '2026', 'track': '1/1', 'language': 'zxx',
-            'comment': 'Five movements on the tunes of the game Kashtan (Engelsa iela 78, Rīga, 1984): I The Yard, II The Old Ladies’ Gardens, '
-                       'III The Cat / My Room, IV The Great Choral Synagogue, V Our Chestnut. Played by FluidSynth, MuseScore General SoundFont. '
+            'comment': 'Six movements on the tunes of the game Kashtan (Engelsa iela 78, Rīga, 1984): I The Yard, II The Old Ladies’ Gardens, '
+                       'III The Cat / My Room, IV The Great Choral Synagogue, V The Rowan, VI Our Chestnut. Played by FluidSynth, MuseScore General SoundFont. '
                        'rioffe.github.io/kashtan'}
 CHAPTERS = {1: 'I. The Yard (Andante – Allegro)', 2: 'II. The Old Ladies’ Gardens (Pastorale)', 3: 'III. Scherzo: The Cat – Trio: My Room',
-            4: 'IV. Lament: The Great Choral Synagogue', 5: 'V. Finale: Our Chestnut'}
+            4: 'IV. Lament: The Great Choral Synagogue', 5: 'V. Elegy: The Rowan', 6: 'VI. Finale: Our Chestnut'}
 
 
 def mp3(wav, lengths, out):
@@ -106,7 +108,7 @@ def mp3(wav, lengths, out):
 
 
 def whole(work, sf, out):
-    """all five movements, each rendered at its own level, joined with their silences, the whole normalized once to -1 dBFS; and the same
+    """all six movements, each rendered at its own level, joined with their silences, the whole normalized once to -1 dBFS; and the same
     as an MP3 beside it, tagged, a chapter to each movement"""
     lengths = {}
     parts, lst = [], os.path.join(work, 'symphony-list.txt')
@@ -115,7 +117,7 @@ def whole(work, sf, out):
         score = json.load(open(os.path.join(work, f'mvt{n}.json')))
         lengths[n] = score['total'] + GAP.get(n, 0)
         wav = os.path.join(work, f'mvt{n}-level.wav')
-        render(score['events'], score['total'], sf, work, wav, 1984 + n, normalize=False, fade=0.3 if GAP.get(n) == 0 else 2.0)
+        render(score['events'], score['total'], sf, work, wav, SEED[n], normalize=False, fade=0.3 if GAP.get(n) == 0 else 2.0)
         parts.append(wav)
         if GAP.get(n):
             gap = os.path.join(work, f'gap{n}.wav')
@@ -171,7 +173,9 @@ EDIT = {
         ('k-ink', 9, 1.5), ('s-railing', 13, 1.5),                                                   # the chestnut in freygish
         ('s-gable', 17, 1.5), ('s-glass', 21, 1.5), ('s-orbit', 25, 0), ('s-plan', 28, 0),           # G minor; pressing
         ('s-rise', 30, 1.0), ('-', 34, 0), ('s-night', 35, 1.5), ('synagogue', 40, 2.0)],            # the fire; the silence; the close
-    5: [('f-wi-tree', 0, 0), ('k-road', 4, 1.5), ('f-wi-crown', 8, 1.0),                             # out of the lament; the tune
+    5: [('rw-snow', 0, 0), ('rw-roof', 10, 1.5), ('rw-scarlet', 14, 1.2),                           # the celesta's tune; the climb
+        ('rw-bare', 18, 1.2), ('rw-birds', 21, 1.2), ('rw-snow', 24, 1.5)],                          # the berries in the snow; the close
+    6: [('f-wi-tree', 0, 0), ('k-road', 4, 1.5), ('f-wi-crown', 8, 1.0),                             # out of the rowan; the tune
         ('f-wi-snowman', 12, 1.0), ('f-wi-night', 16, 1.0),                                          # winter
         ('k-buds', 20, 1.5), ('f-sp-candles', 24, 1.0), ('f-su-tree', 28, 1.5), ('k-inside', 32, 1.0),   # spring; summer
         ('k-stars', 36, 1.5), ('f-au-tree', 40, 1.5), ('f-au-conkers', 44, 0),                       # night; autumn
@@ -181,11 +185,11 @@ EDIT = {
 }
 # the words: [card in cards.mjs, in on this bar, out on this one (None: to the end), fade]; and each silence's card, the next movement's name
 FILM_CARDS = {1: [('sym-title', 0.3, 2.7, 0.8), ('sym-l-1', 0.6, 2.8, 0.5)], 4: [('synagogue-history', 35.6, 39.6, 0.8)],
-              5: [('sym-l-5', 0.3, 2.6, 0.5), ('sym-end', 78.4, None, 1.2)]}
+              6: [('sym-l-6', 0.3, 2.6, 0.5), ('sym-end', 78.4, None, 1.2)]}
 GAP_CARD = {n: f'sym-m-{n + 1}' for n in GAP if GAP[n]}
 # each shot's film, by its name, and the shot files its page needs (each film's own after the trailer's, whose helpers they use); the
 # trailer's own shots (no prefix) are drawn with the yard's
-FILMS = [('k-', 'yard'), ('gd-', 'yard'), ('r-', 'room'), ('s-', 'landmark'), ('g-', 'landmark'), ('c-', 'cat'), ('b-', 'bike'), ('f-', 'seasons')]
+FILMS = [('k-', 'yard'), ('gd-', 'yard'), ('rw-', 'yard'), ('r-', 'room'), ('s-', 'landmark'), ('g-', 'landmark'), ('c-', 'cat'), ('b-', 'bike'), ('f-', 'seasons')]
 SHOT_FILES = {'yard': ['shots.js', 'yard-shots.js'], 'room': ['shots.js', 'room-shots.js'], 'landmark': ['shots.js', 'landmark-shots.js'],
               'cat': ['shots.js', 'holiday-shots.js', 'cat-shots.js'], 'bike': ['shots.js', 'holiday-shots.js', 'bike-shots.js'],
               'seasons': ['shots.js', 'seasons-shots.js']}
@@ -258,7 +262,7 @@ def video(a, work, sf):
         print('\nmusic')
         if len(which) == 1:
             n = which[0]; music = os.path.join(work, f'mvt{n}.wav')
-            render(scores[n]['events'], scores[n]['total'], sf, work, music, 1984 + n)
+            render(scores[n]['events'], scores[n]['total'], sf, work, music, SEED[n])
         else:
             music = os.path.join(HERE, 'kashtan-symphony-fluidsynth.wav')
             whole(work, sf, music)
@@ -383,7 +387,7 @@ def main():
     subprocess.run(['node', os.path.join(HERE, 'symphony-music.mjs'), a.work, '--movement', str(n)], check=True)
     score = json.load(open(os.path.join(a.work, f'mvt{n}.json')))
     wav = os.path.join(a.work, f'mvt{n}.wav')
-    render(score['events'], score['total'], sf, a.work, wav, 1984 + n)
+    render(score['events'], score['total'], sf, a.work, wav, SEED[n])
     out = a.out or os.path.join(HERE, f'kashtan-symphony-{n}-{MOVEMENTS[n]}-fluidsynth.wav')
     shutil.copyfile(wav, out)
     print(out)
