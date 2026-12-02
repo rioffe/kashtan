@@ -272,6 +272,7 @@ def video(a, work, sf):
     base = {'lang': 'en', 'width': w, 'height': h, 'fps': fps, 'supersample': ss, 'xf': 0, 'layout': layout, 'jpegq': 0.97 if a.best else 0.94, 'gameMusic': False, 'port': port, 'site': site}
     try:
         print('\npictures' if not a.stills else '\nstills')
+        drawn = set()   # (the passes drawn again this run: a movement made from any of them is made again)
         for name, (f, shots) in passes.items():
             d, pj = os.path.join(film, name), os.path.join(film, name, 'plan.json')
             want = {k: base[k] for k in ('width', 'height', 'fps', 'supersample', 'jpegq')} | {'shots': shots, 'shotFiles': SHOT_FILES[f]}
@@ -284,6 +285,7 @@ def video(a, work, sf):
             os.makedirs(d, exist_ok=True)
             json.dump({**base, 'total': sum(s['dur'] for s in shots), 'shots': shots, 'cards': [], 'shotFiles': SHOT_FILES[f]}, open(pj, 'w'), indent=1)
             print(f'  {name}: {len(shots)} shots')
+            drawn.add(name)
             mt.node('render.mjs', 'stills' if a.stills else 'render', d)
             if a.stills:
                 mt.contact_sheets(d, shots)
@@ -303,20 +305,26 @@ def video(a, work, sf):
     for n in which:
         shots, cards = plans[n]
         d = os.path.join(film, f'm{n}')
-        shutil.rmtree(d, ignore_errors=True)
-        os.makedirs(os.path.join(d, 'clips'))
-        os.symlink(os.path.join(film, 'cards'), os.path.join(d, 'cards'))
-        plan, used = [], {}
-        for k, s in enumerate(shots):
-            clip = os.path.join(d, 'clips', f'{k:02d}-{s["name"]}.mp4')
-            if s['name'] == '-':
-                black(clip, s['frames'], w, h, fps)
-            else:
-                f = film_of(s['name']); j = used[(f, s['name'])] = used.get((f, s['name']), 0) + 1
-                os.symlink(os.path.join(film, f'm{n}-{f}' + (f'-{j}' if j > 1 else ''), 'clips', s['name'] + '.mp4'), clip)
-            plan.append({**s, 'name': f'{k:02d}-{s["name"]}'})
-        seg = os.path.join(d, 'movement.mp4')
-        mt.assemble(d, plan, cards, scores[n]['total'], w, h, fps, mid, seg, True)
+        seg, stamp = os.path.join(d, 'movement.mp4'), os.path.join(d, 'movement.json')
+        want = {'shots': shots, 'cards': cards, 'width': w, 'height': h, 'fps': fps, 'crf': mid, 'total': scores[n]['total']}
+        if (a.reuse and not any(p.startswith(f'm{n}-') for p in drawn) and os.path.exists(seg) and os.path.exists(stamp)
+                and json.load(open(stamp)) == json.loads(json.dumps(want))):
+            print(f'  movement {n}: kept from the last render')
+        else:
+            shutil.rmtree(d, ignore_errors=True)
+            os.makedirs(os.path.join(d, 'clips'))
+            os.symlink(os.path.join(film, 'cards'), os.path.join(d, 'cards'))
+            plan, used = [], {}
+            for k, s in enumerate(shots):
+                clip = os.path.join(d, 'clips', f'{k:02d}-{s["name"]}.mp4')
+                if s['name'] == '-':
+                    black(clip, s['frames'], w, h, fps)
+                else:
+                    f = film_of(s['name']); j = used[(f, s['name'])] = used.get((f, s['name']), 0) + 1
+                    os.symlink(os.path.join(film, f'm{n}-{f}' + (f'-{j}' if j > 1 else ''), 'clips', s['name'] + '.mp4'), clip)
+                plan.append({**s, 'name': f'{k:02d}-{s["name"]}'})
+            mt.assemble(d, plan, cards, scores[n]['total'], w, h, fps, mid, seg, True)
+            json.dump(want, open(stamp, 'w'), indent=1)   # (written only once the movement is whole)
         segs.append(seg)
         if n != which[-1] and GAP.get(n):
             gap, g = os.path.join(film, f'gap{n}.mp4'), GAP[n]
@@ -333,7 +341,8 @@ def video(a, work, sf):
     else:
         venc = ['-c:v', 'libx264', '-preset', 'slower' if a.best else 'slow', *(['-tune', 'film'] if a.best else []), '-crf', str(crf), '-profile:v', 'high', '-g', str(2 * fps)]
     subprocess.run(['ffmpeg', '-hide_banner', '-loglevel', 'error', '-stats', '-y', *ins, '-i', music,
-                    '-filter_complex', ''.join(f'[{i}:v]' for i in range(len(segs))) + f'concat=n={len(segs)}:v=1:a=0,fps={fps},format={pix}[v]',
+                    '-filter_complex', ''.join(f'[{i}:v]setsar=1[s{i}];' for i in range(len(segs))) + ''.join(f'[s{i}]' for i in range(len(segs)))
+                    + f'concat=n={len(segs)}:v=1:a=0,fps={fps},format={pix}[v]',
                     '-map', '[v]', '-map', f'{len(segs)}:a', *venc, '-pix_fmt', pix,
                     '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-c:a', 'aac', '-b:a', '320k',
                     '-movflags', '+faststart', '-t', f'{total:.3f}', out], check=True)

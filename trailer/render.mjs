@@ -60,7 +60,7 @@ for (const [k, s] of plan.shots.entries()){
   let ff = null, put = null;
   if (MODE === 'render'){
     ff = spawn('ffmpeg', ['-loglevel', 'error', '-y', '-f', 'image2pipe', '-framerate', String(FPS), '-c:v', 'mjpeg', '-i', '-',
-      '-vf', `scale=${W}:${H}:flags=lanczos`, '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '6', '-pix_fmt', 'yuv444p', path.join(out, s.name + '.mp4')],
+      '-vf', `scale=${W}:${H}:flags=lanczos,setsar=1`, '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '6', '-pix_fmt', 'yuv444p', path.join(out, s.name + '.mp4')],
       { stdio: ['pipe', 'inherit', 'inherit'] });
     put = buf => new Promise(r => ff.stdin.write(buf) ? r() : ff.stdin.once('drain', r));
   }

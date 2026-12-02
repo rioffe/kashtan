@@ -190,7 +190,7 @@ def assemble(work, plan, cards, total, w, h, fps, crf, out, silent, best=False, 
         if music:
             args += ['-i', music]
     n, A = len(plan), len(plan) + len(cards)
-    g = [f'[{i}:v]settb=AVTB,fps={fps},format=yuv444p,setpts=PTS-STARTPTS[v{i}]' for i in range(n)]
+    g = [f'[{i}:v]settb=AVTB,fps={fps},format=yuv444p,setsar=1,setpts=PTS-STARTPTS[v{i}]' for i in range(n)]   # (square pixels: concat wants them alike)
     prev = 'v0'
     for k in range(1, n):
         if plan[k]['xf'] > 0:
