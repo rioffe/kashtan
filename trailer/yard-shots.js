@@ -1,7 +1,8 @@
-// The yard's two films (make_yard.py --film gardens|chestnut): the old ladies' gardens from the last snow to the first, a flower to a shot,
-// and our chestnut through a year in the game's own words. Run after shots.js, whose helpers it uses (world, look, V, vmix, ease, mix, A).
-// Each film's cut is counted in bars of its own music (yard-music.mjs): the gardens' pastoral at 46 dotted crotchets a minute, two to the
-// bar (a bar 2.61 s); the chestnut's at 72, four to the bar (3⅓ s).
+// The yard's three films (make_yard.py --film gardens|chestnut|rowan): the old ladies' gardens from the last snow to the first, a flower
+// to a shot; our chestnut through a year in the game's own words; and the rowan by the last garage, its flowers, its berries and its year.
+// Run after shots.js, whose helpers it uses (world, look, V, vmix, ease, mix, A). Each film's cut is counted in bars of its own music
+// (yard-music.mjs): the gardens' pastoral at 46 dotted crotchets a minute, two to the bar (a bar 2.61 s); the chestnut's at 72, four to
+// the bar (3⅓ s); the rowan's at 66, three to the bar (2.73 s).
 // The season by the game's S (0 the middle of December, a month a third of it): when each thing flowers is the game's own (FLOWER_KINDS,
 // FLORA's windows, FRUIT_TYPES' bloomS, SP()), and each shot is put inside its window. Where a shot runs the season on through itself, the
 // sound pass (A()) holds it still, at a season that sounds right, as the trailer's own 'year' does.
@@ -9,6 +10,8 @@ var seasonRun = (u, s0, s1, sHold) => { T.S = A() ? sHold : (s0 + (s1 - s0) * ea
 // the gardens' places, from the game: the round flower beds (x −1.85; z −119.8, −97.5, −82.6, −64.9), the bulbs' clumps between x 0 and 3.5
 // in the first plot, the sunflowers at the beds' ends by the round bed (x −0.43), the gladioli's rows (x 0.3, 0.8; z −122…−117), the bench
 // in its nook of lilacs (17.35, −93.5), the apple trees (5.5, −107.3; −2.1, −96.9)
+// the rowan's places, measured from its trunk (the game's ROWAN)
+var RWN = (x, y, z) => V(T.ROWAN.x + x, y, T.ROWAN.z + z);
 var YSHOTS = [
   // ---------------- THE OLD LADIES' GARDENS ----------------
   // MARCH. Over the fence from the end of the lane, the last of the snow going off the beds, the bushes bare: down towards the first plot
@@ -108,6 +111,46 @@ var YSHOTS = [
   { name: 'k-window', setup(){ world({ S: 3.72, tod: 0.55, fov: 55, lamp: false, mode: 'window' }); near(0.03); T.winOpen.target = T.winOpen.v = 1; this.cleared = false; },
     cam(u){ seasonRun(u / 0.85, 3.72, 5.68, 1.66); if (!this.cleared && T.S > 0.85 && T.S < 1.2){ this.cleared = true; for (const L of T.FLs) L.on = false; for (const n of T.NUTs){ n.on = false; n.h = 0; } }
       const e = ease(u); return look(vmix(V(5.25, 8.85, -150.9), V(5.3, 8.85, -150.2), e), V(8.5, mix(9.5, 10.5, e), T.TREE.z)); } },
+
+  // ---------------- THE ROWAN ----------------
+  // the rowan just past the last garage (−14.7, −131.15): one trunk, tall and narrow, its crown from 1.45 m up to about 7.4 m. The garages'
+  // roofs (2.65 m at their fronts, x −11.7, falling a little to their backs, x −18) end at z −129.7, a metre and a half short of it.
+  // Its year is the game's: leaves out from S 1.45, full by 1.78, turning from 3.02, gone by 3.64; flowers 1.78–1.9; berries set at 1.95,
+  // orange by 2.6, scarlet from 2.9, snow on them in winter, the birds taking them until 1.3
+  // MAY. From the end of the lane, the leaves just out, the rowan over the last garage. The title
+  { name: 'rw-open', setup(){ world({ S: 1.62, tod: 0.4, fov: 45 }); },
+    cam: u => { const e = ease(u); return look(vmix(V(-8.4, 1.62, -116), V(-8.9, 1.62, -121.5), e), RWN(0, mix(4.2, 4.6, e), 0)); } },
+  // late May: the flat cream heads of its flowers, close, from the garage's roof
+  { name: 'rw-flowers', setup(){ world({ S: 1.84, tod: 0.5, fov: 36 }); },
+    cam: u => { const e = ease(u); return look(vmix(RWN(0.9, 4.0, 1.9), RWN(0.6, 4.2, 1.5), e), RWN(0, 4.4, 0)); } },
+  // JUNE AND JULY. Under it, up through the leaves, the berries green and swelling
+  { name: 'rw-green', setup(){ world({ S: 2.32, tod: 0.45, fov: 46 }); },
+    cam: u => { const e = ease(u); return look(vmix(RWN(1.8, 1.4, -1.0), RWN(1.4, 1.5, -1.4), e), RWN(0, mix(4.2, 4.8, e), 0)); } },
+  // AUGUST. Orange, in the evening light, round it from the roof
+  { name: 'rw-orange', setup(){ world({ S: 2.64, tod: 0.8, fov: 40 }); },
+    cam: u => look(orbit(RWN(0, 0, 0), 2.4, mix(0.9, 0.5, ease(u)), 4.3), RWN(0, 4.6, 0)) },
+  // SEPTEMBER. Scarlet, against the sky
+  { name: 'rw-scarlet', setup(){ world({ S: 3.0, tod: 0.45, fov: 42, cloud: 0.1 }); },
+    cam: u => { const e = ease(u); return look(vmix(RWN(2.6, 1.6, -0.8), RWN(2.2, 1.7, -0.4), e), RWN(0, 6.2, 0)); } },
+  // up onto the last garage from the lane, to the berries within reach. The game's line
+  { name: 'rw-roof', setup(){ world({ S: 3.05, tod: 0.55, fov: 50 }); },
+    cam: u => { const e = ease(u); return look(vmix(V(-10.4, 2.3, -125.8), V(-14.2, 4.15, -129.2), e), RWN(0, mix(4.8, 4.2, e), 0)); } },
+  // OCTOBER. The leaves going gold and orange-red, and falling (the season running on through the shot)
+  { name: 'rw-gold', warm: 90, setup(){ world({ S: 3.08, tod: 0.5, fov: 45 }); },
+    cam: u => { seasonRun(u, 3.08, 3.5, 3.3); const e = ease(u); return look(vmix(V(-9.0, 1.7, -123), V(-9.6, 1.7, -125.5), e), RWN(0, 4.4, 0)); } },
+  // NOVEMBER. Dusk, the leaves gone, the berries left
+  { name: 'rw-bare', setup(){ world({ S: 3.72, tod: 0.68, fov: 42 }); },
+    cam: u => { const e = ease(u); return look(vmix(RWN(4.2, 1.6, -2.5), RWN(3.6, 1.6, -2.0), e), RWN(0, 4.8, 0)); } },
+  // WINTER. Snowing: snow on every bunch, close, from the roof
+  { name: 'rw-snow', setup(){ world({ S: 0.32, tod: 0.45, fov: 36, weather: 'cloudy' }); },
+    cam: u => { const e = ease(u); return look(vmix(RWN(0.9, 3.9, 1.9), RWN(0.5, 4.1, 1.6), e), RWN(0, 4.5, 0)); } },
+  // the end of the winter: a few bunches left, the birds have had the rest
+  { name: 'rw-birds', setup(){ world({ S: 0.95, tod: 0.42, fov: 45 }); },
+    cam: u => { const e = ease(u); return look(vmix(RWN(1.7, 1.5, -2.3), RWN(1.3, 1.5, -2.7), e), RWN(0, mix(4.8, 5.6, e), 0)); } },
+  // THE YEAR, from the end of the lane: November, the snow, the spring, and May again. The end card
+  { name: 'rw-year', setup(){ world({ S: 3.7, tod: 0.5, fov: 48 }); this.cleared = false; },
+    cam(u){ seasonRun(u / 0.85, 3.7, 5.62, 1.6); if (!this.cleared && T.S > 0.85 && T.S < 1.2){ this.cleared = true; for (const L of T.FLs) L.on = false; }
+      const e = ease(u); return look(vmix(V(-9.5, 1.65, -121), V(-10.2, 1.65, -123.5), e), RWN(0, mix(4.2, 4.6, e), 0)); } },
 ];
 SHOTS = SHOTS.concat(YSHOTS);
 window.SHOT_BEGIN = async (i, s) => { const sh = SHOTS[i]; await sh.setup(); window.__camLock = sh.cam ? () => sh.cam(U.u, U.f) : null; };

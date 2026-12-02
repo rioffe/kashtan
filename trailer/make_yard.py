@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""The yard's two films: the old ladies' gardens, flower by flower from the last snow to the first, and our chestnut through a year, in
-the game's own words. Each with its own original music.
+"""The yard's three films: the old ladies' gardens, flower by flower from the last snow to the first; our chestnut through a year, in
+the game's own words; and the rowan by the last garage, its flowers, its berries and its year. Each with its own original music.
 
     python3 make_yard.py --film gardens          # -> kashtan-gardens-en-1920x1080-landscape-95s.mp4
     python3 make_yard.py --film chestnut         # -> kashtan-chestnut-en-1920x1080-landscape-110s.mp4
+    python3 make_yard.py --film rowan            # -> kashtan-rowan-en-1920x1080-landscape-85s.mp4
     python3 make_yard.py --film gardens --lang ru          # the words in Russian (lv: Latvian)
     python3 make_yard.py --film chestnut --stills          # look at the shots first (first, middle and last frame of each)
     python3 make_yard.py --film gardens --music-only       # just the music -> work/gardens/music.wav
@@ -11,8 +12,8 @@ the game's own words. Each with its own original music.
     python3 make_yard.py --film chestnut --synth fluidsynth              # the same music through FluidSynth, in the film -> ...-110s-fluidsynth.mp4
 
 It uses the trailer's machinery (make_trailer.py, render.mjs, audio.mjs, cards.mjs) with its own shots (yard-shots.js) and music
-(yard-music.mjs: a pastoral for oboe, flute, clarinet, harp and strings for the gardens; a piano and strings for the chestnut). The edits
-are counted in bars of the music, so every cut falls on a bar line.
+(yard-music.mjs: a pastoral for oboe, flute, clarinet, harp and strings for the gardens; a piano and strings for the chestnut; a solo
+violin, celesta, harp and strings for the rowan). The edits are counted in bars of the music, so every cut falls on a bar line.
 """
 import argparse, json, math, os, shutil, subprocess, sys, time, urllib.request
 
@@ -68,6 +69,22 @@ FILMS = {
                  ('k-l-dawn', 14.35, 15.85, 0.5), ('k-l-inside', 16.25, 17.85, 0.5), ('k-l-eve', 18.25, 19.85, 0.5),
                  ('k-l-stars', 20.25, 21.85, 0.5), ('k-l-gold', 22.6, 24.85, 0.5), ('k-l-conkers', 25.25, 26.85, 0.5),
                  ('k-l-fire', 27.25, 28.85, 0.5), ('k-l-window', 29.5, 30.9, 0.5), ('yard-end', 31.0, None, 1.0)]},
+    # three beats to the bar at 66 a minute: a bar 2.73 s
+    'rowan': {'bpm': 66, 'beats': 3, 'tail': 3.4, 'edit': [
+        ('rw-open', 3, 0),        # MAY: from the end of the lane, the leaves just out. The title
+        ('rw-flowers', 3, 1.2),   #   late May: its flowers, close, from the garage's roof
+        ('rw-green', 2, 1.2),     # JUNE: under it, the berries set green
+        ('rw-orange', 3, 1.2),    # AUGUST: orange, in the evening light
+        ('rw-scarlet', 2, 1.2),   # SEPTEMBER: scarlet, against the sky
+        ('rw-roof', 3, 0),        #   up onto the last garage, the berries within reach: the game's line
+        ('rw-gold', 3, 1.2),      # OCTOBER: the leaves gold and orange-red, falling (the season running on through the shot)
+        ('rw-bare', 2, 1.2),      # NOVEMBER: dusk, bare, the berries left
+        ('rw-snow', 3, 1.5),      # WINTER: snow on the berries
+        ('rw-birds', 2, 0),       #   the end of the winter: a few left
+        ('rw-year', 4, 1.5),      # THE YEAR, from the end of the lane: November round to May again. The end card
+    ], 'cards': [('rowan-title', 0.35, 2.6, 0.8), ('rw-l-flowers', 3.35, 5.85, 0.4), ('rw-l-green', 6.35, 7.85, 0.4), ('rw-l-orange', 8.35, 10.85, 0.4),
+                 ('rw-l-scarlet', 11.35, 12.85, 0.4), ('rw-l-roof', 13.3, 15.85, 0.5), ('rw-l-gold', 16.35, 18.85, 0.4), ('rw-l-bare', 19.35, 20.85, 0.4),
+                 ('rw-l-snow', 21.35, 23.85, 0.4), ('rw-l-birds', 24.35, 25.85, 0.4), ('yard-end', 28.0, None, 1.0)]},
 }
 
 
@@ -86,14 +103,16 @@ def fetch(url, dest):
 # yard-music.mjs --midi and played through the MuseScore General SoundFont (brew install fluid-synth) — the gardens' oboe, flute,
 # clarinet, harp and strings (the held strings on Strings Slow, the basses on Contrabass, the pizzicato basses on Strings Pizzicato,
 # the harp on Harp); the chestnut's piano and strings (the violins on Violin, the cellos on Cello, the held strings on Strings Slow,
-# the basses on Contrabass, the pizzicato basses on Strings Pizzicato) — the bow's hair and the breath, noise swishes with no SoundFont
-# analog, left out
+# the basses on Contrabass, the pizzicato basses on Strings Pizzicato); the rowan's solo violin on Violin, the celesta on Celesta, the
+# harp, cellos, held strings and basses as the others' — the bow's hair and the breath, noise swishes with no SoundFont analog, left out
 FLUID = {
-    'gardens': {'oboe': [(0, 68, 100, 0, 0)], 'flute': [(1, 73, 100, 0, 0)], 'clar': [(2, 71, 100, 0, 0)], 'violin': [(3, 40, 110, 0, 0)],
-                'strings': [(4, 49, 60, 0, 0)], 'bass': [(5, 43, 70, 0, 0)], 'harp': [(6, 46, 50, 0, 0)], 'pizz': [(7, 45, 100, 0, 0)]},
-    'chestnut': {'piano': [(0, 0, 100, 0, 0)], 'violin': [(1, 40, 110, 0, 0)], 'cello': [(2, 42, 90, 0, 0)], 'strings': [(3, 49, 60, 0, 0)],
-                 'bass': [(4, 43, 90, 0, 0)], 'pizz': [(5, 45, 100, 0, 0)]},
-}   # (channel, program, volume, pan, octave shift)
+    'gardens': {'oboe': [(0, 68, 100, 56, 0)], 'flute': [(1, 73, 100, 75, 0)], 'clar': [(2, 71, 100, 67, 0)], 'violin': [(3, 40, 110, 42, 0)],
+                'strings': [(4, 49, 60, 64, 0)], 'bass': [(5, 43, 70, 83, 0)], 'harp': [(6, 46, 50, 64, 0)], 'pizz': [(7, 45, 100, 80, 0)]},
+    'chestnut': {'piano': [(0, 0, 100, 64, 0)], 'violin': [(1, 40, 110, 45, 0)], 'cello': [(2, 42, 90, 83, 0)], 'strings': [(3, 49, 60, 64, 0)],
+                 'bass': [(4, 43, 90, 83, 0)], 'pizz': [(5, 45, 100, 77, 0)]},
+    'rowan': {'violin': [(0, 40, 110, 54, 0)], 'celesta': [(1, 8, 100, 78, 0)], 'harp': [(2, 46, 55, 72, 0)], 'cello': [(3, 42, 90, 84, 0)],
+              'strings': [(4, 49, 60, 64, 0)], 'bass': [(5, 43, 80, 76, 0)]},
+}   # (channel, program, volume, pan 0 left to 127 right, 64 the middle: each where the web version places it; octave shift)
 # the velocity each instrument's gain is normalized to, over the film: the gains are the synthesis's own (the gardens' oboe 0.055-0.075,
 # the flute 0.035-0.05, the clarinet 0.035-0.05, the violins 0.006-0.011, the strings 0.0022-0.0037, the basses 0.0039-0.0063, the harp
 # 0.021-0.042, the pizzicato basses 0.05-0.075; the chestnut's piano 0.014-0.055, the violins 0.016-0.02, the cellos 0.011-0.024,
@@ -101,7 +120,9 @@ FLUID = {
 TARGET = {
     'gardens': {'oboe': (60, 100), 'flute': (60, 100), 'clar': (55, 90), 'violin': (55, 95), 'strings': (35, 60), 'bass': (55, 85), 'harp': (55, 90), 'pizz': (60, 90)},
     'chestnut': {'piano': (60, 105), 'violin': (55, 95), 'cello': (55, 90), 'strings': (35, 60), 'bass': (55, 85), 'pizz': (60, 90)},
+    'rowan': {'violin': (60, 100), 'celesta': (55, 90), 'harp': (50, 85), 'cello': (55, 90), 'strings': (35, 60), 'bass': (55, 85)},
 }
+SEED = {'gardens': 1955, 'rowan': 1972}   # (each film's random numbers' seed, as yard-music.mjs's; the chestnut's 1984)
 
 
 def fluid_music(work, film, events, total, soundfont, out):
@@ -111,7 +132,7 @@ def fluid_music(work, film, events, total, soundfont, out):
     if not exe:
         mt.die('no fluidsynth on the PATH to play the music: brew install fluid-synth, or --synth web to play it in Chrome instead')
     import random
-    rng, tk = random.Random(1955 if film == 'gardens' else 1984), lambda sec: max(0, round(sec * 1920))
+    rng, tk = random.Random(SEED.get(film, 1984)), lambda sec: max(0, round(sec * 1920))
     lo, hi = {}, {}
     for e in events:
         lo[e['i']] = min(lo.get(e['i'], e['v']), e['v']); hi[e['i']] = max(hi.get(e['i'], e['v']), e['v'])
@@ -124,7 +145,7 @@ def fluid_music(work, film, events, total, soundfont, out):
             vel[i] = lambda v, tlo=tlo, thi=thi, a=a, b=b: round(tlo + (thi - tlo) * (v - a) / (b - a))
         else:
             vel[i] = lambda v, tlo=tlo, thi=thi: (tlo + thi) // 2
-    notes = [{'t': e['t'], 'd': min(e['d'], max(0.05, total + 1.5 - e['t'])), 'm': e['m'], 'v': vel[e['i']](e['v']), 'part': e['i']} for e in events]
+    notes = [{'t': e['t'], 'd': min(e['d'], max(0.05, total + 1.5 - e['t'])), 'm': e['m'], 'v': vel[e['i']](e['v']), 'part': e['i'], 'sw': e.get('sw')} for e in events]
     tracks = [[(0, 'meta', (0x51, (500000).to_bytes(3, 'big'))), (0, 'meta', (0x58, bytes([4, 2, 24, 8])))]]
     for part, voices in FLUID[film].items():
         for ch, prog, vol, pan, octv in voices:
@@ -135,6 +156,8 @@ def fluid_music(work, film, events, total, soundfont, out):
                 t = n['t'] + (rng.random() - 0.5) * 0.008
                 v = max(1, min(127, round(n['v'] * (0.94 + 0.12 * rng.random()))))
                 ev += [(tk(t), 0x90 | ch, bytes([n['m'] + octv, v])), (tk(t + n['d']), 0x80 | ch, bytes([n['m'] + octv, 0]))]
+                if n['sw']:   # (a swell: the channel's expression up from almost nothing over sw seconds, from the note's start; it stays full)
+                    ev += [(tk(t + n['sw'] * k / 24), 0xb0 | ch, bytes([11, round(8 + 119 * (k / 24) ** 0.7)])) for k in range(25)]
             if len(ev) > 5:   # (the five channel-setup events, and the notes: an empty track is left out)
                 tracks.append(sorted(ev, key=lambda e: (e[0], e[1] & 0xf0 == 0x90)))   # (at the same tick, a note's end before the next one's start)
     tracks[0].append((tk(total + 1.5), 'meta', (0x2f, b'')))
@@ -186,7 +209,7 @@ def plan_edit(fps, film, only=None):
 
 def main():
     ap = argparse.ArgumentParser(description="Make the yard's films.", formatter_class=argparse.ArgumentDefaultsHelpFormatter)
-    ap.add_argument('--film', required=True, choices=list(FILMS), help='which: the old ladies\' gardens, or our chestnut')
+    ap.add_argument('--film', required=True, choices=list(FILMS), help='which: the old ladies\' gardens, our chestnut, or the rowan')
     ap.add_argument('--lang', default='en', choices=['en', 'ru', 'lv'], help="the words' language (and the game's): English, Russian, Latvian")
     ap.add_argument('--size', default='1920x1080', help='WIDTHxHEIGHT, or 720p, 1080p, 1440p, 4k')
     ap.add_argument('--fps', type=int, default=30, help='frames per second: 30, or 60 for smoother motion (twice the frames to draw); not 30 goes in the name, e.g. -60fps')

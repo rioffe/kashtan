@@ -77,7 +77,11 @@ export const YARDW = {
       inside: 'So thick with leaves you could hide inside it<br>from the whole world.', eve: 'Summer evenings, the tree breathed<br>and the swifts screamed above it.',
       stars: 'We lay in the grass and counted the stars<br>between the leaves.', gold: 'The leaves went yellow, then rust,<br>then the colour of strong tea.',
       conkers: 'Chestnuts fell like small brown planets,<br>cracking out of their green shells.', fire: 'We made a small fire and roasted chestnuts in the coals.<br>They popped like little cannons.',
-      window: 'From my window on the third floor,<br>the tree was the whole world.' } },
+      window: 'From my window on the third floor,<br>the tree was the whole world.' },
+    rowan: 'The Rowan', roof: 'From the last garage you could reach the rowan.<br>We often climbed up here to pick its berries.',
+    year: { flowers: 'Its flowers, late May', green: 'The berries set green in June', orange: 'Orange in August', scarlet: 'Scarlet in September',
+      gold: 'October: gold and orange-red', bare: 'November: the leaves gone, the berries left', snow: 'Snow on the berries all winter',
+      birds: 'The waxwings took them, a few at a time' } },
   ru: { name: 'Каштан', others: 'Kashtan · Kastaņa', gardens: 'Огородики старушек', chestnut: 'Наш каштан',
     flowers: { snowdrop: 'Подснежники', crocus: 'Крокусы', bulbs: 'Тюльпаны и нарциссы', apple: 'Яблоня в цвету', lilac: 'Сирень', peony: 'Пионы',
       pansy: 'Анютины глазки', roses: 'Розы и флоксы', sun: 'Подсолнухи', glad: 'Гладиолусы — к первому сентября', dahlia: 'Георгины', apples: 'Яблоки', aster: 'Астры' },
@@ -88,7 +92,11 @@ export const YARDW = {
       inside: 'Листва такая густая, что в ней можно было<br>спрятаться от всего мира.', eve: 'Летними вечерами дерево дышало,<br>а над ним визжали стрижи.',
       stars: 'Мы лежали в траве и считали звёзды<br>между листьями.', gold: 'Листья желтели, потом ржавели,<br>потом становились цвета крепкого чая.',
       conkers: 'Каштаны падали, как маленькие коричневые планеты,<br>вылупляясь из зелёных колючих скорлупок.', fire: 'Мы разводили костерок и пекли каштаны в углях.<br>Они стреляли, как маленькие пушки.',
-      window: 'Из моего окна на третьем этаже<br>дерево было целым миром.' } },
+      window: 'Из моего окна на третьем этаже<br>дерево было целым миром.' },
+    rowan: 'Рябина', roof: 'С последнего гаража можно было дотянуться до рябины.<br>Мы часто залезали сюда за её ягодами.',
+    year: { flowers: 'Цветёт в конце мая', green: 'В июне ягоды завязываются зелёными', orange: 'В августе — оранжевые', scarlet: 'В сентябре — алые',
+      gold: 'Октябрь: золото и багрянец', bare: 'Ноябрь: листья облетели, ягоды остались', snow: 'Всю зиму — снег на ягодах',
+      birds: 'Свиристели склёвывали их понемногу' } },
   lv: { name: 'Kastaņa', others: 'Kashtan · Каштан', gardens: 'Vecenīšu dārziņi', chestnut: 'Mūsu kastanis',
     flowers: { snowdrop: 'Sniegpulkstenītes', crocus: 'Krokusi', bulbs: 'Tulpes un narcises', apple: 'Ābeles ziedos', lilac: 'Ceriņi', peony: 'Peonijas',
       pansy: 'Atraitnītes', roses: 'Rozes un floksi', sun: 'Saulgriezes', glad: 'Gladiolas — pirmajam septembrim', dahlia: 'Jorģīnes', apples: 'Āboli', aster: 'Asteres' },
@@ -99,7 +107,11 @@ export const YARDW = {
       inside: 'Lapotne tik bieza, ka tajā varēja paslēpties<br>no visas pasaules.', eve: 'Vasaras vakaros koks elpoja,<br>un virs tā spiedza svīres.',
       stars: 'Mēs gulējām zālē un skaitījām zvaigznes<br>starp lapām.', gold: 'Lapas kļuva dzeltenas, tad rūsganas,<br>tad stipras tējas krāsā.',
       conkers: 'Kastaņi krita kā mazas brūnas planētas,<br>izlauzdamies no zaļajām čaulām.', fire: 'Mēs sakūrām mazu ugunskuru un cepām kastaņus oglēs.<br>Tie sprāga kā mazi lielgabali.',
-      window: 'No mana loga trešajā stāvā<br>koks bija visa pasaule.' } } };
+      window: 'No mana loga trešajā stāvā<br>koks bija visa pasaule.' },
+    rowan: 'Pīlādzis', roof: 'No pēdējās garāžas varēja aizsniegt pīlādzi.<br>Mēs bieži kāpām šeit augšā plūkt tā ogas.',
+    year: { flowers: 'Zied maija beigās', green: 'Jūnijā ogas iesienas zaļas', orange: 'Augustā — oranžas', scarlet: 'Septembrī — koši sarkanas',
+      gold: 'Oktobris: zelts un sārtums', bare: 'Novembris: lapas nobirušas, ogas palikušas', snow: 'Visu ziemu sniegs uz ogām',
+      birds: 'Zīdastes tās knābāja pa dažām' } } };
 function yardw(){ return YARDW[plan.lang] || YARDW.en; }
 // A Year on the Orlyonok (make_bike.py): the title high over the bike by our door, the game's own lines about it, its title at the end
 export const BIKEW = {
@@ -183,8 +195,10 @@ export const CARDS = {
   // the yard's films (make_yard.py): the title high over the first shot, each flower's name as a label, the game's lines about the tree, the
   // game's own title at the end
   'gardens-title': `<div class="ctitle"><h2>${yardw().gardens}</h2></div>`, 'chestnut-title': `<div class="ctitle"><h2>${yardw().chestnut}</h2></div>`,
+  'rowan-title': `<div class="ctitle"><h2>${yardw().rowan}</h2></div>`,
   ...Object.fromEntries(Object.entries(yardw().flowers).map(([k, t]) => ['gd-l-' + k, `<div class="lbl"><span>${t}</span></div>`])),
   ...Object.fromEntries(Object.entries(yardw().lines).map(([k, t]) => ['k-l-' + k, cap(t)])),
+  ...Object.fromEntries(Object.entries(yardw().year).map(([k, t]) => ['rw-l-' + k, `<div class="lbl"><span>${t}</span></div>`])), 'rw-l-roof': cap(yardw().roof),
   'yard-end': `<div class="shade"></div><div class="end"><div class="ru">${yardw().others}</div><h1>${yardw().name}</h1><div class="sub">Engelsa iela 78 · Rīga · 1984</div><div class="url">rioffe.github.io/kashtan</div></div>`,
   // A Year on the Orlyonok (make_bike.py): the title over the bike by the door, the game's lines, the game's own title at the end
   'bike-title': `<div class="ctitle"><h2>${bikew().title}</h2></div>`,

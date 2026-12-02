@@ -1,4 +1,4 @@
-// The yard's two films' music (make_yard.py), each original, on its film's bars and played by synthesized instruments in Chrome's Web
+// The yard's three films' music (make_yard.py), each original, on its film's bars and played by synthesized instruments in Chrome's Web
 // Audio, offline: the same every run, and on the cut's bars to the sample (bar 0 is the video's first frame).
 //   The Old Ladies' Gardens (6/8, two dotted crotchets to the bar at 46 a minute: a bar 2.61 s): a pastoral for oboe, flute, clarinet,
 //     harp and strings, in F major, its tune a siciliana's lilt (long, short, long). March: the strings' low F, the harp rising, the flute
@@ -14,6 +14,12 @@
 //     at night only the strings' soft chords and the piano's high notes, like stars. Autumn: B minor, the tune on the cellos, then the
 //     chestnuts dropping a note at a time, the basses plucked. The fire: the tune's beginning, the cellos a sixth under it. The year: its
 //     height and its close, the violins and the piano together, and the last chord of D ringing under the end card
+//   The Rowan (3/4 at 66 a minute: a bar 2.73 s): a solo violin, celesta, harp and strings, a slow waltz in A minor, its tune falling
+//     5, 4, 3, 2, 1 and climbing back, sung as a Russian romance is. May: the low strings' A, the harp rising, the violin's call; the
+//     flowers to the orange berries: the violin's tune, the harp under it, the celesta's first notes as the berries colour. September and
+//     the climb: a second tune in C major, the celesta doubling its head; October: the cellos take it, the violin holding over them, to
+//     E for a half close. November: the violin alone, the tune's start. Winter: the celesta has it, high, over held strings; then single
+//     notes, a few at a time, as the birds take the berries. The year: the tune's close, everyone, and the last chord of A major
 //   node yard-music.mjs WORK          -> plan.music.out (WORK/music.wav)
 //   node yard-music.mjs WORK --midi   -> WORK/midi-events.json (the same notes, for FluidSynth via make_yard.py --synth fluidsynth)
 import fs from 'fs';
@@ -25,15 +31,16 @@ const WORK = process.argv[2] || path.join(HERE, 'work', 'gardens'), midi = proce
 async function synth({ film, bpm, beats, bars, tail, midi }){
   const SR = 48000, BEAT = 60 / bpm, BAR = beats * BEAT, LEN = bars * BAR + tail + 0.5, GD = film === 'gardens';
   const ctx = midi ? null : new OfflineAudioContext(2, Math.ceil(LEN * SR), SR);
-  let seed = GD ? 1955 : 1984; const rnd = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
+  let seed = { gardens: 1955, rowan: 1972 }[film] || 1984; const rnd = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
   const mtof = m => 440 * 2 ** ((m - 69) / 12), at = (bar, beat = 0) => bar * BAR + beat * BEAT, hum = () => (midi ? 0 : (rnd() - 0.5) * 0.008);
   const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
-  const events = []; const push = (t, m, v, d, i) => events.push({ t: Math.max(0, t), m, v, d: Math.max(0.05, d), i });
+  // (sw: a note swelling from nothing over that many seconds, for FluidSynth an expression ramp on its channel)
+  const events = []; const push = (t, m, v, d, i, sw) => events.push({ t: Math.max(0, t), m, v, d: Math.max(0.05, d), i, ...(sw ? { sw } : {}) });
   // the room: a warm hall of reverb under everything, a gentle compressor over it
   const master = midi ? null : ctx.createGain(), comp = midi ? null : ctx.createDynamicsCompressor();
   if (!midi){ comp.threshold.value = -17; comp.ratio.value = 2; comp.attack.value = 0.015; comp.release.value = 0.35; comp.knee.value = 12;
     master.connect(comp); comp.connect(ctx.destination); }
-  const RT = GD ? 3.0 : 3.4, rev = midi ? null : ctx.createConvolver();
+  const RT = GD ? 3.0 : film === 'rowan' ? 3.2 : 3.4, rev = midi ? null : ctx.createConvolver();
   if (!midi){ const n = Math.floor(SR * RT), b = ctx.createBuffer(2, n, SR);
     for (let c = 0; c < 2; c++){ const d = b.getChannelData(c); let lp = 0; for (let i = 0; i < n; i++){ const k = i / n; lp += ((rnd() * 2 - 1) - lp) * (0.55 - 0.42 * k); d[i] = lp * Math.exp(-i / SR / (RT / 5.2)) * Math.min(1, i / (SR * 0.012)); } }
     rev.buffer = b; }
@@ -152,7 +159,7 @@ async function synth({ film, bpm, beats, bars, tail, midi }){
     const fin = at(34); flute(fin, 65, 0.045, BAR + tail * 0.6);
     if (midi) { for (const m of [53, 60, 65, 69, 72]) push(fin, m, 0.0035, BAR + tail * 0.7, 'strings'); } else { for (const m of [53, 60, 65, 69, 72]) bow(fin, m, 0.0035, BAR + tail * 0.7, { p: (m - 62) / 25, cut: 1200, att: 0.5, rel: 1.5, out: STR, vib: 0.4 }); }
     low(fin, 41, 0.006, BAR + tail * 0.7); [41, 48, 53, 57, 60, 65, 69, 72, 77, 81].forEach((m, q) => harp(fin + q * 0.11, m, 0.04, HARP));
-  } else {
+  } else if (film === 'chestnut'){
     // ---------------- OUR CHESTNUT: a piano and strings ----------------
     // the piano through a soft low-pass (no glassy top), the strings warm, both into the hall
     const soft = (f, send) => { const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = f; lp.Q.value = 0.5; lp.connect(bus(1, send)); return lp; };
@@ -236,6 +243,81 @@ async function synth({ film, bpm, beats, bars, tail, midi }){
     if (midi) { push(fin, 38, 0.01, long, 'bass'); for (const m of [57, 62, 66, 69]) push(fin, m, 0.005, long, 'strings'); }
     else { strings(fin, 38, 0.01, long, { p: 0.3, att: 0.5, rel: 1.5, cut: 700, vib: 3 }); for (const m of [57, 62, 66, 69]) strings(fin, m, 0.005, long, { p: (m - 62) / 20, att: 0.8, rel: 1.5, cut: 1800, vib: 4 }); }
     [26, 38, 45, 50, 54, 57, 62, 66, 69, 74].forEach((m, q) => piano(fin + q * 0.13, m, 0.034 - q * 0.0015, long));
+  } else {
+    // ---------------- THE ROWAN: a solo violin, celesta, harp and strings ----------------
+    const Q = BEAT / 2;   // a quaver, six to the bar
+    const SOLO = midi ? null : bus(1, 0.36), STR = midi ? null : bus(1, 0.42), HARP = midi ? null : bus(1, 0.42), CEL = midi ? null : bus(1, 0.5);
+    // the solo violin: one bowed string, a sawtooth (and a quieter one a few cents under it) through the body's low wood and the
+    // bridge's bright hill, a little rosin as the bow starts, a wide vibrato coming in as the note is held; att long: a note swelling from
+    // nothing (no rosin heard)
+    function violin(t, m, v, dur, p = -0.15, att = 0.07){ if (midi) return push(t, m, v, dur, 'violin', att >= 0.2 ? att : 0); const f = mtof(m), o = pan(p, SOLO);
+      windNote(t, dur, v, att, o, (g, lg, stop) => { const hp = ctx.createBiquadFilter(), b1 = ctx.createBiquadFilter(), b2 = ctx.createBiquadFilter(), lp = ctx.createBiquadFilter();
+        hp.type = 'highpass'; hp.frequency.value = 190; b1.type = 'peaking'; b1.frequency.value = 520; b1.Q.value = 1.4; b1.gain.value = 5;
+        b2.type = 'peaking'; b2.frequency.value = 2800; b2.Q.value = 1.1; b2.gain.value = 7; lp.type = 'lowpass'; lp.frequency.value = Math.min(7000, f * 9); lp.Q.value = 0.5;
+        hp.connect(b1); b1.connect(b2); b2.connect(lp); lp.connect(g);
+        const s = osc('sawtooth', f, t, stop, hp), h = ctx.createGain(); h.gain.value = 0.25; h.connect(hp); const s2 = osc('sawtooth', f, t, stop, h, -4); lg.connect(s.detune); lg.connect(s2.detune); }, 16);
+      if (att < 0.2) noiseHit(t, o, 'bandpass', 3200, 1.2, v * 0.05, 0.05, 0.15); }
+    // the celesta: a struck steel bar over its wooden resonator: the fundamental ringing (shorter up high), its fourth partial bright for a
+    // moment, a faint tenth, the felt hammer's knock
+    function celesta(t, m, v, p = (m - 80) / 24){ const ring = 1.4 * 0.5 ** ((m - 72) / 24); if (midi) return push(t, m, v, ring, 'celesta'); t = Math.max(0, t); const f = mtof(m), o = pan(p, CEL);
+      osc('sine', f, t, t + ring * 5, hit(t, o, v, ring)); osc('sine', f * 4.02, t, t + 0.6, hit(t, o, v * 0.22, 0.09)); osc('sine', f * 10.1, t, t + 0.2, hit(t, o, v * 0.05, 0.025));
+      noiseHit(t, o, 'bandpass', f * 2, 0.8, v * 0.08, 0.008, 0.05); }
+    // the cellos (right), a tune or a counter-line
+    const cello = (t, m, v, dur) => midi ? push(t, m, v, dur, 'cello') : bow(t, m, v, dur, { p: 0.3, cut: m > 55 ? 2200 : 1500, att: 0.18, rel: 0.4, out: STR, vib: 1 });
+    // the chords: the bass, and the strings' three notes held over it
+    const CH = { Am: [45, [57, 60, 64]], A: [45, [57, 61, 64]], Dm: [38, [57, 62, 65]], E7: [40, [56, 59, 62]], E: [40, [56, 59, 64]], C: [36, [55, 60, 64]],
+      F: [41, [57, 60, 65]], G7: [43, [55, 59, 65]] };
+    // the strings holding each chord, the basses on its root
+    const pad = (seq, t0, v = 1) => harm(seq, t0, BEAT, (t, c, d) => { const [r, ch] = CH[c];
+      for (const m of ch){ if (midi) push(t, m, 0.0032 * v, d * 0.98, 'strings'); else bow(t, m, 0.0032 * v, d * 0.98, { p: (m - 60) / 25, cut: 1300, att: 0.45, rel: 0.6, out: STR, vib: 0.5 }); }
+      if (midi) push(t, r, 0.0055 * v, d * 0.98, 'bass'); else bow(t, r, 0.0055 * v, d * 0.98, { p: 0.3, cut: 800, att: 0.4, rel: 0.6, out: STR, vib: 0.3 }); });
+    // the harp up and down each chord in quavers, the first of the bar a little stronger
+    const arp = (seq, t0, v = 0.032) => harm(seq, t0, BEAT, (t, c, d) => { const [r, ch] = CH[c], tones = [r + 12, ch[0], ch[1], ch[2], ch[1] + 12, ch[1]];
+      for (let q = 0; q < Math.round(d / Q); q++) harp(t + q * Q + hum(), tones[q % 6], v * (q % 6 ? 0.7 : 1), HARP); });
+    // the tune: eight bars in A minor, in crotchets (E D | C B A | B C | D | F E | D C B | C B G♯ | A), and its chords
+    const A1 = [[76, 2], [74, 1]], A2 = [[72, 1], [71, 1], [69, 1]], A3 = [[71, 2], [72, 1]], A4 = [[74, 3]], A5 = [[77, 2], [76, 1]], A6 = [[74, 1], [72, 1], [71, 1]],
+      A7 = [[72, 1.5], [71, 0.5], [68, 1]], A8 = [[69, 3]];
+    const HA = [['Am', 3], ['Am', 3], ['E7', 3], ['Dm', 3], ['Dm', 3], ['E7', 3], ['Am', 2], ['E7', 1], ['Am', 3]];
+    // the second tune, in C major, rising where the first fell (C E G | A G | F E D | E | D F A | B A | G F D | E), to E for a half close
+    const B1 = [[72, 1], [76, 1], [79, 1]], B2 = [[81, 2], [79, 1]], B3 = [[77, 1], [76, 1], [74, 1]], B4 = [[76, 3]], B5 = [[74, 1], [77, 1], [81, 1]], B6 = [[83, 2], [81, 1]],
+      B7 = [[79, 1], [77, 1], [74, 1]], B8 = [[76, 3]];
+    const HB = [['C', 3], ['F', 3], ['Dm', 3], ['C', 3], ['Dm', 3], ['G7', 3], ['G7', 3], ['E', 3]];
+    const oct = (mel, k) => mel.map(([m, d]) => [m ? m + k : 0, d]);
+    SEC = { may: 0, berries: 3, september: 11, october: 15, november: 19, winter: 21, year: 26 };
+    // MAY (0–2). The low strings' A, the harp rising up its chord and then E's (inside its bar: its G♯ not under the tune's A minor), the
+    // violin's call, its last notes leading up into the tune's first
+    pad([['Am', 6], ['E7', 3]], at(0), 0.6);
+    [45, 52, 57, 60, 64, 69].forEach((m, q) => harp(at(0) + q * Q * 1.4, m, 0.036, HARP)); [40, 47, 56, 59, 62, 68].forEach((m, q) => harp(at(2) + q * Q, m, 0.032, HARP));
+    play([[0, 1], [69, 1], [72, 1], [76, 2], [74, 0.5], [71, 0.5]], at(1), BEAT, (t, m, d) => violin(t, m, 0.035, d * 0.96));
+    // THE FLOWERS TO THE ORANGE BERRIES (3–10). The violin's tune, the harp and the strings under it (coming in softly, growing at its
+    // third bar); the celesta's first notes as the berries colour
+    play([...A1, ...A2, ...A3, ...A4, ...A5, ...A6, ...A7, ...A8], at(3), BEAT, (t, m, d) => violin(t, m, 0.045, d * 0.96));
+    pad(HA.slice(0, 2), at(3), 0.65); pad(HA.slice(2), at(5), 0.8); arp(HA.slice(0, 2), at(3), 0.02); arp(HA.slice(2), at(5), 0.03);
+    [[8, 1.5, 88], [8, 2.5, 86], [9, 1, 84], [10, 0.5, 93], [10, 1.5, 88], [10, 2.5, 81]].forEach(([b, bt, m]) => celesta(at(b, bt), m, 0.05));
+    // SEPTEMBER AND THE CLIMB (11–14). The second tune on the violin, brighter, the celesta doubling its head an octave up
+    play([...B1, ...B2, ...B3, ...B4], at(11), BEAT, (t, m, d) => violin(t, m, 0.05, d * 0.96)); play(oct(B1, 12), at(11), BEAT, (t, m) => celesta(t, m, 0.045));
+    pad(HB.slice(0, 4), at(11), 1); arp(HB.slice(0, 4), at(11), 0.034);
+    // OCTOBER (15–18). The cellos take it, the violin holding over them; to E for a half close
+    play([...B5, ...B6, ...B7, ...B8], at(15), BEAT, (t, m, d) => cello(t, m - 12, 0.009, d * 0.97));
+    play([[81, 3], [79, 3], [77, 3], [80, 3]], at(15), BEAT, (t, m, d) => violin(t, m, 0.03, d * 0.96));
+    pad(HB.slice(4), at(15), 0.95); arp(HB.slice(4), at(15), 0.024);
+    // NOVEMBER (19–20). The violin alone, the tune's start, the strings far off
+    play([...A1, ...A2], at(19), BEAT, (t, m, d) => violin(t, m, 0.04, d * 0.96)); pad([['Am', 6]], at(19), 0.45);
+    // WINTER (21–25). The celesta has the tune, high, over the strings held; then single notes, a few at a time, as the birds take the
+    // berries, the last a D (E's seventh's, and the D minor's that follows: nothing ringing against it); under them the violin coming back,
+    // an E held and swelling from nothing through the last bar
+    play([...A3, ...A4, ...A5], at(21), BEAT, (t, m) => celesta(t, m + 12, 0.05)); pad([['E7', 3], ['Dm', 6]], at(21), 0.6);
+    [[24, 0.5, 92], [24, 2, 88], [25, 0.25, 84], [25, 1.5, 81], [25, 2.5, 86]].forEach(([b, bt, m]) => celesta(at(b, bt), m, 0.042)); pad([['E7', 3], ['Am', 2], ['E7', 1]], at(24), 0.5);
+    violin(at(25), 76, 0.032, BAR * 0.99, -0.15, BAR * 0.9);
+    // THE YEAR (26–29). The tune's close, everyone: the violin's E rising to its F (the celesta's last note an octave over it, handing
+    // it on), the strings growing and the harp soft through the first bar, full from the second; the cellos under it; and the last chord
+    // of A major, the harp up through it, the celesta's high A over it
+    celesta(at(26), 89, 0.03); play(A5, at(26), BEAT, (t, m, d) => violin(t, m, 0.042, d * 0.96)); play([...A6, ...A7], at(27), BEAT, (t, m, d) => violin(t, m, 0.05, d * 0.96));
+    play([[62, 3], [59, 3], [57, 2], [56, 1]], at(26), BEAT, (t, m, d) => cello(t, m, 0.008, d * 0.97));
+    pad([['Dm', 3]], at(26), 0.75); pad([['E7', 3], ['Am', 2], ['E7', 1]], at(27), 1.1); arp([['Dm', 3]], at(26), 0.018); arp([['E7', 3], ['Am', 2], ['E7', 1]], at(27), 0.03);
+    const fin = at(29), long = BAR + tail * 0.85;
+    violin(fin, 69, 0.045, long); cello(fin, 57, 0.008, long); pad([['A', 3 + tail * 0.85 / BEAT]], fin, 0.9);
+    [45, 52, 57, 61, 64, 69, 73, 76, 81].forEach((m, q) => harp(fin + q * 0.12, m, 0.036 - q * 0.002, HARP)); celesta(fin + 1.2, 93, 0.04);
   }
 
   if (midi) return events;
