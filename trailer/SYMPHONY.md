@@ -1,12 +1,14 @@
 # Symphony "Kashtan" in D major
 
 A symphony in five movements built from the films' own tunes, about 18¾ minutes. The chestnut's tune is the main theme. It is
-audio only, played by [FluidSynth](https://www.fluidsynth.org/) through the MuseScore General SoundFont.
+played by [FluidSynth](https://www.fluidsynth.org/) through the MuseScore General SoundFont, and it has a film made of the
+films' own shots (see [The film](#the-film)).
 
 ```sh
-python3 make_symphony.py --movement all   # -> kashtan-symphony-fluidsynth.wav, the whole symphony
+python3 make_symphony.py --movement all   # -> kashtan-symphony-fluidsynth.wav, the whole symphony, and its .mp3: tagged, a chapter to a movement
 python3 make_symphony.py --movement 1     # -> kashtan-symphony-1-the-yard-fluidsynth.wav (2 the-gardens, 3 the-cat,
                                           #    4 the-synagogue, 5 our-chestnut)
+python3 make_symphony.py --video          # -> kashtan-symphony-1920x1080-landscape-1126s.mp4, the film
 ```
 
 | movement | key, tempo | length |
@@ -157,3 +159,41 @@ level, its place on the stage and its reverb (`PARTS` in `make_symphony.py`).
 
 The whole is −16.8 LUFS, with a loudness range of 11.6 LU. The lament's mean is held down by its silences; the fire is the
 loudest point in the symphony.
+
+## The film
+
+```sh
+python3 make_symphony.py --video                       # the whole symphony's film, 1080p
+python3 make_symphony.py --video --movement 4          # one movement's film, over that movement alone
+python3 make_symphony.py --video --stills --size 720p  # the first, middle and last frame of each shot, tiled
+python3 make_symphony.py --video --size 4k             # larger (also --fps, --crf, --supersample)
+```
+
+The pictures are the films' own shots, cut on the symphony's bar lines. Each movement's edit (`EDIT` in
+`make_symphony.py`) gives each shot's name, the bar it comes in on, and whether it cuts or dissolves there.
+
+| movement | its shots |
+|---|---|
+| I The Yard | the chestnut in winter for the introduction; the whole of the bike's year for the exposition, out from the door to the town and through the seasons; the chestnut's summer night and autumn for the development, the bike braking at the edge of the five blocks, the synagogue far off; the trailer's yard for the recapitulation and the coda |
+| II The Old Ladies' Gardens | the gardens' flowers in the order they come out, the gladioli for the September march, the room's window over the yard for the room's tune, the chestnut in flower over the gardens under the cellos, the first snow at the end |
+| III The Cat; My Room | the cat's life for the scherzo: the sparrow for the bassoon's strut, the climb in autumn, the kick on the kick; the room's treasures through the day for the trio; the cat again, and the bike answering it, for the scherzo's return |
+| IV The Great Choral Synagogue | the synagogue through its year; the chestnut bare in the snow for its tune in freygish; dusk over the town for the fire; a bar of black for the silence; its winter night with its fate in the trailer's words, and its gables held to the end |
+| V Our Chestnut | the chestnut through the year from the Four Seasons and its own film; the cat, the bike, the gardens and the room for their tunes; the synagogue in summer for its violin in major; the year turned back to May for the whole orchestra; the year from my window under the last chord and the end card |
+
+- **Which page draws a shot:** each film's shots need that film's own shot files (`SHOT_FILES`), so each movement is
+  drawn a film at a time, a pass of `render.mjs` each. A shot used twice in one movement is drawn in a second pass.
+  The trailer's own shots are drawn with the yard's.
+- **Time in seconds:** the cat's steps and the bike's ride run on the music's clock, so their shots go where the bar is
+  2 s, as in their own films: the first movement's Allegro (4/4 at 120) and the scherzo (3/4 at 90). The other shots
+  follow their camera from start to end, however long they're held.
+- **The words** (`FILM_CARDS`, in `cards.mjs`):
+  - the title over the first shot, and the first and last movements' names as labels;
+  - in the 6 s silence after the first three movements, a dark card with the next movement's name;
+  - the synagogue's fate in the trailer's words;
+  - the game's own title at the end.
+- **Assembly:** each movement is put together on its own (`assemble` in `make_trailer.py`) and faded from and to black.
+  The movements and the silences' cards are then joined, and the symphony is laid under them as it is, without the
+  game's own sound.
+- **How long it takes:** at 1080p with supersampling, a whole run takes about an hour (61 minutes; 2.9 GB at the
+  default `--crf 16`, about 20 Mb/s). `--reuse` keeps each pass's pictures where its shots, size and frame rate haven't
+  changed, so changing the words or the music takes a few minutes. The 720p stills of every shot take about 8½ minutes.

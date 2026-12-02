@@ -1,15 +1,22 @@
 #!/usr/bin/env python3
-"""The symphony "Kashtan" in D major, audio only: the films' tunes made into five movements (symphony-music.mjs), played by FluidSynth
-through the MuseScore General SoundFont (brew install fluid-synth).
+"""The symphony "Kashtan" in D major: the films' tunes made into five movements (symphony-music.mjs), played by FluidSynth through the
+MuseScore General SoundFont (brew install fluid-synth); and its film, the films' own shots cut on its bar lines.
 
     python3 make_symphony.py --movement 1     # -> kashtan-symphony-1-the-yard-fluidsynth.wav (and work/symphony/mvt1.wav)
-    python3 make_symphony.py --movement all   # -> kashtan-symphony-fluidsynth.wav: all five, at their own levels, the lament straight into the finale
+    python3 make_symphony.py --movement all   # -> kashtan-symphony-fluidsynth.wav: all five, at their own levels, the lament straight into the finale;
+                                              #    and kashtan-symphony-fluidsynth.mp3, tagged (MP3_TAGS), a chapter to each movement (CHAPTERS)
+    python3 make_symphony.py --video          # -> kashtan-symphony-1920x1080-landscape-1126s.mp4: the whole symphony's film
+    python3 make_symphony.py --video --movement 3          # one movement's film, over that movement alone
+    python3 make_symphony.py --video --stills --size 720p  # look at the shots first (work/symphony/film/*/stills/)
 
-symphony-music.mjs writes each movement's notes (work/symphony/mvtN.json: part, time and length in seconds, note, velocity); this puts
-them in a MIDI file, an instrument to each part, plays it and normalizes it.
+symphony-music.mjs writes each movement's notes (work/symphony/mvtN.json: part, time and length in seconds, note, velocity; and when
+each bar begins); this puts them in a MIDI file, an instrument to each part, plays it and normalizes it. For the film it draws each
+film's shots with that film's own shot files, a pass of render.mjs to a film and a movement, puts each movement together, a dark card
+with the next one's name in the silence between them, and lays the symphony under it.
 """
-import argparse, json, os, random, shutil, subprocess, sys
+import argparse, json, math, os, random, shutil, subprocess, sys, time
 
+import make_trailer as mt
 import smf
 from make_yard import fetch, SOUNDFONT
 
@@ -72,12 +79,40 @@ def render(events, total, soundfont, work, out, seed, normalize=True, fade=2.0):
 GAP = {1: 6.0, 2: 6.0, 3: 6.0, 4: 0.0}
 
 
+# the MP3's tags (ID3v2.4), and each movement's chapter title
+MP3_TAGS = {'title': 'Symphony "Kashtan" in D major', 'artist': 'Robert Ioffe', 'album_artist': 'Robert Ioffe', 'composer': 'Robert Ioffe',
+            'album': 'Kashtan', 'genre': 'Classical', 'date': '2026', 'track': '1/1', 'language': 'zxx',
+            'comment': 'Five movements on the tunes of the game Kashtan (Engelsa iela 78, Rīga, 1984): I The Yard, II The Old Ladies’ Gardens, '
+                       'III The Cat / My Room, IV The Great Choral Synagogue, V Our Chestnut. Played by FluidSynth, MuseScore General SoundFont. '
+                       'rioffe.github.io/kashtan'}
+CHAPTERS = {1: 'I. The Yard (Andante – Allegro)', 2: 'II. The Old Ladies’ Gardens (Pastorale)', 3: 'III. Scherzo: The Cat – Trio: My Room',
+            4: 'IV. Lament: The Great Choral Synagogue', 5: 'V. Finale: Our Chestnut'}
+
+
+def mp3(wav, lengths, out):
+    """the WAV as a VBR MP3 (V0), its tags, and a chapter to each movement (each with the silence after it), from `lengths`: each
+    movement's seconds, its silence included"""
+    meta, t = [';FFMETADATA1'], 0.0
+    for n, d in lengths.items():
+        meta += ['[CHAPTER]', 'TIMEBASE=1/1000', f'START={round(t * 1000)}', f'END={round((t + d) * 1000)}', f'title={CHAPTERS[n]}']
+        t += d
+    chap = out + '.chapters.txt'
+    open(chap, 'w', encoding='utf-8').write('\n'.join(meta) + '\n')
+    tags = [x for k, v in MP3_TAGS.items() for x in ('-metadata', f'{k}={v}')]
+    subprocess.run(['ffmpeg', '-loglevel', 'error', '-y', '-i', wav, '-i', chap, '-map', '0:a', '-map_chapters', '1', '-c:a', 'libmp3lame', '-q:a', '0',
+                    '-id3v2_version', '4', *tags, out], check=True)
+    os.remove(chap)
+
+
 def whole(work, sf, out):
-    """all five movements, each rendered at its own level, joined with their silences, the whole normalized once to -1 dBFS"""
+    """all five movements, each rendered at its own level, joined with their silences, the whole normalized once to -1 dBFS; and the same
+    as an MP3 beside it, tagged, a chapter to each movement"""
+    lengths = {}
     parts, lst = [], os.path.join(work, 'symphony-list.txt')
     for n in MOVEMENTS:
         subprocess.run(['node', os.path.join(HERE, 'symphony-music.mjs'), work, '--movement', str(n)], check=True)
         score = json.load(open(os.path.join(work, f'mvt{n}.json')))
+        lengths[n] = score['total'] + GAP.get(n, 0)
         wav = os.path.join(work, f'mvt{n}-level.wav')
         render(score['events'], score['total'], sf, work, wav, 1984 + n, normalize=False, fade=0.3 if GAP.get(n) == 0 else 2.0)
         parts.append(wav)
@@ -95,16 +130,226 @@ def whole(work, sf, out):
     for p in parts + [lst, joined]:
         os.remove(p)
     print(f'  the whole symphony: peak {peak:.1f} dBFS before normalizing')
+    mp3(out, lengths, os.path.splitext(out)[0] + '.mp3')
+    print('  ' + os.path.splitext(out)[0] + '.mp3')
+
+
+# ---- the film (--video): the films' own shots, cut on the symphony's bar lines
+# Each movement's edit: [shot, the bar it comes in on, how (0 a cut on the bar line, more a dissolve that long centred on it)], each shot
+# running to the next one's bar, the last to the movement's end; '-' is black. The cat's and the bike's shots keep time in seconds (the
+# cat's steps, the ride), so they go where a bar is as long as in their own films (2 s: the Allegro, the scherzo) for as many bars;
+# the rest follow the shot from start to end however long it is.
+EDIT = {
+    1: [('k-road', 0, 0), ('k-ink', 3, 1.5), ('k-snow', 5, 1.5),                                     # INTRODUCTION: the tune in B minor, winter
+        ('b-door', 8, 0), ('b-off', 10, 0), ('b-candles', 12, 0), ('b-lilac', 14, 0),                 # the groove; the first subject
+        ('k-candles', 16, 0), ('k-ladies', 20, 0), ('k-dawn', 24, 1.0),                              #   its second half; everyone
+        ('b-gate', 28, 0), ('b-syn', 30, 0), ('b-stabu', 32, 0), ('b-look', 34, 0), ('b-cross', 35, 0),   # the transition: out into the town
+        ('b-shower', 36, 0), ('b-sunset', 38, 0.6), ('b-flies', 40, 0.6), ('b-white', 42, 0.6),        # the second subject: the bike's tune
+        ('b-gold', 44, 0.6), ('b-rain', 46, 0), ('b-dusk', 48, 0), ('b-snow', 50, 0.6),                #   on the violins
+        ('b-snowpov', 52, 0), ('b-church', 54, 0), ('b-year', 56, 0.6), ('b-home', 60, 0),            # the closing; the codetta
+        ('b-night', 64, 1.0), ('k-eve', 66, 1.0), ('k-stars', 69, 0),                                # DEVELOPMENT: B minor on the cellos
+        ('k-gold', 72, 1.0), ('k-conkers', 76, 0), ('autumn', 80, 0),                                #   through the keys; the bike's bridge
+        ('b-limit', 84, 0), ('s-front', 86, 0.6), ('k-buds', 88, 1.0), ('gate', 92, 0),              #   the brake; the synagogue far off; back
+        ('candles', 96, 0), ('climb', 100, 0), ('bike', 104, 0), ('lilac', 108, 0),                  # RECAPITULATION
+        ('roof', 112, 1.0), ('lie', 116, 0), ('year', 120, 1.0), ('window', 128, 1.0)],              #   the bridge, x; CODA
+    2: [('gd-open', 0, 0), ('gd-snowdrop', 4, 1.2), ('gd-crocus', 6, 1.2), ('gd-bulbs', 8, 1.2),      # the opening; the oboe's tune
+        ('gd-apple', 12, 1.2), ('gd-lilac', 14, 0), ('gd-peony', 16, 1.2), ('gd-pansy', 18, 0),       # the violins'
+        ('gd-glad', 20, 0), ('gd-dahlia', 22, 1.2),                                                  # the first of September
+        ('r-open', 24, 1.2), ('r-summer', 28, 1.2), ('gd-above', 32, 1.2), ('gd-roses', 36, 0),       # the room's tune: from my window
+        ('gd-apples', 40, 1.2), ('gd-sun', 44, 1.2), ('gd-aster', 48, 1.2),                          # the way back; everyone
+        ('f-sp-tree', 52, 1.2), ('gd-snow', 56, 1.5)],                                               # the chestnut under the oboe; the end
+    3: [('c-dawn', 0, 0), ('c-spring', 4, 0), ('c-garden', 8, 1.0), ('cat', 11, 1.0), ('garden', 15, 0),   # SCHERZO: the cat's tune
+        ('c-hunt', 18, 0), ('c-tree', 22, 1.0), ('c-kick', 27, 0), ('c-window', 29, 0),              #   the strut; autumn; the kick
+        ('r-door', 32, 1.2), ('r-cactus', 35, 0), ('r-note', 37, 1.2), ('r-book', 39, 0), ('r-car', 41, 0),   # TRIO: the room's tune
+        ('r-fig', 44, 0), ('r-map', 46, 0), ('r-shelf', 48, 1.2), ('r-conkers', 51, 0), ('r-autumn', 53, 0),  #   A minor in the cellos
+        ('r-lamp', 56, 1.2), ('r-chess', 59, 0), ('r-winter', 62, 0),                                #   the celesta again
+        ('c-kis', 64, 1.0), ('b-off', 68, 0), ('b-lilac', 70, 0), ('c-spring', 72, 0),               # the scherzo again: the bike answering
+        ('c-hunt', 76, 0), ('autumn', 80, 0), ('c-kick', 84, 0), ('c-window', 86, 0), ('c-end', 89, 0),   #   the strut; the kick; the end
+        ('snownight', 93, 1.0)],
+    4: [('s-front', 0, 0), ('s-corner', 4, 1.5), ('s-snowroof', 7, 0),                              # the drone; the violin's tune
+        ('k-ink', 9, 1.5), ('s-railing', 13, 1.5),                                                   # the chestnut in freygish
+        ('s-gable', 17, 1.5), ('s-glass', 21, 1.5), ('s-orbit', 25, 0), ('s-plan', 28, 0),           # G minor; pressing
+        ('s-rise', 30, 1.0), ('-', 34, 0), ('s-night', 35, 1.5), ('synagogue', 40, 2.0)],            # the fire; the silence; the close
+    5: [('f-wi-tree', 0, 0), ('k-road', 4, 1.5), ('f-wi-crown', 8, 1.0),                             # out of the lament; the tune
+        ('f-wi-snowman', 12, 1.0), ('f-wi-night', 16, 1.0),                                          # winter
+        ('k-buds', 20, 1.5), ('f-sp-candles', 24, 1.0), ('f-su-tree', 28, 1.5), ('k-inside', 32, 1.0),   # spring; summer
+        ('k-stars', 36, 1.5), ('f-au-tree', 40, 1.5), ('f-au-conkers', 44, 0),                       # night; autumn
+        ('cat', 48, 0), ('bike', 50, 0), ('f-sp-tulips', 52, 0), ('r-open', 54, 0),                  # back to the tree: the cat, the bike,
+        ('s-glass', 56, 1.0), ('s-gable', 60, 0),                                                    #   the gardens, the room; the synagogue
+        ('f-year', 63, 1.5), ('k-candles', 72, 1.0), ('k-window', 76, 1.5)],                         # everyone; its height; the end
+}
+# the words: [card in cards.mjs, in on this bar, out on this one (None: to the end), fade]; and each silence's card, the next movement's name
+FILM_CARDS = {1: [('sym-title', 0.3, 2.7, 0.8), ('sym-l-1', 0.6, 2.8, 0.5)], 4: [('synagogue-history', 35.6, 39.6, 0.8)],
+              5: [('sym-l-5', 0.3, 2.6, 0.5), ('sym-end', 78.4, None, 1.2)]}
+GAP_CARD = {n: f'sym-m-{n + 1}' for n in GAP if GAP[n]}
+# each shot's film, by its name, and the shot files its page needs (each film's own after the trailer's, whose helpers they use); the
+# trailer's own shots (no prefix) are drawn with the yard's
+FILMS = [('k-', 'yard'), ('gd-', 'yard'), ('r-', 'room'), ('s-', 'landmark'), ('g-', 'landmark'), ('c-', 'cat'), ('b-', 'bike'), ('f-', 'seasons')]
+SHOT_FILES = {'yard': ['shots.js', 'yard-shots.js'], 'room': ['shots.js', 'room-shots.js'], 'landmark': ['shots.js', 'landmark-shots.js'],
+              'cat': ['shots.js', 'holiday-shots.js', 'cat-shots.js'], 'bike': ['shots.js', 'holiday-shots.js', 'bike-shots.js'],
+              'seasons': ['shots.js', 'seasons-shots.js']}
+film_of = lambda name: next((f for p, f in FILMS if name.startswith(p)), 'yard')
+
+
+def bar_time(bars, x):
+    """the time of a bar, or of a point part of the way through one"""
+    i = min(int(x), len(bars) - 2)
+    return bars[i] + (x - i) * (bars[i + 1] - bars[i])
+
+
+def plan_movement(n, score, fps):
+    """each shot of a movement: from half its dissolve in before its bar to half the next one's after its last, in whole frames; the
+    cards' times"""
+    bars, total, E, shots = score['bars'], score['total'], EDIT[n], []
+    for k, (name, bar0, xf) in enumerate(E):
+        nxt = E[k + 1] if k + 1 < len(E) else None
+        a, b = bars[bar0] - xf / 2, (bars[nxt[1]] + nxt[2] / 2) if nxt else total
+        fa, fb = round(a * fps), round(b * fps)
+        shots.append({'name': name, 'bar0': bar0, 'bars': (nxt[1] if nxt else len(bars) - 1) - bar0, 'xf': xf, 'start': fa / fps, 'frames': fb - fa,
+                      'dur': (fb - fa) / fps, 'lead': bars[bar0] - fa / fps, 'card': None, 'move': 1})
+    cards = [{'card': c, 'in': bar_time(bars, i), 'out': total + 1 if o is None else bar_time(bars, o), 'fade': f} for c, i, o, f in FILM_CARDS.get(n, [])]
+    return shots, cards
+
+
+def passes_of(n, shots):
+    """the movement's shots by the film they come from, a pass of render.mjs each; a shot used twice in a movement in a second pass"""
+    out = {}
+    for s in shots:
+        if s['name'] == '-':
+            continue
+        f, k = film_of(s['name']), 1
+        while any(x['name'] == s['name'] for x in out.get((f, k), [])):
+            k += 1
+        out.setdefault((f, k), []).append(s)
+    return {(f'm{n}-{f}' + (f'-{k}' if k > 1 else '')): (f, v) for (f, k), v in out.items()}
+
+
+def black(path, frames, w, h, fps):
+    subprocess.run(['ffmpeg', '-loglevel', 'error', '-y', '-f', 'lavfi', '-i', f'color=black:s={w}x{h}:r={fps}', '-frames:v', str(frames),
+                    '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '6', '-pix_fmt', 'yuv444p', path], check=True)
+
+
+def video(a, work, sf):
+    presets = {'720p': (1280, 720), '1080p': (1920, 1080), '1440p': (2560, 1440), '4k': (3840, 2160), '2160p': (3840, 2160)}
+    try:
+        w, h = presets.get(a.size.lower()) or tuple(int(v) for v in a.size.lower().split('x'))
+    except ValueError:
+        mt.die(f'--size {a.size}: want WIDTHxHEIGHT, e.g. 1920x1080')
+    w, h, fps = w + w % 2, h + h % 2, a.fps
+    ss = a.supersample or (2 if w * h <= 2560 * 1440 else 1)
+    ss = min(ss, max(1.0, math.floor(math.sqrt(mt.MAX_DRAWN / (w * h)) * 100) / 100))
+    layout = 'scope' if w / h > 2.1 else 'landscape' if w > h else 'square' if w == h else 'portrait'
+    which = [int(a.movement)] if a.movement and a.movement != 'all' else list(MOVEMENTS)
+    film = os.path.join(work, 'film')
+    os.makedirs(film, exist_ok=True)
+    t0 = time.time()
+    # the music first: the notes give the bar lines; one movement alone at its own level, or the whole symphony
+    scores = {}
+    for n in which:
+        subprocess.run(['node', os.path.join(HERE, 'symphony-music.mjs'), work, '--movement', str(n)], check=True)
+        scores[n] = json.load(open(os.path.join(work, f'mvt{n}.json')))
+    if not a.stills:
+        print('\nmusic')
+        if len(which) == 1:
+            n = which[0]; music = os.path.join(work, f'mvt{n}.wav')
+            render(scores[n]['events'], scores[n]['total'], sf, work, music, 1984 + n)
+        else:
+            music = os.path.join(HERE, 'kashtan-symphony-fluidsynth.wav')
+            whole(work, sf, music)
+    plans = {n: plan_movement(n, scores[n], fps) for n in which}
+    passes = {k: v for n in which for k, v in passes_of(n, plans[n][0]).items()}
+    total = sum(scores[n]['total'] + (GAP.get(n, 0) if n != which[-1] else 0) for n in which)
+    print(f'\n{w}x{h} {layout} at {fps} fps, drawn at {int(w * ss)}x{int(h * ss)}; {total:.1f} s, {sum(len(plans[n][0]) for n in which)} shots in {len(passes)} passes')
+
+    site = mt.build_site(film)
+    srv, port = mt.serve(site, a.port)
+    base = {'lang': 'en', 'width': w, 'height': h, 'fps': fps, 'supersample': ss, 'xf': 0, 'layout': layout, 'jpegq': 0.94, 'gameMusic': False, 'port': port, 'site': site}
+    try:
+        print('\npictures' if not a.stills else '\nstills')
+        for name, (f, shots) in passes.items():
+            d, pj = os.path.join(film, name), os.path.join(film, name, 'plan.json')
+            want = {k: base[k] for k in ('width', 'height', 'fps', 'supersample', 'jpegq')} | {'shots': shots, 'shotFiles': SHOT_FILES[f]}
+            if a.reuse and not a.stills and os.path.exists(pj) and all(os.path.exists(os.path.join(d, 'clips', s['name'] + '.mp4')) for s in shots):
+                old = json.load(open(pj))
+                if {k: old.get(k) for k in want} == want:
+                    print(f'  {name}: {len(shots)} shots, kept from the last render')
+                    continue
+            shutil.rmtree(os.path.join(d, 'clips' if not a.stills else 'stills'), ignore_errors=True)
+            os.makedirs(d, exist_ok=True)
+            json.dump({**base, 'total': sum(s['dur'] for s in shots), 'shots': shots, 'cards': [], 'shotFiles': SHOT_FILES[f]}, open(pj, 'w'), indent=1)
+            print(f'  {name}: {len(shots)} shots')
+            mt.node('render.mjs', 'stills' if a.stills else 'render', d)
+            if a.stills:
+                mt.contact_sheets(d, shots)
+        if a.stills:
+            return
+        print('\nwords')
+        cards = sorted({c['card'] for n in which for c in plans[n][1]} | {GAP_CARD[n] for n in which[:-1] if n in GAP_CARD})
+        json.dump({**base, 'total': total, 'shots': [], 'cards': [{'card': c} for c in cards]}, open(os.path.join(film, 'plan.json'), 'w'), indent=1)
+        mt.node('cards.mjs', film)
+    finally:
+        srv.terminate()
+
+    # each movement put together from its passes' clips (and black where its edit has '-'), its cards over it, faded from and to black;
+    # between movements, the dark card with the next one's name for the silence
+    print('\ntogether')
+    segs = []
+    for n in which:
+        shots, cards = plans[n]
+        d = os.path.join(film, f'm{n}')
+        shutil.rmtree(d, ignore_errors=True)
+        os.makedirs(os.path.join(d, 'clips'))
+        os.symlink(os.path.join(film, 'cards'), os.path.join(d, 'cards'))
+        plan, used = [], {}
+        for k, s in enumerate(shots):
+            clip = os.path.join(d, 'clips', f'{k:02d}-{s["name"]}.mp4')
+            if s['name'] == '-':
+                black(clip, s['frames'], w, h, fps)
+            else:
+                f = film_of(s['name']); j = used[(f, s['name'])] = used.get((f, s['name']), 0) + 1
+                os.symlink(os.path.join(film, f'm{n}-{f}' + (f'-{j}' if j > 1 else ''), 'clips', s['name'] + '.mp4'), clip)
+            plan.append({**s, 'name': f'{k:02d}-{s["name"]}'})
+        seg = os.path.join(d, 'movement.mp4')
+        mt.assemble(d, plan, cards, scores[n]['total'], w, h, fps, 10, seg, True)
+        segs.append(seg)
+        if n != which[-1] and GAP.get(n):
+            gap, g = os.path.join(film, f'gap{n}.mp4'), GAP[n]
+            subprocess.run(['ffmpeg', '-loglevel', 'error', '-y', '-loop', '1', '-framerate', str(fps), '-t', f'{g:.3f}', '-i', os.path.join(film, 'cards', GAP_CARD[n] + '.png'),
+                            '-vf', f'scale={w}:{h},format=yuv420p,fade=t=in:st=0:d=0.8,fade=t=out:st={g - 0.8:.3f}:d=0.8', '-c:v', 'libx264', '-crf', '10', '-r', str(fps), gap], check=True)
+            segs.append(gap)
+    tag = f'-{which[0]}-{MOVEMENTS[which[0]]}' if len(which) == 1 else ''
+    out = os.path.abspath(a.out or os.path.join(HERE, f'kashtan-symphony{tag}-{w}x{h}{mt.rate_tag(fps)}-{layout}-{round(total)}s.mp4'))
+    ins = [x for s in segs for x in ('-i', s)]
+    subprocess.run(['ffmpeg', '-hide_banner', '-loglevel', 'error', '-stats', '-y', *ins, '-i', music,
+                    '-filter_complex', ''.join(f'[{i}:v]' for i in range(len(segs))) + f'concat=n={len(segs)}:v=1:a=0,fps={fps},format=yuv420p[v]',
+                    '-map', '[v]', '-map', f'{len(segs)}:a', '-c:v', 'libx264', '-preset', 'slow', '-crf', str(a.crf), '-profile:v', 'high', '-g', str(2 * fps),
+                    '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-c:a', 'aac', '-b:a', '320k',
+                    '-movflags', '+faststart', '-t', f'{total:.3f}', out], check=True)
+    print(f'\n{out}\n{w}x{h}, {total:.1f} s, {os.path.getsize(out) / 1e6:.0f} MB, made in {time.time() - t0:.0f} s')
 
 
 def main():
-    ap = argparse.ArgumentParser(description='Make the symphony "Kashtan", through FluidSynth.', formatter_class=argparse.ArgumentDefaultsHelpFormatter)
-    ap.add_argument('--movement', required=True, choices=[str(n) for n in MOVEMENTS] + ['all'], help='which movement, or all: the whole symphony, one file')
+    ap = argparse.ArgumentParser(description='Make the symphony "Kashtan", through FluidSynth; or its film.', formatter_class=argparse.ArgumentDefaultsHelpFormatter)
+    ap.add_argument('--movement', choices=[str(n) for n in MOVEMENTS] + ['all'], help='which movement, or all: the whole symphony, one file (with --video: all if not given)')
+    ap.add_argument('--video', action='store_true', help="the symphony's film: the films' shots on its bar lines, the symphony under them")
+    ap.add_argument('--stills', action='store_true', help='with --video: only the first, middle and last frame of each shot, tiled')
+    ap.add_argument('--size', default='1920x1080', help='with --video: WIDTHxHEIGHT, or 720p, 1080p, 1440p, 4k')
+    ap.add_argument('--fps', type=int, default=30, help='with --video: frames per second')
+    ap.add_argument('--supersample', type=float, help='with --video: draw each frame this many times larger and scale it down (default 2 up to 1440p, 1 above)')
+    ap.add_argument('--crf', type=int, default=16, help='with --video: x264 quality, lower is better and bigger')
+    ap.add_argument('--port', type=int, default=0, help='with --video: port to serve the game on (default: any free one)')
+    ap.add_argument('--reuse', action='store_true', help="with --video: keep each pass's pictures from the last render where its shots, size and frame rate are the same")
     ap.add_argument('--work', default=os.path.join(HERE, 'work', 'symphony'), help='folder for the intermediate files')
-    ap.add_argument('--out', help='output file (default: kashtan-symphony-N-NAME-fluidsynth.wav here)')
+    ap.add_argument('--out', help='output file (default: kashtan-symphony-N-NAME-fluidsynth.wav, or for the film kashtan-symphony-WxH-LAYOUT-Ns.mp4, here)')
     a = ap.parse_args()
+    if not a.video and not a.movement:
+        ap.error('--movement is needed (or --video)')
+    sys.stdout.reconfigure(line_buffering=True)
     os.makedirs(a.work, exist_ok=True)
     sf = fetch(SOUNDFONT, os.path.join(HERE, 'work', 'soundfont', 'MuseScore_General.sf3'))
+    if a.video:
+        video(a, a.work, sf)
+        return
     if a.movement == 'all':
         out = a.out or os.path.join(HERE, 'kashtan-symphony-fluidsynth.wav')
         whole(a.work, sf, out)

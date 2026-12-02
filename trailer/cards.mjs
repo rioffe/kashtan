@@ -144,6 +144,9 @@ export const SEASONSW = {
   ru: { name: 'Каштан', others: 'Kashtan · Kastaņa', title: 'Времена года', credit: 'Музыка: Антонио Вивальди, «Времена года» · по изданиям Mutopia Project, CC BY-SA 3.0', seasons: { spring: 'Весна', summer: 'Лето', autumn: 'Осень', winter: 'Зима' } },
   lv: { name: 'Kastaņa', others: 'Kashtan · Каштан', title: 'Gadalaiki', credit: 'Mūzika: Antonio Vivaldi, «Gadalaiki» · pēc Mutopia Project izdevumiem, CC BY-SA 3.0', seasons: { spring: 'Pavasaris', summer: 'Vasara', autumn: 'Rudens', winter: 'Ziema' } } };
 function seasonsw(){ return SEASONSW[plan.lang] || SEASONSW.en; }
+// the symphony's movements (make_symphony.py --video): each one's number, its kind and its name
+export const SYMW = [['I', 'Andante · Allegro', 'The Yard'], ['II', 'Pastorale', 'The Old Ladies’ Gardens'], ['III', 'Scherzo · Trio', 'The Cat · My Room'],
+  ['IV', 'Lament', 'The Great Choral Synagogue'], ['V', 'Finale', 'Our Chestnut']];
 // the cards; make_trailer.py's EDIT table says which shot each one goes over
 export const CARDS = {
   intro: `<div class="cap"><div class="sub">Engelsa iela 78 · Rīga · 1984</div>A long gravel road, the garages, the old ladies’ gardens —<br>and at the end of it, to the right, the tree.</div>`,
@@ -197,6 +200,12 @@ export const CARDS = {
   'fs-title': `<div class="ctitle"><h2>${seasonsw().title}</h2></div>`,
   ...Object.fromEntries(Object.entries(seasonsw().seasons).map(([k, t]) => ['fs-' + k, `<div class="lowshade"></div><div class="lbl"><span>${t}</span></div>`])),
   'fs-end': `<div class="shade"></div><div class="end"><div class="ru">${seasonsw().others}</div><h1>${seasonsw().name}</h1><div class="sub">Engelsa iela 78 · Rīga · 1984</div><div class="url">rioffe.github.io/kashtan</div><div class="credit">${seasonsw().credit}</div></div>`,   // (the music's credit, as its licence asks)
+  // the symphony's film (make_symphony.py --video): its title over the first shot, each movement's name (a label over its first shot, or a
+  // dark card of its own in the silence before it), the game's own title at the end. In English: the symphony has no words to translate
+  'sym-title': `<div class="ctitle"><div class="sub">Symphony in D major</div><h2>Kashtan</h2></div>`,
+  ...Object.fromEntries(SYMW.flatMap(([n, kind, name], i) => [['sym-l-' + (i + 1), `<div class="lowshade"></div><div class="lbl"><span>${n} · ${name}</span></div>`],
+    ['sym-m-' + (i + 1), `<div class="aoT"><div class="sub">${n} · ${kind}</div><h2>${name}</h2></div>`]])),
+  'sym-end': `<div class="shade"></div><div class="end"><div class="ru">Каштан · Kastaņa</div><h1>Kashtan</h1><div class="sub">Symphony in D major · Engelsa iela 78 · Rīga · 1984</div><div class="url">rioffe.github.io/kashtan</div></div>`,
 };
 // landscape: laid out for 1920x1080, captions low in the frame as in the game
 const CSS_WIDE = `

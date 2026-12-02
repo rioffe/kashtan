@@ -24,7 +24,7 @@ current ones. The music is generative, so it's never quite the same twice.
 | A Year on the Orlyonok, 1080p, 100 s | `python3 make_bike.py`, `--lang ru` or `--lang lv` for the words in Russian or Latvian (see [A Year on the Orlyonok](#a-year-on-the-orlyonok)) |
 | My Room, 1080p, 111 s | `python3 make_room.py`, `--lang ru` or `--lang lv` likewise (see [My Room](#my-room)) |
 | The Four Seasons, 1080p, 120 s | `python3 make_seasons.py`, `--lang ru` or `--lang lv` likewise (see [The Four Seasons](#the-four-seasons)) |
-| Symphony "Kashtan", audio only, 18¾ min | `python3 make_symphony.py --movement all`, or `--movement 1` to `5` for one movement (see [The symphony](#the-symphony)) |
+| Symphony "Kashtan", 18¾ min: the music; its film, 1080p | `python3 make_symphony.py --movement all`, or `--movement 1` to `5` for one movement; `python3 make_symphony.py --video` for the film (see [The symphony](#the-symphony)) |
 
 ## What you need
 
@@ -558,8 +558,11 @@ season's name comes up as it begins.
 ## The symphony
 
 ```sh
-python3 make_symphony.py --movement all   # -> kashtan-symphony-fluidsynth.wav, the whole symphony, 18¾ min
+python3 make_symphony.py --movement all   # -> kashtan-symphony-fluidsynth.wav and .mp3 (tagged, a chapter to each movement), 18¾ min
 python3 make_symphony.py --movement 4     # one movement -> kashtan-symphony-4-the-synagogue-fluidsynth.wav
+python3 make_symphony.py --video          # its film -> kashtan-symphony-1920x1080-landscape-1126s.mp4
+python3 make_symphony.py --video --movement 3          # one movement's film, over that movement alone
+python3 make_symphony.py --video --stills --size 720p  # look at its shots first (work/symphony/film/*/stills/)
 ```
 
 A symphony in D major in five movements, made from the films' own tunes, with the chestnut's tune as its main theme.
@@ -570,14 +573,23 @@ Synagogue, the synagogue's violin in the freygish mode and the chestnut's tune w
 and all the films' tunes come back over it. [SYMPHONY.md](SYMPHONY.md) has the movements bar by bar, the motifs and the
 orchestra.
 
-- **It is audio only**, played by FluidSynth (`brew install fluid-synth`) through the MuseScore General SoundFont, which
-  is downloaded into `work/soundfont/` the first time, as for the yard's films.
+- **The music** is played by FluidSynth (`brew install fluid-synth`) through the MuseScore General SoundFont, which is
+  downloaded into `work/soundfont/` the first time, as for the yard's films.
 - **The score** is `symphony-music.mjs`, one function per movement, run by Node without Chrome. It writes each
   movement's notes into `work/symphony/mvtN.json`, and `make_symphony.py` plays them.
 - **The levels:** one movement on its own is normalized to −1 dBFS. The whole symphony is normalized once, so each
   movement keeps its own level. It has 6 s between the movements, and none between the lament and the finale.
 - **Orchestra additions:** two horns and a solo violin, which none of the films has. The violas share the second
   violins' channel, because a MIDI file has fifteen channels besides the drums'.
+- **The film** is the films' own shots, cut on the symphony's bar lines (`EDIT` in `make_symphony.py`): the chestnut's,
+  the bike's, the gardens', the cat's, the room's, the synagogue's, the Four Seasons' and the trailer's. Each film's shots
+  are drawn in a page with that film's own shot files, a pass of `render.mjs` for each film in each movement. The cat's
+  and the bike's shots keep time in seconds, so they go where the symphony's bar is 2 s, as in their own films (the
+  first movement's Allegro, the scherzo). The rest follow their camera from start to end however long they're held.
+  Each movement is put together on its own and faded from and to black. In the silence between movements, a dark card
+  gives the next one's name (`cards.mjs`). There is no game sound, only the symphony. At 1080p a whole run takes about
+  an hour (61 minutes, 2.9 GB at the default `--crf 16`); `--reuse` keeps the pictures, so changing the words or the
+  music takes a few minutes.
 
 ## The files
 
@@ -613,7 +625,7 @@ orchestra.
 | `make_seasons.py` | The Four Seasons' driver: its segments of Vivaldi, each an excerpt of a movement with the shots on its bar lines and its words (`SEGMENTS`); it downloads the scores and the SoundFont into `work/`, and has FluidSynth play the music (`fluid_music`). |
 | `seasons-shots.js` | Its shots: the chestnut from the same place each season (`treeCam`), the yard, the gardens and the town in each, the year turning back to May. Loaded after `shots.js`. |
 | `seasons-music.mjs` | Its music played in Chrome instead (`--synth web`): the excerpts' notes through the SoundFont's samples, into `work/seasons/music-web.wav`. |
-| `make_symphony.py` | The symphony's driver: `--movement 1` to `5`, or `all` for the whole; each part's General MIDI instrument, level and place (`PARTS`), the silences between the movements (`GAP`); FluidSynth plays it. |
+| `make_symphony.py` | The symphony's driver: `--movement 1` to `5`, or `all` for the whole; each part's General MIDI instrument, level and place (`PARTS`), the silences between the movements (`GAP`); FluidSynth plays it. With `--video`, its film: each movement's shots on its bar lines (`EDIT`), the words (`FILM_CARDS`), drawn a film at a time (`SHOT_FILES`). |
 | `symphony-music.mjs` | The symphony's score, a function for each movement, into `work/symphony/mvtN.json`: each note's part, time, length, pitch and velocity. |
 | `sf2.mjs` | Reads a SoundFont (SF2, or SF3 with its samples Ogg-compressed): a General MIDI instrument's zones and samples. |
 | `smf.py` | Reads and writes Standard MIDI Files: a score's tracks, notes, tempo and bars; the MIDI FluidSynth plays. |

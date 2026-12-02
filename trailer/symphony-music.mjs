@@ -80,7 +80,11 @@ function score({ beats, tempo }){
     for (const [m, d] of mel){ if (m) note(i, pos(bar, beat) + b, m + k, typeof v === 'function' ? v(b, m) : v, d, leg); b += d; } };
   // a harmony as [chord, beats]
   const harm = (seq, bar, fn, beat = 0) => { let b = 0; for (const [c, d] of seq){ fn(pos(bar, beat) + b, chord(c), d, b); b += d; } };
-  return { beats, time, pos, note, play, harm, events, at: (bar, beat) => time(pos(bar, beat)) };
+  // the movement's notes in time order, its length (to its last chord's end and the tail after it), and when each bar begins, for the film's
+  // cuts (make_symphony.py --video)
+  const finish = (end, tail) => { const total = time(end) + tail, bars = []; for (let b = 0; time(pos(b)) <= total; b++) bars.push(time(pos(b)));
+    return { events: events.sort((a, b) => a.t - b.t), total, bars }; };
+  return { beats, time, pos, note, play, harm, events, finish, at: (bar, beat) => time(pos(bar, beat)) };
 }
 
 // ---- the orchestra's ways of accompanying, over a score
@@ -258,7 +262,7 @@ function movement1(){
     for (const m of ms) note(i, fin, m, v, long, 1);
   [38, 45, 50, 54, 57, 62, 66, 69, 74, 78].forEach((m, q) => note('harp', fin + q / 8, m, MF, long, 1)); note('piano', fin, 38, F, long, 1); note('piano', fin, 50, F, long, 1);
   K.roll(fin, 3, 50, FF, MP); K.timp(fin + 3, 50, MF);
-  return { events: S.events.sort((a, b) => a.t - b.t), total: S.time(fin + long) + 2.5 };
+  return S.finish(fin + long, 2.5);
 }
 
 // ======================================== II. THE OLD LADIES' GARDENS ========================================
@@ -328,7 +332,7 @@ function movement2(){
   for (const [i, ms, v] of [['vln1', [74, 77], P], ['vln2', [65, 70], P], ['vc', [46], P], ['cb', [34], P], ['flute', [82], P], ['oboe', [74], PP + 8], ['clar', [65], PP + 8], ['horn', [58, 62], PP + 6], ['pad', [53, 58, 62], P]])
     for (const m of ms) note(i, fin, m, v, long, 1);
   [34, 41, 46, 50, 53, 58, 62, 65, 70, 74, 77, 82].forEach((m, q) => note('harp', fin + q * 0.35, m, MP, long, 1));
-  return { events: S.events.sort((a, b) => a.t - b.t), total: S.time(fin + long) + 3 };
+  return S.finish(fin + long, 3);
 }
 
 // ======================================== III. SCHERZO: THE CAT; TRIO: MY ROOM ========================================
@@ -408,7 +412,7 @@ function movement3(){
   note('clar', fin, 79, MP, long, 1); note('pizz', fin, 43, MF, 1); note('cb', fin, 31, P, long); note('vc', fin, 43, P, long);
   for (const m of [55, 59, 62, 64, 69]) note('pad', fin, m, P, long, 1); for (const m of [43, 50, 59, 64, 69, 74]) note('harp', fin + (m - 43) * 0.04, m, MP, long, 1);
   [79, 83, 86, 88, 91].forEach((m, i) => note('celesta', fin + 1 + i * 0.75, m, MP - 2 * i, 3, 1)); note('horn', fin, 55, PP + 6, long); note('horn', fin, 62, PP + 6, long);
-  return { events: S.events.sort((a, b) => a.t - b.t), total: S.time(fin + long) + 2.5 };
+  return S.finish(fin + long, 2.5);
 }
 
 // ======================================== IV. LAMENT: THE GREAT CHORAL SYNAGOGUE ========================================
@@ -464,7 +468,7 @@ function movement4(){
   const fin = pos(40), long = 14;
   for (const [i, m, v] of [['cb', 38, P], ['cb', 26, PP + 6], ['vc', 45, P - 4], ['vc', 50, P - 6], ['pad', 57, PP + 4], ['pad', 62, PP]]) note(i, fin, m, v, long, 1);
   note('solo', fin + 4, 81, PP + 4, 8); K.roll(fin + 6, 6, 38, PP + 4, PP - 10);
-  return { events: S.events.sort((a, b) => a.t - b.t), total: S.time(fin + long) + 2 };
+  return S.finish(fin + long, 2);
 }
 
 // ======================================== V. FINALE: OUR CHESTNUT ========================================
@@ -533,12 +537,12 @@ function movement5(){
     for (const m of ms) note(i, fin, m, v, long, 1);
   [26, 38, 45, 50, 54, 57, 62, 66, 69, 74].forEach((m, q) => note('piano', fin + q * 0.18, m, MF - q * 1.5, long, 1));
   [38, 45, 50, 54, 57, 62, 66, 69, 74, 78].forEach((m, q) => note('harp', fin + 0.4 + q * 0.12, m, MP, long, 1)); K.roll(fin, 4, 38, MP, PP);
-  return { events: S.events.sort((a, b) => a.t - b.t), total: S.time(fin + long) + 3 };
+  return S.finish(fin + long, 3);
 }
 
 const MOVEMENTS = { 1: movement1, 2: movement2, 3: movement3, 4: movement4, 5: movement5 };
 if (!MOVEMENTS[MOVEMENT]) { console.error(`no movement ${MOVEMENT} yet (written: ${Object.keys(MOVEMENTS).join(', ')})`); process.exit(2); }
-const { events, total } = MOVEMENTS[MOVEMENT]();
+const { events, total, bars } = MOVEMENTS[MOVEMENT]();
 fs.mkdirSync(WORK, { recursive: true });
-fs.writeFileSync(path.join(WORK, `mvt${MOVEMENT}.json`), JSON.stringify({ events, total }));
+fs.writeFileSync(path.join(WORK, `mvt${MOVEMENT}.json`), JSON.stringify({ events, total, bars }));
 console.log(`  movement ${MOVEMENT}: ${events.length} notes, ${total.toFixed(1)} s`);
