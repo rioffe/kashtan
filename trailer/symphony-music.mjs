@@ -96,13 +96,11 @@ function kit(S){
     pad(seq, bar, v = P, { lo = 55, hi = 74, vc = true, cb = true } = {}){ const len = seq.reduce((a, [, d]) => a + d, 0);
       harm(seq, bar, (p, c, d, b) => { const vv = ramp(v, b, len); for (const m of inRange(c.pcs, lo, hi)) note('pad', p, m, vv, d, 0.99);
         if (vc) note('vc', p, lowest(c.bass, 43), vv + 6, d, 0.98); if (cb) note('cb', p, lowest(c.bass, 31), vv + 8, d, 0.98); }); },
-    // the bike's groove: the bass plucked on 1 and 3 (the root, then its fifth), the piano's chord short off the beat on 2 and 4, the
-    // shaker in quavers (louder off the beat)
-    groove(seq, bar, v = MP, { piano = true, shaker = true } = {}){ const len = seq.reduce((a, [, d]) => a + d, 0);
+    // the bike's groove: the bass plucked on 1 and 3 (the root, then its fifth), the piano's chord short off the beat on 2 and 4
+    groove(seq, bar, v = MP, { piano = true } = {}){ const len = seq.reduce((a, [, d]) => a + d, 0);
       harm(seq, bar, (p, c, d, b) => { for (let q = 0; q < d; q++){ const pq = p + q, beat = Math.round(pq) % S.beats, vv = ramp(v, b + q, len);
         if (beat % 2 === 0) note('pizz', pq, beat === 0 ? lowest(c.bass, 38) : lowest(c.root, 38) + 7, vv + 6, 0.8);
-        else if (piano) for (const m of inRange(c.pcs, 57, 69)) note('piano', pq, m, vv - 12, 0.3, 1);
-        if (shaker){ note('drums', pq, 82, vv * 0.45, 0.2, 1); note('drums', pq + 0.5, 82, vv * 0.7, 0.2, 1); } } }); },
+        else if (piano) for (const m of inRange(c.pcs, 57, 69)) note('piano', pq, m, vv - 12, 0.3, 1); } }); },
     // the harp up and down each chord in quavers
     arp(seq, bar, v = MP, lo = 50){ const len = seq.reduce((a, [, d]) => a + d, 0);
       harm(seq, bar, (p, c, d, b) => { const t = inRange(c.pcs, lo, lo + 26), up = [...t, ...t.slice(1, -1).reverse()];
@@ -181,7 +179,7 @@ function movement1(){
   // calling x in A
   const TRH = [['D', 4], ['Bm', 4], ['G', 4], ['E7', 4]];
   play('vln1', [...X, [74, 2], [73, 1], [71, 1], [83, 2], [81, 1], [79, 1], [80, 2], [78, 1], [76, 1]], 28, { v: F }); play('oboe', [...X, [74, 2], [73, 1], [71, 1], [83, 2], [81, 1], [79, 1], [80, 2], [78, 1], [76, 1]], 28, { k: -12, v: MF });
-  K.pad(TRH, 28, MF); K.groove(TRH, 28, MF, { piano: false, shaker: false }); K.horns(TRH, 28, MP);
+  K.pad(TRH, 28, MF); K.groove(TRH, 28, MF, { piano: false }); K.horns(TRH, 28, MP);
   K.run('vln1', [['E7', 16]], 32, hair(F, MP), 64); K.run('vln2', [['E7', 16]], 32, hair(MF, P), 56); K.pad([['E7', 16]], 32, hair(MF, P));
   play('horn', [[0, 4], [73, 2], [71, 1], [69, 1], [0, 4], [73, 2], [71, 1], [69, 1]], 32, { k: -12, v: (b) => MF - b });
   K.roll(pos(32), 2, 40, MF, MP); K.timp(pos(34), 40, MP); K.timp(pos(35, 2), 45, P);
@@ -197,7 +195,7 @@ function movement1(){
   play('clar', BB, 52, { k: -10, v: MF }); K.arp(BBH(2), 52, MP - 4); K.pad(BBH(2), 52, P); note('pizz', pos(52), 42, MP, 1); note('pizz', pos(53), 47, MP, 1); note('pizz', pos(54), 45, MP, 1); note('pizz', pos(55), 38, MP, 1); note('pizz', pos(55, 2), 40, MP, 1);
   const XA = [[73, 2], [71, 1], [69, 1]], CLH = [['A', 4], ['F#m', 4], ['D', 2], ['E7', 2], ['A', 4]];
   play('vln1', XA, 56, { k: 12, v: F }); play('oboe', XA, 57, { v: MF }); play('horn', XA, 58, { k: -12, v: MF }); play('vc', XA, 59, { k: -24, v: MF });
-  K.pad(CLH, 56, hair(MF, MP)); K.groove(CLH, 56, MF, { shaker: false });
+  K.pad(CLH, 56, hair(MF, MP)); K.groove(CLH, 56, MF);
   // the codetta (60–63): the cadence twice, the timpani; then A held, the bass plucked alone
   const CDH = [['E7', 2], ['A', 2], ['E7', 2], ['A', 2]];
   play('vln1', [[80, 2], [81, 2], [80, 2], [81, 2]], 60, { v: F }); play('flute', [[83, 2], [85, 2], [83, 2], [88, 2]], 60, { v: MF }); K.pad(CDH, 60, MF); K.horns(CDH, 60, MF);
@@ -246,7 +244,7 @@ function movement1(){
   play('oboe', BB, 112, { k: -5, v: MF }); play('clar', inG(BB, -2), 112, { k: -17, v: MP + 4 }); K.arp(BBH(7), 112, MP); K.pad(BBH(7), 112, P);
   const XCH = [['D', 4], ['Bm', 4], ['G', 2], ['A7', 2], ['D', 4]];
   play('vln1', X, 116, { k: 12, v: F }); play('oboe', X, 117, { v: MF + 4 }); play('horn', X, 118, { k: -12, v: MF + 4 }); play('vc', X, 119, { k: -24, v: F - 4 });
-  K.pad(XCH, 116, MF); K.groove(XCH, 116, MF, { shaker: false });
+  K.pad(XCH, 116, MF); K.groove(XCH, 116, MF);
 
   // CODA (120–127). The tune's second half twice as slow on the horns and the cellos, the violins running, louder; the timpani
   const CDA = [['D', 8], ['G', 6], ['D/F#', 2], ['Em7', 4], ['A7', 4], ['D', 8]];
@@ -521,7 +519,7 @@ function movement5(){
   // on the cellos' two parts, the piano, the harp, the basses plucked, the timpani
   play('vln1', CT, 64, { v: FF - 4 }); play('solo', CT, 64, { k: 12, v: F }); play('flute', CT, 64, { k: 12, v: F - 4 }); play('oboe', CT, 64, { v: F - 4 });
   play('clar', diatonic(2)(CT, -2), 64, { v: MF + 4 }); play('vln2', [...tr(CELLO1, 12), ...tr(CELLO2, 12)], 64, { v: F - 6 }); play('horn', [...CELLO1, ...CELLO2], 64, { v: F - 4 });
-  play('piano', CT, 64, { k: -12, v: F - 6, leg: 1 }); K.pad(CH, 64, MF + 4); K.arp(CH, 64, MF, 50); K.groove(CH, 64, MF, { piano: false, shaker: false });
+  play('piano', CT, 64, { k: -12, v: F - 6, leg: 1 }); K.pad(CH, 64, MF + 4); K.arp(CH, 64, MF, 50); K.groove(CH, 64, MF, { piano: false });
   for (const [b, m] of [[64, 50], [65, 45], [66, 50], [67, 45], [68, 50], [69, 43], [70, 45], [71, 50]]) K.timp(pos(b), m, F);
   // ITS HEIGHT AND ITS CLOSE (72–75), twice as slow: the violins and the piano together, the horns, the cellos' bass, louder
   const HT = aug(CT.slice(18, 26), 2), HTH = [['G', 6], ['D/F#', 2], ['Em7', 4], ['A7', 4]];
