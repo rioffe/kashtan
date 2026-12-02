@@ -24,6 +24,7 @@ current ones. The music is generative, so it's never quite the same twice.
 | A Year on the Orlyonok, 1080p, 100 s | `python3 make_bike.py`, `--lang ru` or `--lang lv` for the words in Russian or Latvian (see [A Year on the Orlyonok](#a-year-on-the-orlyonok)) |
 | My Room, 1080p, 111 s | `python3 make_room.py`, `--lang ru` or `--lang lv` likewise (see [My Room](#my-room)) |
 | The Four Seasons, 1080p, 120 s | `python3 make_seasons.py`, `--lang ru` or `--lang lv` likewise (see [The Four Seasons](#the-four-seasons)) |
+| Symphony "Kashtan", audio only, 18¾ min | `python3 make_symphony.py --movement all`, or `--movement 1` to `5` for one movement (see [The symphony](#the-symphony)) |
 
 ## What you need
 
@@ -554,6 +555,30 @@ season's name comes up as it begins.
   pictures, the words and the game's sound from the last render in the work folder, so trying the other player takes
   a minute, not ten.
 
+## The symphony
+
+```sh
+python3 make_symphony.py --movement all   # -> kashtan-symphony-fluidsynth.wav, the whole symphony, 18¾ min
+python3 make_symphony.py --movement 4     # one movement -> kashtan-symphony-4-the-synagogue-fluidsynth.wav
+```
+
+A symphony in D major in five movements, made from the films' own tunes, with the chestnut's tune as its main theme.
+I The Yard: the chestnut's tune and the bike's, in sonata form. II The Old Ladies' Gardens: a siciliana on the gardens'
+tune, the room's tune in its middle. III Scherzo: The Cat, with a trio on the room's waltz. IV Lament: The Great Choral
+Synagogue, the synagogue's violin in the freygish mode and the chestnut's tune with its E lowered to E♭, up to the fire of
+4 July 1941. V Finale: Our Chestnut, straight on from the lament: the E♭ rises back to E, the tune goes through the year,
+and all the films' tunes come back over it. [SYMPHONY.md](SYMPHONY.md) has the movements bar by bar, the motifs and the
+orchestra.
+
+- **It is audio only**, played by FluidSynth (`brew install fluid-synth`) through the MuseScore General SoundFont, which
+  is downloaded into `work/soundfont/` the first time, as for the yard's films.
+- **The score** is `symphony-music.mjs`, one function per movement, run by Node without Chrome. It writes each
+  movement's notes into `work/symphony/mvtN.json`, and `make_symphony.py` plays them.
+- **The levels:** one movement on its own is normalized to −1 dBFS. The whole symphony is normalized once, so each
+  movement keeps its own level. It has 6 s between the movements, and none between the lament and the finale.
+- **Orchestra additions:** two horns and a solo violin, which none of the films has. The violas share the second
+  violins' channel, because a MIDI file has fifteen channels besides the drums'.
+
 ## The files
 
 | file | what it does |
@@ -588,6 +613,8 @@ season's name comes up as it begins.
 | `make_seasons.py` | The Four Seasons' driver: its segments of Vivaldi, each an excerpt of a movement with the shots on its bar lines and its words (`SEGMENTS`); it downloads the scores and the SoundFont into `work/`, and has FluidSynth play the music (`fluid_music`). |
 | `seasons-shots.js` | Its shots: the chestnut from the same place each season (`treeCam`), the yard, the gardens and the town in each, the year turning back to May. Loaded after `shots.js`. |
 | `seasons-music.mjs` | Its music played in Chrome instead (`--synth web`): the excerpts' notes through the SoundFont's samples, into `work/seasons/music-web.wav`. |
+| `make_symphony.py` | The symphony's driver: `--movement 1` to `5`, or `all` for the whole; each part's General MIDI instrument, level and place (`PARTS`), the silences between the movements (`GAP`); FluidSynth plays it. |
+| `symphony-music.mjs` | The symphony's score, a function for each movement, into `work/symphony/mvtN.json`: each note's part, time, length, pitch and velocity. |
 | `sf2.mjs` | Reads a SoundFont (SF2, or SF3 with its samples Ogg-compressed): a General MIDI instrument's zones and samples. |
 | `smf.py` | Reads and writes Standard MIDI Files: a score's tracks, notes, tempo and bars; the MIDI FluidSynth plays. |
 | `filter_wind.py` | Filters the wind out of a film's soundtrack: spectral subtraction of the noise floor from the ambient track (the game's own sound), then the same re-mix chain, re-muxed with the video copied unchanged. |
