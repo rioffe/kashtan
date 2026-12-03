@@ -5,7 +5,7 @@
 
 Creates VIDEO with '-prepend-frame' inserted before the extension, e.g.
 foo.mp4 -> foo-prepend-frame.mp4. The first frame is the frame at SECONDS;
-the original audio is delayed by one frame.
+the original audio is delayed by one frame (to the sample).
 
 The output is re-encoded to match the original's encoding mode, detected
 with ffprobe: h264/hevc codec, profile, pixel format, color tags, frame
@@ -21,7 +21,7 @@ def probe(video):
         out = subprocess.run(
             ['ffprobe', '-v', 'error', '-show_entries',
              'format=duration:stream=codec_type,codec_name,width,height,r_frame_rate,profile,pix_fmt,'
-             'color_primaries,color_trc,color_space,bit_rate',
+             'color_primaries,color_trc,color_space,bit_rate,sample_rate',
              '-of', 'json', str(video)],
             check=True, capture_output=True, text=True).stdout
         return json.loads(out)
@@ -57,9 +57,9 @@ def main():
     info = probe(video)
     v, a, hevc, best, audio_br, crf_default = detect(info)
 
-    num, den = v['r_frame_rate'].split('/')
+    rate = v['r_frame_rate']   # (exact, e.g. 60/1 or 30000/1001)
+    num, den = rate.split('/')
     fps = float(num) / float(den)
-    frame_ms = round(1000.0 / fps)
 
     crf = args.crf if args.crf is not None else crf_default
     pix = v.get('pix_fmt') or ('yuv420p10le' if hevc else 'yuv420p')
@@ -91,24 +91,27 @@ def main():
         subprocess.run(['ffmpeg', '-v', 'error', '-ss', str(args.seconds), '-i', str(video),
                         '-frames:v', '1', '-y', str(frame)], check=True)
 
+        # The video padded with a frame at its start (tpad) and the still laid over that frame (overlay). Not concat: it takes a
+        # one-frame segment to last no time, so the still and the video's first frame would both come at 0.
         filters = (
-            f"[1:v]format={pix},fps={fps:g}[p];"
-            f"[0:v]format={pix},fps={fps:g}[v];"
-            f"[p][v]concat=n=2:v=1:a=0[outv]"
+            f"[1:v]setsar=1,format={pix}[p];"
+            f"[0:v]fps={rate},setsar=1,format={pix},tpad=start=1:start_mode=add:color=black[v];"
+            f"[v][p]overlay=eof_action=pass:repeatlast=0:format=auto,format={pix}[outv]"
         )
         if a:
             bitrate = f'{audio_br // 1000}k' if audio_br else ('320k' if best else '256k')
-            cmd = ['ffmpeg', '-v', 'error', '-i', str(video), '-framerate', v['r_frame_rate'], '-i', str(frame),
-                   '-filter_complex', filters + f";[0:a]adelay={frame_ms}|{frame_ms}[outa]",
+            sr = int(a.get('sample_rate') or 48000)
+            cmd = ['ffmpeg', '-v', 'error', '-i', str(video), '-framerate', rate, '-i', str(frame),
+                   '-filter_complex', filters + f";[0:a]adelay=delays={round(sr * float(den) / float(num))}S:all=1[outa]",   # (a frame's worth of samples)
                    '-map', '[outv]', '-map', '[outa]',
-                   *venc, *color_args, '-pix_fmt', pix, '-r', str(fps),
+                   *venc, *color_args, '-pix_fmt', pix, '-r', rate,
                    '-c:a', 'aac', '-b:a', bitrate,
                    '-movflags', '+faststart', '-y', str(out)]
         else:
-            cmd = ['ffmpeg', '-v', 'error', '-i', str(video), '-framerate', v['r_frame_rate'], '-i', str(frame),
+            cmd = ['ffmpeg', '-v', 'error', '-i', str(video), '-framerate', rate, '-i', str(frame),
                    '-filter_complex', filters,
                    '-map', '[outv]',
-                   *venc, *color_args, '-pix_fmt', pix, '-r', str(fps),
+                   *venc, *color_args, '-pix_fmt', pix, '-r', rate,
                    '-movflags', '+faststart', '-y', str(out)]
         subprocess.run(cmd, check=True)
 
