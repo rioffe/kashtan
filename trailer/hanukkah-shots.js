@@ -570,11 +570,18 @@ var HN_LOOKM = V(5.4, 8.42, -150.45);   // (where the cat looks on the eighth ni
 var HN_CAMG = { fov: 42, eye: V(5.1, 8.435, -151.3), at: V(5.08, 8.325, -150.45) };
 function hnSet8(left){ hnConkersAt(0.66, 0.08); const L = latkes(); L.g.visible = true; L.left(left); L.g.position.set(...HN_PLATE); L.g.rotation.y = 0.4; hnCat(V(...HN_CATP), V(4.95, 8.3, -151.6), 'sit', 'room'); }
 var HSHOTS_HN = [
-  // 1 · Rīga, December 1984. The yard at night, snowing, the New Year trees in the windows; in on our window, dark; a match, and the shamash
-  // and the first candle catch
+  // 1 · Rīga, December 1984. The yard at night, snowing, the New Year trees in the windows; in on our window, dark among the lit ones; a
+  // match, and the shamash and the first candle catch
   { name: 'hn-yard', warm: 60, setup(){ hnWorld({ fov: 30, night: 1 }); },
     cam(u){ const t = hnT(u); setNight(1, i => hnCatch(t, 4.55), hnCatch(t, 3.75)); HN.match = t > 3.25 && t < 4.9 ? hnS(3.25, 3.35, t) * (1 - hnS(4.6, 4.9, t)) : 0; hnMatch(t);
-      return look(vmix(V(3.4, 1.75, -127.5), V(5.0, 5.6, -140.6), ease(u)), V(5.4, mix(7.0, 8.75, ease(u)), -150)); } },
+      // (the room dark until the match: a dark window among the lit ones, warmed a little by the match, then by the shamash and the candle)
+      const w = 0.5 * (hnCatch(t, 3.75) + hnCatch(t, 4.55)), g = 0.022 * (HN.match || 0), n1 = 0.06 + 0.3 / 9;
+      HN.veil.material.color.setRGB(mix(0.02, n1, w) + g, mix(0.022, n1, w) + 0.8 * g, mix(0.03, n1, w) + 0.5 * g);
+      // (up and in to our window, level with it, in the first half while the words are up, to be near it when the match is struck; then a slow creep)
+      const k = 0.88 * ease(Math.min(1, u / 0.55)) + 0.12 * u;
+      // (from a little to the left: the menorah stands behind the window's middle bar, and from in front of it the bar hides the shamash; from
+      // here the shamash and the first candle are both in the left pane. And it keeps the camera to the left of the chestnut's limb)
+      return look(vmix(V(3.4, 1.75, -127.5), V(4.3, 8.75, -147.0), k), vmix(V(5.4, 7.0, -150), V(5.25, 8.58, -150.1), k)); } },
   // 2 · Night one. One candle. One cat. Low in the snow, the cat under our window looking up at it, its eyes shining; up with its look to
   // the window and the one candle
   { name: 'hn-cat1', warm: 60, setup(){ hnWorld({ fov: 10.5, night: 1 }); HN.eyesOn = 1; hnCat(V(5.75, T.catSurf(5.75, -146.2), -146.2), V(5.4, 8.8, -150), 'sit', 'garden'); },
@@ -624,7 +631,7 @@ var HSHOTS_HN = [
     cam(u){ const t = hnT(u); setNight(8); hnAt(t); hnLook([[-9, V(5.55, 8.85, -147.6)]], t); const k = ease(hnC(u * 1.1)); return look(vmix(V(5.55, 8.85, -147.6), V(9.5, 3.0, -122.5), k), vmix(V(5.35, 8.6, -150.2), V(6.8, 7.6, -146), k)); } },
 ];
 // the match: a flare at the shamash, then its small flame, carried to the first candle
-function hnMatch(t){ const K = candles(); if (!HN.matchS){ const THREE = T.THREE; HN.matchS = new THREE.Sprite(new THREE.SpriteMaterial({ map: hnGlowTex(), color: '#ffc070', transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0, toneMapped: false })); HN.matchS.frustumCulled = false; T.scene.add(HN.matchS); }
+function hnMatch(t){ const K = candles(); if (!HN.matchS){ const THREE = T.THREE; HN.matchS = new THREE.Sprite(new THREE.SpriteMaterial({ map: hnGlowTex(), color: '#ffc070', transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0, toneMapped: false })); HN.matchS.frustumCulled = false; HN.matchS.renderOrder = 6; T.scene.add(HN.matchS); }   // (drawn after the veil, as the flames are, or from the yard the veil dims it to nothing)
   const s = HN.matchS, a = K.C[8].fl.getWorldPosition(new T.THREE.Vector3()), b = K.C[0].fl.getWorldPosition(new T.THREE.Vector3()), k = hnS(3.9, 4.5, t);
   s.position.copy(a.lerp(b, k)).add(V(0, 0.01, -0.03)); const flare = hnS(3.25, 3.3, t) * (1 - hnS(3.3, 3.6, t)); s.material.opacity = (HN.match || 0) * (0.5 + 0.5 * flare);
   s.scale.setScalar(0.08 + 0.35 * flare); }

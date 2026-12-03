@@ -278,8 +278,8 @@ python3 make_hanukkah.py --music-only           # just the music -> work/hanukka
 python3 make_hanukkah.py --synth fluidsynth     # the band through FluidSynth -> ...-57s-fluidsynth.mp4
 ```
 
-Eight nights of Hanukkah in our window, Rīga, December 1984, 57 s, 14 shots. A match is struck in the dark window and
-the shamash and the first candle catch; each night there is one more candle in the menorah on the sill, and the yard cat
+Eight nights of Hanukkah in our window, Rīga, December 1984, 57 s, 14 shots. Up across the yard to our window, dark among the
+lit ones; a match is struck, and the shamash and the first candle catch; each night there is one more candle in the menorah on the sill, and the yard cat
 is one step nearer the light: in the snow under the window, looking up, its eyes shining; on the chestnut's limb by the
 trunk; further out, level with the window; two green eyes in the dark beyond the glass; the limb's tip; our tin sill,
 nose to the glass; gone, its prints in the sill's snow and the window open a crack. On the fourth night, inside, the
