@@ -1,0 +1,16 @@
+{ "jobs": [
+  { "out": "yard-day1",     "commit": "71c58fc", "query": "s=1.65&tod=0.42",        "cam": { "p": [-14, 9, -98], "t": [8, 6, -140], "fov": 55 } },
+  { "out": "yard-today",    "commit": "7c2fb60", "query": "s=1.65&tod=0.42&w=fair", "cam": { "p": [-14, 9, -98], "t": [8, 6, -140], "fov": 55 } },
+
+  { "out": "window-day1",   "commit": "71c58fc", "query": "s=1.65&tod=0.42&m=window", "pre": 4 },
+  { "out": "window-today",  "commit": "7c2fb60", "query": "s=1.65&tod=0.42&w=fair&wo=1", "cam": { "p": [5.25, 8.9, -150.95], "t": [7.25, 10.097, -141.225], "fov": 62 } },
+
+  { "out": "candles-nov12", "commit": "23a4127", "query": "s=1.66&tod=0.5&w=fair",  "cam": { "p": [24.4, 5.2, -139.6], "t": [22.7, 6.2, -140.5], "fov": 45 } },
+  { "out": "candles-today", "commit": "7c2fb60", "query": "s=1.66&tod=0.5&w=fair",  "cam": { "p": [24.4, 5.2, -139.6], "t": [22.7, 6.2, -140.5], "fov": 45 } },
+
+  { "out": "cat-nov11",     "commit": "d7bacde", "query": "s=2.3&tod=0.45&w=fair&x=-8.4&z=-100&yaw=0&pitch=0&catpose=walk&cl=1.6&ca=0.9&ch=0.3", "pre": 4 },
+  { "out": "cat-today",     "commit": "7c2fb60", "query": "s=2.3&tod=0.45&w=fair&x=-8.4&z=-100&yaw=0&pitch=0&catpose=walk&cl=1.6&ca=0.9&ch=0.3", "pre": 4 },
+
+  { "out": "stabu-nov17",   "commit": "f67a872", "query": "s=1.4&tod=0.45&w=fair",  "cam": { "p": [-8, 1.7, -40], "t": [40, 9, -36], "fov": 55 } },
+  { "out": "stabu-today",   "commit": "7c2fb60", "query": "s=1.4&tod=0.45&w=fair",  "cam": { "p": [-8, 1.7, -40], "t": [40, 9, -36], "fov": 55 } }
+] }
