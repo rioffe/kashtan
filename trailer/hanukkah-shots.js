@@ -516,7 +516,7 @@ function hnConkers(){ if (HN.conk) return HN.conk; const out = []; T.scene.trave
 function hnConkersAt(dx, dz = 0){ for (const c of hnConkers()) c.o.position.copy(c.p).add(V(dx, 0, dz)); }
 // the night: dark, snowing gently, the New Year trees in the windows; our window open into the room (the front cut away there), the
 // room's lamp on or off, the menorah on the sill and the night's candles in it, the cat away until a shot puts it somewhere
-function hnWorld({ fov = 40, lamp = false, night = 1, tod = 0.88, snow = true, inside = false }){ world({ S: 0.45, tod, fov, lamp, mode: 'window', weather: snow ? 'rain' : 'fair' }); near(inside ? 0.01 : 0.1);
+function hnWorld({ fov = 40, tallFov, lamp = false, night = 1, tod = 0.88, snow = true, inside = false }){ world({ S: 0.45, tod, fov, tallFov, lamp, mode: 'window', weather: snow ? 'rain' : 'fair' }); near(inside ? 0.01 : 0.1);
   hnWall();
   if (snow) T.W.cloud = 0;   // (snow falling out of a clear sky, the stars out)
   hnVeil(night, lamp);
@@ -569,6 +569,12 @@ var HN_PLATE = [5.1, 8.115, -150.4], HN_CATP = [4.87, 8.115, -150.42], HN_DRP = 
 var HN_LOOKM = V(5.4, 8.42, -150.45);   // (where the cat looks on the eighth night: aside, at the menorah's flames, not down at the dreidel, which it bats without looking)
 var HN_CAMG = { fov: 42, eye: V(5.1, 8.435, -151.3), at: V(5.08, 8.325, -150.45) };
 function hnSet8(left){ hnConkersAt(0.66, 0.08); const L = latkes(); L.g.visible = true; L.left(left); L.g.position.set(...HN_PLATE); L.g.rotation.y = 0.4; hnCat(V(...HN_CATP), V(4.95, 8.3, -151.6), 'sit', 'room'); }
+// a phone's tall frame (1080x1920) sees far less across than 16:9 does: the shots whose two subjects sit side by side (the cat on the limb
+// and our window; the cat and the menorah on the sill) have a camera of their own for it (hnTall), aiming between the two (hnBetween) or
+// at the cat, the dreidel and the plate alone
+var hnTall = () => T.camera.aspect < 1;
+function hnBetween(e, a, b, w = 0.5){ const da = a.clone().sub(e).normalize(), db = b.clone().sub(e).normalize(); return e.clone().add(da.multiplyScalar(1 - w).add(db.multiplyScalar(w)).multiplyScalar(5)); }
+var HN_CAMT = { fov: 42, eye: V(4.94, 8.43, -151.47), at: V(4.96, 8.3, -150.45) };   // (night eight and gimel in a tall frame: the cat, the dreidel and the plate)
 var HSHOTS_HN = [
   // 1 · Rīga, December 1984. The yard at night, snowing, the New Year trees in the windows; in on our window, dark among the lit ones; a
   // match, and the shamash and the first candle catch
@@ -581,31 +587,36 @@ var HSHOTS_HN = [
       const k = 0.88 * ease(Math.min(1, u / 0.55)) + 0.12 * u;
       // (from a little to the left: the menorah stands behind the window's middle bar, and from in front of it the bar hides the shamash; from
       // here the shamash and the first candle are both in the left pane. And it keeps the camera to the left of the chestnut's limb)
-      return look(vmix(V(3.4, 1.75, -127.5), V(4.3, 8.75, -147.0), k), vmix(V(5.4, 7.0, -150), V(5.25, 8.58, -150.1), k)); } },
+      return hnTall() ? look(vmix(V(3.4, 1.75, -127.5), V(4.35, 8.75, -145.9), k), vmix(V(5.4, 7.0, -150), V(5.3, 8.7, -150.1), k))   // (tall: further back, for all of the window across)
+        : look(vmix(V(3.4, 1.75, -127.5), V(4.3, 8.75, -147.0), k), vmix(V(5.4, 7.0, -150), V(5.25, 8.58, -150.1), k)); } },
   // 2 · Night one. One candle. One cat. Low in the snow, the cat under our window looking up at it, its eyes shining; up with its look to
   // the window and the one candle
   { name: 'hn-cat1', warm: 60, setup(){ hnWorld({ fov: 10.5, night: 1 }); HN.eyesOn = 1; hnCat(V(5.75, T.catSurf(5.75, -146.2), -146.2), V(5.4, 8.8, -150), 'sit', 'garden'); },
     cam(u){ const t = hnT(u); setNight(1); hnAt(t); const e = vmix(V(5.37, 8.74, -150.08), V(5.39, 8.7, -150.0), ease(u)); hnLook([[-9, V(5.6, 1.2, -150)], [0.7, V(5.38, 8.72, -150.04)]], t);   // (looking at the wall ahead, then up at the window)   // (from between the double window's panes, looking down)
       return look(e, follow(t, 2, 0.08)); } },
   // 3 · Two. The chestnut's fork, the cat sitting in it, two candles in our window across the yard
-  { name: 'hn-two', setup(){ hnWorld({ fov: 34, night: 2 }); hnCat(hnOnLimb(1, 0.05), V(5.4, 8.9, -150), 'sit', 'roofs'); },   // ('roofs': sitting still where it is put, not turned to the bark as a climbing cat is)
-    cam(u){ const t = hnT(u); hnAt(t); hnLook([[-9, V(5.4, 8.9, -150)]], t); return look(vmix(V(10.45, 9.25, -136.55), V(10.3, 9.22, -136.8), ease(u)), V(6.5, 7.4, -148)); } },
+  { name: 'hn-two', setup(){ hnWorld({ fov: 34, tallFov: 56, night: 2 }); hnCat(hnOnLimb(1, 0.05), V(5.4, 8.9, -150), 'sit', 'roofs'); },   // ('roofs': sitting still where it is put, not turned to the bark as a climbing cat is)
+    cam(u){ const t = hnT(u); hnAt(t); hnLook([[-9, V(5.4, 8.9, -150)]], t); const e = vmix(V(10.45, 9.25, -136.55), V(10.3, 9.22, -136.8), ease(u));
+      return look(e, hnTall() ? hnBetween(e, T.cat.root.position.clone().add(V(0, 0.1, 0)), V(5.4, 8.7, -150)) : V(6.5, 7.4, -148)); } },
   // 4 · Three. Up the limb, level with our window, three candles
-  { name: 'hn-three', setup(){ hnWorld({ fov: 34, night: 3 }); hnCat(hnOnLimb(3, 0.1), V(5.4, 8.9, -150), 'sit', 'tree'); },
-    cam(u){ const t = hnT(u); hnAt(t); hnLook([[-9, V(5.4, 8.9, -150)]], t); return look(vmix(V(8.95, 9.95, -137.9), V(8.8, 9.9, -138.2), ease(u)), V(5.9, 8.5, -148.5)); } },
+  { name: 'hn-three', setup(){ hnWorld({ fov: 34, tallFov: 56, night: 3 }); hnCat(hnOnLimb(3, 0.1), V(5.4, 8.9, -150), 'sit', 'tree'); },
+    cam(u){ const t = hnT(u); hnAt(t); hnLook([[-9, V(5.4, 8.9, -150)]], t); const e = vmix(V(8.95, 9.95, -137.9), V(8.8, 9.9, -138.2), ease(u));
+      return look(e, hnTall() ? hnBetween(e, T.cat.root.position.clone().add(V(0, 0.1, 0)), V(5.4, 8.7, -150)) : V(5.9, 8.5, -148.5)); } },
   // 5 · Night four, inside, the desk lamp on: along the sill from the latkes past the menorah's four candles and the conkers to the cactus (the
   // plate and the conkers where they are on the eighth night)
   { name: 'hn-sill4', setup(){ hnWorld({ fov: 40, night: 4, lamp: true, inside: true }); hnConkersAt(0.66, 0.08); const L = latkes(); L.g.visible = true; L.left(5); L.g.position.set(...HN_PLATE); L.g.rotation.y = 0.4; },
     cam(u){ setNight(4); const k = ease(u), x = mix(5.04, 5.74, k); return look(V(x, 8.4, mix(-151.08, -151.18, k)), V(x + 0.08, 8.33, -150.45)); } },   // (near enough for the latkes, far enough for the menorah's flames)
   // 6 · Shin. On the desk, the dreidel among the kopecks: it spins, wobbles and falls on shin. Put one in
   { name: 'hn-dreidel', setup(){ hnWorld({ fov: 30, night: 4, lamp: true, inside: true }); kopecksAt(V(4.82, 7.95, -151.42), 5); dreidelSpin(V(4.9, 7.95, -151.36), 0.25, 2.05, 3, 0.95); },
-    cam(u){ const t = hnT(u); setNight(4); dreidelAt(t); return look(vmix(V(5.0, 8.07, -151.51), V(4.975, 8.125, -151.47), ease(hnC((t - 1.6) / 1.4))), V(4.89, 7.968, -151.37)); } },
+    cam(u){ const t = hnT(u); setNight(4); dreidelAt(t); const k = ease(hnC((t - 1.6) / 1.4));
+      return look(vmix(V(5.0, 8.07, -151.51), V(4.975, 8.125, -151.47), k), hnTall() ? vmix(V(4.89, 7.968, -151.37), V(4.922, 7.962, -151.346), k) : V(4.89, 7.968, -151.37)); } },   // (tall: on to the fallen dreidel, which lies out to one side)
   // 7 · Over the menorah and out through the glass: two green eyes from the limb. The band stops
   { name: 'hn-eyes', setup(){ hnWorld({ fov: 11, night: 4, inside: true }); HN.eyesOn = 1; hnCat(hnOnLimb(4, 0.45), V(5.4, 8.6, -150.5), 'lie', 'tree'); },
     cam(u){ const t = hnT(u); setNight(4); hnAt(t); const e = vmix(V(5.33, 8.62, -153.0), V(5.34, 8.62, -152.75), ease(u)), c = T.cat.root.position; hnLook([[-9, V(5.335, 8.62, -152.9)]], t); return look(e, V(c.x, c.y - mix(0.72, 0.62, ease(u)), c.z)); } },   // (from the back of the room: the flames low in the frame, the cat high)
   // 8 · Five. The limb's tip, the cat crouched to spring
-  { name: 'hn-five', setup(){ hnWorld({ fov: 32, night: 5 }); HN.eyesOn = 1; hnCat(hnOnLimb(5, 0.75), V(5.4, 8.9, -150), 'sit', 'tree'); },
-    cam(u){ const t = hnT(u); hnAt(t); hnLook([[-9, V(5.4, 8.6, -150)]], t); return look(vmix(V(10.5, 10.15, -138.5), V(10.3, 10.1, -138.8), ease(u)), V(6.2, 9.1, -146.2)); } },
+  { name: 'hn-five', setup(){ hnWorld({ fov: 32, tallFov: 56, night: 5 }); HN.eyesOn = 1; hnCat(hnOnLimb(5, 0.75), V(5.4, 8.9, -150), 'sit', 'tree'); },
+    cam(u){ const t = hnT(u); hnAt(t); hnLook([[-9, V(5.4, 8.6, -150)]], t); const e = vmix(V(10.5, 10.15, -138.5), V(10.3, 10.1, -138.8), ease(u));
+      return look(e, hnTall() ? hnBetween(e, T.cat.root.position.clone().add(V(0, 0.1, 0)), V(5.4, 8.7, -150)) : V(6.2, 9.1, -146.2)); } },
   // 9 · Six. On our tin sill, outside, its nose to the glass
   { name: 'hn-six', setup(){ hnWorld({ fov: 30, night: 6 }); HN.eyesOn = 0; const y = HN.tin.y(5.05); hnCat(V(5.05, y, -149.9), V(6.5, y, -149.9), 'sit', 'roofs'); },
     cam(u){ const t = hnT(u); hnAt(t); hnLook([[-9, V(5.4, 8.45, -150.45)]], t); return look(vmix(V(6.55, 8.75, -146.9), V(6.45, 8.73, -147.1), ease(u)), V(5.25, 8.55, -150.1)); } },
@@ -616,14 +627,14 @@ var HSHOTS_HN = [
   // it, the cat looking aside at the candles. It ends where the next shot begins (HN_CAMG)
   { name: 'hn-eight', setup(){ hnWorld({ fov: HN_CAMG.fov, night: 8, inside: true }); hnSet8(1); dreidelSpin(V(...HN_DRP), 99, 2.05, 1, 1.75); },
     cam(u){ const t = hnT(u); setNight(8); hnAt(t); dreidelAt(t); hnLook([[-9, HN_LOOKM]], t);
-      const k = ease(u); return look(vmix(V(5.95, 8.46, -151.32), HN_CAMG.eye, k), vmix(V(5.86, 8.31, -150.45), HN_CAMG.at, k)); } },
+      const k = ease(u), G = hnTall() ? HN_CAMT : HN_CAMG; return look(vmix(V(5.95, 8.46, -151.32), G.eye, k), vmix(V(5.86, 8.31, -150.45), G.at, k)); } },
   // 12 · Gimel. The cat bats the dreidel: it spins, wobbles and falls on gimel
   { name: 'hn-gimel', setup(){ hnWorld({ fov: HN_CAMG.fov, night: 8, inside: true }); hnSet8(1); dreidelSpin(V(...HN_DRP), 0.45, 2.05, 1, 1.75); },
     cam(u){ const t = hnT(u); setNight(8); hnAt(t); hnBat(t, 0.12); dreidelAt(t); hnLook([[-9, HN_LOOKM]], t);
-      return look(vmix(HN_CAMG.eye, HN_CAMG.eye.clone().add(V(-0.01, -0.006, 0.035)), ease(u)), HN_CAMG.at); } },   // (only edging in: all of the cat and the menorah's flames stay in)
+      const G = hnTall() ? HN_CAMT : HN_CAMG; return look(vmix(G.eye, G.eye.clone().add(V(-0.01, -0.006, 0.035)), ease(u)), G.at); } },   // (only edging in: all of the cat and the menorah's flames stay in)
   // 13 · The plate empty, the dreidel on its side; the cat licking its chops
   { name: 'hn-plate', setup(){ hnWorld({ fov: 42, night: 8, inside: true }); hnSet8(0); dreidelSpin(V(...HN_DRP), -9, 2.05, 1, 1.75); },
-    cam(u){ const t = hnT(u); setNight(8); hnAt(t); dreidelAt(t); hnLook([[-9, V(4.98, 8.43, -151.36)]], t); hnLick(t); return look(vmix(V(4.98, 8.43, -151.36), V(4.99, 8.425, -151.31), ease(u)), V(5.07, 8.335, -150.45)); } },   // (all of the cat, ears and all)
+    cam(u){ const t = hnT(u); setNight(8); hnAt(t); dreidelAt(t); hnLook([[-9, V(4.98, 8.43, -151.36)]], t); hnLick(t); const x = hnTall() ? -0.07 : 0; return look(vmix(V(4.98 + x, 8.43, -151.36), V(4.99 + x, 8.425, -151.31), ease(u)), V(5.07 + x, 8.335, -150.45)); } },   // (all of the cat, ears and all)
   // 14 · Out of the window and back across the yard: nine flames in ours among the New Year trees, the cat beside them, the snow falling on
   // the chestnut. In May the chestnut lights its candles; in December, we light ours. Happy Hanukkah!
   { name: 'hn-end', warm: 60, setup(){ hnWorld({ fov: 32, night: 8 }); hnConkersAt(0.66, 0.08); const L = latkes(); L.g.visible = true; L.left(0); L.g.position.set(...HN_PLATE);

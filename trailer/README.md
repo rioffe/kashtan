@@ -287,6 +287,10 @@ latkes on the sill and the dreidel falling on shin; on the eighth, the cat is in
 bats the dreidel, which falls on gimel, and the plate is empty. Then back out over the yard, our window warm among the
 New Year trees: Happy Hanukkah! The words are in the game's three languages (`--lang`).
 
+In a tall frame (`--size 1080x1920`) the shots whose subjects sit side by side have cameras of their own (`hnTall`): on the
+chestnut's limb the camera aims between the cat and our window with a wider lens (`hnBetween`), and on the sill the end of night
+eight, gimel and the empty plate keep to the cat, the dreidel and the plate (`HN_CAMT`), the menorah's light coming in from the side.
+
 It uses the trailer's machinery and the holiday and cat films' helpers (`holiday-shots.js`, `cat-shots.js`), with its own
 shots (`hanukkah-shots.js`) and music (`hanukkah-music.mjs`). Its intermediate files go in `work/hanukkah/`.
 
