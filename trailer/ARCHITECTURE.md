@@ -63,7 +63,7 @@ The driver decides everything once and writes it down. The scripts read only thi
 | `cards[]` | per caption: `card`, `in`, `out`, `fade` (seconds on the trailer's timeline) |
 | `shotFiles` | (holiday promo and the films after it) the shot files to load, in order: `['shots.js', 'holiday-shots.js']`; A Year on the Orlyonok adds `bike-shots.js` after them; My Room loads `['shots.js', 'room-shots.js']`, The Four Seasons `['shots.js', 'seasons-shots.js']`. Absent means `shots.js` alone |
 | `gameMusic` | (holiday promo) `false`: the sound pass turns the game's own music off and lets its sound come up for 5.5 s before recording |
-| `music` | (holiday promo, A Life of a Cat, Five Blocks Out, the landmarks, the yard's films, A Year on the Orlyonok, My Room, The Four Seasons) `bpm`, `bars`, `tail` and `out` (The Four Seasons: its `notes`, `sections`, `total` and `soundfont` instead) for `music.mjs`, `cat-music.mjs`, `arch-music.mjs`, `landmark-music.mjs`, `yard-music.mjs`, `bike-music.mjs`, `room-music.mjs` or `seasons-music.mjs` (and `beats` to a bar; `film`, for the landmarks and the yard's films) |
+| `music` | (holiday promo, A Life of a Cat, Happy Hanukkah!, Five Blocks Out, the landmarks, the yard's films, A Year on the Orlyonok, My Room, The Four Seasons) `bpm`, `bars`, `tail` and `out` (The Four Seasons: its `notes`, `sections`, `total` and `soundfont` instead) for `music.mjs`, `cat-music.mjs`, `hanukkah-music.mjs`, `arch-music.mjs`, `landmark-music.mjs`, `yard-music.mjs`, `bike-music.mjs`, `room-music.mjs` or `seasons-music.mjs` (and `beats` to a bar; `film`, for the landmarks and the yard's films) |
 | `shots[].bar0`, `.lead` | (holiday promo, A Year on the Orlyonok) the bar a shot starts on, and how many seconds before that bar its first frame is (half a dissolve) |
 | `lang` | (holiday promo) `en`, `ru` or `lv`: the end card's words (`HOLIDAY` in `cards.mjs`), and the game's language (`openGame` adds `&lang=` to its address) |
 
@@ -311,6 +311,9 @@ bottom (a spire, a gable) stays in. A tall frame at the 16:9 lens would be tunne
 | the rider's face and hat, the trees in the windows | `FACE`, `HAT`, `XMAS` in `holiday-shots.js` |
 | the holiday card's words, by language | `HOLIDAY` in `cards.mjs` |
 | its music | `music.mjs` (the score and the instruments) |
+| Happy Hanukkah!'s shots, in bars, and its words | `EDIT`, `CARDS` in `make_hanukkah.py`; `HANUKKAHW` in `cards.mjs` |
+| the menorah, the candles, the dreidel, the latkes, and each night's cameras | `menorah`, `candles`, `dreidel`, `latkes`, `HSHOTS_HN` in `hanukkah-shots.js` |
+| its music | `hanukkah-music.mjs` |
 | A Life of a Cat's shots, in bars, and its words | `EDIT`, `CARDS` in `make_cat.py`; `CATW` in `cards.mjs` |
 | what the cat does in each shot, and the cameras | `CSHOTS` in `cat-shots.js` |
 | its music | `cat-music.mjs` |

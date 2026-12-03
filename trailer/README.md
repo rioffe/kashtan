@@ -17,6 +17,7 @@ current ones. The music is generative, so it's never quite the same twice.
 | extended cut, 2.39:1 master, 2160 high | `python3 make_trailer.py --size 5160x2160 --duration 104 --best` (HEVC) |
 | YouTube copy of the 4K cut | see [For YouTube](#for-youtube) |
 | holiday promo, 1080p, 51 s | `python3 make_holiday.py`, `--lang ru` or `--lang lv` for the end card in Russian or Latvian (see [The holiday promo](#the-holiday-promo)) |
+| Happy Hanukkah!, 1080p, 57 s | `python3 make_hanukkah.py`, `--lang ru` or `--lang lv` for the words in Russian or Latvian (see [Happy Hanukkah!](#happy-hanukkah)) |
 | A Life of a Cat, 1080p, 65 s | `python3 make_cat.py`, `--lang ru` or `--lang lv` for the words in Russian or Latvian (see [A Life of a Cat](#a-life-of-a-cat)) |
 | Five Blocks Out, 1080p, 90 s | `python3 make_arch.py`, `--lang ru` or `--lang lv` likewise (see [Five Blocks Out](#five-blocks-out)) |
 | St. Gertrude's, 1080p, 107 s; the Great Choral Synagogue, 98 s | `python3 make_landmarks.py --film church` or `--film synagogue` (see [The landmarks](#the-landmarks)) |
@@ -265,6 +266,65 @@ music (`music.mjs`). Its intermediate files go in `work/holiday/`.
 - **The snowmen** are the game's own (`makeSnowman`), sixteen of them at `SPOTS`, seeded so they come out the same
   every run. They're posed as far built as the shot wants through the game's `updateSnowmen`, and are kept out of
   its list of snowmen, which holds eight at most.
+
+## Happy Hanukkah!
+
+```sh
+python3 make_hanukkah.py                        # -> kashtan-hanukkah-en-1920x1080-landscape-57s.mp4
+python3 make_hanukkah.py --lang ru              # the words in Russian (lv: Latvian) -> kashtan-hanukkah-ru-...
+python3 make_hanukkah.py --size 1080x1920       # for Instagram Reels: portrait, the words in the tall layout
+python3 make_hanukkah.py --size 720p --stills   # look at its shots first (work/hanukkah/stills/)
+python3 make_hanukkah.py --music-only           # just the music -> work/hanukkah/music.wav
+python3 make_hanukkah.py --synth fluidsynth     # the band through FluidSynth -> ...-57s-fluidsynth.mp4
+```
+
+Eight nights of Hanukkah in our window, Rīga, December 1984, 57 s, 14 shots. A match is struck in the dark window and
+the shamash and the first candle catch; each night there is one more candle in the menorah on the sill, and the yard cat
+is one step nearer the light: in the snow under the window, looking up, its eyes shining; on the chestnut's limb by the
+trunk; further out, level with the window; two green eyes in the dark beyond the glass; the limb's tip; our tin sill,
+nose to the glass; gone, its prints in the sill's snow and the window open a crack. On the fourth night, inside, the
+latkes on the sill and the dreidel falling on shin; on the eighth, the cat is in, by the plate with one latke left; it
+bats the dreidel, which falls on gimel, and the plate is empty. Then back out over the yard, our window warm among the
+New Year trees: Happy Hanukkah! The words are in the game's three languages (`--lang`).
+
+It uses the trailer's machinery and the holiday and cat films' helpers (`holiday-shots.js`, `cat-shots.js`), with its own
+shots (`hanukkah-shots.js`) and music (`hanukkah-music.mjs`). Its intermediate files go in `work/hanukkah/`.
+
+- **The menorah** is modelled like the synagogue, in millimetres: a Temple-menorah candelabrum in old brass, its arms
+  swept round as half-ellipses, each with almond-blossom cups, knops and flowers; a baluster stem, an interlaced Magen
+  David over the arms, a fluted domed foot on three lion's paws; the patina dark in every hollow and neck and bright on
+  what stands out (from each lathe profile's curvature, as vertex colours), its reflections from a painted room at night.
+  Plain white household candles, each a little out of true with a drip or two; their flames a small shader each,
+  breathing and leaning, with a glow kept a few pixels across from the yard; a light at each side's flames. The first
+  night's candle is at the right as you face the menorah from the room, each night's added to its left.
+- **Our window from the yard** shows the real room: the house's front is cut open there (the facade's own shader drops its
+  fragments inside the window), and a veil hung behind the sill, seen only from outside, darkens the room the game lights
+  by the sky into a room at night, warmer with each night's candles.
+- **The cat is the game's**, put somewhere each night (the snow, along the limb that reaches towards our window, the tin
+  sill, the inner sill), settled into its pose before the shot begins and held there by the music's clock, facing as it
+  was put (so a cut finds it as the last shot left it: night eight ends on the very camera, cat and pose that gimel
+  begins on). Its head turns as a cat's does (`hnLook`): briskly to what it looks at, settling, then still, not following
+  the lens round; the body is skinned again after, so the neck goes with the head. Its eyes shine at night as the game's
+  do, kept a few pixels across from far off. It bats the dreidel with its right forepaw, the strike's angles found for
+  the paw to meet the dreidel where it stands, and licks its chops with a tongue of its own, eyes half shut.
+- **The dreidel** is carved from beech like the old ones: 24 mm square, flat on top, its bottom rounded (each side a
+  shield, the four meeting in the point it spins on), a dark dowel stem. On each side a cartouche is cut down and stained
+  dark, and the letter stands in the bare wood with scrolls round it (heights drawn on a canvas, made a normal map and a
+  colour map; bold Times New Roman for the letters). It spins slowly enough for its letters to read from frame to frame,
+  slows, wobbles wider and falls on the letter the shot asks for, its fall worked out from where its hull touches the
+  surface; its sound (`dreidelSound`) is timed to the same spin.
+- **The kopecks** are the 1961-1991 coins: the 5 of 1972 and the 2 of 1976 (and a 1, a 3 and a 10 in the pot), each
+  turned to its profile (a raised rim, the field, a chamfered and reeded edge) with its relief, the value, КОПЕЕК or
+  КОПЕЙКИ, the year and the wreath of wheat ears on oak leaves over the rising sun, drawn to the coins' own proportions
+  as a height map (Charter Bold for the lettering) and made a normal map; the hollows tarnished, the high points rubbed
+  bright.
+- **The music** is Maoz Tzur and Oy Chanukah (both traditional) for a small klezmer band at 144 a minute (a bar is 5/3 s):
+  Maoz Tzur's first line slow on a lone violin, Oy Chanukah with the clarinet on the tune over an oom-pah of accordion,
+  plucked bass and frame drum, a sob down the clarinet for shin, a bar of silence for the eyes, a whoop for gimel, and
+  Maoz Tzur's last line for the whole band. The match is a dry scratch and a soft flare, quiet (it is struck across the yard
+  behind glass). With `--synth fluidsynth` the violin, clarinet, accordion and bass are played
+  through FluidSynth (`hanukkah-music.mjs --midi`), and the drum, the match, the dreidels and the coin, the web synth's
+  own, are mixed in (`hanukkah-music.mjs --fx`).
 
 ## A Life of a Cat
 
@@ -615,6 +675,9 @@ movements bar by bar, the motifs and the orchestra.
 | `make_holiday.py` | The holiday promo's driver: its edit in bars (`EDIT`), its end card (`CARDS`), its language (`--lang`). It plans the cut and runs the same scripts, plus `music.mjs`, then mixes the game's sound under the music. |
 | `holiday-shots.js` | The holiday promo's shots: the snowmen, the ride, the bike posed along it, the rider's face, the trees in the windows. Loaded after `shots.js`, whose helpers it uses. |
 | `music.mjs` | The holiday promo's music, Jingle Bells, synthesized offline into `work/holiday/music.wav`. |
+| `make_hanukkah.py` | Happy Hanukkah!'s driver: its edit in bars (`EDIT`), its words (`CARDS`), its language (`--lang`). |
+| `hanukkah-shots.js` | Happy Hanukkah!'s shots, and its menorah, candles, dreidel, kopecks, latkes and tin sill. Loaded after `cat-shots.js`. |
+| `hanukkah-music.mjs` | Happy Hanukkah!'s music, Maoz Tzur and Oy Chanukah for a klezmer band, into `work/hanukkah/music.wav`; `--midi` for FluidSynth, `--fx` for the drum and the sounds alone. |
 | `make_cat.py` | A Life of a Cat's driver: its edit in bars (`EDIT`), its words (`CARDS`), its language (`--lang`). |
 | `cat-shots.js` | A Life of a Cat's shots: the cat put down, its steps queued, driven by the music's clock. Loaded after `holiday-shots.js`. |
 | `cat-music.mjs` | A Life of a Cat's music, an original waltz, synthesized offline into `work/cat/music.wav`; with `--midi`, the same notes into `work/cat/midi-events.json` for FluidSynth (`--synth fluidsynth`). |

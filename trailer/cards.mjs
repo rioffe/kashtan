@@ -31,6 +31,19 @@ export const CATW = {
     'Kaķis atkal bija apmeties kastaņā —<br>pārkāries pār zaru kā melna šalle.', 'Kaķim tas nepatika.<br>Melns zibens — un prom.',
     'Kis-kis-kis… un tur tas bija,<br>kā vienmēr — no nekurienes.', 'Kis-kis-kis… tas atnāca<br>un apsēdās zem loga, skatīdamies augšup.'] } };
 function catw(){ return CATW[plan.lang] || CATW.en; }
+// Happy Hanukkah!'s words (make_hanukkah.py --lang): where and when, each night's count, the two spins of the dreidel, the last line and
+// the greeting; the game's name as the game gives it in each language
+export const HANUKKAHW = {
+  en: { hello: 'Happy Hanukkah!', name: 'Kashtan', lines: { riga: 'Rīga, December 1984.', n1: 'Night one. One candle. One cat.', n2: 'Two.', n3: 'Three.',
+    n4: 'Night four. Latkes, from the old ladies’ potatoes.', shin: 'Shin. Put one in.', n5: 'Five.', n6: 'Six.', n7: 'Seven.', n8: 'Night eight.',
+    gimel: 'Gimel: take it all. Beginner’s luck.', last: 'In May the chestnut lights its candles.<br>In December, we light ours.' } },
+  ru: { hello: 'Счастливой Хануки!', name: 'Каштан', lines: { riga: 'Рига, декабрь 1984 года.', n1: 'Первый вечер. Одна свеча. Один кот.', n2: 'Две.', n3: 'Три.',
+    n4: 'Четвёртый вечер. Латкес — из картошки с огородов старушек.', shin: 'Шин. Клади монетку.', n5: 'Пять.', n6: 'Шесть.', n7: 'Семь.', n8: 'Восьмой вечер.',
+    gimel: 'Гимель: забирай всё. Новичкам везёт.', last: 'В мае каштан зажигает свои свечи.<br>В декабре мы зажигаем свои.' } },
+  lv: { hello: 'Priecīgu Hanuku!', name: 'Kastaņa', lines: { riga: 'Rīga, 1984. gada decembris.', n1: 'Pirmais vakars. Viena svece. Viens kaķis.', n2: 'Divas.', n3: 'Trīs.',
+    n4: 'Ceturtais vakars. Latkes — no veco kundžu kartupeļiem.', shin: 'Šin. Liec vienu iekšā.', n5: 'Piecas.', n6: 'Sešas.', n7: 'Septiņas.', n8: 'Astotais vakars.',
+    gimel: 'Gimel: ņem visu. Iesācējam veicas.', last: 'Maijā kastaņa iededz savas sveces.<br>Decembrī mēs iededzam savējās.' } } };
+function hanw(){ return HANUKKAHW[plan.lang] || HANUKKAHW.en; }
 // Five Blocks Out's words (make_arch.py --lang): its title; each house's style, named as a label under it; the game's own lines about the
 // workshop roofs and the tall house's roof; the end card the game's own title
 export const ARCHW = {
@@ -176,6 +189,9 @@ export const CARDS = {
   // lines; in the plan's language (HOLIDAY, below)
   holiday: `<div class="hshade"></div><div class="hol"><h2>${hol().hello}</h2><div class="play off">${hol().play}</div><div class="url off">rioffe.github.io/kashtan</div></div>`,
   'holiday-play': `<div class="hol"><h2 class="off">${hol().hello}</h2><div class="play">${hol().play}</div><div class="url">rioffe.github.io/kashtan</div></div>`,
+  // Happy Hanukkah! (make_hanukkah.py): a line for each night, the greeting at the end
+  ...Object.fromEntries(Object.entries(hanw().lines).map(([k, t]) => ['hn-' + k, '<div class="lowshade"></div>' + cap(t)])),
+  'hn-end': `<div class="hshade"></div><div class="hol"><h2>${hanw().hello}</h2><div class="play">${hanw().name}</div><div class="url">rioffe.github.io/kashtan</div></div>`,
   // A Life of a Cat (make_cat.py): the title high over the dawn, the game's lines as captions, the game's own title at the end
   'cat-title': `<div class="ctitle"><h2>${catw().title}</h2></div>`,
   ...Object.fromEntries(catw().lines.map((l, i) => ['cat-' + (i + 1), i === 0 ? capLong(l) : cap(l)])),
