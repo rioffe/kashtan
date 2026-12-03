@@ -8,6 +8,7 @@
 See README.md for what it does and how to change the shots.
 """
 import argparse, json, math, os, shutil, socket, subprocess, sys, time
+from typing import NoReturn
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 GAME = os.path.dirname(HERE)                       # the game: ../index.html and ../models/
@@ -55,7 +56,7 @@ MAX_DRAWN = 7680 * 4320   # the most pixels Chrome grants a WebGL drawing buffer
 MIN_CAPTION = 2.0    # a caption with less time than this on screen is left out
 
 
-def die(msg):
+def die(msg) -> NoReturn:
     sys.exit('make_trailer: ' + msg)
 
 
@@ -251,7 +252,8 @@ def main():
     ap.add_argument('--work', default=os.path.join(HERE, 'work'), help='folder for the intermediate files')
     ap.add_argument('--port', type=int, default=0, help='port to serve the game on (default: any free one)')
     a = ap.parse_args()
-    sys.stdout.reconfigure(line_buffering=True)
+    if hasattr(sys.stdout, 'reconfigure'):
+        sys.stdout.reconfigure(line_buffering=True)
 
     presets = {'720p': (1280, 720), '1080p': (1920, 1080), '1440p': (2560, 1440), '4k': (3840, 2160), '2160p': (3840, 2160)}
     try:

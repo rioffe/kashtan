@@ -50,11 +50,11 @@ def render(events, total, soundfont, work, out, seed, normalize=True, fade=2.0):
     if unknown:
         sys.exit(f"no instrument for {', '.join(unknown)}")
     chans = iter(c for c in range(16) if c != 9)
-    tracks = [[(0, 'meta', (0x51, (500000).to_bytes(3, 'big'))), (0, 'meta', (0x58, bytes([4, 2, 24, 8])))]]
+    tracks: list[list[tuple]] = [[(0, 'meta', (0x51, (500000).to_bytes(3, 'big'))), (0, 'meta', (0x58, bytes([4, 2, 24, 8])))]]
     for part in used:
         prog, vol, pan, rev = PARTS[part]
         ch = 9 if part == 'drums' else next(chans)
-        ev = [(0, 0xc0 | ch, bytes([prog])), (0, 0xb0 | ch, bytes([7, vol])), (0, 0xb0 | ch, bytes([10, pan])), (0, 0xb0 | ch, bytes([91, rev])), (0, 0xb0 | ch, bytes([93, 0]))]
+        ev: list[tuple] = [(0, 0xc0 | ch, bytes([prog])), (0, 0xb0 | ch, bytes([7, vol])), (0, 0xb0 | ch, bytes([10, pan])), (0, 0xb0 | ch, bytes([91, rev])), (0, 0xb0 | ch, bytes([93, 0]))]
         for e in events:
             if e['i'] != part:
                 continue
@@ -372,7 +372,8 @@ def main():
     a = ap.parse_args()
     if not a.video and not a.movement:
         ap.error('--movement is needed (or --video)')
-    sys.stdout.reconfigure(line_buffering=True)
+    if hasattr(sys.stdout, 'reconfigure'):
+        sys.stdout.reconfigure(line_buffering=True)  # type: ignore[attr-defined]
     os.makedirs(a.work, exist_ok=True)
     sf = fetch(SOUNDFONT, os.path.join(HERE, 'work', 'soundfont', 'MuseScore_General.sf3'))
     if a.video:

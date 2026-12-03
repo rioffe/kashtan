@@ -202,6 +202,7 @@ python3 make_holiday.py --size 720p --stills    # look at its shots first (work/
 python3 make_holiday.py --music-only            # just the music -> work/holiday/music.wav
 python3 make_holiday.py --synth fluidsynth      # the music through FluidSynth instead of Chrome's Web Audio -> ...-51s-fluidsynth.mp4
 python3 make_holiday.py --shots h-front,h-pov2  # a few shots alone, cut together, no end card
+python3 make_holiday.py --size 5160x2160 --fps 60 --best   # the 2.39:1 master, 10-bit HEVC
 ```
 
 A 51 s holiday promo, 13 shots. On a winter morning my window swings open onto the snowy yard. I run out of the door,
@@ -270,7 +271,7 @@ python3 make_cat.py                             # -> kashtan-cat-en-1920x1080-la
 python3 make_cat.py --lang ru                   # the words in Russian (lv: Latvian) -> kashtan-cat-ru-...
 python3 make_cat.py --size 4k                   # 3840x2160
 python3 make_cat.py --size 1080x1920            # for Instagram Reels: portrait, the words in the tall layout
-python3 make_cat.py --size 5160x2160            # 2.39:1, 2160 high (drawn at 1.72x)
+python3 make_cat.py --size 5160x2160 --fps 60 --best   # the 2.39:1 master, 10-bit HEVC (drawn at 1.72x)
 python3 make_cat.py --fps 60                    # 60 frames a second -> kashtan-cat-en-1920x1080-60fps-landscape-65s.mp4
 python3 make_cat.py --size 720p --stills        # look at its shots first (work/cat/stills/)
 python3 make_cat.py --music-only                # just the music -> work/cat/music.wav
@@ -317,6 +318,7 @@ python3 make_arch.py --music-only               # just the music -> work/arch/mu
 python3 make_arch.py --synth fluidsynth         # the music through FluidSynth instead of Chrome's Web Audio -> ...-90s-fluidsynth.mp4
 python3 make_arch.py --options                  # five houses of each kind to choose from -> kashtan-arch-options-en-1920x1080-landscape-238s.mp4
 python3 make_arch.py --options --stills --shots castle,ao-perp-2   # some of them, first, middle and last frame
+python3 make_arch.py --size 5160x2160 --fps 60 --best   # the 2.39:1 master, 10-bit HEVC
 ```
 
 The town's houses, 90 s, 13 shots, in one day at the end of May, the chestnut in flower: five blocks out from the
@@ -370,6 +372,7 @@ python3 make_landmarks.py --film church --lang ru          # the words in Russia
 python3 make_landmarks.py --film synagogue --size 720p --stills   # look at its shots first (work/synagogue/stills/)
 python3 make_landmarks.py --film church --music-only       # just the music -> work/church/music.wav
 python3 make_landmarks.py --film church --synth fluidsynth # the music through FluidSynth instead of Chrome's Web Audio -> ...-107s-fluidsynth.mp4
+python3 make_landmarks.py --film church --size 5160x2160 --fps 60 --best   # the 2.39:1 master, 10-bit HEVC
 ```
 
 Two films, one for each of the town's landmarks, St. Gertrude's Church and the Great Choral Synagogue, each through a
@@ -403,6 +406,7 @@ python3 make_yard.py --film chestnut         # -> kashtan-chestnut-en-1920x1080-
 python3 make_yard.py --film gardens --lang ru            # the words in Russian (lv: Latvian)
 python3 make_yard.py --film chestnut --size 720p --stills   # look at its shots first (work/chestnut/stills/)
 python3 make_yard.py --film gardens --music-only         # just the music -> work/gardens/music.wav
+python3 make_yard.py --film gardens --size 5160x2160 --fps 60 --best   # the 2.39:1 master, 10-bit HEVC
 ```
 
 Two films of the yard. **The Old Ladies' Gardens** (the game's own words for them) goes through the gardens from the last
@@ -451,6 +455,7 @@ python3 make_bike.py --lang ru        # the words in Russian (lv: Latvian)
 python3 make_bike.py --size 720p --stills   # look at its shots first (work/bike/stills/)
 python3 make_bike.py --music-only     # just the music -> work/bike/music.wav
 python3 make_bike.py --synth fluidsynth   # the music through FluidSynth instead of Chrome's Web Audio -> ...-100s-fluidsynth.mp4
+python3 make_bike.py --size 5160x2160 --fps 60 --best   # the 2.39:1 master, 10-bit HEVC
 ```
 
 My bike, the red-orange Orlyonok, through a year: every season, the times of day from morning to the small hours, and
@@ -493,6 +498,7 @@ python3 make_room.py                  # -> kashtan-room-en-1920x1080-landscape-1
 python3 make_room.py --lang ru        # the words in Russian (lv: Latvian)
 python3 make_room.py --size 720p --stills   # look at its shots first (work/room/stills/)
 python3 make_room.py --music-only     # just the music -> work/room/music.wav
+python3 make_room.py --size 5160x2160 --fps 60 --best   # the 2.39:1 master, 10-bit HEVC
 ```
 
 The treasures of my room and the view from its window: the room through one day, the window through one year. A spring
@@ -524,6 +530,7 @@ python3 make_seasons.py --size 720p --stills   # look at its shots first (work/s
 python3 make_seasons.py --music-only  # just the music -> work/seasons/music.wav
 python3 make_seasons.py --synth web   # the music played in Chrome instead of FluidSynth -> ...-120s-web.mp4
 python3 make_seasons.py --synth web --reuse   # the same, keeping the last render's pictures, words and sound: only the music new
+python3 make_seasons.py --size 5160x2160 --fps 60 --best   # the 2.39:1 master, 10-bit HEVC
 ```
 
 Kashtan's year, a season at a time, to Vivaldi's own Four Seasons. Each season opens on the chestnut from the same place

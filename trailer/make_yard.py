@@ -10,6 +10,7 @@ the game's own words; and the rowan by the last garage, its flowers, its berries
     python3 make_yard.py --film gardens --music-only       # just the music -> work/gardens/music.wav
     python3 make_yard.py --film gardens --synth fluidsynth --music-only  # the music through FluidSynth -> work/gardens/music-fluidsynth.wav
     python3 make_yard.py --film chestnut --synth fluidsynth              # the same music through FluidSynth, in the film -> ...-110s-fluidsynth.mp4
+    python3 make_yard.py --film gardens --size 5160x2160 --fps 60 --best   # the 2.39:1 master, 10-bit HEVC
 
 It uses the trailer's machinery (make_trailer.py, render.mjs, audio.mjs, cards.mjs) with its own shots (yard-shots.js) and music
 (yard-music.mjs: a pastoral for oboe, flute, clarinet, harp and strings for the gardens; a piano and strings for the chestnut; a solo
@@ -214,7 +215,9 @@ def main():
     ap.add_argument('--size', default='1920x1080', help='WIDTHxHEIGHT, or 720p, 1080p, 1440p, 4k')
     ap.add_argument('--fps', type=int, default=30, help='frames per second: 30, or 60 for smoother motion (twice the frames to draw); not 30 goes in the name, e.g. -60fps')
     ap.add_argument('--supersample', type=float, help='draw each frame this many times larger and scale it down (default 2 up to 1440p, 1 above)')
-    ap.add_argument('--crf', type=int, default=16, help='x264 quality: lower is better and bigger')
+    ap.add_argument('--crf', type=int, default=16, help='quality: lower is better and bigger')
+    ap.add_argument('--best', action='store_true', help='highest quality: supersample 2 at any size, CRF 12 with x264 (CRF 14 with x265) preset slower and film tuning, 320 kbit/s audio (for a master; slow, and a big file)')
+    ap.add_argument('--codec', choices=['h264', 'hevc'], help='h264 (plays everywhere) or hevc (10-bit, for frames larger than 4096x2304; default: h264, or hevc for frames too large for H.264 to play on most machines)')
     ap.add_argument('--shots', help='only these shots, comma-separated (cut together, without the end card)')
     ap.add_argument('--stills', action='store_true', help='only the first, middle and last frame of each shot, tiled')
     ap.add_argument('--silent', action='store_true', help='no sound at all')
@@ -233,8 +236,12 @@ def main():
     except ValueError:
         mt.die(f'--size {a.size}: want WIDTHxHEIGHT, e.g. 1920x1080')
     w, h = w + w % 2, h + h % 2
-    ss = a.supersample or (2 if w * h <= 2560 * 1440 else 1)
+    ss = a.supersample or (2 if a.best or w * h <= 2560 * 1440 else 1)
     ss = min(ss, max(1.0, math.floor(math.sqrt(mt.MAX_DRAWN / (w * h)) * 100) / 100))
+    codec = a.codec or ('hevc' if w > 4096 or h > 2304 or w * h > 4096 * 2304 else 'h264')
+    if codec == 'hevc' and not a.codec:
+        print(f'note: {w}x{h} is larger than H.264 plays on most machines (4096x2304); encoding HEVC (10-bit) instead')
+    crf = (14 if codec == 'hevc' else 12) if a.best and a.crf == 16 else a.crf   # (x265's 14 is about x264's 12)
     only = [s.strip() for s in a.shots.split(',')] if a.shots else None
     plan, cards, total = plan_edit(a.fps, a.film, only)
     F = FILMS[a.film]; BPM, BEATS, TAIL = F['bpm'], F['beats'], F['tail']; BAR = BEATS * 60 / BPM
@@ -242,13 +249,13 @@ def main():
     tag = '-fluidsynth' if a.synth == 'fluidsynth' else ''
     out = os.path.abspath(a.out or os.path.join(HERE, f'kashtan-{a.film}-{a.lang}-{w}x{h}{mt.rate_tag(a.fps)}-{layout}-{round(total)}s{tag}.mp4'))
     work = os.path.abspath(a.work or os.path.join(HERE, 'work', a.film))
-    print(f'{a.lang}: {w}x{h} {layout} at {a.fps} fps, drawn at {int(w * ss)}x{int(h * ss)}; {total:.1f} s, {len(plan)} shots, {BPM} a minute ({BAR:.3f} s a bar)')
+    print(f'{a.lang}: {w}x{h} {layout} at {a.fps} fps, drawn at {int(w * ss)}x{int(h * ss)}, {codec} CRF {crf}; {total:.1f} s, {len(plan)} shots, {BPM} a minute ({BAR:.3f} s a bar)')
     print('  ' + '  '.join(f"{s['name']} {s['dur']:.2f}" for s in plan))
 
     os.makedirs(work, exist_ok=True)
     music = os.path.join(work, 'music-fluidsynth.wav' if a.synth == 'fluidsynth' else 'music.wav')
     sf = fetch(SOUNDFONT, os.path.join(HERE, 'work', 'soundfont', 'MuseScore_General.sf3')) if a.synth == 'fluidsynth' else None
-    plan_json = {'lang': a.lang, 'width': w, 'height': h, 'fps': a.fps, 'supersample': ss, 'xf': 0, 'total': total, 'layout': layout, 'jpegq': 0.94,
+    plan_json = {'lang': a.lang, 'width': w, 'height': h, 'fps': a.fps, 'supersample': ss, 'xf': 0, 'total': total, 'layout': layout, 'jpegq': 0.97 if a.best else 0.94,
                  'shots': plan, 'cards': cards, 'shotFiles': ['shots.js', 'yard-shots.js'], 'gameMusic': False,
                  'music': {'film': a.film, 'bpm': BPM, 'beats': BEATS, 'bars': sum(e[1] for e in F['edit']), 'tail': TAIL, 'out': music}}
     t0 = time.time()
@@ -290,7 +297,7 @@ def main():
             print('\nwords')
             mt.node('cards.mjs', work)
         print('\ntogether')
-        mt.assemble(work, plan, cards, total, w, h, a.fps, a.crf, out, a.silent, music=None if a.silent else music, ambient=a.ambient)
+        mt.assemble(work, plan, cards, total, w, h, a.fps, crf, out, a.silent, best=a.best, codec=codec, music=None if a.silent else music, ambient=a.ambient)
     finally:
         srv.terminate()
     print(f'\n{out}\n{w}x{h}, {total:.1f} s, {os.path.getsize(out) / 1e6:.0f} MB, made in {time.time() - t0:.0f} s')

@@ -12,6 +12,7 @@ each; the game's own lines where it has them; an original promenade for piano an
     python3 make_arch.py --synth fluidsynth --music-only  # the music through FluidSynth -> work/arch/music-fluidsynth.wav
     python3 make_arch.py --synth fluidsynth      # the same music through FluidSynth, in the film -> ...-90s-fluidsynth.mp4
     python3 make_arch.py --options               # five houses of each kind to choose from -> kashtan-arch-options-en-1920x1080-landscape-238s.mp4
+    python3 make_arch.py --size 5160x2160 --fps 60 --best   # the 2.39:1 master, 10-bit HEVC
 
 It uses the trailer's machinery (make_trailer.py, render.mjs, audio.mjs, cards.mjs) with its own shots (arch-shots.js) and its own music
 (arch-music.mjs). The edit is counted in bars of the promenade, so every cut falls on a bar line. St. Gertrude's and the synagogue are kept
@@ -100,10 +101,10 @@ def fluid_music(work, events, total, soundfont, out):
         else:
             vel[i] = lambda v, tlo=tlo, thi=thi: (tlo + thi) // 2
     notes = [{'t': e['t'], 'd': min(e['d'], max(0.05, total + 1.5 - e['t'])), 'm': e['m'], 'v': vel[e['i']](e['v']), 'part': e['i']} for e in events]
-    tracks = [[(0, 'meta', (0x51, (500000).to_bytes(3, 'big'))), (0, 'meta', (0x58, bytes([4, 2, 24, 8])))]]
+    tracks: list[list[tuple]] = [[(0, 'meta', (0x51, (500000).to_bytes(3, 'big'))), (0, 'meta', (0x58, bytes([4, 2, 24, 8])))]]
     for part, voices in FLUID.items():
         for ch, prog, vol, pan, octv in voices:
-            ev = [(0, 0xc0 | ch, bytes([prog])), (0, 0xb0 | ch, bytes([7, vol])), (0, 0xb0 | ch, bytes([10, pan])), (0, 0xb0 | ch, bytes([91, 64])), (0, 0xb0 | ch, bytes([93, 0]))]
+            ev: list[tuple] = [(0, 0xc0 | ch, bytes([prog])), (0, 0xb0 | ch, bytes([7, vol])), (0, 0xb0 | ch, bytes([10, pan])), (0, 0xb0 | ch, bytes([91, 64])), (0, 0xb0 | ch, bytes([93, 0]))]
             for n in notes:
                 if n['part'] != part:
                     continue
@@ -148,7 +149,7 @@ def plan_options(fps, only=None):
     return shots, t
 
 
-def assemble_options(work, plan, w, h, fps, crf, out):
+def assemble_options(work, plan, w, h, fps, crf, out, codec='h264', best=False):
     """Each shot with its own cards over it (a kind's card from the cut, fading out to show its first house; a house's number fading in
     over it and kept to the cut), then all of them joined as they are."""
     segs = os.path.join(work, 'segs')
@@ -164,9 +165,15 @@ def assemble_options(work, plan, w, h, fps, crf, out):
             g.append(f'[{j + 1}:v]' + ','.join([f'scale={w}:{h}', 'format=rgba'] + fades) + f'[c{j}]')
             g.append(f"[{prev}][c{j}]overlay=enable='between(t,{a:.3f},{b:.3f})':format=auto[b{j + 1}]")
             prev = f'b{j + 1}'
-        g.append(f'[{prev}]format=yuv420p[v]')
+        pix = 'yuv420p10le' if codec == 'hevc' else 'yuv420p'
+        g.append(f'[{prev}]format={pix}[v]')
         seg = os.path.join(segs, f'{k:02d}-{s["name"]}.mp4')
-        subprocess.run(args + ['-filter_complex', ';'.join(g), '-map', '[v]', '-c:v', 'libx264', '-preset', 'slow', '-crf', str(crf), '-r', str(fps), seg], check=True)
+        if codec == 'hevc':   # (10-bit HEVC, tagged hvc1 so QuickTime and Apple's decoders take it)
+            venc = ['-c:v', 'libx265', '-preset', 'slow', '-crf', str(crf), '-profile:v', 'main10', '-tag:v', 'hvc1',
+                     '-x265-params', f'keyint={2 * fps}:min-keyint={fps}:colorprim=bt709:transfer=bt709:colormatrix=bt709:log-level=error']
+        else:
+            venc = ['-c:v', 'libx264', '-preset', 'slower' if best else 'slow', *(['-tune', 'film'] if best else []), '-crf', str(crf)]
+        subprocess.run(args + ['-filter_complex', ';'.join(g), '-map', '[v]', *venc, '-r', str(fps), seg], check=True)
         print(f'  {s["name"]}', end='\n' if k % 5 == 4 else '', flush=True)
     lst = os.path.join(segs, 'list.txt')
     open(lst, 'w').write(''.join(f"file '{f}'\n" for f in sorted(os.listdir(segs)) if f.endswith('.mp4')))
@@ -207,7 +214,9 @@ def main():
     ap.add_argument('--size', default='1920x1080', help='WIDTHxHEIGHT, or 720p, 1080p, 1440p, 4k')
     ap.add_argument('--fps', type=int, default=30, help='frames per second: 30, or 60 for smoother motion (twice the frames to draw); not 30 goes in the name, e.g. -60fps')
     ap.add_argument('--supersample', type=float, help='draw each frame this many times larger and scale it down (default 2 up to 1440p, 1 above)')
-    ap.add_argument('--crf', type=int, default=16, help='x264 quality: lower is better and bigger')
+    ap.add_argument('--crf', type=int, default=16, help='quality: lower is better and bigger')
+    ap.add_argument('--best', action='store_true', help='highest quality: supersample 2 at any size, CRF 12 with x264 (CRF 14 with x265) preset slower and film tuning, 320 kbit/s audio (for a master; slow, and a big file)')
+    ap.add_argument('--codec', choices=['h264', 'hevc'], help='h264 (plays everywhere) or hevc (10-bit, for frames larger than 4096x2304; default: h264, or hevc for frames too large for H.264 to play on most machines)')
     ap.add_argument('--shots', help='only these shots, comma-separated (cut together, without the end card)')
     ap.add_argument('--stills', action='store_true', help='only the first, middle and last frame of each shot, tiled')
     ap.add_argument('--silent', action='store_true', help='no sound at all')
@@ -219,7 +228,8 @@ def main():
     ap.add_argument('--work', help='folder for the intermediate files (default: work/arch, or work/arch-options)')
     ap.add_argument('--port', type=int, default=0, help='port to serve the game on (default: any free one)')
     a = ap.parse_args()
-    sys.stdout.reconfigure(line_buffering=True)
+    if hasattr(sys.stdout, 'reconfigure'):
+        sys.stdout.reconfigure(line_buffering=True)  # type: ignore[attr-defined]
 
     presets = {'720p': (1280, 720), '1080p': (1920, 1080), '1440p': (2560, 1440), '4k': (3840, 2160), '2160p': (3840, 2160)}
     try:
@@ -227,8 +237,12 @@ def main():
     except ValueError:
         mt.die(f'--size {a.size}: want WIDTHxHEIGHT, e.g. 1920x1080')
     w, h = w + w % 2, h + h % 2
-    ss = a.supersample or (2 if w * h <= 2560 * 1440 else 1)
+    ss = a.supersample or (2 if a.best or w * h <= 2560 * 1440 else 1)
     ss = min(ss, max(1.0, math.floor(math.sqrt(mt.MAX_DRAWN / (w * h)) * 100) / 100))
+    codec = a.codec or ('hevc' if w > 4096 or h > 2304 or w * h > 4096 * 2304 else 'h264')
+    if codec == 'hevc' and not a.codec:
+        print(f'note: {w}x{h} is larger than H.264 plays on most machines (4096x2304); encoding HEVC (10-bit) instead')
+    crf = (14 if codec == 'hevc' else 12) if a.best and a.crf == 16 else a.crf   # (x265's 14 is about x264's 12)
     only = [s.strip() for s in a.shots.split(',')] if a.shots else None
     if a.options:
         plan, total = plan_options(a.fps, only)
@@ -241,13 +255,13 @@ def main():
     tag = '-fluidsynth' if a.synth == 'fluidsynth' and not a.options else ''
     out = os.path.abspath(a.out or os.path.join(HERE, f'kashtan-{film}-{a.lang}-{w}x{h}{mt.rate_tag(a.fps)}-{layout}-{round(total)}s{tag}.mp4'))
     work = os.path.abspath(a.work or os.path.join(HERE, 'work', film))
-    print(f'{a.lang}: {w}x{h} {layout} at {a.fps} fps, drawn at {int(w * ss)}x{int(h * ss)}; {total:.1f} s, {len(plan)} shots, {BPM} a minute ({BAR:.3f} s a bar)')
+    print(f'{a.lang}: {w}x{h} {layout} at {a.fps} fps, drawn at {int(w * ss)}x{int(h * ss)}, {codec} CRF {crf}; {total:.1f} s, {len(plan)} shots, {BPM} a minute ({BAR:.3f} s a bar)')
     print('  ' + '  '.join(f"{s['name']} {s['dur']:.2f}" for s in plan))
 
     os.makedirs(work, exist_ok=True)
     music = os.path.join(work, 'music-fluidsynth.wav' if a.synth == 'fluidsynth' else 'music.wav')
     sf = fetch(SOUNDFONT, os.path.join(HERE, 'work', 'soundfont', 'MuseScore_General.sf3')) if a.synth == 'fluidsynth' and not a.options else None
-    plan_json = {'lang': a.lang, 'width': w, 'height': h, 'fps': a.fps, 'supersample': ss, 'xf': 0, 'total': total, 'layout': layout, 'jpegq': 0.94,
+    plan_json = {'lang': a.lang, 'width': w, 'height': h, 'fps': a.fps, 'supersample': ss, 'xf': 0, 'total': total, 'layout': layout, 'jpegq': 0.97 if a.best else 0.94,
                  'shots': plan, 'cards': cards, 'shotFiles': ['shots.js', 'arch-shots.js'], 'gameMusic': False,
                  'music': {'bpm': BPM, 'beats': BEATS, 'bars': sum(e[1] for e in EDIT), 'tail': TAIL, 'out': music}}
     t0 = time.time()
@@ -290,9 +304,9 @@ def main():
             mt.node('cards.mjs', work)
         print('\ntogether')
         if a.options:
-            assemble_options(work, plan, w, h, a.fps, a.crf, out)
+            assemble_options(work, plan, w, h, a.fps, crf, out, codec, a.best)
         else:
-            mt.assemble(work, plan, cards, total, w, h, a.fps, a.crf, out, a.silent, music=None if a.silent else music, ambient=a.ambient)
+            mt.assemble(work, plan, cards, total, w, h, a.fps, crf, out, a.silent, best=a.best, codec=codec, music=None if a.silent else music, ambient=a.ambient)
     finally:
         srv.terminate()
     print(f'\n{out}\n{w}x{h}, {total:.1f} s, {os.path.getsize(out) / 1e6:.0f} MB, made in {time.time() - t0:.0f} s')

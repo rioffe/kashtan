@@ -1,13 +1,15 @@
 FPS := 60
-SIZES := 1080x1920 1920x1080 5160x2160
+MASTER := 5160x2160
 
 # Each target builds the three sizes in order: 1080x1920 60fps, 1920x1080 60fps, 5160x2160 60fps.
+# The 5160x2160 build is the 2.39:1 master, built with --best (the highest quality).
 # All films except the trailer (which uses the game's own sound) are built with --synth fluidsynth.
 
 define BUILD
-	@for size in $(SIZES); do \
+	@for size in 1080x1920 1920x1080; do \
 		python3 $(1) $(2) --size $$size --fps $(FPS) --synth fluidsynth; \
 	done
+	python3 $(1) $(2) --size $(MASTER) --fps $(FPS) --best --synth fluidsynth
 endef
 
 arch:
@@ -41,8 +43,9 @@ synagogue:
 	$(call BUILD,make_landmarks.py,--film synagogue)
 
 trailer:
-	@for size in $(SIZES); do \
+	@for size in 1080x1920 1920x1080; do \
 		python3 make_trailer.py --size $$size --fps $(FPS); \
 	done
+	python3 make_trailer.py --size $(MASTER) --fps $(FPS) --best
 
 .PHONY: arch bike cat chestnut church gardens holiday room seasons synagogue trailer
