@@ -250,6 +250,7 @@ cushion at the taker's end. The game ends with a caption: *"Spassky resigned, an
 Fischer."*
 
 ![Dad's chess set on the sofa](images/15-dads-chess-set.jpg)
+*Dad's chess set in the middle of the sofa: Latvian pieces from the fifties on a folding Soviet board.*
 
 The window is where the game began, and the view from it changed as much as anything:
 
@@ -318,12 +319,14 @@ it after a photograph: the chain inside the rear stays, the front reflector on i
 valve on each wheel, the tyres' dense chevron ribs, and hands on the grips with thumbs.
 
 ![The Orlyonok against the wall by the entrance](images/21-orlyonok.jpg)
+*The Orlyonok against the wall by the entrance.*
 
 Click it and you ride. The next day (`f5abcc2`) the ride went *out of the gateway and round our blocks*: Stabu iela both
 ways, the four cross streets north of it, and the streets beyond. Until then the town had been a backdrop. Now you could
 ride into it, and it needed building.
 
 ![Riding the Orlyonok through town at sunset](images/22-orlyonok-in-town.jpg)
+*Riding the Orlyonok through town at sunset.*
 
 > **Under the hood: collision without a physics engine**
 >
