@@ -225,7 +225,7 @@ Fonts are loaded explicitly and checked. If they didn't load, the card is still 
 
 ## Putting it together: `assemble()`
 
-One ffmpeg run, one filtergraph:
+One ffmpeg run, one filtergraph (two runs with a poster):
 
 - **Video:**
   - Each clip is normalised (`settb`, `fps`, `setpts`).
@@ -234,8 +234,12 @@ One ffmpeg run, one filtergraph:
   - Each card is looped to the trailer's length, its alpha faded in and out, and overlaid only between `in` and
     `out`.
   - A global fade from and to black, then the output pixel format.
+  - **The poster** (`poster_time()`; on unless `--no-poster`), for the players and sites that show a video's first
+    frame: a first run takes the finished frame at the poster's time, raw, decoding only up to it; the main run pads the
+    film with a frame at its start (`tpad`) and lays the still over it (`overlay`). `concat` would not do: it takes a
+    one-frame segment to last no time at all.
 - **Audio:** trimmed to the trailer, then a gentle compressor, `loudnorm` to −16 LUFS (true peak −1.5 dB), and fades
-  in and out.
+  in and out; with a poster, a frame's worth of samples later.
 - **Encoding:**
   - **H.264** by default: High profile, `slow`, CRF 16. With `--best`: `slower`, `film` tuning, CRF 12.
   - **HEVC** (10-bit Main 10, tagged `hvc1`, x265 `slow`) for frames larger than H.264 plays on most machines,

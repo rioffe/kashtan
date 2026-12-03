@@ -195,6 +195,7 @@ def main():
     ap.add_argument('--shots', help='only these shots, comma-separated (cut together, without the words)')
     ap.add_argument('--stills', action='store_true', help='only the first, middle and last frame of each shot, tiled')
     ap.add_argument('--silent', action='store_true', help='no sound at all')
+    mt.poster_args(ap)
     ap.add_argument('--music-only', action='store_true', help='only make the music (work/seasons/music.wav)')
     ap.add_argument('--synth', default='fluidsynth', choices=['fluidsynth', 'web'], help="what plays the music through the SoundFont: FluidSynth (brew install fluid-synth), or Chrome's Web Audio (seasons-music.mjs); web goes in the name")
     ap.add_argument('--reuse', action='store_true', help="keep the last render's pictures, words and game sound in the work folder: only make the music and put the film together again")
@@ -219,6 +220,7 @@ def main():
     crf = (14 if codec == 'hevc' else 12) if a.best and a.crf == 16 else a.crf   # (x265's 14 is about x264's 12)
     only = [s.strip() for s in a.shots.split(',')] if a.shots else None
     plan, cards, total, notes, sections = plan_edit(a.fps, only)
+    poster = mt.choose_poster(a, total, a.fps, mt.poster_time(plan, cards, total, a.fps))
     layout = 'scope' if w / h > 2.1 else 'landscape' if w > h else 'square' if w == h else 'portrait'
     tag = '-web' if a.synth == 'web' else ''
     out = os.path.abspath(a.out or os.path.join(HERE, f'kashtan-seasons-{a.lang}-{w}x{h}{mt.rate_tag(a.fps)}-{layout}-{round(total)}s{tag}.mp4'))
@@ -246,7 +248,7 @@ def main():
             mt.die(f"--reuse: the last render's {os.path.relpath(missing[0], HERE) if missing else 'sound'} is not there to keep; render without --reuse first")
         print('\nmusic'); json.dump(plan_json, open(os.path.join(work, 'plan.json'), 'w')); make_music()
         print('\ntogether')
-        mt.assemble(work, plan, cards, total, w, h, a.fps, crf, out, False, best=a.best, codec=codec, music=music, ambient=a.ambient)
+        mt.assemble(work, plan, cards, total, w, h, a.fps, crf, out, False, best=a.best, codec=codec, music=music, ambient=a.ambient, poster=poster)
         print(f'\n{out}\n{w}x{h}, {total:.1f} s, {os.path.getsize(out) / 1e6:.0f} MB, made in {time.time() - t0:.0f} s')
         return
     for sub in ('clips', 'cards', 'stills'):
@@ -274,7 +276,7 @@ def main():
             print('\nwords')
             mt.node('cards.mjs', work)
         print('\ntogether')
-        mt.assemble(work, plan, cards, total, w, h, a.fps, crf, out, a.silent, best=a.best, codec=codec, music=None if a.silent else music, ambient=a.ambient)
+        mt.assemble(work, plan, cards, total, w, h, a.fps, crf, out, a.silent, best=a.best, codec=codec, music=None if a.silent else music, ambient=a.ambient, poster=poster)
     finally:
         srv.terminate()
     print(f'\n{out}\n{w}x{h}, {total:.1f} s, {os.path.getsize(out) / 1e6:.0f} MB, made in {time.time() - t0:.0f} s')

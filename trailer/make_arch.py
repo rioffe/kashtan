@@ -220,6 +220,7 @@ def main():
     ap.add_argument('--shots', help='only these shots, comma-separated (cut together, without the end card)')
     ap.add_argument('--stills', action='store_true', help='only the first, middle and last frame of each shot, tiled')
     ap.add_argument('--silent', action='store_true', help='no sound at all')
+    mt.poster_args(ap)
     ap.add_argument('--music-only', action='store_true', help='only make the music (work/arch/music.wav)')
     ap.add_argument('--synth', default='web', choices=['web', 'fluidsynth'], help="what plays the music: Chrome's Web Audio (arch-music.mjs), or FluidSynth through the SoundFont (the same composition as MIDI); fluidsynth goes in the name")
     ap.add_argument('--options', action='store_true', help='not the film: five houses of each kind to choose its from, numbered, without sound (--shots: kinds or houses, e.g. castle,ao-perp-2)')
@@ -247,9 +248,10 @@ def main():
     if a.options:
         plan, total = plan_options(a.fps, only)
         cards = [c for s in plan for c in s['cards']]   # (for cards.mjs to draw: each shot lays its own over itself)
-        a.silent = True
+        a.silent, poster = True, None
     else:
         plan, cards, total = plan_edit(a.fps, only)
+        poster = mt.choose_poster(a, total, a.fps, mt.poster_time(plan, cards, total, a.fps))
     layout = 'scope' if w / h > 2.1 else 'landscape' if w > h else 'square' if w == h else 'portrait'
     film = 'arch-options' if a.options else 'arch'
     tag = '-fluidsynth' if a.synth == 'fluidsynth' and not a.options else ''
@@ -306,7 +308,7 @@ def main():
         if a.options:
             assemble_options(work, plan, w, h, a.fps, crf, out, codec, a.best)
         else:
-            mt.assemble(work, plan, cards, total, w, h, a.fps, crf, out, a.silent, best=a.best, codec=codec, music=None if a.silent else music, ambient=a.ambient)
+            mt.assemble(work, plan, cards, total, w, h, a.fps, crf, out, a.silent, best=a.best, codec=codec, music=None if a.silent else music, ambient=a.ambient, poster=poster)
     finally:
         srv.terminate()
     print(f'\n{out}\n{w}x{h}, {total:.1f} s, {os.path.getsize(out) / 1e6:.0f} MB, made in {time.time() - t0:.0f} s')

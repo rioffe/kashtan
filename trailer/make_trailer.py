@@ -54,10 +54,54 @@ XF = 0.6             # crossfade between shots, seconds
 MIN_STRETCH = 0.85   # shots are not cut below 85% of their length while there are shots left to drop
 MAX_DRAWN = 7680 * 4320   # the most pixels Chrome grants a WebGL drawing buffer (an 8K frame)
 MIN_CAPTION = 2.0    # a caption with less time than this on screen is left out
+FADE_IN = 1.0        # the picture's fade from black at the start, seconds
 
 
 def die(msg) -> NoReturn:
     sys.exit('make_trailer: ' + msg)
+
+
+def fade_out(total):
+    """How long the picture fades to black at the end."""
+    return min(1.6, total * 0.05)
+
+
+def poster_time(plan, cards, total, fps):
+    """The poster: the frame put first, before the film, for the players and sites that show a video's first frame (the film's own is
+    black). The title card ('title' or '...-title'; with none, the first card, as the holiday film's greeting at its end) fully up, 0.1 s
+    before it starts to fade out, on a whole frame clear of the picture's fades from and to black and of the crossfades; None with no
+    cards (a --shots cut has none)."""
+    title = next((c for c in cards if c['card'] == 'title' or c['card'].endswith('-title')), cards[0] if cards else None)
+    if not title:
+        return None
+    lo = max(title['in'] + title['fade'], FADE_IN)
+    hi = min(title['out'] - title['fade'], total - fade_out(total)) - 0.1
+    xfades = [(s['start'], s['start'] + s['xf']) for s in plan[1:] if s['xf'] > 0]   # (as assemble lays them: the first shot's xf is not used)
+    k = math.floor(hi * fps + 1e-6)
+    while k >= lo * fps - 1e-6:
+        if not any(a <= k / fps <= b for a, b in xfades):
+            return k / fps
+        k -= 1
+    return None
+
+
+def poster_args(ap, prefix=''):
+    """--poster and --no-poster, the same for every film."""
+    ap.add_argument('--poster', type=float, metavar='SECONDS', help=f"{prefix}the frame put first, before the film, for the players and sites "
+                    "that show a video's first frame (the film's own is black) (default: the title card fully up, a little before it fades)")
+    ap.add_argument('--no-poster', action='store_true', help=f'{prefix}no poster frame: the film starts from black')
+
+
+def choose_poster(a, total, fps, auto):
+    """--poster's time (on a whole frame), or else `auto` (poster_time's); None with --no-poster."""
+    if a.no_poster:
+        return None
+    if a.poster is None:
+        return auto
+    k = round(a.poster * fps)
+    if not 0 <= k < round(total * fps):
+        die(f'--poster {a.poster:g}: not in the film (0 to {total:.1f} s)')
+    return k / fps
 
 
 def rate_tag(fps):
@@ -178,9 +222,10 @@ def contact_sheets(work, plan):
         print('  ' + out)
 
 
-def assemble(work, plan, cards, total, w, h, fps, crf, out, silent, best=False, codec='h264', music=None, ambient=1.0):
+def assemble(work, plan, cards, total, w, h, fps, crf, out, silent, best=False, codec='h264', music=None, ambient=1.0, poster=None):
     """The clips joined (crossfaded, or cut where a shot's xf is 0), the cards over them, the sound under them. With `music` (a WAV
-    the length of the cut) the game's own sound, at `ambient`, is mixed under it."""
+    the length of the cut) the game's own sound, at `ambient`, is mixed under it. With `poster` (a time, from choose_poster) the frame
+    at that time goes first, before the film, and the sound starts a frame later with it."""
     args = ['ffmpeg', '-hide_banner', '-loglevel', 'error', '-stats', '-y']
     for s in plan:
         args += ['-i', os.path.join(work, 'clips', s['name'] + '.mp4')]
@@ -206,9 +251,26 @@ def assemble(work, plan, cards, total, w, h, fps, crf, out, silent, best=False, 
         g.append(f'[{n + j}:v]scale={w}:{h},format=rgba,fade=t=in:st={a:.3f}:d={f:.2f}:alpha=1,fade=t=out:st={b - f:.3f}:d={f:.2f}:alpha=1[c{j}]')
         g.append(f"[{prev}][c{j}]overlay=enable='between(t,{a:.3f},{b:.3f})':format=auto[o{j}]")
         prev = f'o{j}'
-    vf = min(1.6, total * 0.05)
+    vf = fade_out(total)
     pix = 'yuv420p10le' if codec == 'hevc' else 'yuv420p'
-    g.append(f'[{prev}]fade=t=in:st=0:d=1.0,fade=t=out:st={total - vf:.3f}:d={vf:.2f},format={pix}[vout]')
+    fades = f'[{prev}]fade=t=in:st=0:d={FADE_IN},fade=t=out:st={total - vf:.3f}:d={vf:.2f}'
+    end = total
+    if poster is None:
+        g.append(f'{fades},format={pix}[vout]')
+    else:
+        # the frame at `poster` just as the encoder would get it, kept raw (a pass that only decodes up to it), then put first
+        g.append(f'{fades},format=yuv444p[film]')
+        k, still = round(poster * fps), os.path.join(work, 'poster.yuv')
+        print(f'  poster: the frame at {k / fps:.2f} s, put first')
+        subprocess.run([*args, '-filter_complex', ';'.join(g + [f'[film]trim=start_frame={k}:end_frame={k + 1}[p]']), '-map', '[p]',
+                        '-frames:v', '1', '-f', 'rawvideo', '-pix_fmt', 'yuv444p', still], check=True)
+        P = A + (0 if silent else 2 if music else 1)   # (after the sound, so the sound's inputs keep their numbers)
+        args += ['-f', 'rawvideo', '-pixel_format', 'yuv444p', '-video_size', f'{w}x{h}', '-framerate', str(fps), '-i', still]
+        # (the film a frame later, the still laid over the frame added before it; concat would not do, as it takes a one-frame
+        # segment to last no time at all)
+        g.append(f'[{P}:v]setsar=1,format=yuv444p[still];[film]tpad=start=1:start_mode=add:color=black[later];'
+                 f'[later][still]overlay=eof_action=pass:repeatlast=0:format=yuv444,format={pix}[vout]')
+        end = total + 1 / fps
     maps = ['-map', '[vout]']
     if not silent:
         af = min(2.5, total * 0.08)
@@ -218,7 +280,8 @@ def assemble(work, plan, cards, total, w, h, fps, crf, out, silent, best=False, 
                      f'[{A + 1}:a]atrim=0:{total:.3f},asetpts=PTS-STARTPTS,aresample=48000[mus];[mus][amb]amix=inputs=2:duration=first:normalize=0[mix]')
             src = '[mix]'
         g.append(f'{src}atrim=0:{total:.3f},asetpts=PTS-STARTPTS,acompressor=threshold=0.05:ratio=2.5:attack=20:release=400,'
-                 f'loudnorm=I=-16:TP=-1.5:LRA=11,afade=t=in:st=0:d=0.8,afade=t=out:st={total - af:.3f}:d={af:.2f},aresample=48000[aout]')
+                 f'loudnorm=I=-16:TP=-1.5:LRA=11,afade=t=in:st=0:d=0.8,afade=t=out:st={total - af:.3f}:d={af:.2f},aresample=48000'
+                 + ('' if poster is None else f',adelay=delays={round(48000 / fps)}S:all=1') + '[aout]')   # (a frame's worth of samples)
         maps += ['-map', '[aout]', '-c:a', 'aac', '-b:a', '320k' if best else '256k']
     if codec == 'hevc':   # (10-bit HEVC, tagged hvc1 so QuickTime and Apple's decoders take it; any size up to 8K)
         venc = ['-c:v', 'libx265', '-preset', 'slow', '-crf', str(crf), '-profile:v', 'main10', '-tag:v', 'hvc1',
@@ -227,7 +290,7 @@ def assemble(work, plan, cards, total, w, h, fps, crf, out, silent, best=False, 
         venc = ['-c:v', 'libx264', '-preset', 'slower' if best else 'slow', *(['-tune', 'film'] if best else []), '-crf', str(crf), '-profile:v', 'high',
                 '-g', str(2 * fps)]
     args += ['-filter_complex', ';'.join(g), *maps, *venc, '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709',
-             '-pix_fmt', pix, '-r', str(fps), '-movflags', '+faststart', '-t', f'{total:.3f}', out]
+             '-pix_fmt', pix, '-r', str(fps), '-movflags', '+faststart', '-t', f'{end:.3f}', out]
     subprocess.run(args, check=True)
 
 
@@ -247,6 +310,7 @@ def main():
     ap.add_argument('--crf', type=int, default=16, help='x264 quality: lower is better and bigger (16 is near transparent, 20 is lighter)')
     ap.add_argument('--shots', help='only these shots, comma-separated, in the usual order (default: chosen to fit the duration)')
     ap.add_argument('--silent', action='store_true', help='no soundtrack (skips the real-time sound pass)')
+    poster_args(ap)
     ap.add_argument('--stills', action='store_true', help='only draw the first, middle and last frame of each shot, and tile them')
     ap.add_argument('--out', help='output file (default: kashtan-trailer-WxH-LAYOUT-Ns.mp4 here)')
     ap.add_argument('--work', default=os.path.join(HERE, 'work'), help='folder for the intermediate files')
@@ -291,6 +355,7 @@ def main():
 
     only = [s.strip() for s in a.shots.split(',')] if a.shots else None
     plan, cards, total, k, dropped, skipped = plan_edit(a.duration, a.fps, only)
+    poster = choose_poster(a, total, a.fps, poster_time(plan, cards, total, a.fps))
     layout = 'scope' if w / h > 2.1 else 'landscape' if w > h else 'square' if w == h else 'portrait'
     out = os.path.abspath(a.out or os.path.join(HERE, f'kashtan-trailer-{w}x{h}{rate_tag(a.fps)}-{layout}-{round(a.duration)}s.mp4'))
     work = os.path.abspath(a.work)
@@ -327,7 +392,7 @@ def main():
         print('\nwords')
         node('cards.mjs', work)
         print('\ntogether')
-        assemble(work, plan, cards, total, w, h, a.fps, crf, out, a.silent, a.best, codec)
+        assemble(work, plan, cards, total, w, h, a.fps, crf, out, a.silent, a.best, codec, poster=poster)
     finally:
         srv.terminate()
     mb = os.path.getsize(out) / 1e6

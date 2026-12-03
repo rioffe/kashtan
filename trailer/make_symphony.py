@@ -269,6 +269,7 @@ def video(a, work, sf):
     plans = {n: plan_movement(n, scores[n], fps) for n in which}
     passes = {k: v for n in which for k, v in passes_of(n, plans[n][0]).items()}
     total = sum(scores[n]['total'] + (GAP.get(n, 0) if n != which[-1] else 0) for n in which)
+    poster = mt.choose_poster(a, total, fps, mt.poster_time(*plans[which[0]], scores[which[0]]['total'], fps))   # (the first movement's title)
     print(f'\n{w}x{h} {layout} at {fps} fps, drawn at {int(w * ss)}x{int(h * ss)}, {codec} CRF {crf}; {total:.1f} s, {sum(len(plans[n][0]) for n in which)} shots in {len(passes)} passes')
 
     site = mt.build_site(film)
@@ -344,12 +345,24 @@ def video(a, work, sf):
                 '-x265-params', f'keyint={2 * fps}:min-keyint={fps}:colorprim=bt709:transfer=bt709:colormatrix=bt709:log-level=error']
     else:
         venc = ['-c:v', 'libx264', '-preset', 'slower' if a.best else 'slow', *(['-tune', 'film'] if a.best else []), '-crf', str(crf), '-profile:v', 'high', '-g', str(2 * fps)]
-    subprocess.run(['ffmpeg', '-hide_banner', '-loglevel', 'error', '-stats', '-y', *ins, '-i', music,
-                    '-filter_complex', ''.join(f'[{i}:v]setsar=1[s{i}];' for i in range(len(segs))) + ''.join(f'[s{i}]' for i in range(len(segs)))
-                    + f'concat=n={len(segs)}:v=1:a=0,fps={fps},format={pix}[v]',
-                    '-map', '[v]', '-map', f'{len(segs)}:a', *venc, '-pix_fmt', pix,
+    M = len(segs)   # (the music's input)
+    cat = ''.join(f'[{i}:v]setsar=1[s{i}];' for i in range(M)) + ''.join(f'[s{i}]' for i in range(M)) + f'concat=n={M}:v=1:a=0,fps={fps}'
+    if poster is None:
+        g, amap, end = f'{cat},format={pix}[v]', f'{M}:a', total
+    else:   # (the frame at `poster`, raw from the movements as the last encode gets them, put first; the music a frame later)
+        k, still = round(poster * fps), os.path.join(film, 'poster.yuv')
+        print(f'  poster: the frame at {k / fps:.2f} s, put first')
+        subprocess.run(['ffmpeg', '-hide_banner', '-loglevel', 'error', '-y', *ins, '-filter_complex', f'{cat},trim=start_frame={k}:end_frame={k + 1}[p]',
+                        '-map', '[p]', '-frames:v', '1', '-f', 'rawvideo', '-pix_fmt', 'yuv420p', still], check=True)
+        ins += ['-f', 'rawvideo', '-pixel_format', 'yuv420p', '-video_size', f'{w}x{h}', '-framerate', str(fps), '-i', still]
+        g = (f'{cat},tpad=start=1:start_mode=add:color=black[later];[{M + 1}:v]setsar=1,format=yuv420p[still];'   # (as make_trailer.assemble's)
+             f'[later][still]overlay=eof_action=pass:repeatlast=0:format=yuv420,format={pix}[v];'
+             f'[{M}:a]adelay=delays={round(48000 / fps)}S:all=1[a]')
+        amap, end = '[a]', total + 1 / fps
+    subprocess.run(['ffmpeg', '-hide_banner', '-loglevel', 'error', '-stats', '-y', *ins[:2 * M], '-i', music, *ins[2 * M:],
+                    '-filter_complex', g, '-map', '[v]', '-map', amap, *venc, '-pix_fmt', pix,
                     '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-c:a', 'aac', '-b:a', '320k',
-                    '-movflags', '+faststart', '-t', f'{total:.3f}', out], check=True)
+                    '-movflags', '+faststart', '-t', f'{end:.3f}', out], check=True)
     print(f'\n{out}\n{w}x{h}, {total:.1f} s, {os.path.getsize(out) / 1e6:.0f} MB, made in {time.time() - t0:.0f} s')
 
 
@@ -366,6 +379,7 @@ def main():
                     'CRF 12 with x264 preset slower (CRF 14 with x265), frames grabbed at JPEG 0.97, the movements near-lossless until the last encode')
     ap.add_argument('--codec', choices=['h264', 'hevc'], help='with --video: h264 (plays everywhere) or hevc (10-bit; default for frames larger than 4096x2304)')
     ap.add_argument('--port', type=int, default=0, help='with --video: port to serve the game on (default: any free one)')
+    mt.poster_args(ap, 'with --video: ')
     ap.add_argument('--reuse', action='store_true', help="with --video: keep each pass's pictures from the last render where its shots, size and frame rate are the same")
     ap.add_argument('--work', default=os.path.join(HERE, 'work', 'symphony'), help='folder for the intermediate files')
     ap.add_argument('--out', help='output file (default: kashtan-symphony-N-NAME-fluidsynth.wav, or for the film kashtan-symphony-WxH-LAYOUT-Ns.mp4, here)')

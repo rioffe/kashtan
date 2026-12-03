@@ -214,7 +214,8 @@ The pictures are the films' own shots, cut on the symphony's bar lines. Each mov
   - the game's own title at the end.
 - **Assembly:** each movement is put together on its own (`assemble` in `make_trailer.py`) and faded from and to black.
   The movements and the silences' cards are then joined, and the symphony is laid under them as it is, without the
-  game's own sound.
+  game's own sound. The poster, the frame put first (`--poster`, as the trailer's), is the first movement's title fully
+  up, at 8.1 s, taken from the movements as the last encode gets them; the symphony starts a frame later with the film.
 - **How long it takes:** at 1080p with supersampling, a whole run takes about an hour (61 minutes; 2.9 GB at the
   default `--crf 16`, about 20 Mb/s). `--reuse` keeps each pass's pictures where its shots, size and frame rate haven't
   changed, so changing the words or the music takes a few minutes. The 720p stills of every shot take about 8½ minutes.

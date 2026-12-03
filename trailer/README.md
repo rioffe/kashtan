@@ -59,6 +59,8 @@ python3 make_trailer.py --size 720p --duration 30 --stills        # look at the 
 | `--crf` | `16` | x264 quality. 16 is close to lossless (about 25 Mbit/s at 1080p); 20–22 gives a lighter file for the web. |
 | `--shots` | chosen to fit | only these shots, comma-separated, e.g. `--shots gate,candles,cat,year` |
 | `--silent` | | no soundtrack. Skips the real-time sound pass. |
+| `--poster` | the title card | the frame put first, before the film, for the players and sites that show a video's first frame (the film's own is black: it fades in). By default the title card fully up, 0.1 s before it starts to fade out, clear of the fades and the crossfades: in the trailer the title over May near the end, in A Year on the Orlyonok 3.0 s. A film with no title card takes its first card (the holiday film's greeting, at 49.3 s); a `--shots` cut has none. `--poster SECONDS` takes the frame at that time instead. The sound starts a frame later, with the film. Every `make_*.py` takes it, and `--no-poster`. |
+| `--no-poster` | | no poster frame: the film starts from black |
 | `--stills` | | draws only the first, middle and last frame of each shot, then tiles them |
 | `--out` | `kashtan-trailer-WxH-LAYOUT-Ns.mp4` | output file. The layout is `landscape`, `scope`, `portrait` or `square`; at a frame rate other than 30 it follows the size, as in `1920x1080-60fps`. |
 | `--work` | `work/` | folder for the intermediate files |
@@ -639,7 +641,7 @@ movements bar by bar, the motifs and the orchestra.
 | `sf2.mjs` | Reads a SoundFont (SF2, or SF3 with its samples Ogg-compressed): a General MIDI instrument's zones and samples. |
 | `smf.py` | Reads and writes Standard MIDI Files: a score's tracks, notes, tempo and bars; the MIDI FluidSynth plays. |
 | `filter_wind.py` | Filters the wind out of a film's soundtrack: spectral subtraction of the noise floor from the ambient track (the game's own sound), then the same re-mix chain, re-muxed with the video copied unchanged. |
-| `prepend_frame.py` | Prepends a frame from a given time in a video to its beginning: `python3 prepend_frame.py VIDEO SECONDS` writes `<name>-prepend-frame.mp4`, the frame at SECONDS as the first frame and the original audio delayed by one frame. |
+| `prepend_frame.py` | Prepends a frame from a given time in a video to its beginning: `python3 prepend_frame.py VIDEO SECONDS` writes `<name>-prepend-frame.mp4`, the frame at SECONDS as the first frame and the original audio delayed by one frame. The films now get their poster as they are made (`--poster`); this is for the ones made before, and it encodes the film a second time. |
 | `ARCHITECTURE.md`, `.pdf` | How the parts fit together. The PDF is built from the Markdown with `spec2pdf.sh --no-click ARCHITECTURE.md`, run in this folder (pandoc, XeLaTeX and mermaid-filter; the script is in the speccheck project). |
 | `work/` | Everything intermediate. Safe to delete. |
 

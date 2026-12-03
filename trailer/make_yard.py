@@ -221,6 +221,7 @@ def main():
     ap.add_argument('--shots', help='only these shots, comma-separated (cut together, without the end card)')
     ap.add_argument('--stills', action='store_true', help='only the first, middle and last frame of each shot, tiled')
     ap.add_argument('--silent', action='store_true', help='no sound at all')
+    mt.poster_args(ap)
     ap.add_argument('--music-only', action='store_true', help='only make the music (work/FILM/music.wav)')
     ap.add_argument('--synth', default='web', choices=['web', 'fluidsynth'], help="what plays the music: Chrome's Web Audio (yard-music.mjs), or FluidSynth through the SoundFont (the same composition as MIDI); fluidsynth goes in the name")
     ap.add_argument('--ambient', type=float, default=2.0, help="how loud the game's own sound is under the music (the wind, the birds, the fire)")
@@ -244,6 +245,7 @@ def main():
     crf = (14 if codec == 'hevc' else 12) if a.best and a.crf == 16 else a.crf   # (x265's 14 is about x264's 12)
     only = [s.strip() for s in a.shots.split(',')] if a.shots else None
     plan, cards, total = plan_edit(a.fps, a.film, only)
+    poster = mt.choose_poster(a, total, a.fps, mt.poster_time(plan, cards, total, a.fps))
     F = FILMS[a.film]; BPM, BEATS, TAIL = F['bpm'], F['beats'], F['tail']; BAR = BEATS * 60 / BPM
     layout = 'scope' if w / h > 2.1 else 'landscape' if w > h else 'square' if w == h else 'portrait'
     tag = '-fluidsynth' if a.synth == 'fluidsynth' else ''
@@ -297,7 +299,7 @@ def main():
             print('\nwords')
             mt.node('cards.mjs', work)
         print('\ntogether')
-        mt.assemble(work, plan, cards, total, w, h, a.fps, crf, out, a.silent, best=a.best, codec=codec, music=None if a.silent else music, ambient=a.ambient)
+        mt.assemble(work, plan, cards, total, w, h, a.fps, crf, out, a.silent, best=a.best, codec=codec, music=None if a.silent else music, ambient=a.ambient, poster=poster)
     finally:
         srv.terminate()
     print(f'\n{out}\n{w}x{h}, {total:.1f} s, {os.path.getsize(out) / 1e6:.0f} MB, made in {time.time() - t0:.0f} s')
