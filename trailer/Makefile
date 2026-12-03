@@ -36,6 +36,9 @@ holiday:
 room:
 	$(call BUILD,make_room.py,)
 
+rowan:
+	$(call BUILD,make_yard.py,--film rowan)
+
 seasons:
 	$(call BUILD,make_seasons.py,)
 
@@ -48,4 +51,11 @@ trailer:
 	done
 	python3 make_trailer.py --size $(MASTER) --fps $(FPS) --best
 
-.PHONY: arch bike cat chestnut church gardens holiday room seasons synagogue trailer
+symphony:
+	python3 make_symphony.py --movement all
+	@for size in 1080x1920 1920x1080; do \
+		python3 make_symphony.py --video --size $$size --fps $(FPS); \
+	done
+	python3 make_symphony.py --video --size $(MASTER) --fps $(FPS) --best
+
+.PHONY: arch bike cat chestnut church gardens holiday room rowan seasons synagogue trailer symphony
