@@ -170,20 +170,37 @@ function hnStar(R, w, th, lift){ const THREE = T.THREE, tri = up => [0, 1, 2].ma
   return T.mergeGeometries(geos); }
 
 /* ---------------------------------------------------------------- the candles and their flames
-   Plain white candles, a centimetre thick and 8.6 cm long, each a little out of true, a drip or two of wax down from its rim; the wick
-   black and curled, its tip a coal. The flame: a picture drawn each frame by its own little program, turned to face the camera, a
-   teardrop yellow-white in its heart, orange at its edge, blue at its root and a dark cone round the wick, breathing and leaning as a
-   flame does in a still room; a glow round it, and a wider one, as the eye sees a flame in the dark (kept a few pixels across however far
+   Plain white candles, a centimetre thick and 8.6 cm long, each its own and none quite true (a slow swell, a little out of round, a
+   little leaning), the rim burnt down unevenly and wax run down from it in lumpy, beaded runs, some short and some far down; the wick
+   black and curled, its tip a coal. The flame: a picture drawn each frame by its own little program, turned to face the camera, as the
+   campfire's flames are (a noise field rising through it, its colour from how hot it is there), in a taper's flame's shape: a slim
+   almond about 6 mm by 22, round below and drawn to a point, white in its heart, pale yellow, warmer at its edge and tip, its root blue
+   round the wick, steady at its root, breathing and leaning as a flame does in a still room, its tip licking; a glow round it, and a wider one, as the eye sees a flame in the dark (kept a few pixels across however far
    off, so from the yard each is still a point of light). The light they give: a warm light at the middle of each side's flames and one at
    the shamash's, as bright as the candles lit, with the flames' flicker in it; the middle one casts shadows. */
 var HN_CANDLE = { r: 5.4, h: 86 };
-function hnCandleGeo(seed){ const THREE = T.THREE, r = rng_(seed), R = HN_CANDLE.r, H = HN_CANDLE.h;
-  const P = hnProfile([[0, 0, 1], [R - 0.3, 0, 1], [R, 0.4], [R, H - 1.4, 1], [R - 0.15, H - 0.5], [R - 0.7, H, 1], [R - 1.4, H - 0.35], [2.6, H - 1.3], [0.8, H - 1.6], [0, H - 1.6, 1]], 0.6);
-  const drips = Array.from({ length: 1 + Math.floor(r() * 2.2) }, () => ({ a: r() * Math.PI * 2, len: 4 + r() * 13, w: 0.22 + r() * 0.18 }));
-  const g = hnLathe(P, 40, (i, a, rr, y) => { let k = 1; for (const d of drips){ const da = Math.atan2(Math.sin(a - d.a), Math.cos(a - d.a)), q = (H - y) / d.len;
-      if (q > -0.05 && q < 1.15){ const wq = q < 1 ? 1 : 1 - (q - 1) / 0.15, bulb = q > 0.8 && q < 1.12 ? 0.05 * Math.sin((q - 0.8) / 0.32 * Math.PI) : 0; k = Math.max(k, 1 + (0.075 * wq + bulb) * Math.exp(-((da / d.w) ** 2))); } }
-    return [k, 0]; }, () => 1);
-  const tilt = (r() - 0.5) * 0.03, tz = (r() - 0.5) * 0.03; g.rotateZ(tilt); g.rotateX(tz);
+function hnCandleGeo(seed){ const THREE = T.THREE, r = rng_(seed), R = HN_CANDLE.r, H = HN_CANDLE.h, ang = x => Math.atan2(Math.sin(x), Math.cos(x));
+  const P = hnProfile([[0, 0, 1], [R - 0.3, 0, 1], [R, 0.4], [R, H - 1.6, 1], [R - 0.1, H - 0.6], [R - 0.6, H, 1], [R - 1.3, H - 0.45], [2.6, H - 1.5], [0.8, H - 1.8], [0, H - 1.8, 1]], 0.4);
+  // (the wax that has run: four to seven runs from the rim, each a lumpy rope of wax a millimetre or two across, wandering a little as it
+  // went, thinner as it goes, ending in a bead; most short, some a good way down)
+  const nd = 4 + Math.floor(r() * 3.5), drips = Array.from({ length: nd }, (_, j) => { const long = r() < 0.45;
+    return { a: (j + 0.15 + r() * 0.7) / nd * Math.PI * 2, len: long ? 24 + r() * 40 : 5 + r() * 16, w: 1.0 + r() * 0.9, t: 0.7 + r() * 0.6,
+      mea: 0.2 + r() * 0.6, wf: 0.1 + r() * 0.15, ph: r() * 6.3, bead: 1.4 + r() * 0.5, lf: 0.35 + r() * 0.35, lp: r() * 6.3 }; });
+  // (and the candle not quite true: a slow swell along it and a little out of round; the rim burnt down unevenly, lower where wax ran over)
+  const sw = [r() * 6.3, r() * 6.3, r() * 6.3], ov = 0.01 + r() * 0.015, oa = r() * 3.14;
+  const g = hnLathe(P, 72, (i, a, rr, y) => {
+    let k = 1 + 0.012 * Math.sin(y * 0.11 + sw[0]) + 0.007 * Math.sin(y * 0.29 + sw[1]) + ov * Math.cos(2 * (a - oa)) * hnC(y / 3), dy = 0, out = 0;
+    if (y > H - 2.4){ let rim = 0.3 * Math.sin(a * 2 + sw[2]) + 0.18 * Math.sin(a * 5 + sw[0]);
+      for (const d of drips) rim -= 0.8 * Math.exp(-((ang(a - d.a) * R / (d.w * 1.8)) ** 2));
+      dy = hnC((y - (H - 2.4)) / 2.4) * rim; }
+    for (const d of drips){ const along = H - y, q = along / d.len; if (q < -0.04 || q > 1.2) continue;
+      const lat = d.mea * Math.sin(along * d.wf + d.ph) * hnC(q * 4), bead = q > 0.78 ? Math.sin(hnC((q - 0.78) / 0.22) * Math.PI / 2) : 0;
+      let th = d.t * (1 - 0.3 * hnC(q)) * (1 + (d.bead - 1) * bead) * (1 + 0.5 * hnC(1 - q * 12)) * (1 + 0.22 * Math.sin(along * d.lf + d.lp) * hnC(q * 3)),   // (lumpy, one flow over another)
+        wq = d.w * (1 + 0.3 * bead) * (1 + 0.6 * hnC(1 - q * 10));
+      if (q > 1){ const c = (along - d.len) / (wq * 1.1); if (c >= 1) continue; th *= Math.sqrt(1 - c * c); wq *= Math.sqrt(1 - c * c); }   // (its end rounded)
+      const sd = (ang(a - d.a) * R - lat) / wq; if (Math.abs(sd) < 1) out = Math.max(out, th * Math.sqrt(1 - sd * sd)); }
+    return [k + out / R, dy]; }, () => 1);
+  const tilt = (r() - 0.5) * 0.04, tz = (r() - 0.5) * 0.04; g.rotateZ(tilt); g.rotateX(tz);
   const wick = new THREE.CatmullRomCurve3([new THREE.Vector3(0, H - 2.5, 0), new THREE.Vector3(0.2, H + 2.5, 0), new THREE.Vector3(0.9, H + 5.6, 0.2), new THREE.Vector3(1.6, H + 7, 0.4)]);
   const top = new THREE.Vector3(0, H + 0.3, 0).applyAxisAngle(new THREE.Vector3(0, 0, 1), tilt).applyAxisAngle(new THREE.Vector3(1, 0, 0), tz);
   return { g, wick: new THREE.TubeGeometry(wick, 12, 0.42, 6).rotateZ(tilt).rotateX(tz), tip: top.clone().add(new THREE.Vector3(1.3, 6.6, 0.3)), top }; }
@@ -198,34 +215,51 @@ function hnFlameMat(seed){ const THREE = T.THREE;
   return new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false,
     uniforms: { uT: { value: 0 }, uSeed: { value: seed }, uOn: { value: 0 } },
     vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    // (as the campfire's flames are drawn: a noise field rising through the flame's shape, its colour from how hot it is there; but a
+    // candle's in a still room, so held steady at its root, the flicker only towards its tip, and the shape a candle flame's)
     fragmentShader: `varying vec2 vUv; uniform float uT, uSeed, uOn;
-      float n1(float x){ return sin(x) * 0.5 + sin(x * 2.31 + 1.7) * 0.3 + sin(x * 4.73 + 0.4) * 0.2; }
-      void main(){ float t = uT + uSeed * 17.3, y = vUv.y, h = 1.0 + 0.05 * n1(t * 3.1) + 0.03 * n1(t * 11.0);
-        float yy = y / h, sway = (n1(t * 1.7) * 0.035 + n1(t * 6.3) * 0.012) * yy * yy, x = vUv.x - 0.5 - sway;
-        float w = yy < 0.27 ? 0.26 * pow(max(yy, 0.0) / 0.27, 0.5) : 0.26 * pow(max(0.0, (1.0 - yy) / 0.73), 1.15);
-        float d = abs(x) / max(w, 1e-3);
-        float body = smoothstep(1.0, 0.55, d) * smoothstep(0.0, 0.05, yy) * smoothstep(1.0, 0.85, yy);
-        float core = smoothstep(0.78, 0.12, d) * smoothstep(0.1, 0.3, yy) * smoothstep(0.92, 0.5, yy);
-        float cone = smoothstep(0.55, 0.0, d) * smoothstep(0.3, 0.12, yy);                     // (the dark cone round the wick)
-        float blue = smoothstep(1.0, 0.45, d) * smoothstep(0.34, 0.08, yy) * smoothstep(0.0, 0.06, yy);
-        vec3 c = vec3(1.0, 0.42, 0.09) * body * 0.95 + vec3(1.0, 0.86, 0.55) * core * (1.0 - 0.8 * cone) + vec3(0.1, 0.22, 1.0) * blue * 0.45;
-        c *= 0.92 + 0.08 * n1(t * 8.0);
-        gl_FragColor = vec4(c * uOn, 1.0); }` }); }
+      float h1(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+      float n2(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+        return mix(mix(h1(i), h1(i + vec2(1.0, 0.0)), f.x), mix(h1(i + vec2(0.0, 1.0)), h1(i + vec2(1.0, 1.0)), f.x), f.y); }
+      float fbm(vec2 p){ float s = 0.0, a = 0.5; for (int i = 0; i < 4; i++){ s += a * n2(p); p = p * 2.03 + vec2(1.7, 9.2); a *= 0.5; } return s; }
+      void main(){ float t = uT + uSeed * 17.3;
+        // (breathing: a little taller and shorter, slowly, and now and then a quicker stretch; a slow lean, more at the tip)
+        float h = 1.0 + 0.07 * (n2(vec2(t * 1.1, uSeed * 7.0)) - 0.5) + 0.05 * (n2(vec2(t * 4.3, uSeed * 3.0 + 5.0)) - 0.5);
+        float y = vUv.y / h, lean = 0.07 * (n2(vec2(t * 0.6, uSeed + 11.0)) - 0.5) + 0.025 * (n2(vec2(t * 2.9, uSeed + 4.0)) - 0.5);
+        float x = vUv.x - 0.5 - lean * y * y;
+        float N = fbm(vec2(x * 7.0 + uSeed * 3.1, y * 2.6 - t * 2.2));
+        x += (N - 0.5) * 0.09 * smoothstep(0.3, 1.0, y);                                       // (the tip licking; the root steady)
+        // the shape (as a taper's flame is): a slim almond, round below, widest a third of the way up, its sides full and then drawn in
+        // to a point
+        float yw = 0.32, W = 0.25, q = clamp((yw - y) / (yw - 0.02), 0.0, 1.0), s = clamp((y - yw) / (1.0 - yw), 0.0, 1.0);
+        float w = y < yw ? W * sqrt(max(0.0, 1.0 - q * q)) : W * pow(max(0.0, 1.0 - pow(s, 1.55)), 1.25);
+        float e = abs(x) / max(w, 1e-4), f = 1.0 - e + (N - 0.5) * 0.22 * smoothstep(0.45, 1.0, y);
+        float a = smoothstep(0.0, 0.26, f) * step(0.02, y);
+        float c = clamp(f * 1.4, 0.0, 1.0);
+        // (its colour: the body white in its heart, pale yellow, a warmer yellow-orange at its edge and towards its tip; under it, round
+        // the wick, the blue of the flame's root, brightest at its rim, and the body's bottom rounded down into it)
+        float yb = 0.25 + 0.09 * e * e, lum = smoothstep(yb - 0.04, yb + 0.07, y) * (1.0 - 0.4 * smoothstep(0.7, 1.0, y));
+        vec3 col = mix(vec3(1.0, 0.42, 0.08), vec3(1.0, 0.8, 0.38), smoothstep(0.05, 0.45, c));
+        col = mix(col, vec3(1.0, 0.97, 0.86), smoothstep(0.4, 0.88, c) * smoothstep(yb, yb + 0.14, y) * (1.0 - smoothstep(0.6, 0.92, y)));
+        float blue = a * (1.0 - lum) * smoothstep(0.02, 0.07, y) * (0.45 + 0.55 * smoothstep(0.55, 0.05, f));
+        vec3 o = col * a * lum * (0.6 + 0.55 * c) + vec3(0.05, 0.3, 1.0) * blue * 0.55;
+        gl_FragColor = vec4(o * uOn * (0.95 + 0.05 * n2(vec2(t * 9.0, uSeed))), 1.0); }` }); }
 function hnGlowTex(){ if (HN.glowT) return HN.glowT; const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), gr = g.createRadialGradient(64, 64, 0, 64, 64, 64);
   gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.12, 'rgba(255,255,255,.55)'); gr.addColorStop(0.35, 'rgba(255,255,255,.16)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
   g.fillStyle = gr; g.fillRect(0, 0, 128, 128); return HN.glowT = new T.THREE.CanvasTexture(c); }
 // the candles in the menorah, its flames, the light: built once; set to the night (how many candles stand in it) and to what is lit
 function candles(){ if (HN.cand) return HN.cand; const THREE = T.THREE, M = menorah(), C = [];
-  const variants = [0, 1, 2, 3].map(i => hnCandleGeo(4471 + i * 31)), wickM = new THREE.MeshStandardMaterial({ color: '#1a1410', roughness: 0.9 });
+  const variants = Array.from({ length: 9 }, (_, i) => hnCandleGeo(4471 + i * 31)),   // (each candle its own)
+    wickM = new THREE.MeshStandardMaterial({ color: '#1a1410', roughness: 0.9 });
   const tipM = new THREE.MeshBasicMaterial({ color: '#ff7a2a', toneMapped: false });
-  M.slots.forEach((s, i) => { const v = variants[(i * 7 + 3) % 4], g = new THREE.Group(), k = 0.001;
+  M.slots.forEach((s, i) => { const v = variants[i], g = new THREE.Group(), k = 0.001;
     const sham = i === 8, sc = sham ? 1.04 : 1;
     const wax = new THREE.Mesh(v.g, hnWax()); wax.castShadow = true; g.add(wax); g.add(new THREE.Mesh(v.wick, wickM));
     const tip = new THREE.Mesh(new THREE.SphereGeometry(0.55, 8, 6), tipM); tip.position.copy(v.tip); g.add(tip);
-    const fl = new THREE.Mesh(new THREE.PlaneGeometry(13, 36).translate(0, 18 - 2.2, 0), hnFlameMat(i * 1.37 + 0.3)); fl.position.copy(v.top).add(new THREE.Vector3(0.3, 1.2, 0)); fl.renderOrder = 5; g.add(fl);
+    const fl = new THREE.Mesh(new THREE.PlaneGeometry(12, 24).translate(0, 12 - 2.0, 0), hnFlameMat(i * 1.37 + 0.3)); fl.position.copy(v.top).add(new THREE.Vector3(0.3, 1.2, 0)); fl.renderOrder = 5; g.add(fl);
     const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: hnGlowTex(), color: '#ffb468', transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0, toneMapped: false }));
     const bloom = new THREE.Sprite(new THREE.SpriteMaterial({ map: hnGlowTex(), color: '#ff8a3c', transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0, toneMapped: false }));
-    for (const sp of [halo, bloom]){ sp.position.copy(v.top).add(new THREE.Vector3(0.3, 14, 0)); sp.renderOrder = 6; g.add(sp); }
+    for (const sp of [halo, bloom]){ sp.position.copy(v.top).add(new THREE.Vector3(0.3, 10.5, 0)); sp.renderOrder = 6; g.add(sp); }
     g.scale.setScalar(k * sc); g.position.copy(s); M.grp.add(g);
     const c = { g, wax, fl, halo, bloom, tip, on: 0, seed: i * 1.37 + 0.3, flameW: new THREE.Vector3() };
     // (the flame turned to the camera about its own upright; the glows kept some pixels across from far off)
@@ -274,7 +308,7 @@ function tinSill(){ if (HN.tin) return HN.tin; const THREE = T.THREE, g = new TH
   const lip = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0, 0.03, 0.004), iron); lip.position.set(T.HOME.x, y0 - 0.025, T.BZ + D - 0.008); g.add(lip);
   // the snow on it: a soft mound along it, a little lower at its ends; its prints pressed in where a cat has been
   const snowM = new THREE.MeshStandardMaterial({ color: '#eef2f8', roughness: 0.92 }), N = 120, M = 10, pos = [], idx = [];
-  const prints = [[-0.32, 0.07], [-0.27, 0.1], [-0.2, 0.065], [-0.13, 0.095], [-0.05, 0.07], [0.02, 0.1]].map(([x, z]) => [T.HOME.x + x, T.BZ + z]);
+  const prints = Array.from({ length: 8 }, (_, i) => [T.HOME.x - 0.54 + 0.08 * i, T.BZ + (i % 2 ? 0.105 : 0.072)]);   // (evenly, from where it sat)
   HN.tinH = (x, z, pr) => { const u = (x - x0) / (x1 - x0), v = (z - T.BZ) / D; let h = 0.028 * Math.pow(Math.sin(Math.PI * hnC(u)), 0.3) * Math.pow(Math.sin(Math.PI * hnC(v * 0.92 + 0.04)), 0.6) * (1 - 0.25 * v);
     if (pr) for (const [px, pz] of prints){ const d2 = ((x - px) / 0.022) ** 2 + ((z - pz) / 0.026) ** 2; if (d2 < 1) h -= 0.018 * (1 - d2); } return Math.max(0.002, h); };
   const mk = pr => { const pos = [], idx = []; for (let j = 0; j <= M; j++) for (let i = 0; i <= N; i++){ const x = x0 + (x1 - x0) * i / N, z = T.BZ + 0.005 + (D - 0.02) * j / M, y = y0 + 0.002 - (z - T.BZ) * 0.12 + HN.tinH(x, z, pr); pos.push(x, y, z); }
@@ -573,6 +607,7 @@ function hnSet8(left){ hnConkersAt(0.66, 0.08); const L = latkes(); L.g.visible 
 // and our window; the cat and the menorah on the sill) have a camera of their own for it (hnTall), aiming between the two (hnBetween) or
 // at the cat, the dreidel and the plate alone
 var hnTall = () => T.camera.aspect < 1;
+var HN_CAT1F = 5.9, HN_CAT1Y = 0.14;   // (night one: the lens drawn in to this, in degrees top to bottom, the cat then a third of the frame's height, tall or wide)
 function hnBetween(e, a, b, w = 0.5){ const da = a.clone().sub(e).normalize(), db = b.clone().sub(e).normalize(); return e.clone().add(da.multiplyScalar(1 - w).add(db.multiplyScalar(w)).multiplyScalar(5)); }
 var HN_CAMT = { fov: 42, eye: V(4.94, 8.43, -151.47), at: V(4.96, 8.3, -150.45) };   // (night eight and gimel in a tall frame: the cat, the dreidel and the plate)
 var HSHOTS_HN = [
@@ -591,9 +626,12 @@ var HSHOTS_HN = [
         : look(vmix(V(3.4, 1.75, -127.5), V(4.3, 8.75, -147.0), k), vmix(V(5.4, 7.0, -150), V(5.25, 8.58, -150.1), k)); } },
   // 2 · Night one. One candle. One cat. Low in the snow, the cat under our window looking up at it, its eyes shining; up with its look to
   // the window and the one candle
-  { name: 'hn-cat1', warm: 60, setup(){ hnWorld({ fov: 10.5, night: 1 }); HN.eyesOn = 1; hnCat(V(5.75, T.catSurf(5.75, -146.2), -146.2), V(5.4, 8.8, -150), 'sit', 'garden'); },
+  { name: 'hn-cat1', warm: 60, setup(){ hnWorld({ fov: 10.5, night: 1 }); HN.fov0 = T.camera.fov; HN.eyesOn = 1; hnCat(V(5.75, T.catSurf(5.75, -146.2), -146.2), V(5.4, 8.8, -150), 'sit', 'garden'); },
     cam(u){ const t = hnT(u); setNight(1); hnAt(t); const e = vmix(V(5.37, 8.74, -150.08), V(5.39, 8.7, -150.0), ease(u)); hnLook([[-9, V(5.6, 1.2, -150)], [0.7, V(5.38, 8.72, -150.04)]], t);   // (looking at the wall ahead, then up at the window)   // (from between the double window's panes, looking down)
-      return look(e, follow(t, 2, 0.08)); } },
+      // (then, once it has looked up, the lens drawn in on it, nine metres down, till it stands a third of the frame high: the shine let
+      // go as its eyes come near, for the slits in them)
+      const z = ease(hnC((u - 0.3) / 0.62)); T.camera.fov = HN.fov0 * Math.pow(HN_CAT1F / HN.fov0, z); T.camera.updateProjectionMatrix(); HN.eyesOn = 1 - hnS(0.3, 0.8, z);
+      return look(e, follow(t, 2, 0.08).add(V(0, HN_CAT1Y * z, 0))); } },
   // 3 · Two. The chestnut's fork, the cat sitting in it, two candles in our window across the yard
   { name: 'hn-two', setup(){ hnWorld({ fov: 34, tallFov: 56, night: 2 }); hnCat(hnOnLimb(1, 0.05), V(5.4, 8.9, -150), 'sit', 'roofs'); },   // ('roofs': sitting still where it is put, not turned to the bark as a climbing cat is)
     cam(u){ const t = hnT(u); hnAt(t); hnLook([[-9, V(5.4, 8.9, -150)]], t); const e = vmix(V(10.45, 9.25, -136.55), V(10.3, 9.22, -136.8), ease(u));

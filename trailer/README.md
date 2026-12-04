@@ -282,9 +282,10 @@ python3 make_hanukkah.py --synth fluidsynth     # the band through FluidSynth ->
 
 Eight nights of Hanukkah in our window, Rīga, December 1984, 57 s, 14 shots. Up across the yard to our window, dark among the
 lit ones; a match is struck, and the shamash and the first candle catch; each night there is one more candle in the menorah on the sill, and the yard cat
-is one step nearer the light: in the snow under the window, looking up, its eyes shining; on the chestnut's limb by the
+is one step nearer the light: in the snow under the window, looking up, its eyes shining, and the lens drawn in from the window
+until it stands a third of the frame high; on the chestnut's limb by the
 trunk; further out, level with the window; two green eyes in the dark beyond the glass; the limb's tip; our tin sill,
-nose to the glass; gone, its prints in the sill's snow and the window open a crack. On the fourth night, inside, the
+nose to the glass; gone, its prints in the sill's snow (evenly spaced, from where it sat) and the window open a crack. On the fourth night, inside, the
 latkes on the sill and the dreidel falling on shin; on the eighth, the cat is in, by the plate with one latke left; it
 bats the dreidel, which falls on gimel, and the plate is empty. Then back out over the yard, our window warm among the
 New Year trees: Happy Hanukkah! The words are in the game's three languages (`--lang`).
@@ -300,8 +301,12 @@ shots (`hanukkah-shots.js`) and music (`hanukkah-music.mjs`). Its intermediate f
   swept round as half-ellipses, each with almond-blossom cups, knops and flowers; a baluster stem, an interlaced Magen
   David over the arms, a fluted domed foot on three lion's paws; the patina dark in every hollow and neck and bright on
   what stands out (from each lathe profile's curvature, as vertex colours), its reflections from a painted room at night.
-  Plain white household candles, each a little out of true with a drip or two; their flames a small shader each,
-  breathing and leaning, with a glow kept a few pixels across from the yard; a light at each side's flames. The first
+  Plain white household candles, each its own and none quite true, the rim burnt down unevenly and wax run down from
+  it in lumpy runs, each ending in a bead. Their flames are drawn as the campfire's are, a noise field rising through
+  the flame's shape and coloured by how hot it is there, but held to a taper's: a slim almond about 6 mm by 22, round
+  below and drawn to a point, white at its heart, pale yellow, warmer at its edge and tip, blue at its root round the
+  wick; steady at the root, breathing and leaning, the flicker only at the tip. Each has a glow
+  kept a few pixels across from the yard, and there is a light at each side's flames. The first
   night's candle is at the right as you face the menorah from the room, each night's added to its left.
 - **Our window from the yard** shows the real room: the house's front is cut open there (the facade's own shader drops its
   fragments inside the window), and a veil hung behind the sill, seen only from outside, darkens the room the game lights
