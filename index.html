@@ -10888,6 +10888,39 @@ function hkCandles(M){ const variants = Array.from({ length: 9 }, (_, i) => hkCa
       const tt = timeU.value, fk = 1 + 0.12 * Math.sin(tt * 7.3 + c.seed * 4.1) + 0.07 * Math.sin(tt * 15.9 + c.seed * 2.3);
       halo.material.opacity = 0.55 * c.on * (1 + 0.5 * far) * fk; bloom.material.opacity = 0.16 * c.on * (1 + 1.2 * far) * fk; };
     return c; }); }
+// the candles in my window's glass at night: each flame mirrored in the plane of its shut casements (and the transom's lights, 3.5 cm
+// inside the frame's front) and drawn there faintly, the same flame flickering as the one on the candle, a little glow round it; and the
+// menorah and the candles' wax, lit by them, fainter still. Seen only from in the room, and dimmer straight on than slantwise, as glass
+// is. Opening the window swings the glass, and them, away
+const HK_GLASS_Z = BZ - 0.215;
+function hkReflect(M, C){ const grp = new THREE.Group(); grp.visible = false; scene.add(grp); const px = new THREE.Vector2();
+  const R = C.map(c => { const u = c.fl.material.uniforms, m = c.fl.material;
+    const fl = new THREE.Mesh(c.fl.geometry, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false,
+      uniforms: { uT: u.uT, uSeed: u.uSeed, uOn: { value: 0 } }, vertexShader: m.vertexShader, fragmentShader: m.fragmentShader }));   // (its time and seed the candle's own)
+    const halo = new THREE.Sprite(c.halo.material.clone()), bloom = new THREE.Sprite(c.bloom.material.clone()); fl.renderOrder = 5; halo.renderOrder = bloom.renderOrder = 6; grp.add(fl, halo, bloom);
+    const r = { c, fl, halo, bloom, k: 0 };
+    fl.onBeforeRender = (rd, sc_, cam) => { fl.rotation.y = Math.atan2(cam.position.x - fl.position.x, cam.position.z - fl.position.z); fl.updateMatrixWorld(); };
+    halo.onBeforeRender = (rd, sc_, cam) => { const D = cam.position.distanceTo(halo.position), pxs = 2 * Math.tan(cam.fov * Math.PI / 360) * D / rd.getDrawingBufferSize(px).y;
+      halo.scale.setScalar(Math.max(0.05, 9 * pxs)); bloom.scale.setScalar(Math.max(0.22, 26 * pxs)); const tt = timeU.value, fk = 1 + 0.12 * Math.sin(tt * 7.3 + c.seed * 4.1) + 0.07 * Math.sin(tt * 15.9 + c.seed * 2.3);
+      halo.material.opacity = 0.55 * r.k * fk; bloom.material.opacity = 0.16 * r.k * fk; };
+    return r; });
+  // the menorah and the wax: the same meshes under one mirror (three.js turns the faces' winding round for it), added over what is seen
+  // through the glass rather than laid on it, so that its dark is no darker than the night behind it
+  const mir = new THREE.Group(); mir.matrixAutoUpdate = false; mir.matrix.makeScale(1, 1, -1).setPosition(0, 0, 2 * HK_GLASS_Z); grp.add(mir); M.grp.updateMatrixWorld(true);
+  const faint = m => Object.assign(m, { transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0 });
+  const brass = faint(HK.brass.clone()); HK.envMats.push([brass, 1, 2.3]);
+  const put = (src, mat) => { const m = new THREE.Mesh(src.geometry, mat); m.matrixAutoUpdate = false; m.matrix.copy(src.matrixWorld); mir.add(m); return m; };
+  put(M.mesh, brass); const wax = C.map(c => put(c.wax, faint(hkWax(c.glow))));
+  return { grp, R, brass, wax }; }
+// each frame, once it is known whether the room is drawn
+function hkReflAt(){ const F = HK.refl, cp = camera.position;
+  const k = HK.on && room.visible && cp.z < HK_GLASS_Z - 0.02 ? (1 - hkS(0, 0.22, winOpen.v)) * (1 - 0.92 * env.day) : 0;
+  F.grp.visible = k > 0.005 && (HK.w || 0) > 0.001; if (!F.grp.visible) return;
+  const M = HK.M.grp.getWorldPosition(HK.q), d = HK.q2.set(M.x, M.y + 0.3, 2 * HK_GLASS_Z - M.z).sub(cp), cs = Math.abs(d.z) / d.length(), fr = 1 + 1.6 * (1 - cs) ** 3;   // (slantwise, more)
+  for (const r of F.R){ const c = r.c; r.fl.visible = r.halo.visible = r.bloom.visible = c.fl.visible; if (!c.fl.visible) continue; r.k = c.on * k * fr * 0.6;
+    c.fl.getWorldPosition(r.fl.position); r.fl.position.z = 2 * HK_GLASS_Z - r.fl.position.z; c.fl.getWorldScale(r.fl.scale);
+    c.halo.getWorldPosition(r.halo.position); r.halo.position.z = 2 * HK_GLASS_Z - r.halo.position.z; r.bloom.position.copy(r.halo.position); r.fl.material.uniforms.uOn.value = c.on * k * fr * 0.7; }
+  F.brass.opacity = k * fr * 0.3; F.wax.forEach((m, i) => { m.visible = F.R[i].c.g.visible; m.material.opacity = k * fr * 0.3; }); }
 // each frame: which candles stand in it, each catching (a third of a second) or going out (most of a second), and their light
 function hkCandlesAt(dt, t){ let w = 0; const p = HK.p.set(0, 0, 0);
   HK.C.forEach((c, i) => { const here = i === 8 || i < HK.n, want = here && HK.lit[i] ? 1 : 0;
@@ -11129,7 +11162,7 @@ function hkTap(b){ const k = b.userData.hk, i = b.userData.i ?? -1, key = k + i,
   else if (k === 'plate'){ if (hkCatSat() && HK.left > 0 && !HK.feed) HK.feed = { t: 0, ate: false }; } }
 // building it all, the first time (and the canvases it was painted on let go, as the rest of the town's are)
 function hkBuild(){ if (HK.built) return; HK.built = true; hkBrass();
-  const M = HK.M = hkMenorah(); M.grp.position.set(HOME.x, 8.1152, BZ - 0.45); roomWin.add(M.grp); HK.C = hkCandles(M);
+  const M = HK.M = hkMenorah(); M.grp.position.set(HOME.x, 8.1152, BZ - 0.45); roomWin.add(M.grp); HK.C = hkCandles(M); HK.refl = hkReflect(M, HK.C);
   M.hit = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.27, 0.13).translate(0, 0.135, 0), HK.hitM); M.hit.userData.hk = 'men'; M.grp.add(M.hit);
   const L = HK.L = hkLatkes(); L.g.position.set(5.1, 8.1153, BZ - 0.4); L.g.rotation.y = 0.4; roomWin.add(L.g);   // (on the sill: seen from the yard too)
   L.hit = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.06, 12).translate(0, 0.03, 0), HK.hitM); L.hit.userData.hk = 'plate'; L.g.add(L.hit);
@@ -11207,7 +11240,7 @@ HK.back = (() => { const x0 = HOME.x - 0.99, x1 = HOME.x + 0.99, y0 = 7.21, y1 =
   return { grp, box, glow }; })();
 // each frame, once it is known whether the room is drawn: HK.out, the menorah in and the eye out in front of the house (the window seen
 // through, its niche drawn, homeWin not); HK.far, that and the room not drawn (the box drawn behind the sill instead)
-function hkView(){ const out = HK.out = HK.on && camera.position.z > BZ, far = out && !room.visible;
+function hkView(){ const out = HK.out = HK.on && camera.position.z > BZ, far = out && !room.visible; if (HK.refl) hkReflAt();
   if (far !== HK.far){ HK.far = far; const pl = desk.winWall[0].material[0]; pl.polygonOffset = far; pl.polygonOffsetUnits = 4;   // (the wall round the window ends 3 mm behind the front: pushed behind it in depth, or from down the lane the two would take turns)
     if (far){ HK.cast = []; roomWin.traverse(o => { if (o.isMesh && o.castShadow){ HK.cast.push(o); o.castShadow = false; } }); }   // (from the yard their shadows on the sill are not to be seen: kept out of the sun's maps)
     else for (const o of HK.cast || []) o.castShadow = true; }

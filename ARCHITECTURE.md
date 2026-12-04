@@ -60,14 +60,14 @@ The script runs from top to bottom, and the sections below are in that order.
 | 9386   | the neighbourhood cat                     | `cat`, `POSES`, `catEpisode`, `catRoute`, `updateCat` |
 | 10008  | my Orlyonok                               | the bicycle, `BIKE` |
 | 10623  | Hanukkah                                  | `HK`: the menorah, its candles and flames, the latkes, the dreidel and the kopecks, made on the first three taps on the sill in December; `hkTap`, `hkCatIn`, `hkFeedAt`, `hkHold`, `hkUpdate`; `roomWin`, `hkView`: my window seen through from the yard |
-| 11220  | season & time                             | `S`, `TOD`, the sun over Rīga, `SP()`, colour keys, `WEATHERS`, `updateEnv`, `updateSeasonal` |
-| 11380  | camera & controls                         | `mode`, input handlers, `setMode`, `goBack`, climbing, jumping, the tall house's roof |
-| 11574  | interactions                              | `shake` (kick the trunk), `roast` |
-| 11596  | audio                                     | `sfx` |
-| 11752  | UI / languages                            | `I18N`, `tr`, `caption`, the button bar, HUD, `syncButtons`, `syncCtx` |
-| 11982  | touch                                     | the stick and buttons |
-| 12000  | begin                                     | the Begin button |
-| 12009  | main loop                                 | `walkStep`, `freeCanvases`, `frame()`, the URL debug harness, start-up |
+| 11244  | season & time                             | `S`, `TOD`, the sun over Rīga, `SP()`, colour keys, `WEATHERS`, `updateEnv`, `updateSeasonal` |
+| 11404  | camera & controls                         | `mode`, input handlers, `setMode`, `goBack`, climbing, jumping, the tall house's roof |
+| 11598  | interactions                              | `shake` (kick the trunk), `roast` |
+| 11620  | audio                                     | `sfx` |
+| 11776  | UI / languages                            | `I18N`, `tr`, `caption`, the button bar, HUD, `syncButtons`, `syncCtx` |
+| 12006  | touch                                     | the stick and buttons |
+| 12024  | begin                                     | the Begin button |
+| 12033  | main loop                                 | `walkStep`, `freeCanvases`, `frame()`, the URL debug harness, start-up |
 
 ## Lifecycle
 
@@ -508,7 +508,13 @@ Call it after changing the mode, season, time, weather or language.
   candle in it (`HK.n`, up to the eighth night's, with the shamash); three on a candle light it if `hkDark()` (from dusk until
   dawn). Each flame is a shader quad turned to the eye (`hkFlameMat`) with two glow sprites; one `PointLight` (`HK.light`)
   stands at the lit flames' middle. It is in the scene from load at intensity 0, because a light added later would have every
-  material compiled again. The brass, the dreidel and the coins (`HK.envMats`) mirror `desk.roomEnv` by day and the
+  material compiled again. At night the candles are mirrored in my window's shut glass (`hkReflect`, `hkReflAt`). Each flame
+  and its glows is drawn again faintly at its mirror image across the glass's plane (`HK_GLASS_Z`), sharing the candle's time
+  and seed so the two flicker together. The menorah and the candles' wax are drawn again too: the same geometry under one
+  mirror matrix (three.js turns the winding round for a negative determinant), with clones of their materials added over the
+  view through the glass (`AdditiveBlending`), so their dark is never darker than the night behind. All of it is seen only from
+  in the room, stronger slantwise, fading by day and as the window opens.
+  The brass, the dreidel and the coins (`HK.envMats`) mirror `desk.roomEnv` by day and the
   candle-lit room (`HK.env`) by night; the two are the same size, so changing one for the other compiles nothing. With all nine
   lit, `hkCatIn` brings the cat (`cat.where = 'room'`) in by my door, across the room and up onto the sill by the plate, where it
   sits until January (`summonCat` leaves it there). Three taps on the plate feed it a latke (`hkFeedAt`: it turns to the plate,
