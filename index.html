@@ -10636,7 +10636,8 @@ const BIKE = (() => { const up = new V3(0, 1, 0), X = new V3(1, 0, 0), Z = new V
 const hkC = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), hkS = (a, b, x) => { const t = hkC((x - a) / (b - a)); return t * t * (3 - 2 * t); };
 const hkRng = s => () => ((s = (s * 16807) % 2147483647) - 1) / 2147483646;   // (the film's own sequence, so that each thing comes out as it does there)
 const HK = { built: false, on: false, n: 1, lit: new Array(9).fill(false), left: 5, cat: false, catT: 0, feed: null, taps: [], tapK: '', time: 0, outT: 0, w: 0, out: false, far: false, envMats: [],
-  light: new THREE.PointLight(0xffbe78, 0, 7, 2), hitM: new THREE.MeshBasicMaterial({ visible: false }), q: new V3(), q2: new V3(), p: new V3() };
+  light: new THREE.PointLight(0xffbe78, 0, 7, 2), hitM: new THREE.MeshBasicMaterial({ visible: false }), q: new V3(), q2: new V3(), p: new V3(),
+  draft: { value: 0 }, gust: { value: 0 } };   // (the draft through my open window on the flames, and its gusts: see hkCandlesAt)
 scene.add(HK.light);   // (there from the start, dark: a light added later would have every material in the town compiled again)
 const HK_LK = 0.0055;   // (the light of one candle, as in the film)
 const hkMonthOf = s => Math.floor(s * 3 + 0.5) % 12, hkMonth = () => hkMonthOf(S);   // (0: December)
@@ -10841,19 +10842,25 @@ function hkWax(glow){ const m = new THREE.MeshStandardMaterial({ color: '#f2ebdc
   m.customProgramCacheKey = () => 'hk-wax'; return m; }
 function hkFlameMat(seed){
   return new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false,
-    uniforms: { uT: { value: 0 }, uSeed: { value: seed }, uOn: { value: 0 } },
+    uniforms: { uT: { value: 0 }, uSeed: { value: seed }, uOn: { value: 0 }, uDraft: HK.draft, uGust: HK.gust, uLean: { value: 0 } },
     vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-    fragmentShader: `varying vec2 vUv; uniform float uT, uSeed, uOn;
+    fragmentShader: `varying vec2 vUv; uniform float uT, uSeed, uOn, uDraft, uGust, uLean;
       float h1(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
       float n2(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         return mix(mix(h1(i), h1(i + vec2(1.0, 0.0)), f.x), mix(h1(i + vec2(0.0, 1.0)), h1(i + vec2(1.0, 1.0)), f.x), f.y); }
       float fbm(vec2 p){ float s = 0.0, a = 0.5; for (int i = 0; i < 4; i++){ s += a * n2(p); p = p * 2.03 + vec2(1.7, 9.2); a *= 0.5; } return s; }
       void main(){ float t = uT + uSeed * 17.3;
         float br = 0.16 * (n2(vec2(t * 1.7, uSeed * 7.0)) - 0.5) + 0.12 * (n2(vec2(t * 6.5, uSeed * 3.0 + 5.0)) - 0.5) + 0.14 * smoothstep(0.72, 0.95, n2(vec2(t * 0.9, uSeed + 2.0)));
-        float y = vUv.y / (0.78 * (1.0 + br)), lean = 0.13 * (n2(vec2(t * 0.9, uSeed + 11.0)) - 0.5) + 0.06 * (n2(vec2(t * 4.1, uSeed + 4.0)) - 0.5);
-        float x = (vUv.x - 0.5) * 1.25 / (1.0 - 0.45 * br) - lean * y * y;
+        float lean = 0.13 * (n2(vec2(t * 0.9, uSeed + 11.0)) - 0.5) + 0.06 * (n2(vec2(t * 4.1, uSeed + 4.0)) - 0.5);
+        // a draft (the window open): fluttering faster and wider, and in a gust pressed down and bent away from the window (uLean: how
+        // that way runs across the quad, as it is turned to the eye)
+        float D = uDraft, G = uGust;
+        br = max(-0.4, br + D * (0.22 * (n2(vec2(t * 9.0, uSeed * 5.0 + 3.0)) - 0.5) + 0.16 * (n2(vec2(t * 3.1, uSeed * 2.0 + 8.0)) - 0.5) - 0.22 * G));
+        lean = clamp(lean + D * (0.26 * (n2(vec2(t * 2.3, uSeed + 21.0)) - 0.5) + 0.14 * (n2(vec2(t * 8.7, uSeed + 31.0)) - 0.5) + uLean * (0.12 + 0.45 * G)), -0.7, 0.7);
+        float y = vUv.y / (0.78 * (1.0 + br));
+        float x = (vUv.x - 0.5) * 2.08 / (1.0 - 0.45 * br) - lean * y * y;   // (the quad 25 mm wide, for the flame to lean in: 15 mm of it as wide as it was)
         float N = fbm(vec2(x * 7.0 + uSeed * 3.1, y * 2.6 - t * 3.4));
-        x += (N - 0.5) * 0.16 * smoothstep(0.35, 1.0, y);
+        x += (N - 0.5) * (0.16 + 0.3 * D) * smoothstep(0.35 - 0.25 * D, 1.0, y);
         float yw = 0.32, W = 0.25, q = clamp((yw - y) / (yw - 0.02), 0.0, 1.0), s = clamp((y - yw) / (1.0 - yw), 0.0, 1.0);
         float w = y < yw ? W * sqrt(max(0.0, 1.0 - q * q)) : W * pow(max(0.0, 1.0 - pow(s, 1.55)), 1.25);
         float e = abs(x) / max(w, 1e-4), f = 1.0 - e + (N - 0.5) * 0.3 * smoothstep(0.45, 1.0, y);
@@ -10864,7 +10871,7 @@ function hkFlameMat(seed){
         col = mix(col, vec3(1.0, 0.97, 0.86), smoothstep(0.4, 0.88, c) * smoothstep(yb, yb + 0.14, y) * (1.0 - smoothstep(0.6, 0.92, y)));
         float blue = a * (1.0 - lum) * smoothstep(0.02, 0.07, y) * (0.45 + 0.55 * smoothstep(0.55, 0.05, f));
         vec3 o = col * a * lum * (0.6 + 0.55 * c) + vec3(0.05, 0.3, 1.0) * blue * 0.55;
-        gl_FragColor = vec4(o * uOn * (0.88 + 0.12 * n2(vec2(t * 7.0, uSeed)) + 0.1 * br), 1.0); }` }); }
+        gl_FragColor = vec4(o * uOn * (0.88 + 0.12 * n2(vec2(t * 7.0, uSeed)) + 0.1 * br) * (1.0 - 0.3 * D * G), 1.0); }` }); }
 function hkGlowTex(){ if (HK.glowT) return HK.glowT; const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), gr = g.createRadialGradient(64, 64, 0, 64, 64, 64);
   gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.12, 'rgba(255,255,255,.55)'); gr.addColorStop(0.35, 'rgba(255,255,255,.16)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
   g.fillStyle = gr; g.fillRect(0, 0, 128, 128); return HK.glowT = new THREE.CanvasTexture(c); }
@@ -10874,18 +10881,20 @@ function hkCandles(M){ const variants = Array.from({ length: 9 }, (_, i) => hkCa
   return M.slots.map((s, i) => { const v = variants[i], g = new THREE.Group(), sc = 0.001 * (i === 8 ? 1.04 : 1), glow = { value: 0 };
     const wax = new THREE.Mesh(v.g, hkWax(glow)); wax.castShadow = true; g.add(wax); g.add(new THREE.Mesh(v.wick, wickM));
     const tip = new THREE.Mesh(new THREE.SphereGeometry(0.55, 8, 6), tipM); tip.position.copy(v.tip); g.add(tip);
-    const fl = new THREE.Mesh(new THREE.PlaneGeometry(15, 31).translate(0, 13.5, 0), hkFlameMat(i * 1.37 + 0.3)); fl.position.copy(v.top).add(new V3(0.3, 1.2, 0)); fl.renderOrder = 5; g.add(fl);
+    const fl = new THREE.Mesh(new THREE.PlaneGeometry(25, 31).translate(0, 13.5, 0), hkFlameMat(i * 1.37 + 0.3)); fl.position.copy(v.top).add(new V3(0.3, 1.2, 0)); fl.renderOrder = 5; g.add(fl);
     const glowSp = col => { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: hkGlowTex(), color: col, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0, toneMapped: false }));
       sp.position.copy(v.top).add(new V3(0.3, 10.5, 0)); sp.renderOrder = 6; g.add(sp); return sp; };
     const halo = glowSp('#ffb468'), bloom = glowSp('#ff8a3c');
     const hit = new THREE.Mesh(new THREE.CylinderGeometry(16, 16, 118, 8).translate(0, 59, 0), HK.hitM); hit.userData = { hk: 'candle', i }; g.add(hit);
     g.scale.setScalar(sc); g.position.copy(s); M.grp.add(g);
-    const c = { g, wax, fl, halo, bloom, tip, glow, hit, v: 0, on: 0, seed: i * 1.37 + 0.3, w: new V3() };
+    const c = { g, wax, fl, halo, bloom, tip, glow, hit, v: 0, on: 0, seed: i * 1.37 + 0.3, w: new V3(), hz: halo.position.z };
     // (the flame turned to the eye about its own upright; the glows kept some pixels across from far off, and flickering as it does)
-    fl.onBeforeRender = (r, sc_, cam) => { fl.getWorldPosition(c.w); fl.rotation.y = Math.atan2(cam.position.x - c.w.x, cam.position.z - c.w.z); fl.updateMatrixWorld(); fl.material.uniforms.uT.value = timeU.value; };
+    fl.onBeforeRender = (r, sc_, cam) => { fl.getWorldPosition(c.w); fl.rotation.y = Math.atan2(cam.position.x - c.w.x, cam.position.z - c.w.z); fl.updateMatrixWorld(); fl.material.uniforms.uT.value = timeU.value;
+      fl.material.uniforms.uLean.value = Math.sin(fl.rotation.y); };   // (the draft blows into the room, -z: across the quad, the sine of its turn)
     halo.onBeforeRender = (r, sc_, cam) => { const D = cam.position.distanceTo(c.w), pxs = 2 * Math.tan(cam.fov * Math.PI / 360) * D / r.getDrawingBufferSize(px).y, far = hkS(2, 12, D);
       halo.scale.setScalar(Math.max(0.05, (9 + 5 * far) * pxs) / sc); bloom.scale.setScalar(Math.max(0.22, (26 + 20 * far) * pxs) / sc);
-      const tt = timeU.value, fk = 1 + 0.12 * Math.sin(tt * 7.3 + c.seed * 4.1) + 0.07 * Math.sin(tt * 15.9 + c.seed * 2.3);
+      const tt = timeU.value, dr = HK.draft.value, fk = 1 + 0.12 * Math.sin(tt * 7.3 + c.seed * 4.1) + 0.07 * Math.sin(tt * 15.9 + c.seed * 2.3)
+        + dr * (0.22 * Math.sin(tt * 11.3 + c.seed * 1.7) + 0.13 * Math.sin(tt * 23.7 + c.seed * 3.1) - 0.3 * HK.gust.value);   // (more, in a draft)
       halo.material.opacity = 0.55 * c.on * (1 + 0.5 * far) * fk; bloom.material.opacity = 0.16 * c.on * (1 + 1.2 * far) * fk; };
     return c; }); }
 // the candles in my window's glass at night: each flame mirrored in the plane of its shut casements (and the transom's lights, 3.5 cm
@@ -10896,7 +10905,7 @@ const HK_GLASS_Z = BZ - 0.215;
 function hkReflect(M, C){ const grp = new THREE.Group(); grp.visible = false; scene.add(grp); const px = new THREE.Vector2();
   const R = C.map(c => { const u = c.fl.material.uniforms, m = c.fl.material;
     const fl = new THREE.Mesh(c.fl.geometry, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false,
-      uniforms: { uT: u.uT, uSeed: u.uSeed, uOn: { value: 0 } }, vertexShader: m.vertexShader, fragmentShader: m.fragmentShader }));   // (its time and seed the candle's own)
+      uniforms: { uT: u.uT, uSeed: u.uSeed, uOn: { value: 0 }, uDraft: u.uDraft, uGust: u.uGust, uLean: u.uLean }, vertexShader: m.vertexShader, fragmentShader: m.fragmentShader }));   // (its time, seed and draft the candle's own)
     const halo = new THREE.Sprite(c.halo.material.clone()), bloom = new THREE.Sprite(c.bloom.material.clone()); fl.renderOrder = 5; halo.renderOrder = bloom.renderOrder = 6; grp.add(fl, halo, bloom);
     const r = { c, fl, halo, bloom, k: 0 };
     fl.onBeforeRender = (rd, sc_, cam) => { fl.rotation.y = Math.atan2(cam.position.x - fl.position.x, cam.position.z - fl.position.z); fl.updateMatrixWorld(); };
@@ -10923,12 +10932,18 @@ function hkReflAt(){ const F = HK.refl, cp = camera.position;
   F.brass.opacity = k * fr * 0.3; F.wax.forEach((m, i) => { m.visible = F.R[i].c.g.visible; m.material.opacity = k * fr * 0.3; }); }
 // each frame: which candles stand in it, each catching (a third of a second) or going out (most of a second), and their light
 function hkCandlesAt(dt, t){ let w = 0; const p = HK.p.set(0, 0, 0);
+  // the draft: as far as the window is open, and as the weather is windy (fair weather least, rain or snow most), with the game's gusts;
+  // and its gusts, every few seconds, the same for all nine (as it would come in through the window)
+  const windy = (0.5 + 0.3 * W.cloud + 0.5 * W.rain) * (0.8 + 0.3 * clamp(windU.value, 0.4, 1.6)), D = HK.draft.value = hkS(0, 1, winOpen.v) * windy;
+  const G = HK.gust.value = hkS(0.05, 0.8, 0.55 * Math.sin(t * 0.61) + 0.3 * Math.sin(t * 1.37 + 1.1) + 0.15 * Math.sin(t * 3.3 + 2.3));
   HK.C.forEach((c, i) => { const here = i === 8 || i < HK.n, want = here && HK.lit[i] ? 1 : 0;
     c.v = want > c.v ? Math.min(1, c.v + dt / 0.35) : Math.max(0, c.v - dt / 0.9); const on = c.on = hkS(0, 1, c.v);
     c.g.visible = here; c.fl.visible = c.halo.visible = c.bloom.visible = on > 0.001; c.fl.material.uniforms.uOn.value = on; c.glow.value = on; c.tip.visible = on > 0.05;
+    c.halo.position.z = c.bloom.position.z = c.hz - D * (1.5 + 5 * G);   // (the glow with the flame, bent into the room: millimetres)
     if (on > 0.01){ c.fl.getWorldPosition(HK.q); p.addScaledVector(HK.q, on); w += on; } });
   const L = HK.light; if (w > 0 && (room.visible || HK.out)){ L.position.copy(p.multiplyScalar(1 / w)); L.position.y += 0.012; L.position.z -= 0.11;   // (a little towards the room)
-    L.intensity = HK_LK * w * (1 + 0.09 * Math.sin(t * 7.3) + 0.05 * Math.sin(t * 13.1 + 1.1) + 0.03 * Math.sin(t * 23.1)); } else L.intensity = 0;
+    L.position.z -= D * G * 0.025; L.intensity = HK_LK * w * (1 + 0.09 * Math.sin(t * 7.3) + 0.05 * Math.sin(t * 13.1 + 1.1) + 0.03 * Math.sin(t * 23.1)
+      + D * (0.16 * Math.sin(t * 9.7) + 0.09 * Math.sin(t * 17.3 + 0.7) + 0.05 * Math.sin(t * 29.1 + 2.1) - 0.22 * G)); } else L.intensity = 0;
   return w; }
 
 /* ---------- the dreidel: carved by hand from a block of beech, 24 mm square, its bottom rounded to the point it spins on, a dark dowel for a

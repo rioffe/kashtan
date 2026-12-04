@@ -60,14 +60,14 @@ The script runs from top to bottom, and the sections below are in that order.
 | 9386   | the neighbourhood cat                     | `cat`, `POSES`, `catEpisode`, `catRoute`, `updateCat` |
 | 10008  | my Orlyonok                               | the bicycle, `BIKE` |
 | 10623  | Hanukkah                                  | `HK`: the menorah, its candles and flames, the latkes, the dreidel and the kopecks, made on the first three taps on the sill in December; `hkTap`, `hkCatIn`, `hkFeedAt`, `hkHold`, `hkUpdate`; `roomWin`, `hkView`: my window seen through from the yard |
-| 11244  | season & time                             | `S`, `TOD`, the sun over Rīga, `SP()`, colour keys, `WEATHERS`, `updateEnv`, `updateSeasonal` |
-| 11404  | camera & controls                         | `mode`, input handlers, `setMode`, `goBack`, climbing, jumping, the tall house's roof |
-| 11598  | interactions                              | `shake` (kick the trunk), `roast` |
-| 11620  | audio                                     | `sfx` |
-| 11776  | UI / languages                            | `I18N`, `tr`, `caption`, the button bar, HUD, `syncButtons`, `syncCtx` |
-| 12006  | touch                                     | the stick and buttons |
-| 12024  | begin                                     | the Begin button |
-| 12033  | main loop                                 | `walkStep`, `freeCanvases`, `frame()`, the URL debug harness, start-up |
+| 11268  | season & time                             | `S`, `TOD`, the sun over Rīga, `SP()`, colour keys, `WEATHERS`, `updateEnv`, `updateSeasonal` |
+| 11428  | camera & controls                         | `mode`, input handlers, `setMode`, `goBack`, climbing, jumping, the tall house's roof |
+| 11622  | interactions                              | `shake` (kick the trunk), `roast` |
+| 11644  | audio                                     | `sfx` |
+| 11800  | UI / languages                            | `I18N`, `tr`, `caption`, the button bar, HUD, `syncButtons`, `syncCtx` |
+| 12030  | touch                                     | the stick and buttons |
+| 12048  | begin                                     | the Begin button |
+| 12057  | main loop                                 | `walkStep`, `freeCanvases`, `frame()`, the URL debug harness, start-up |
 
 ## Lifecycle
 
@@ -507,7 +507,11 @@ Call it after changing the mode, season, time, weather or language.
   the thing, `hkTap` counts the taps (the sill is tapped as it is, with no view of its own). Three on the menorah stand one more
   candle in it (`HK.n`, up to the eighth night's, with the shamash); three on a candle light it if `hkDark()` (from dusk until
   dawn). Each flame is a shader quad turned to the eye (`hkFlameMat`) with two glow sprites; one `PointLight` (`HK.light`)
-  stands at the lit flames' middle. It is in the scene from load at intensity 0, because a light added later would have every
+  stands at the lit flames' middle. With the window open there is a draft (`HK.draft`: how far open, times how windy the
+  weather is, rain or snow the most) and its gusts (`HK.gust`, shared by all nine, as if through the window). The flames
+  flutter faster and wider and their tips tear; in a gust they are pressed down, dimmed and bent into the room (`uLean`, the
+  draft's way across each quad as it turns to the eye; the quad is 25 mm wide to lean in). Their glows and the light follow
+  them. The light is in the scene from load at intensity 0, because a light added later would have every
   material compiled again. At night the candles are mirrored in my window's shut glass (`hkReflect`, `hkReflAt`). Each flame
   and its glows is drawn again faintly at its mirror image across the glass's plane (`HK_GLASS_Z`), sharing the candle's time
   and seed so the two flicker together. The menorah and the candles' wax are drawn again too: the same geometry under one
