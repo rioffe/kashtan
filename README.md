@@ -80,6 +80,9 @@ Tap (or click) three times in quick succession, about a second for all three:
   all nine and the cat comes in and sits on the sill by the plate; tap the plate to give it a latke. While the menorah is in, my window can be seen through from the yard, open or shut: the
   menorah, its candles and the cat on the sill. The candles go out in the morning, and in January it is all put away and
   the cat goes back to the gardens. December comes only by drifting through the autumn: the Winter button lands in January.
+- **New Year trees:** from the middle of December to the middle of January a lit New Year tree stands in four of our
+  house's windows, the same windows and the same trees as in the holiday film. Their bulbs twinkle at night, and by day the
+  trees show dimly through the glass. As with Hanukkah, drift into the winter to see them: the Winter button lands after them.
 
 ## Running it locally
 Everything is in `index.html` (Three.js 0.160 from unpkg), except the bather figurine, which loads from

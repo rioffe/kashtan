@@ -11265,6 +11265,96 @@ function hkView(){ const out = HK.out = HK.on && camera.position.z > BZ, far = o
     HK.back.box.material.color.setRGB(lerp(0.012, 0.075, k * d) + 0.3 * L, lerp(0.012, 0.08, k * d) + 0.22 * L, lerp(0.018, 0.09, k * d) + 0.12 * L);   // (by day darker than the street, as a room is from outside; lamp-lit, the cream of the other lit windows)
     HK.back.glow.material.opacity = Math.min(1, (HK.w || 0) / 9 * 1.1) * (1 - 0.8 * d); } }
 
+/* ============================== New Year trees in the windows ============================== */
+// From the middle of December to the middle of January (S from 0, December's middle, to 1/3, January's), a lit New Year tree in four of our
+// house's windows: the holiday film's, the same windows and the same trees, drawn the same way from the same seeds (trailer/holiday-shots.js).
+// Built the first time the season comes round (its canvases let go once they are on the card), shown only in it.
+const XM = { g: null }, xmRng = s => () => ((s = (s * 16807) % 2147483647) - 1) / 2147483646;   // (the film's own generator, for its trees)
+// [bay (0-9, west to east), floor (0-2), the room behind (lit / dark, and then the tree's glow in it), the tree: its middle (across the window, 0-1), height, width, how
+// high it stands (0 the floor, under the sill), its bulbs' colours, its top, glass balls, tinsel, how the garland twinkles [period, way]]
+const XMAS = [
+  { bay: 3, floor: 1, room: 'lit', x: 0.42, h: 2.3, w: 1.25, base: 0, bulbs: ['#ff3b30', '#ffd21f', '#3bd16f', '#2f7dff', '#ff8a1f'], top: 'star', balls: 12, tinsel: false, tw: [1.2, 'chase'], seed: 11 },
+  { bay: 5, floor: 0, room: 'dark', glow: '#ffc890', x: 0.56, h: 2.2, w: 1.35, base: 0, bulbs: ['#ffd9a0', '#ffe6c0'], top: 'gold', balls: 9, tinsel: false, tw: [3.2, 'breathe'], seed: 23 },
+  { bay: 8, floor: 2, room: 'lit', x: 0.64, h: 1.3, w: 0.74, base: 0.75, bulbs: ['#8fbaff', '#ffffff', '#b8d4ff'], top: 'spire', balls: 6, tinsel: true, tw: [0.45, 'random'], seed: 37 },
+  { bay: 4, floor: 2, room: 'dark', glow: '#ffb27a', x: 0.38, h: 2.35, w: 1.2, base: 0, bulbs: ['#ff3b30', '#ffd21f', '#3bd16f', '#2f7dff'], top: 'star', balls: 10, tinsel: true, tw: [1.7, 'chase'], seed: 41 }];
+function xmasTrees(){ if (XM.g) return XM.g; const PPM = PHONE ? 150 : 220, SILL = 0.85;   // (PPM: pixels a metre; SILL: the room's floor this far under the window)
+  const group = new THREE.Group(); group.name = 'xmas'; scene.add(group); const layers = [];
+  for (const X of XMAS){ const w = facadeData.find(v => !v.door && !v.stair && Math.abs(v.cx - (X.bay + 0.5) * BW / 10) < 0.01 && Math.abs(v.yb - (1.5 + X.floor * 3.3)) < 0.01);
+    if (!w) continue; const CW = Math.round(w.w * PPM), CH = Math.round(w.h * PPM), S = v => v * PPM, K = PPM / (2048 / BW), r = xmRng(X.seed * 7919);   // (K: the game's drawing units to ours)
+    // the tree, in the window's own pixels (y down from its top): the floor SILL under the sill; tiers of drooping branches, needle by needle
+    const fy = CH + S(SILL - X.base), tx = X.x * CW, th = S(X.h), tw = S(X.w), halfW = y => tw / 2 * Math.max(0, Math.min(1, (fy - y) / th < 0.06 ? (fy - y) / th / 0.06 : 1)) * Math.pow(Math.max(0, 1 - (fy - y) / th), 0.92);
+    const needles = [], tiers = 7 + Math.round(X.h * 1.5);
+    for (let i = 0; i < tiers; i++){ const ty = fy - th * (0.1 + 0.86 * i / tiers), hw = halfW(ty) * (1.05 + 0.1 * r());
+      for (let j = 0; j < 60 + hw * 0.9; j++){ const sd = r() < 0.5 ? -1 : 1, L = hw * (0.35 + 0.65 * Math.sqrt(r())), droop = S(0.05 + 0.06 * r()) * L / Math.max(1, hw);
+        for (let s = 0.15; s < 1; s += 0.09 + 0.08 * r()){ const bx = tx + sd * L * s, by = ty + droop * s * s + S(0.04) * (r() - 0.5);
+          needles.push([bx, by, bx + sd * S(0.03 + 0.02 * r()) * (0.6 + r()), by + S(0.02) * (r() - 0.25), r()]); } } }
+    // the garland, wound round it: the bulbs on the side towards us, in three groups
+    const bulbs = [], turns = 4 + X.h * 2.2, N = Math.round(36 + X.h * 30);
+    for (let i = 0; i < N; i++){ const t = (i + 0.5) / N, y = fy - th * (0.08 + 0.84 * t), a = turns * Math.PI * 2 * t + 1.3, f = Math.cos(a);
+      if (f < -0.25) continue; bulbs.push({ x: tx + halfW(y) * 0.92 * Math.sin(a), y: y + S(0.02) * (r() - 0.5), c: X.bulbs[i % X.bulbs.length], g: i % 3, f: 0.55 + 0.45 * Math.max(0, f) }); }
+    const balls = Array.from({ length: X.balls }, (_, i) => { const t = 0.12 + 0.72 * r(), y = fy - th * t, hw = halfW(y) * 0.8; return { x: tx + hw * (2 * r() - 1), y, rad: S(0.032 + 0.018 * r()), c: ['#c8262e', '#d9a82b', '#c9ccd2', '#2d63b8', '#8a2fa0'][(i + X.seed) % 5] }; });
+    const tinsel = X.tinsel ? Array.from({ length: 170 }, () => { const y = fy - th * (0.12 + 0.78 * r()), hw = halfW(y); return [tx + hw * (2 * r() - 1) * 0.95, y, S(0.08 + 0.18 * r())]; }) : [];
+    const topY = fy - th, star = (g, cx, cy, R, fill) => { g.beginPath(); for (let k = 0; k < 10; k++){ const a = -Math.PI / 2 + k * Math.PI / 5, rr = k % 2 ? R * 0.42 : R; g.lineTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr); } g.closePath(); g.fillStyle = fill; g.fill(); };
+    const drawTop = (g, night) => { if (X.top === 'spire'){ const gr = g.createLinearGradient(tx - S(0.02), 0, tx + S(0.02), 0); gr.addColorStop(0, night ? '#6a7080' : '#8a8f9a'); gr.addColorStop(0.5, night ? '#f0f4ff' : '#e8ecf2'); gr.addColorStop(1, night ? '#505868' : '#6b707a');
+        g.fillStyle = gr; g.beginPath(); g.moveTo(tx, topY - S(0.22)); g.quadraticCurveTo(tx + S(0.03), topY - S(0.06), tx + S(0.022), topY + S(0.03)); g.lineTo(tx - S(0.022), topY + S(0.03)); g.quadraticCurveTo(tx - S(0.03), topY - S(0.06), tx, topY - S(0.22)); g.fill();
+        blot(g, tx, topY - S(0.045), S(0.03), night ? '#dfe8ff' : '#c9ced8'); }
+      else star(g, tx, topY - S(0.05), S(X.top === 'gold' ? 0.075 : 0.085), X.top === 'gold' ? (night ? '#ffd36a' : '#c99a2e') : (night ? '#ff2a1a' : '#b8221c')); };
+    const blot = (g, x, y, rr, col) => { g.fillStyle = col; g.beginPath(); g.arc(x, y, rr, 0, Math.PI * 2); g.fill(); };
+    const drawTree = (g, night) => {   // (by night it stands dark against the room, lit only near its bulbs)
+      g.lineCap = 'round'; g.lineWidth = Math.max(1.2, S(0.008));
+      g.strokeStyle = night ? '#120c08' : '#2a1f16'; g.lineWidth = S(0.03); g.beginPath(); g.moveTo(tx, fy); g.lineTo(tx, topY + S(0.05)); g.stroke(); g.lineWidth = Math.max(1.2, S(0.009));
+      for (const [x0, y0, x1, y1, v] of needles){ g.strokeStyle = night ? (v < 0.5 ? '#08100a' : v < 0.85 ? '#0e1a10' : '#16281a') : (v < 0.4 ? '#14281a' : v < 0.8 ? '#1e3a25' : '#2c5233'); g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); }
+      for (const [x, y, L] of tinsel){ g.strokeStyle = night ? 'rgba(200,210,235,.32)' : 'rgba(205,210,220,.55)'; g.lineWidth = 1; g.beginPath(); g.moveTo(x, y); g.lineTo(x + S(0.004), y + L); g.stroke(); }
+      for (const b of balls){ blot(g, b.x, b.y, b.rad, b.c); if (night){ blot(g, b.x, b.y, b.rad, 'rgba(0,0,0,.55)'); } blot(g, b.x - b.rad * 0.35, b.y - b.rad * 0.35, b.rad * 0.3, night ? 'rgba(255,230,190,.55)' : 'rgba(255,255,255,.7)'); }
+      if (night) for (const b of bulbs){ const gr = g.createRadialGradient(b.x, b.y, 0, b.x, b.y, S(0.11)), c = new THREE.Color(b.c); gr.addColorStop(0, `rgba(${c.r * 255 | 0},${c.g * 255 | 0},${c.b * 255 | 0},${0.45 * b.f})`); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(b.x - S(0.11), b.y - S(0.11), S(0.22), S(0.22)); }   // (its needles lit round each bulb)
+      drawTop(g, night); };
+    const bars = winBars(w, 0, 0, CW, CH, S), wr = mkRng(w.cx * 131 + w.yb * 17 + 5), age = wr(), frameCol = age < 0.5 ? '#ecebe4' : age < 0.85 ? '#e2ded2' : '#d8d0bc';
+    const canvas = () => { const c = document.createElement('canvas'); c.width = CW; c.height = CH; return [c, c.getContext('2d')]; };
+    // by day: the glass, the tree dim behind it, the yard given back over it, the curtains, the flowers on the sill, the frame
+    const [dc, d] = canvas();
+    { const gr = d.createLinearGradient(0, 0, CW * 0.4, CH); gr.addColorStop(0, '#8c9ba6'); gr.addColorStop(0.35, '#55636c'); gr.addColorStop(0.7, '#323c43'); gr.addColorStop(1, '#262d32'); d.fillStyle = gr; d.fillRect(0, 0, CW, CH);
+      d.save(); d.globalAlpha = 0.8; drawTree(d, false); d.restore();
+      for (let i = 0; i < 15; i++) wr(); d.save(); d.globalAlpha = 0.75; reflect(d, 0, 0, CW, CH, S(1), Math.round(w.cx * 131 + w.yb * 17) + 5, 0.012 * (w.yb - 1.5)); d.restore();
+      d.fillStyle = 'rgba(200,215,225,.10)'; d.beginPath(); d.moveTo(CW * 0.2, 0); d.lineTo(CW * 0.5, 0); d.lineTo(CW * 0.15, CH); d.lineTo(0, CH); d.lineTo(0, CH * 0.5); d.fill();
+      if (w.drape){ d.fillStyle = w.drape; d.fillRect(2 * K, 2 * K, CW * 0.17, CH - 4 * K); d.fillRect(CW * 0.83 - 2 * K, 2 * K, CW * 0.17, CH - 4 * K); }
+      if (w.plant) for (let k = 0; k < 4; k++) blot(d, CW * (0.3 + k * 0.13), CH - S(0.12), 5 * K, k % 2 ? '#c03030' : '#3d6b2e');
+      d.fillStyle = frameCol; for (const [x, y, bw, bh] of bars) d.fillRect(x, y, bw, bh);
+      d.fillStyle = 'rgba(40,40,36,.28)'; for (const [x, y, bw, bh] of bars) if (bw > bh) d.fillRect(x, y + bh - 0.7 * K, bw, 0.7 * K);
+      for (let i = 0; i < 4; i++){ const [x, y, bw, bh] = bars[Math.floor(wr() * bars.length)]; blot(d, x + wr() * bw, y + wr() * bh, (0.6 + wr()) * K, 'rgba(120,112,98,.5)'); } }
+    // by night: the room (its light on, or dark and lit by the tree), the tree against it, the curtains dark, the frame black
+    const [nc, n] = canvas(), lc = new THREE.Color(w.litCol);
+    { if (X.room === 'lit'){ const gr = n.createRadialGradient(CW / 2, CH * 0.45, 4, CW / 2, CH / 2, CW * 0.8); gr.addColorStop(0, lc.clone().multiplyScalar(0.62).getStyle()); gr.addColorStop(1, lc.clone().multiplyScalar(0.62 * 0.45).getStyle()); n.fillStyle = gr; n.fillRect(0, 0, CW, CH); }
+      else { n.fillStyle = '#0a0706'; n.fillRect(0, 0, CW, CH); const c = new THREE.Color(X.glow), gr = n.createRadialGradient(tx, fy - th * 0.55, 0, tx, fy - th * 0.55, th * 0.7);   // (the room lit only by the tree)
+        gr.addColorStop(0, `rgba(${c.r * 255 | 0},${c.g * 255 | 0},${c.b * 255 | 0},.4)`); gr.addColorStop(1, 'rgba(0,0,0,0)'); n.fillStyle = gr; n.fillRect(0, 0, CW, CH); }
+      drawTree(n, true);
+      if (w.drape){ n.fillStyle = 'rgba(70,30,10,.65)'; n.fillRect(2 * K, 2 * K, CW * 0.17, CH - 4 * K); n.fillRect(CW * 0.83 - 2 * K, 2 * K, CW * 0.17, CH - 4 * K); }
+      n.fillStyle = '#000'; for (const [x, y, bw, bh] of bars) n.fillRect(x, y, bw, bh); }
+    const tex = (c, srgb = true) => { const t = new THREE.CanvasTexture(c); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
+    const x0 = w.cx - w.w / 2 - BW / 2, geo = new THREE.PlaneGeometry(w.w, w.h);
+    const panel = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: tex(dc), emissiveMap: tex(nc), emissive: 0xffffff, emissiveIntensity: 0, roughness: 0.9 }));
+    panel.position.set(x0 + w.w / 2, w.yb + w.h / 2, BZ + 0.012); panel.receiveShadow = true; group.add(panel);
+    panel.onBeforeRender = () => { panel.material.emissiveIntensity = buildingFront.emissiveIntensity; };   // (lit as the front's windows are)
+    // the bulbs: each a bright point in a soft glow of its colour, cut by the frame; a layer for each group
+    for (let k = 0; k < 3; k++){ const [bc, b] = canvas();
+      for (const q of bulbs) if (q.g === k){ const c = new THREE.Color(q.c), rgb = `${c.r * 255 | 0},${c.g * 255 | 0},${c.b * 255 | 0}`, R = S(0.07);
+        const gr = b.createRadialGradient(q.x, q.y, 0, q.x, q.y, R); gr.addColorStop(0, `rgba(255,255,255,${q.f})`); gr.addColorStop(0.12, `rgba(${rgb},${q.f})`); gr.addColorStop(0.4, `rgba(${rgb},${0.3 * q.f})`); gr.addColorStop(1, `rgba(${rgb},0)`);
+        b.fillStyle = gr; b.fillRect(q.x - R, q.y - R, 2 * R, 2 * R); }
+      if (k === 0 && X.top !== 'spire'){ const R = S(0.16), c = X.top === 'gold' ? '255,200,90' : '255,60,40', gr = b.createRadialGradient(tx, topY - S(0.05), 0, tx, topY - S(0.05), R);   // (the star lit from inside)
+        gr.addColorStop(0, `rgba(${c},.9)`); gr.addColorStop(0.3, `rgba(${c},.35)`); gr.addColorStop(1, `rgba(${c},0)`); b.fillStyle = gr; b.fillRect(tx - R, topY - S(0.05) - R, 2 * R, 2 * R); }
+      b.globalCompositeOperation = 'destination-out'; b.fillStyle = '#000'; for (const [x, y, bw, bh] of bars) b.fillRect(x, y, bw, bh);
+      const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: tex(bc), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+      m.position.copy(panel.position); m.position.z += 0.003 * (k + 1); m.renderOrder = 2; group.add(m);
+      const [per, way] = X.tw, ph = k * Math.PI * 2 / 3;
+      m.onBeforeRender = () => { const t = timeU.value, lit = Math.min(1, buildingFront.emissiveIntensity / 1.6);   // (the game's time)
+        let on = way === 'chase' ? 0.5 + 0.5 * Math.tanh(5 * Math.sin(Math.PI * 2 * t / per - ph)) : way === 'breathe' ? 0.72 + 0.28 * Math.sin(Math.PI * 2 * t / per + ph * 0.4)
+          : (() => { const f = t / per + k * 17.3, i = Math.floor(f), u = f - i, hsh = q => { const s = Math.sin(q * 127.1 + k * 311.7) * 43758.5453; return s - Math.floor(s); }; return 0.35 + 0.65 * (hsh(i) + (hsh(i + 1) - hsh(i)) * u * u * (3 - 2 * u)); })();
+        m.material.color.setScalar((0.3 + 0.9 * lit) * (0.15 + 0.85 * on)); };
+      layers.push(m); } }
+  freeCanvases(group); return XM.g = group; }
+
+
+function xmasAt(){ const on = S % 4 < 1 / 3; if (on && !XM.g) xmasTrees(); if (XM.g) XM.g.visible = on; }
+
 /* ============================== season & time ============================== */
 const SEASON_RU = ['Зима', 'Весна', 'Лето', 'Осень'], SEASON_EN = ['Winter', 'Spring', 'Summer', 'Autumn'];
 const MONTH = ['December', 'January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November'];
@@ -12223,7 +12313,7 @@ function frame(){
     b.g.position.copy(b.p);
   }
 
-  updateCat(dt, t); hkUpdate(dt, t); updateSnowmen(dt, t);
+  updateCat(dt, t); hkUpdate(dt, t); xmasAt(); updateSnowmen(dt, t);
   winOpen.v += (winOpen.target - winOpen.v) * Math.min(1, dt * 2.2);
   for (const sh of winOpen.sashes) sh.g.rotation.y = -sh.dir * smooth(winOpen.v) * 1.45;
   homeWin.visible = !room.visible && !HK.out;   // (the menorah in and the eye in front of the house: the room's own window instead, see Hanukkah)

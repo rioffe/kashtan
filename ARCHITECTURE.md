@@ -60,14 +60,15 @@ The script runs from top to bottom, and the sections below are in that order.
 | 9386   | the neighbourhood cat                     | `cat`, `POSES`, `catEpisode`, `catRoute`, `updateCat` |
 | 10008  | my Orlyonok                               | the bicycle, `BIKE` |
 | 10623  | Hanukkah                                  | `HK`: the menorah, its candles and flames, the latkes, the dreidel and the kopecks, made on the first three taps on the sill in December; `hkTap`, `hkCatIn`, `hkFeedAt`, `hkHold`, `hkUpdate`; `roomWin`, `hkView`: my window seen through from the yard |
-| 11268  | season & time                             | `S`, `TOD`, the sun over Rīga, `SP()`, colour keys, `WEATHERS`, `updateEnv`, `updateSeasonal` |
-| 11428  | camera & controls                         | `mode`, input handlers, `setMode`, `goBack`, climbing, jumping, the tall house's roof |
-| 11622  | interactions                              | `shake` (kick the trunk), `roast` |
-| 11644  | audio                                     | `sfx` |
-| 11800  | UI / languages                            | `I18N`, `tr`, `caption`, the button bar, HUD, `syncButtons`, `syncCtx` |
-| 12030  | touch                                     | the stick and buttons |
-| 12048  | begin                                     | the Begin button |
-| 12057  | main loop                                 | `walkStep`, `freeCanvases`, `frame()`, the URL debug harness, start-up |
+| 11268  | New Year trees in the windows             | `XMAS`, `xmasTrees`, `xmasAt`: the holiday film's trees in four windows, mid-December to mid-January |
+| 11358  | season & time                             | `S`, `TOD`, the sun over Rīga, `SP()`, colour keys, `WEATHERS`, `updateEnv`, `updateSeasonal` |
+| 11518  | camera & controls                         | `mode`, input handlers, `setMode`, `goBack`, climbing, jumping, the tall house's roof |
+| 11712  | interactions                              | `shake` (kick the trunk), `roast` |
+| 11734  | audio                                     | `sfx` |
+| 11890  | UI / languages                            | `I18N`, `tr`, `caption`, the button bar, HUD, `syncButtons`, `syncCtx` |
+| 12120  | touch                                     | the stick and buttons |
+| 12138  | begin                                     | the Begin button |
+| 12147  | main loop                                 | `walkStep`, `freeCanvases`, `frame()`, the URL debug harness, start-up |
 
 ## Lifecycle
 
@@ -109,7 +110,7 @@ if the WebGL context is lost (iOS does this to pages in the background) the page
 6. Runs the tree shake; spawns falling leaves, chestnuts and petals; updates the particle systems; runs the per-frame LOD (sets
    `lodU.eye` and calls each `lod()`); advances chess playback, the bike, falling petals and chimney smoke.
 7. Runs the weather (`updateWeather`), picks random weather while drifting, and moves the snowfall around the camera.
-8. Updates the fireflies, the falling and fallen leaves, chestnut gathering, birds, the cat, Hanukkah's things (`hkUpdate`),
+8. Updates the fireflies, the falling and fallen leaves, chestnut gathering, birds, the cat, Hanukkah's things (`hkUpdate`), the New Year trees (`xmasAt`),
    snowmen, the window sashes, and the lit window as seen from outside.
 9. Updates the fire and its sparks.
 10. Calls `syncCtx()` for the context buttons, applies any debug overrides, and sets the leaf-glow uniforms.
@@ -536,6 +537,15 @@ Call it after changing the mode, season, time, weather or language.
   so a box behind the sill (`HK.back`) stands for it: a dim inside by day, dark or lamp-lit by night, warmed round the menorah as
   the candles are lit. The wall round the window is 3 mm behind the front, so from the yard its plaster is pushed back in depth
   (`polygonOffset`), and the niche's shadows are left out of the sun's maps.
+- **New Year trees in the windows** (`XMAS`, `xmasTrees`, `xmasAt`, in *New Year trees in the windows*). From the middle
+  of December to the middle of January (`S % 4 < 1/3`) a lit tree stands in four of the house's windows. They are the
+  holiday film's trees (`trailer/holiday-shots.js`), with the same windows, seeds and drawing. The front's windows are
+  painted on it, so each tree is a panel laid a hair proud of its window. The panel redraws the window as the game does,
+  with the tree behind the glass: a day picture in the map, and a night picture (the room and the tree's glow) in the
+  emissive map, lit as the front's windows are. Three additive layers of bulbs twinkle over it on the game's clock
+  (`timeU`). `xmasAt`, called from the loop, builds the group the first time the season comes round (about 30 ms, once),
+  lets its canvases go (`freeCanvases`) and shows it only in the season. The films that draw their own trees (holiday,
+  Hanukkah, the cat) are set after mid-January (`S` 0.42–0.45), so the two sets never meet.
 
 ## Audio
 
