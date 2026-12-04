@@ -38,35 +38,36 @@ The script runs from top to bottom, and the sections below are in that order.
 |-----:|---------------------|--------------------------------------|
 | 1      | `<head>`, `<body>`                        | CSS; the import map; the DOM overlay (title card, HUD, caption, button bar, touch controls, fade) |
 | 118    | utilities                                 | seeded RNG (`rng`, `rnd`, `pick`, `mkRng`), math (`clamp`, `smooth`, `lerp`, `wrapA`, `yawTo`), noise (`vnoise`, `fbm`, `stainNoise`), `tex()`, `phoneSized`, `spent`, the window-light ranks (`rankAlpha`, `winLit`, `winShare`), canvas painters (`stains`, `reflect`) |
-| 212    | renderer                                  | `renderer`, `scene`, `camera`; the shared uniforms; the base material hooks (`snowify`, `swayify`, `bendify`) and several chained ones (`roofWear`, `wetRoof`, `leafGlow`, `leafWet`); chimneys |
-| 419    | textures                                  | shared canvas textures: grass, dirt, bark, the blossom candles, `dotTex` (the soft dot every particle uses), flame |
-| 655    | world layout                              | the coordinates and dimensions everything else reads; the region tests (`inHome`, `onStreet`, `synWalk`, `inChurch`); the street lamps (`LAMP`, `lampLit`) |
-| 774    | lights & sky                              | hemisphere light, `sun` plus the far shadow map (`sunFar`) and its `ShaderChunk` patch; sky dome; stars |
-| 828    | ground & road                             | the ground, the lane, verges |
-| 977    | the building                              | the apartment house, its entrances and windows, the entrance lamp; then paths and overgrowth |
-| 1386   | my room                                   | the room behind the third-floor window: furniture, books, desk lamp, calculator, Easter cactus, figurine, Salvo Ferrari, Dad's chess set; desk views; picking |
-| 2371   | the chestnut tree                         | branch growth, leaves, blossom candles, husks, leaf litter, the climbing perches (`PERCH`) |
-| 2740   | the road: garages                         | the garage row |
-| 2816   | gardens                                   | plots, sheds, orchard, the leafy bushes (`LEAFY`), fruit trees, beds and crops, the rowan, the workshops |
-| 4017   | what you can stand on                     | `surf()`, `bedY()`, `catSurf()`, ladders |
-| 4049   | Virginia creeper … snowmen                | the creeper, lying snow, flowers (`FLORA`), peonies and dahlias (`BORDER`), bulbs, snowmen |
-| 5235   | the old city                              | the Art Nouveau facade sheet (`AN`), houses assembled from it, balconies, `buildBlock` over the grid; the back lots |
-| 6790   | St. Gertrude's                            | the church, its square and lindens, `CHURCH_CLOCK` |
-| 7399   | the Great Choral Synagogue                | the synagogue, its yard, railing and lindens |
-| 8140   | smoke from the chimneys                   | `CHSMOKE` |
-| 8193   | weather                                   | clouds, rain, puddles, `updateWeather` |
-| 8319   | icicles                                   | |
-| 8360   | particles & creatures                     | `class Fall`, snowfall, fireflies, falling leaves, chestnuts, birds, the fire; fallen leaves and `LEAFCOV` |
-| 8893   | the neighbourhood cat                     | `cat`, `POSES`, `catEpisode`, `catRoute`, `updateCat` |
-| 9338   | my Orlyonok                               | the bicycle, `BIKE` |
-| 9930   | season & time                             | `S`, `TOD`, the sun over Rīga, `SP()`, colour keys, `WEATHERS`, `updateEnv`, `updateSeasonal` |
-| 10086  | camera & controls                         | `mode`, input handlers, `setMode`, `goBack`, climbing, jumping, the tall house's roof |
-| 10280  | interactions                              | `shake` (kick the trunk), `roast` |
-| 10302  | audio                                     | `sfx` |
-| 10455  | UI / languages                            | `I18N`, `tr`, `caption`, the button bar, HUD, `syncButtons`, `syncCtx` |
-| 10659  | touch                                     | the stick and buttons |
-| 10677  | begin                                     | the Begin button |
-| 10686  | main loop                                 | `walkStep`, `freeCanvases`, `frame()`, the URL debug harness, start-up |
+| 214    | renderer                                  | `renderer`, `scene`, `camera`; the shared uniforms; the base material hooks (`snowify`, `swayify`, `bendify`) and several chained ones (`roofWear`, `wetRoof`, `leafGlow`, `leafWet`); chimneys |
+| 421    | textures                                  | shared canvas textures: grass, dirt, bark, the blossom candles, `dotTex` (the soft dot every particle uses), flame |
+| 657    | world layout                              | the coordinates and dimensions everything else reads; the region tests (`inHome`, `onStreet`, `synWalk`, `inChurch`); the street lamps (`LAMP`, `lampLit`) |
+| 785    | lights & sky                              | hemisphere light, `sun` plus the far shadow map (`sunFar`) and its `ShaderChunk` patch; sky dome; stars |
+| 839    | ground & road                             | the ground, the lane, verges |
+| 994    | the building                              | the apartment house, its entrances and windows, the entrance lamp; then paths and overgrowth |
+| 1405   | my room                                   | the room behind the third-floor window: furniture, books, desk lamp, calculator, Easter cactus, figurine, Salvo Ferrari, Dad's chess set; desk views; picking |
+| 2836   | the chestnut tree                         | branch growth, leaves, blossom candles, husks, leaf litter, the climbing perches (`PERCH`) |
+| 3205   | the road: garages                         | the garage row |
+| 3281   | gardens                                   | plots, sheds, orchard, the leafy bushes (`LEAFY`), fruit trees, beds and crops, the rowan, the workshops |
+| 4482   | what you can stand on                     | `surf()`, `bedY()`, `catSurf()`, ladders |
+| 4519   | Virginia creeper … snowmen                | the creeper, lying snow, flowers (`FLORA`), peonies and dahlias (`BORDER`), bulbs, snowmen |
+| 5705   | the old city                              | the Art Nouveau facade sheet (`AN`), houses assembled from it, balconies, `buildBlock` over the grid; the back lots |
+| 7260   | St. Gertrude's                            | the church, its square and lindens, `CHURCH_CLOCK` |
+| 7872   | the Great Choral Synagogue                | the synagogue, its yard, railing and lindens |
+| 8613   | smoke from the chimneys                   | `CHSMOKE` |
+| 8666   | weather                                   | clouds, rain, puddles, `updateWeather` |
+| 8792   | icicles                                   | |
+| 8833   | particles & creatures                     | `class Fall`, snowfall, fireflies, falling leaves, chestnuts, birds, the fire; fallen leaves and `LEAFCOV` |
+| 9386   | the neighbourhood cat                     | `cat`, `POSES`, `catEpisode`, `catRoute`, `updateCat` |
+| 10008  | my Orlyonok                               | the bicycle, `BIKE` |
+| 10623  | Hanukkah                                  | `HK`: the menorah, its candles and flames, the latkes, the dreidel and the kopecks, made on the first three taps on the sill in December; `hkTap`, `hkCatIn`, `hkFeedAt`, `hkHold`, `hkUpdate`; `roomWin`, `hkView`: my window seen through from the yard |
+| 11220  | season & time                             | `S`, `TOD`, the sun over Rīga, `SP()`, colour keys, `WEATHERS`, `updateEnv`, `updateSeasonal` |
+| 11380  | camera & controls                         | `mode`, input handlers, `setMode`, `goBack`, climbing, jumping, the tall house's roof |
+| 11574  | interactions                              | `shake` (kick the trunk), `roast` |
+| 11596  | audio                                     | `sfx` |
+| 11752  | UI / languages                            | `I18N`, `tr`, `caption`, the button bar, HUD, `syncButtons`, `syncCtx` |
+| 11982  | touch                                     | the stick and buttons |
+| 12000  | begin                                     | the Begin button |
+| 12009  | main loop                                 | `walkStep`, `freeCanvases`, `frame()`, the URL debug harness, start-up |
 
 ## Lifecycle
 
@@ -108,8 +109,8 @@ if the WebGL context is lost (iOS does this to pages in the background) the page
 6. Runs the tree shake; spawns falling leaves, chestnuts and petals; updates the particle systems; runs the per-frame LOD (sets
    `lodU.eye` and calls each `lod()`); advances chess playback, the bike, falling petals and chimney smoke.
 7. Runs the weather (`updateWeather`), picks random weather while drifting, and moves the snowfall around the camera.
-8. Updates the fireflies, the falling and fallen leaves, chestnut gathering, birds, the cat, snowmen, the window sashes, and the
-   lit window as seen from outside.
+8. Updates the fireflies, the falling and fallen leaves, chestnut gathering, birds, the cat, Hanukkah's things (`hkUpdate`),
+   snowmen, the window sashes, and the lit window as seen from outside.
 9. Updates the fire and its sparks.
 10. Calls `syncCtx()` for the context buttons, applies any debug overrides, and sets the leaf-glow uniforms.
 11. Calls `CHESS.reflect()`, which renders the pieces into a small render target for the board's lacquer, then
@@ -145,6 +146,10 @@ these and moves the clouds, rain and puddles. In deep winter the rain button bri
 
 The Drift button advances `S` by one season every 150 s (a year in ten minutes) and `TOD` by one day every 240 s, and picks new weather
 every 45–100 s.
+
+While Hanukkah's candles burn (see *Actors*), `hkHold` keeps the drift from carrying `S` past December's last moment until the
+morning has put them out, and a few seconds more: a month drifts by in 50 s and a night takes three minutes, so otherwise
+January would always come first.
 
 ```mermaid
 flowchart TD
@@ -489,6 +494,38 @@ Call it after changing the mode, season, time, weather or language.
   cell per title layout, drawn by the cloth material's shader with a smoothstep, so the lettering stays sharp at any distance. An
   invisible box per book in `BOOKS` takes the pointer, and its `userData.glow` lights that book through the shader's `uHi`.
 - **St. Gertrude's clock.** `CHURCH_CLOCK(hour)` turns its hands.
+- **Hanukkah** (`HK`, in *Hanukkah*). In December (`hkMonth()`), three taps on the sill (`desk.sill`) set it for Hanukkah
+  (`hkArrange`): the menorah and the plate of latkes on the sill, the conkers (`desk.nuts`) moved along for them, and the dreidel
+  and the kopecks on my table. They are the Hanukkah film's things (`trailer/hanukkah-shots.js`), built in millimetres and
+  scaled to metres, at about half the film's density, and only on that first tap (`hkBuild`, under half a second); their canvases
+  are released at once with `freeCanvases(group)`. Invisible proxies (material `HK.hitM`) take the pointer: `hkPick()` adds
+  them to `pickBook`'s list, and `hkClick` takes the click. A click on the menorah (or a candle), the plate, the dreidel or the
+  kopecks looks closer at it, as at the things on my table: its view is `desk.views.hkMen`, `hkPlate`, `hkDr` or `hkKop`. The
+  menorah and the plate are looked at standing, like the chess set and the Zenit (`deskHome`), and Esc steps back to where you
+  stood (`desk.stand`). The dreidel and the kopecks sit you down at the table, and Esc goes back to the seat's view first.
+  These views are `wide`: on a phone held upright `deskView` takes them from further off, so they still fit across. Looking at
+  the thing, `hkTap` counts the taps (the sill is tapped as it is, with no view of its own). Three on the menorah stand one more
+  candle in it (`HK.n`, up to the eighth night's, with the shamash); three on a candle light it if `hkDark()` (from dusk until
+  dawn). Each flame is a shader quad turned to the eye (`hkFlameMat`) with two glow sprites; one `PointLight` (`HK.light`)
+  stands at the lit flames' middle. It is in the scene from load at intensity 0, because a light added later would have every
+  material compiled again. The brass, the dreidel and the coins (`HK.envMats`) mirror `desk.roomEnv` by day and the
+  candle-lit room (`HK.env`) by night; the two are the same size, so changing one for the other compiles nothing. With all nine
+  lit, `hkCatIn` brings the cat (`cat.where = 'room'`) in by my door, across the room and up onto the sill by the plate, where it
+  sits until January (`summonCat` leaves it there). Three taps on the plate feed it a latke (`hkFeedAt`: it turns to the plate,
+  bends over it, then licks its chops with a tongue hung on `cat.head`); three on the dreidel spin it (`hkDrSpin`, `hkDrAt`),
+  and it falls on any of its four letters. In the morning the candles go out; in January `hkPutAway` hides it all, puts the
+  conkers back and sends the cat off to the gardens (`cat.force = 'garden'`), and backs out of any of its close views.
+  While the menorah is in, my window is seen through from the yard, as in the film (`hkView`, every frame). From outside, the
+  room is normally only `homeWin`: a stand-in for my window at the front, with frame, casements, glass and a little painted room
+  behind them. Now the front's picture is cut open at the window: a discard on `buildingFront`, hooked at load so that opening it
+  compiles nothing. From anywhere in front of the house, `homeWin` is put away whole, because it is this same window and the two
+  together make a double window. The window's own niche is drawn instead, so there is one window, set in the wall's thickness.
+  That niche is `roomWin`, the room's parts within the wall's thickness and the sill's depth: the wall round the opening, the
+  frame, casements and glass, the sill, the cactus and the conkers, and the menorah and the plate. Leaning out of the window, the
+  room is drawn, so the room itself is seen behind the sill. From the yard (`HK.far`) the rest of the room is too heavy to draw,
+  so a box behind the sill (`HK.back`) stands for it: a dim inside by day, dark or lamp-lit by night, warmed round the menorah as
+  the candles are lit. The wall round the window is 3 mm behind the front, so from the yard its plaster is pushed back in depth
+  (`polygonOffset`), and the niche's shadows are left out of the sun's maps.
 
 ## Audio
 
@@ -549,6 +586,9 @@ An iPhone once ran out of memory loading the page (commit `0795c05`). The fixes 
 - geometry source arrays are emptied once used (`spent`);
 - the page reloads when the context is lost.
 
+Hanukkah's things are built only when the sill is first set for it, and then hold about 17 MB of geometry; on phones their
+canvases are smaller (coin faces 256², the dreidel's sides 256 wide).
+
 So don't hold on to canvases or vertex arrays after building, and try changes on a phone, or at least with `?phone`.
 
 ## Debugging and checking changes
@@ -588,9 +628,12 @@ is slow (the street-lamp shader can take minutes a frame), so run it in the back
 - **Apply base hooks before chained ones**, and put every value baked into a shader's text in its cache key.
 - **Keep Three.js pinned to 0.160.** The material hooks and the far-shadow patch depend on its exact shader text.
 - **Change the dead and flickering lamps in both places** (`LAMP_GLSL` and `LAMP.dead`).
-- **Paint textures once, at load.** After the first frame their canvases are gone.
+- **Paint textures once, at load.** After the first frame their canvases are gone. What is built later (Hanukkah's things)
+  releases its own with `freeCanvases(group)` as soon as it is built.
 - **Run seasonal changes through `update(S)`** called from `updateSeasonal`, with `lod()` called per frame.
 - **Send every caption and button label through `I18N`**, with Russian and Latvian.
 - **Change dimensions in *world layout*.** That is where every other section reads them from.
 - **Release what you build.** Call `spent()` on geometry sources, keep no canvases, and remember the phone.
+- **Put what stands in my window's niche in `roomWin`, not `room`.** It is the part of the room drawn from the yard while the
+  menorah is in.
 - **Keep the ground's layers in their order** (see *What lies on the ground*): a new one gets its own height and its own fixed steps of depth.

@@ -73,6 +73,13 @@ Tap (or click) three times in quick succession, about a second for all three:
 - **The tall house across Stabu from the gateway:** while walking (not on the bike), tap the six-storey house three
   times. You go up the stairs, through the attic and out by the hatch onto its roof, with all of Rīga round you and our
   chestnut over the roofs. Walk its tin slopes round the chimneys and dormers; **Esc** / ↩︎ brings you back down to its door.
+- **My windowsill in December:** in my room, tap the sill three times and it is set for Hanukkah: a brass menorah with
+  the shamash and the first night's candle and a plate of latkes with sour cream on the sill, a dreidel and a few kopecks on
+  my table. Click any of them to look closer, as at the things on my table. Then tap the menorah three times to stand
+  another candle in it (up to the eighth night), a candle to light it (at dusk or by night), the dreidel to spin it. Light
+  all nine and the cat comes in and sits on the sill by the plate; tap the plate to give it a latke. While the menorah is in, my window can be seen through from the yard, open or shut: the
+  menorah, its candles and the cat on the sill. The candles go out in the morning, and in January it is all put away and
+  the cat goes back to the gardens. December comes only by drifting through the autumn: the Winter button lands in January.
 
 ## Running it locally
 Everything is in `index.html` (Three.js 0.160 from unpkg), except the bather figurine, which loads from

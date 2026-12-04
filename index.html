@@ -1408,19 +1408,22 @@ const BOOKS = [], POST_URL = 'https://rioffe.github.io/post-machine/', RACE_URL 
 const deskLamp = { on: true, parts: [] }, calc = { on: true, parts: [] };
 // sitting at my table: a seated view over the desk, and close views of each thing on it that you can turn and zoom
 const desk = { on: false, f: null, views: {}, pick: [], yaw: 0, pitch: 0, d: 1, cp: new THREE.Vector3(), ct: new THREE.Vector3(), snap: true };
+// the close views that are not at my table (looked at standing): back out of one and you are up, not in my chair
+const deskHome = k => k === 'chess' || k === 'zenit' || k === 'hkMen' || k === 'hkPlate';
 const WIN_PARTS = [], winOpen = { v: 0, target: 0, sashes: [], outSashes: [] };
 function toggleWindow(){ winOpen.target = winOpen.target ? 0 : 1; sfx.creak(); if (winOpen.target) caption(pick(['The window swung out over the yard, and the tree came in with the air.', 'Open window: the smell of rain and chestnut leaves.', 'Cold air, and every sound of the yard at once.']), 4); }
 function toggleLamp(){ deskLamp.on = !deskLamp.on; sfx.click(); }
-function deskView(k){ desk.f = k; const v = desk.views[k || 'seat']; desk.yaw = v.yaw; desk.pitch = v.pitch; desk.d = v.d; }
+function deskView(k){ desk.f = k; const v = desk.views[k || 'seat']; desk.yaw = v.yaw; desk.pitch = v.pitch; desk.d = v.d * (v.wide && camera.aspect < 1 ? Math.min(1.6, camera.aspect ** -0.5) : 1); }   // (wide: on a phone held upright, from further off, so it still fits across)
 function sitDesk(on, k = null){ if (on === desk.on || mode !== 'window') return; desk.on = on; desk.snap = false; const was = desk.home; desk.home = on ? k : null;   // (k: 'chess' to sit on the sofa by the chessboard)
-  if (on){ desk.cp.copy(camera.position); const fw = new THREE.Vector3(); camera.getWorldDirection(fw); desk.ct.copy(camera.position).addScaledVector(fw, 0.8); deskView(k); camera.near = 0.03; camera.updateProjectionMatrix();
+  if (on){ desk.stand = { p: camera.position.clone(), yaw: cam.yaw, pitch: cam.pitch }; desk.cp.copy(camera.position); const fw = new THREE.Vector3(); camera.getWorldDirection(fw); desk.ct.copy(camera.position).addScaledVector(fw, 0.8); deskView(k); camera.near = 0.03; camera.updateProjectionMatrix();
     caption(k === 'chess' ? (TOUCH ? 'Dad’s chess set, the pieces set up for a game. Drag to look around it; ↩︎ to get up.' : 'Dad’s chess set, the pieces set up for a game. Drag to look around it; Esc to get up.') : k === 'zenit' ? (TOUCH ? 'My Zenit-3M, on the shelf among the books. Drag to look it over; tap it again to take a picture; ↩︎ to step back.' : 'My Zenit-3M, on the shelf among the books. Drag to look it over; click it again to take a picture; Esc to step back.') : pick(TOUCH ? ['I sat down at my table. Tap anything on it to look closer; ↩︎ to get up.', 'My table: the notebook, the calculator, the book, the bather. Tap to look closer; ↩︎ to get up.'] : ['I sat down at my table. Click anything on it to look closer; Esc to get up.', 'My table: the notebook, the calculator, the book, the bather. Click to look closer; Esc to get up.']), 6); }
   else { desk.f = null; camera.near = 0.1; camera.updateProjectionMatrix(); const v = desk.views.seat;
     if (was === 'chess'){ const t = desk.views.chess.t; camera.position.set(t.x + 1.0, WIN_POS.y, t.z + 0.2); cam.yaw = Math.PI / 2 + 0.15; cam.pitch = -0.55; }   // standing up from the sofa
     else if (was === 'zenit'){ const t = desk.views.zenit.t; camera.position.set(HOME.x + 0.42, WIN_POS.y, t.z + 0.28); cam.yaw = yawTo(camera.position, t); cam.pitch = -0.5; }   // a step back from the shelf
+    else if ((was === 'hkMen' || was === 'hkPlate') && desk.stand){ camera.position.copy(desk.stand.p); cam.yaw = desk.stand.yaw; cam.pitch = desk.stand.pitch; }   // back from the sill, to where I stood
     else { camera.position.set(HOME.x + 0.45, WIN_POS.y, v.t.z + 0.1); cam.yaw = Math.PI / 2 + 0.2; cam.pitch = -0.35; } } }
 function deskClick(b){ const k = b && b.userData.desk;
-  if (k){ if (desk.f === k){ if (k === 'book') window.open(POST_URL, '_blank', 'noopener'); else if (k === 'calc') toggleCalc(); else if (k === 'chess') CHESS.tap(); else if (k === 'car') window.open(RACE_URL, '_blank', 'noopener'); else if (k === 'zenit') fireZenit(); } else { desk.home = k === 'chess' || k === 'zenit' ? k : desk.home === 'chess' || desk.home === 'zenit' ? null : desk.home; deskView(k); if (k === 'car') caption(TOUCH ? 'My Formula 1: the Ferrari of 1984, built from Salvo bricks. Tap it again to race downhill.' : 'My Formula 1: the Ferrari of 1984, built from Salvo bricks. Click it again to race downhill.', 6); } return; }
+  if (k){ if (desk.f === k){ if (k === 'book') window.open(POST_URL, '_blank', 'noopener'); else if (k === 'calc') toggleCalc(); else if (k === 'chess') CHESS.tap(); else if (k === 'car') window.open(RACE_URL, '_blank', 'noopener'); else if (k === 'zenit') fireZenit(); } else { desk.home = deskHome(k) ? k : deskHome(desk.home) ? null : desk.home; deskView(k); if (k === 'car') caption(TOUCH ? 'My Formula 1: the Ferrari of 1984, built from Salvo bricks. Tap it again to race downhill.' : 'My Formula 1: the Ferrari of 1984, built from Salvo bricks. Click it again to race downhill.', 6); } return; }
   if (b && b.userData.lamp){ toggleLamp(); return; } if (b && b.userData.win){ toggleWindow(); return; }
   if (desk.f && desk.f !== desk.home) deskView(desk.home); }
 function toggleCalc(){ calc.on = !calc.on; sfx.click(); calc.update && calc.update(); }
@@ -1462,7 +1465,7 @@ var roomLight, CHESS, CACTUS, CHURCH_CLOCK;   // (CACTUS: the Easter cactus on t
   desk.box = [x0 + 0.05, x1 - 0.05, y0 + 0.05, y1 - 0.05, zr + 0.05, zb - 0.05];   // the close views never leave the room
   // walls with the window opening, side walls, back wall with a door
   const plaster = new THREE.MeshStandardMaterial({ color: '#e9e5db', roughness: 0.9 }), winWall = [plaster, plaster, plaster, plaster, plaster, wm]; // wallpaper only on the room side
-  rbox(x0, wx0, y0, y1, zb, zf, winWall, 0.5); rbox(wx1, x1, y0, y1, zb, zf, winWall, 0.5); rbox(wx0, wx1, y0, wy0, zb, zf, winWall, 0.5); rbox(wx0, wx1, wy1, y1, zb, zf, winWall, 0.5);
+  desk.winWall = [rbox(x0, wx0, y0, y1, zb, zf, winWall, 0.5), rbox(wx1, x1, y0, y1, zb, zf, winWall, 0.5), rbox(wx0, wx1, y0, wy0, zb, zf, winWall, 0.5), rbox(wx0, wx1, wy1, y1, zb, zf, winWall, 0.5)];   // (seen from the yard too while the menorah is in: see Hanukkah)
   rbox(x0 - 0.1, x0, y0, y1, zr, zb, wm, 0.5); rbox(x1, x1 + 0.1, y0, y1, zr, zb, wm, 0.5); rbox(x0, x1, y0, y1, zr - 0.1, zr, wm, 0.5);
   // two doors facing each other near the back: on the right (as you look into the room) mine, on the left my sister's
   const handleM = new THREE.MeshStandardMaterial({ color: '#c8b070', metalness: 0.6, roughness: 0.4 }), dz0 = zr + 0.15, dz1 = zr + 0.97;
@@ -1495,7 +1498,8 @@ var roomLight, CHESS, CACTUS, CHURCH_CLOCK;   // (CACTUS: the Easter cactus on t
   }
   WIN_PARTS.forEach(m => m.userData.win = true);
 
-  rbox(wx0 - 0.1, wx1 + 0.1, wy0 - 0.04, wy0 + 0.015, BZ - 0.62, BZ - 0.2, paint);   // the sill stands 1.5 cm proud of the wall top, so the two never z-fight
+  desk.sill = rbox(wx0 - 0.1, wx1 + 0.1, wy0 - 0.04, wy0 + 0.015, BZ - 0.62, BZ - 0.2, paint);   // the sill stands 1.5 cm proud of the wall top, so the two never z-fight
+  desk.sill.userData.hk = 'sill';   // (three taps on it in December: see Hanukkah)
   /* the radiator: a Soviet cast-iron MS-140, ten sections of twin columns joined by round hubs top and bottom,
      thick with layers of white paint, fed from the riser on the left through two valves with green levers */
   {
@@ -2575,7 +2579,7 @@ var roomLight, CHESS, CACTUS, CHURCH_CLOCK;   // (CACTUS: the Easter cactus on t
       const roomEnv = tex(512, 256, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#8e8a82'); gr.addColorStop(0.45, '#5c5852'); gr.addColorStop(0.55, '#3c1c14'); gr.addColorStop(0.7, '#26140c'); gr.addColorStop(1, '#140c08'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
         g.fillStyle = '#fffaf0'; g.fillRect(w * 0.7, h * 0.18, w * 0.1, h * 0.3); g.fillStyle = '#d4e2f0'; g.fillRect(w * 0.705, h * 0.2, w * 0.09, h * 0.12); g.fillStyle = '#3a3630'; g.fillRect(w * 0.748, h * 0.18, w * 0.004, h * 0.3); g.fillRect(w * 0.7, h * 0.33, w * 0.1, h * 0.006);
         const lg = g.createRadialGradient(w * 0.23, h * 0.1, 0, w * 0.23, h * 0.1, h * 0.08); lg.addColorStop(0, '#fff4dc'); lg.addColorStop(1, 'rgba(255,244,220,0)'); g.fillStyle = lg; g.fillRect(0, 0, w, h * 0.3); });
-      roomEnv.mapping = THREE.EquirectangularReflectionMapping;
+      roomEnv.mapping = THREE.EquirectangularReflectionMapping; desk.roomEnv = roomEnv;   // (the menorah's brass gives it back by day)
       const BOX = wood(true), EBO = wood(false), baize = new THREE.MeshStandardMaterial({ color: '#2c5a22', roughness: 1 });
       // the board: two trays of birch ply hinged in the middle, each half of the board and a margin; the dark squares stained over the grain
       const MS = 0.53 * SQ, ME = 0.86 * SQ, BW = 8 * SQ + 2 * MS, HL = 4 * SQ + ME, GAP = 0.0009, BL = 2 * HL + GAP, pps = 200, br = mkRng(1951);
@@ -2813,17 +2817,18 @@ var roomLight, CHESS, CACTUS, CHURCH_CLOCK;   // (CACTUS: the Easter cactus on t
 {
   const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(); let hovered = null, down = null;
   const pickBook = (e) => { ndc.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); ray.setFromCamera(ndc, camera);
-    const hits = ray.intersectObjects([...BOOKS, ...deskLamp.parts, ...WIN_PARTS, ...calc.parts, ...desk.pick], false); return hits.length && hits[0].distance < 4 ? hits[0].object : null; };
+    const hits = ray.intersectObjects([...BOOKS, ...deskLamp.parts, ...WIN_PARTS, ...calc.parts, ...desk.pick, ...hkPick()], false); return hits.length && hits[0].distance < 4 ? hits[0].object : null; };
   const setHover = (b) => { if (b === hovered) return;
     const glow = (o, on) => o.userData.glow ? o.userData.glow(on) : [].concat(o.material).forEach(m => m.emissive && m.emissive.set(on ? '#3a2c10' : '#000000'));   // (the books glow through their shader)
-    if (hovered && !hovered.userData.lamp && !hovered.userData.win && !hovered.userData.calc && !hovered.userData.desk && !hovered.userData.chair) glow(hovered, false);
+    if (hovered && !hovered.userData.lamp && !hovered.userData.win && !hovered.userData.calc && !hovered.userData.desk && !hovered.userData.chair && !hovered.userData.hk) glow(hovered, false);
     hovered = b; renderer.domElement.style.cursor = b ? 'pointer' : '';
-    if (b && (b.userData.lamp || b.userData.win || b.userData.calc || b.userData.desk || b.userData.chair)){ hovered = b; return; }
+    if (b && (b.userData.lamp || b.userData.win || b.userData.calc || b.userData.desk || b.userData.chair || b.userData.hk)){ hovered = b; return; }
     if (b){ glow(b, true); caption(b.userData.title + tr(' — click to open'), 3); } };
   renderer.domElement.addEventListener('pointerdown', e => { down = { x: e.clientX, y: e.clientY }; });
   renderer.domElement.addEventListener('pointermove', e => { if (mode !== 'window' || pointers.size){ if (mode !== 'window') setHover(null); return; } setHover(pickBook(e)); });
   renderer.domElement.addEventListener('pointerup', e => { if (mode !== 'window' || !down || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 6) return;
-    const b = pickBook(e); if (desk.on){ deskClick(b); return; }
+    const b = pickBook(e); if (b && b.userData.hk){ hkClick(b); return; }   // (Hanukkah's things, sitting or standing)
+    if (desk.on){ deskClick(b); return; }
     if (b && b.userData.chair){ sitDesk(true); return; } if (b && (b.userData.desk === 'chess' || b.userData.desk === 'zenit')){ sitDesk(true, b.userData.desk); return; }
     if (b){ if (b.userData.lamp) toggleLamp(); else if (b.userData.calc) toggleCalc(); else if (b.userData.win) toggleWindow(); else if (b.userData.desk === 'car') window.open(RACE_URL, '_blank', 'noopener'); else window.open(POST_URL, '_blank', 'noopener'); } });
 }
@@ -8907,7 +8912,8 @@ nutsMesh.castShadow = true; nutsMesh.frustumCulled = false; scene.add(nutsMesh);
   for (const [dx, dz, k, ry, rx, rz, y] of [[0.2, -0.45, 0.6, -1.1, 0, -Math.PI / 2, 0.027], [0.31, -0.37, 0.56, 0.5, 1.25, 0, 0.047], [0.29, -0.53, 0.63, -0.6, 1.35, 0.3, 0.047]]){
     const c = new THREE.Mesh(nutGeo, m); c.scale.setScalar(k); c.rotation.set(rx, ry, rz, 'YXZ'); c.position.set(x0 + dx, top + y * k - 0.001, BZ + dz);
     c.castShadow = c.receiveShadow = true; room.add(c);
-    c.updateMatrixWorld(true); c.position.y += top - new THREE.Box3().setFromObject(c, true).min.y - 0.0004; } }   // (resting on its lowest point, a hair into the sill's paint)
+    c.updateMatrixWorld(true); c.position.y += top - new THREE.Box3().setFromObject(c, true).min.y - 0.0004;   // (resting on its lowest point, a hair into the sill's paint)
+    c.userData.home = c.position.clone(); (desk.nuts ||= []).push(c); } }   // (moved along for Hanukkah's plate, and back in January)
 // husks while they fall, and the valves they split into on the ground
 const fallHusks = new THREE.InstancedMesh(huskGeo, new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.8 }), NUT_N);
 const valvesOut = new THREE.InstancedMesh(valveOutGeo, new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.8 }), NUT_N * 3);
@@ -9833,6 +9839,7 @@ function catRoute(a, b, speed, tree = false, detour = true){
 }
 // the secret: call it, and it comes ("kis-kis-kis")
 function summonCat(){
+  if (cat.state === 'on' && cat.where === 'room'){ caption('Kis-kis-kis… but the cat stayed where it was, on my sill by the candles.', 5); return; }   // (in for Hanukkah: see there)
   const cp = camera.position, f = new V3(-Math.sin(cam.yaw), 0, -Math.cos(cam.yaw)), R = cat.root;
   if (mode === 'climb'){ cat.force = 'tree'; catEpisode(); caption('Kis-kis-kis… and the cat came up the tree after us.', 5); return; }
   if (body.roof){ caption('Kis-kis-kis… but six flights was too many even for the cat.', 4); return; }   // (it stays below, off the tall house's roof)
@@ -10613,6 +10620,603 @@ const BIKE = (() => { const up = new V3(0, 1, 0), X = new V3(1, 0, 0), Z = new V
   return { get riding(){ return st.riding; }, get roll(){ return st.roll; }, st, root, mount, dismount, step, parkHere, paint, paintDS, set paintEnv(v){ paintEnv = v; }, bell(){ if (st.riding) sfx.bell(); }, update(){ if (st.riding) seasonWear(); const kd = 0.25 + 0.75 * env.day; paint.envMapIntensity = paintDS.envMapIntensity = paintEnv * kd; chrome.envMapIntensity = kd; leather.envMapIntensity = 0.3 * kd; }, blocked };
 })();
 
+/* ============================== Hanukkah ============================== */
+/* In December, my sill set for Hanukkah. Its things are the film's (trailer/hanukkah-shots.js tells how each is made, and why), made here
+   only the first time they are wanted: the brass menorah, its candles and their flames, the plate of latkes with sour cream, the dreidel
+   carved from beech, the kopecks. All of them are built in millimetres, as they are there, and scaled to metres.
+   - Three taps on the sill, in December: the menorah on it with the shamash and the first night's candle, the plate of latkes beside it
+     (the conkers moved along for it); the dreidel and a few kopecks on my table.
+   - Three taps on the menorah: one candle more, up to the eighth night's (the film's order: the first at the right as you see it from the
+     yard). Three on a candle: it is lit, at dusk or by night; by day, not yet. All nine lit, the cat comes in by my door, springs up onto
+     the sill by the plate (where it sits in the film) and stays.
+   - Three taps on the plate, the cat there: it eats a latke and licks its chops. Three on the dreidel: it spins and falls on any of its four
+     sides.
+   - In the morning the candles go out. In January it is all put away, the conkers back where they were, and the cat goes back to the
+     gardens. */
+const hkC = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), hkS = (a, b, x) => { const t = hkC((x - a) / (b - a)); return t * t * (3 - 2 * t); };
+const hkRng = s => () => ((s = (s * 16807) % 2147483647) - 1) / 2147483646;   // (the film's own sequence, so that each thing comes out as it does there)
+const HK = { built: false, on: false, n: 1, lit: new Array(9).fill(false), left: 5, cat: false, catT: 0, feed: null, taps: [], tapK: '', time: 0, outT: 0, w: 0, out: false, far: false, envMats: [],
+  light: new THREE.PointLight(0xffbe78, 0, 7, 2), hitM: new THREE.MeshBasicMaterial({ visible: false }), q: new V3(), q2: new V3(), p: new V3() };
+scene.add(HK.light);   // (there from the start, dark: a light added later would have every material in the town compiled again)
+const HK_LK = 0.0055;   // (the light of one candle, as in the film)
+const hkMonthOf = s => Math.floor(s * 3 + 0.5) % 12, hkMonth = () => hkMonthOf(S);   // (0: December)
+const hkDark = () => TOD >= TIMES.Dusk - 0.004 || TOD < TIMES.Dawn;   // (from dusk until the morning)
+// the season as it drifts: a month goes by in 50 s and a night takes three minutes, so burning candles hold December at its last moment
+// until the morning has put them out (and a few seconds after, to say so); then January comes, and all of it is put away
+const hkHold = S1 => HK.on && hkMonth() === 0 && hkMonthOf(S1) !== 0 && (HK.lit.some(Boolean) || HK.outT > 0) ? S : S1;
+
+/* ---------- the menorah: the candelabrum kind, brass, 33 cm high and 33 across, eight branches in a row and the shamash higher on the
+   stem's top; turned and cast, its ornament the almond blossoms and knops of Exodus 25, a Magen David between the inner branches, three
+   lion's paws under its foot; polished where it stands out and gone brown-black in every hollow ---------- */
+const HK_S = 37, HK_YC = 246, HK_RY = 0.75, HK_YR = 258, HK_JY = k => HK_YC - HK_RY * k * HK_S;   // (the branches' spacing, their ellipses' centre and height to width, the risers' tops)
+const HK_CUP = { h: 26.4, sock: 13, rim: 15.3 }, HK_SHAM = { y: 296, k: 1.16 }, HK_CANDLE = { r: 5.4, h: 86 };
+// a lathe of its own (so the radius can be fluted, petalled, the vertices shaded): P the profile [r, y] from the bottom up; n round;
+// mod(i, a, r, y) -> [radius factor, height offset]; shade(i, a, k) -> the patina, 0 black to 1 bright
+function hkLathe(P, n, mod, shade){ const m = P.length, pos = [], col = [], idx = [], K = hkCavity(P);
+  for (let i = 0; i < m; i++){ const [r, y] = P[i];
+    for (let j = 0; j < n; j++){ const a = j / n * TAU, q = mod ? mod(i, a, r, y) : null, kr = q ? q[0] : 1, dy = q ? q[1] : 0;
+      pos.push(Math.cos(a) * r * kr, y + dy, Math.sin(a) * r * kr); const k = shade ? shade(i, a, K[i]) : K[i]; col.push(k, k, k); } }
+  for (let i = 0; i < m - 1; i++) for (let j = 0; j < n; j++){ const a = i * n + j, b = i * n + (j + 1) % n, c = a + n, d = b + n; idx.push(a, c, b, b, c, d); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  g.setIndex(idx); g.computeVertexNormals(); return g; }
+// the patina along a profile: how far each point stands out (convex, polished) or in (a groove, a neck between two swellings: dark)
+function hkCavity(P){ const m = P.length, turn = new Float32Array(m), out = [];
+  for (let i = 1; i < m - 1; i++){ const a = P[i - 1], b = P[i], c = P[i + 1], d1 = [b[0] - a[0], b[1] - a[1]], d2 = [c[0] - b[0], c[1] - b[1]], l = Math.hypot(...d1) * Math.hypot(...d2) || 1;
+    turn[i] = (d1[0] * d2[1] - d1[1] * d2[0]) / l * (P.k || 1); }   // (a turn per step: so much the less for a longer step)
+  for (let i = 0; i < m; i++){ let s = 0, w = 0, rMax = P[i][0];
+    for (let j = Math.max(0, i - 40); j < Math.min(m, i + 40); j++){ const dd = Math.hypot(P[j][0] - P[i][0], P[j][1] - P[i][1]); if (dd < 2.5){ const ww = 1 - dd / 2.5; s += turn[j] * ww; w += ww; } if (Math.abs(P[j][1] - P[i][1]) < 6) rMax = Math.max(rMax, P[j][0]); }
+    const tn = w ? s / w : 0, neck = hkC((rMax - P[i][0]) / 7);
+    out.push(hkC(0.86 + 1.6 * tn - 0.75 * neck, 0.18, 1.08)); }
+  return out; }
+// a profile as a lathe drawing is drawn: key points [r, y, corner?], a smooth curve through them, kept sharp at the corners, sampled every step
+// mm (coarser than the film's, which is `look`: the patina is reckoned as at that)
+function hkProfile(keys, step = 0.35, look = step){ const out = [], n = keys.length, P = k => keys[Math.max(0, Math.min(n - 1, k))];
+  for (let i = 0; i < n - 1; i++){ const p1 = keys[i], p2 = keys[i + 1], p0 = p1[2] ? p1 : P(i - 1), p3 = p2[2] ? p2 : P(i + 2);
+    const L = Math.hypot(p2[0] - p1[0], p2[1] - p1[1]), N = Math.max(1, Math.ceil(L / step));
+    for (let s = 0; s < N; s++){ const t = s / N, t2 = t * t, t3 = t2 * t;
+      const f = (a, b, c, d) => 0.5 * (2 * b + (-a + c) * t + (2 * a - 5 * b + 4 * c - d) * t2 + (-a + 3 * b - 3 * c + d) * t3);
+      out.push([Math.max(0, f(p0[0], p1[0], p2[0], p3[0])), f(p0[1], p1[1], p2[1], p3[1])]); } }
+  out.push([keys[n - 1][0], keys[n - 1][1]]); out.k = look / step; return out; }
+// a tube swept along a path with its radius along it, rad(s); its frames carried along without twisting; shade(s) the patina
+function hkSweep(path, rad, n, shade){ const pos = [], col = [], idx = [], m = path.length;
+  const tan = path.map((p, i) => path[Math.min(m - 1, i + 1)].clone().sub(path[Math.max(0, i - 1)]).normalize());
+  let nrm = new V3(0, 0, 1).cross(tan[0]).normalize(); if (nrm.lengthSq() < 0.5) nrm = new V3(1, 0, 0); let s = 0;
+  for (let i = 0; i < m; i++){ if (i){ s += path[i].distanceTo(path[i - 1]); const ax = tan[i - 1].clone().cross(tan[i]), sn = ax.length(); if (sn > 1e-6) nrm.applyAxisAngle(ax.normalize(), Math.asin(Math.min(1, sn))); }
+    const bin = tan[i].clone().cross(nrm).normalize(), r = rad(s), k = shade ? shade(s) : 1;
+    for (let j = 0; j < n; j++){ const a = j / n * TAU, d = nrm.clone().multiplyScalar(Math.cos(a)).addScaledVector(bin, Math.sin(a));
+      pos.push(path[i].x + d.x * r, path[i].y + d.y * r, path[i].z + d.z * r); col.push(k, k, k); } }
+  for (let i = 0; i < m - 1; i++) for (let j = 0; j < n; j++){ const a = i * n + j, b = i * n + (j + 1) % n, c = a + n, d = b + n; idx.push(a, b, c, b, d, c); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  g.setIndex(idx); g.computeVertexNormals(); return g; }
+// smooth bumps for a radius along a length: the baluster over the foot, a knop, a flower (a calyx flaring out to a lip)
+const hkBaluster = y => { if (y < 70 || y > 116) return 0; const t = (y - 70) / 46; return 9.5 + 12.5 * Math.pow(Math.sin(Math.PI * Math.pow(t, 0.62)), 1.15) * (1 - 0.35 * t) + 3.2 * Math.exp(-(((y - 112.5) / 1.3) ** 2)); };
+const hkKnop = (x, x0, half, R) => { const q = (x - x0) / half; return Math.abs(q) < 1 ? R * Math.sqrt(1 - q * q) : 0; };
+const hkFlower = (x, x0, len, R, r0) => { const q = (x - x0) / len; return q < 0 || q > 1.06 ? 0 : q > 1 ? R * (1 - (q - 1) / 0.06) * 0.97 : r0 + (R - r0) * Math.pow(q, 2.2); };
+// shapes as distances (the lion's paws), and a mesh of one over a box (surface nets), coloured by col(x, y, z)
+const hkSmin = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - h * h * k * 0.25; }, hkSmax = (a, b, k) => -hkSmin(-a, -b, k);
+const hkEll = (x, y, z, cx, cy, cz, rx, ry, rz) => { const X = (x - cx) / rx, Y = (y - cy) / ry, Z = (z - cz) / rz, k0 = Math.hypot(X, Y, Z), k1 = Math.hypot(X / rx, Y / ry, Z / rz); return k1 ? k0 * (k0 - 1) / k1 : -Math.min(rx, ry, rz); };
+const hkCap = (x, y, z, ax, ay, az, bx, by, bz, r0, r1) => { const abx = bx - ax, aby = by - ay, abz = bz - az, px = x - ax, py = y - ay, pz = z - az, t = hkC((px * abx + py * aby + pz * abz) / (abx * abx + aby * aby + abz * abz));
+  return Math.hypot(px - abx * t, py - aby * t, pz - abz * t) - (r0 + (r1 - r0) * t); };
+function hkSdfGeo(sdf, col, [x0, y0, z0, sx, sy, sz], h){ const NX = Math.ceil(sx / h) + 1, NY = Math.ceil(sy / h) + 1, NZ = Math.ceil(sz / h) + 1, C = 4;
+  const V = new Float32Array(NX * NY * NZ), at = (i, j, k) => i + NX * (j + NY * k);
+  for (let K = 0; K < NZ; K += C) for (let J = 0; J < NY; J += C) for (let I = 0; I < NX; I += C){ const dc = sdf(x0 + (I + C / 2) * h, y0 + (J + C / 2) * h, z0 + (K + C / 2) * h), far = Math.abs(dc) > h * C * 1.2;
+    for (let k = K; k < Math.min(K + C, NZ); k++) for (let j = J; j < Math.min(J + C, NY); j++) for (let i = I; i < Math.min(I + C, NX); i++) V[at(i, j, k)] = far ? dc : sdf(x0 + i * h, y0 + j * h, z0 + k * h); }
+  const cellV = new Int32Array((NX - 1) * (NY - 1) * (NZ - 1)).fill(-1), ci = (i, j, k) => i + (NX - 1) * (j + (NY - 1) * k), pos = [], nor = [], idx = [], cs = [];
+  const EDGES = [[0, 1], [2, 3], [4, 5], [6, 7], [0, 2], [1, 3], [4, 6], [5, 7], [0, 4], [1, 5], [2, 6], [3, 7]], e = h * 0.4;
+  const grad = (x, y, z) => { const gx = sdf(x + e, y, z) - sdf(x - e, y, z), gy = sdf(x, y + e, z) - sdf(x, y - e, z), gz = sdf(x, y, z + e) - sdf(x, y, z - e), l = Math.hypot(gx, gy, gz) || 1; return [gx / l, gy / l, gz / l]; };
+  for (let k = 0; k < NZ - 1; k++) for (let j = 0; j < NY - 1; j++) for (let i = 0; i < NX - 1; i++){ const v = []; let mask = 0;
+    for (let c = 0; c < 8; c++){ const val = V[at(i + (c & 1), j + (c >> 1 & 1), k + (c >> 2 & 1))]; v.push(val); if (val < 0) mask |= 1 << c; }
+    if (mask === 0 || mask === 255) continue; let sx_ = 0, sy_ = 0, sz_ = 0, n = 0;
+    for (const [a, b] of EDGES){ if ((v[a] < 0) === (v[b] < 0)) continue; const t = v[a] / (v[a] - v[b]); sx_ += (a & 1) + ((b & 1) - (a & 1)) * t; sy_ += (a >> 1 & 1) + ((b >> 1 & 1) - (a >> 1 & 1)) * t; sz_ += (a >> 2 & 1) + ((b >> 2 & 1) - (a >> 2 & 1)) * t; n++; }
+    let x = x0 + (i + sx_ / n) * h, y = y0 + (j + sy_ / n) * h, z = z0 + (k + sz_ / n) * h; const g = grad(x, y, z), d = sdf(x, y, z); x -= g[0] * d; y -= g[1] * d; z -= g[2] * d;   // (pulled onto the surface)
+    cellV[ci(i, j, k)] = pos.length / 3; pos.push(x, y, z); nor.push(...grad(x, y, z)); cs.push(...col(x, y, z)); }
+  for (let k = 1; k < NZ - 1; k++) for (let j = 1; j < NY - 1; j++) for (let i = 1; i < NX - 1; i++){ const inside = V[at(i, j, k)] < 0;
+    for (let a = 0; a < 3; a++){ const i2 = i + (a === 0), j2 = j + (a === 1), k2 = k + (a === 2); if ((V[at(i2, j2, k2)] < 0) === inside) continue;
+      const q = a === 0 ? [ci(i, j - 1, k - 1), ci(i, j, k - 1), ci(i, j, k), ci(i, j - 1, k)] : a === 1 ? [ci(i - 1, j, k - 1), ci(i, j, k - 1), ci(i, j, k), ci(i - 1, j, k)] : [ci(i - 1, j - 1, k), ci(i, j - 1, k), ci(i, j, k), ci(i - 1, j, k)];
+      const vs = q.map(c => cellV[c]); if (vs.some(w => w < 0)) continue;
+      for (const [a0, a1, a2] of [[vs[0], vs[1], vs[2]], [vs[0], vs[2], vs[3]]]){ const P = o => [pos[o * 3], pos[o * 3 + 1], pos[o * 3 + 2]], A = P(a0), B = P(a1), Cc = P(a2);
+        const b = [B[0] - A[0], B[1] - A[1], B[2] - A[2]], c = [Cc[0] - A[0], Cc[1] - A[1], Cc[2] - A[2]], cr = [b[1] * c[2] - b[2] * c[1], b[2] * c[0] - b[0] * c[2], b[0] * c[1] - b[1] * c[0]];
+        const nn = [0, 1, 2].map(m => nor[a0 * 3 + m] + nor[a1 * 3 + m] + nor[a2 * 3 + m]); if (cr[0] * nn[0] + cr[1] * nn[1] + cr[2] * nn[2] < 0) idx.push(a0, a2, a1); else idx.push(a0, a1, a2); } } }
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(cs, 3)); geo.setIndex(idx); return geo; }
+// the brass: old brass, and what it gives back of a room at night with the candles lit in it (the warm dark, the window's dim blue, the
+// row of flames); by day, or with no candles lit, the room's own picture (desk.roomEnv), as the room's other metal has. The same size as
+// that, so that the one is changed for the other without a shader of its own
+function hkBrass(){ if (HK.brass) return HK.brass; const c = document.createElement('canvas'); c.width = 512; c.height = 256; const g = c.getContext('2d'); g.scale(0.5, 0.5);
+  const gr = g.createLinearGradient(0, 0, 0, 512); gr.addColorStop(0, '#16100c'); gr.addColorStop(0.35, '#2a1c12'); gr.addColorStop(0.48, '#5a3a1e'); gr.addColorStop(0.53, '#3a2414'); gr.addColorStop(0.6, '#1c120a'); gr.addColorStop(1, '#0a0604');
+  g.fillStyle = gr; g.fillRect(0, 0, 1024, 512);
+  g.fillStyle = '#121a26'; g.fillRect(400, 130, 230, 120); g.fillStyle = '#0a0e16'; g.fillRect(512, 130, 6, 120); g.fillRect(400, 188, 230, 5);
+  for (let k = 0; k < 9; k++){ const x = 300 + k * 52 + (k > 4 ? 40 : 0), y = 238 - (k === 4 ? 30 : 0), rg = g.createRadialGradient(x, y, 0, x, y, 46); rg.addColorStop(0, 'rgba(255,226,170,.9)'); rg.addColorStop(0.25, 'rgba(255,196,120,.35)'); rg.addColorStop(1, 'rgba(255,170,90,0)'); g.fillStyle = rg; g.fillRect(x - 46, y - 46, 92, 92); }
+  const rg = g.createRadialGradient(512, 250, 0, 512, 250, 380); rg.addColorStop(0, 'rgba(255,200,130,.26)'); rg.addColorStop(1, 'rgba(255,190,120,0)'); g.fillStyle = rg; g.fillRect(0, 0, 1024, 512);
+  HK.env = new THREE.CanvasTexture(c); HK.env.mapping = THREE.EquirectangularReflectionMapping; HK.env.colorSpace = THREE.SRGBColorSpace;
+  HK.brass = new THREE.MeshStandardMaterial({ color: '#eed390', metalness: 1, roughness: 0.27, vertexColors: true, envMap: HK.env, envMapIntensity: 2.3 });
+  HK.envMats.push([HK.brass, 1, 2.3]); return HK.brass; }
+// the patina as a colour: the vertex shade k (0-1.08) between the brown-black of the hollows and the polished metal
+function hkPatina(g){ const c = g.attributes.color, TARN = [0.16, 0.11, 0.06], W = [1, 0.97, 0.92];
+  for (let i = 0; i < c.count; i++){ const f = Math.pow(hkC(c.getX(i), 0, 1.08), 1.4); c.setXYZ(i, TARN[0] + (W[0] - TARN[0]) * f, TARN[1] + (W[1] - TARN[1]) * f, TARN[2] + (W[2] - TARN[2]) * f); }
+  return g; }
+const hkFlat = (g, k) => { g.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count * 3).fill(k), 3)); return g; };
+function hkMenorah(){ const geos = [], add = (g, x = 0, y = 0, z = 0) => { g.translate(x, y, z); geos.push(hkPatina(g)); return g; };
+  // the foot: the underside, the bead round its edge, a shelf, a little round, the gadrooned dome, the collar
+  const footP = hkProfile([[0, 12, 1], [60.5, 12, 1], [62.6, 12.9], [63.8, 15.4], [62.7, 17.9], [60.5, 19, 1], [57.4, 19, 1], [57.4, 20.3], [56.2, 22.6], [53.6, 24, 1],
+    [50.6, 24.6], [45.5, 27.2], [39.5, 31.8], [34.2, 37.6], [30.6, 43.5], [28.6, 48.5], [28.4, 52.4], [30.2, 55.4], [31.6, 56.6, 1], [31.6, 58.2, 1], [28.6, 58.8, 1],
+    [27.4, 59.6], [26.8, 61.6], [27.2, 63.4], [25.6, 64.8, 1], [15.5, 65.2, 1]], 0.7, 0.35);
+  const GAD = 24, lobe = a => Math.pow(Math.abs(Math.cos(GAD * a / 2)), 0.55), domeW = y => hkS(24.4, 30, y) * (1 - hkS(44, 51, y));
+  add(hkLathe(footP, 144, (i, a, r, y) => [1 + 0.05 * domeW(y) * (lobe(a) - 0.62), 0], (i, a, k) => { const w = domeW(footP[i][1]); return k * (1 - w * 0.62 * (1 - lobe(a))) * (footP[i][1] < 12.5 ? 0.5 : 1); }));
+  // the stem, turned: a vase, rings, a knop at each pair of branches (smaller as they go up) with a ring over and under each, the column
+  // between them, a ring and a little vase under the shamash's cup
+  const stemR = y => { let r = 6.6;
+    r = Math.max(r, y < 72 ? 15.5 - (y - 65.2) * 0.62 : 0, hkBaluster(y), hkKnop(y, 118.5, 2.2, 14.6), hkKnop(y, 123.5, 1.6, 12));
+    for (let k = 1; k <= 4; k++){ const jy = HK_JY(k), R = 9.6 + k * 1.15; r = Math.max(r, hkKnop(y, jy, R * 0.86, R), hkKnop(y, jy - R * 0.86 - 1.6, 1.4, 8.4), hkKnop(y, jy + R * 0.86 + 1.6, 1.4, 8.4)); }
+    return Math.max(r, hkKnop(y, 250, 1.3, 8.2), hkKnop(y, 279, 12, 10.2), hkKnop(y, 292.5, 1.6, 9)); };
+  const stemP = []; for (let y = 65.2; y <= HK_SHAM.y + 0.6; y += 0.6) stemP.push([stemR(y), y]); stemP.k = 0.5;
+  add(hkLathe(stemP, 40));
+  // the branches: each a quarter ellipse from the stem out and up, then the riser; a knop and a flower on each (two on the outer pairs)
+  const cups = [];
+  for (let k = 1; k <= 4; k++) for (const sd of [-1, 1]){ const Rx = k * HK_S, Ry = HK_RY * Rx, path = [], N = Math.ceil((Rx + Ry) * 1.6 / 0.9);
+    for (let i = 0; i <= N; i++){ const ph = -Math.PI / 2 + Math.PI / 2 * i / N; path.push(new V3(sd * Rx * Math.cos(ph), HK_YC + Ry * Math.sin(ph), 0)); }
+    for (let y = HK_YC + 0.9; y <= HK_YR + 0.01; y += 0.9) path.push(new V3(sd * Rx, y, 0));
+    let L = 0; for (let i = 1; i < path.length; i++) L += path[i].distanceTo(path[i - 1]);
+    const jR = 9.6 + k * 1.15, ring = jR * 0.95 + 1.2, orn = k <= 2 ? [0.55] : [0.4, 0.72], base = 4.3;
+    const rad = s => Math.max(base, s > ring - 1.2 && s < ring + 2 ? hkKnop(s, ring + 0.4, 1.4, 6.4) : 0, ...orn.map(f => Math.max(hkKnop(s, f * L, 5.2, 8.6), hkFlower(s, f * L + 6.0, 7.6, 8.4, base))));
+    const shade = s => { let k2 = 0.95; for (const f of orn){ const d = s - f * L; if (d > 3.4 && d < 7.4) k2 = Math.min(k2, 0.42 + 0.12 * Math.abs(d - 5.4)); if (d > 13.2 && d < 15) k2 = Math.min(k2, 0.4); } if (s < ring + 3) k2 = Math.min(k2, 0.55 + 0.1 * (s - ring)); return k2; };
+    add(hkSweep(path, rad, 14, shade)); cups.push({ k, sd, x: sd * Rx }); }
+  // the cups: a knop, a ring and a calyx opening in five petals, the socket in its middle; the shamash's larger, on the stem's top
+  const cupP = hkProfile([[4.3, -2, 1], [4.3, 0], [6.1, 1.1], [7.2, 3.4], [6.2, 5.7], [4.6, 7, 1], [4.6, 7.7, 1], [6.1, 8.2], [6.3, 9.1], [5.0, 9.8, 1], [5.2, 10.6],
+    [7.4, 13], [10.4, 16.2], [12.9, 19.6], [14.4, 22.8], [15.2, 25], [14.9, 26.3], [14.0, 26.6, 1], [12.6, 25.8], [10.2, 23.7], [7.9, 21.6], [6.5, 20.4, 1], [6.0, 19.4, 1], [6.0, HK_CUP.sock, 1], [0, HK_CUP.sock, 1]], 0.9, 0.45);
+  const petal = a => 2 * Math.pow(Math.abs(Math.cos(5 * a / 2)), 0.6) - 1;
+  const cupMod = (i, a, r, y) => { const w = hkS(12, 24, y) * (cupP[i][0] > 6.05 || y > 20 ? 1 : 0); return [1 + 0.085 * w * petal(a), 1.9 * hkS(21, 26, y) * petal(a)]; };
+  const rimI = cupP.findIndex(q => q[1] > 26.5), cupShade = (i, a, k) => { const p = cupP[i], inside = i > rimI && p[1] < 26.2; return inside ? 0.22 + 0.5 * hkS(19, 26, p[1]) : k * (0.8 + 0.2 * petal(a) * hkS(14, 24, p[1])); };
+  const cupG = hkLathe(cupP, 40, cupMod, cupShade);
+  for (const c of cups) add(cupG.clone(), c.x, HK_YR, 0);
+  add(hkLathe(Object.assign(cupP.map(([r, y]) => [r * HK_SHAM.k, y * HK_SHAM.k]), { k: cupP.k }), 50, (i, a, r, y) => cupMod(i, a, r, y / HK_SHAM.k), cupShade), 0, HK_SHAM.y, 0);
+  // the three lion's paws it stands on: a pad, four toes in a fan, the knuckles, the leg rising into the foot
+  const paw = (x, y, z) => { let d = hkEll(x, y, z, 1.5, 5.2, 0, 9.5, 5.6, 8.6);
+    for (const [tx, tz, s] of [[9.6, -6.2, 0.9], [11.2, -2.1, 1], [11.2, 2.1, 1], [9.6, 6.2, 0.9]]) d = hkSmin(d, hkEll(x, y, z, tx, 3.4 * s, tz, 3.4 * s, 3.5 * s, 2.5 * s), 1.6);
+    d = hkSmin(d, hkCap(x, y, z, -1, 6, 0, -6.5, 17, 0, 6.4, 5.2), 3.2); d = hkSmax(d, -y, 0.6);
+    for (const tz of [-4.2, 0, 4.2]) d = hkSmax(d, -hkEll(x, y, z, 9.4, 6.6, tz, 4.6, 1.1, 0.55), 0.5);
+    return d; };
+  const pawAO = (x, y, z) => { const e = 0.3, gx = paw(x + e, y, z) - paw(x - e, y, z), gy = paw(x, y + e, z) - paw(x, y - e, z), gz = paw(x, y, z + e) - paw(x, y, z - e), l = Math.hypot(gx, gy, gz) || 1; let o = 0;
+    for (const d of [0.8, 1.8, 3.2]) o += Math.max(0, d - paw(x + gx / l * d, y + gy / l * d, z + gz / l * d)) / d; return hkC(1.02 - 0.55 * o, 0.25, 1.05) * (y < 1.2 ? 0.5 : 1); };
+  const pawG = hkSdfGeo(paw, (x, y, z) => { const k = pawAO(x, y, z); return [k, k, k]; }, [-14, -0.5, -12, 28, 20, 24], 0.45);
+  for (let f = 0; f < 3; f++){ const a = -Math.PI / 2 + f * TAU / 3, g = pawG.clone(); g.rotateY(-a); g.translate(Math.cos(a) * 46, 0, Math.sin(a) * 46); geos.push(hkPatina(g)); }
+  // the Magen David between the two inner branches, on a boss
+  geos.push(hkPatina(hkStar(16.8, 2.7, 1.7, 0.75).translate(0, 266, -10.5)));
+  add(hkFlat(new THREE.CylinderGeometry(2.8, 2.8, 8, 20).rotateX(Math.PI / 2), 0.4), 0, 266, -5.5);
+  const all = mergeGeometries(geos.map(g => { g.deleteAttribute('uv'); return g; }), false);   // (no picture is laid on the brass: no uv)
+  all.scale(0.001, 0.001, 0.001);
+  const mesh = new THREE.Mesh(all, hkBrass()); mesh.castShadow = mesh.receiveShadow = true;
+  const grp = new THREE.Group(); grp.add(mesh);
+  // the candles' places (metres, in its own frame): the eight from the left as you face it from my room, the shamash last
+  const slots = cups.slice().sort((a, b) => a.x - b.x).map(c => new V3(c.x * 0.001, (HK_YR + HK_CUP.sock) * 0.001, 0));
+  slots.push(new V3(0, (HK_SHAM.y + HK_CUP.sock * HK_SHAM.k) * 0.001, 0));
+  return { grp, mesh, slots }; }
+// a Magen David of two triangles of flat bar, interlaced: each bar over the other triangle's at one crossing and under it at the next
+function hkStar(R, w, th, lift){ const tri = up => [0, 1, 2].map(i => { const a = (up ? Math.PI / 2 : -Math.PI / 2) + i * TAU / 3; return [Math.cos(a) * R, Math.sin(a) * R]; });
+  const A = tri(true), B = tri(false), cross = [];
+  for (let i = 0; i < 3; i++){ const p = A[i], q = A[(i + 1) % 3]; for (const [t, s] of [[1 / 3, 1], [2 / 3, -1]]) cross.push([p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t, s]); }
+  const zOf = (x, y, isA) => { let z = 0; for (const [cx, cy, s] of cross){ const d2 = ((x - cx) ** 2 + (y - cy) ** 2) / (w * 1.6) ** 2; z += (isA ? s : -s) * lift * Math.exp(-d2); } return z; };
+  const geos = [];
+  for (const [T3, isA] of [[A, true], [B, false]]){
+    const off = (P, d) => P.map(([x, y]) => [x * (1 + d / R * 2), y * (1 + d / R * 2)]), outer = off(T3, w / 2), inner = off(T3, -w / 2), ring = (P) => { const o = []; for (let i = 0; i < 3; i++){ const p = P[i], q = P[(i + 1) % 3], L = Math.hypot(q[0] - p[0], q[1] - p[1]), n = Math.ceil(L / 0.6); for (let s = 0; s < n; s++) o.push(new THREE.Vector2(p[0] + (q[0] - p[0]) * s / n, p[1] + (q[1] - p[1]) * s / n)); } return o; };
+    const sh = new THREE.Shape(ring(outer)); sh.holes.push(new THREE.Path(ring(inner).reverse()));
+    const g = new THREE.ExtrudeGeometry(sh, { depth: th, bevelEnabled: true, bevelThickness: 0.25, bevelSize: 0.25, bevelSegments: 1, curveSegments: 1 }).toNonIndexed();
+    const p = g.attributes.position; for (let i = 0; i < p.count; i++){ const x = p.getX(i), y = p.getY(i); p.setZ(i, p.getZ(i) - th / 2 + zOf(x, y, isA)); }
+    g.deleteAttribute('uv'); g.computeVertexNormals(); hkFlat(g, 0.95);
+    const c = g.attributes.color, n = g.attributes.normal; for (let i = 0; i < p.count; i++){ const k = Math.abs(n.getZ(i)) > 0.7 ? 0.98 : 0.5; c.setXYZ(i, k, k, k); }   // (the faces bright, the edges dark)
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(p.count * 2), 2)); geos.push(mergeVertices(g)); }
+  return mergeGeometries(geos); }
+
+/* ---------- the candles and their flames: plain white candles, a centimetre thick and 8.6 cm long, each its own and none quite true, wax
+   run down from the rim in lumpy, beaded runs; the flame drawn each frame by its own little program, turned to the eye (a slim almond,
+   blue at its root, breathing, leaning, its tip licking), a glow round it and a wider one; and the light they give, one light for all of
+   them, at their middle, flickering as they do ---------- */
+function hkCandleGeo(seed){ const r = hkRng(seed), R = HK_CANDLE.r, H = HK_CANDLE.h, ang = x => Math.atan2(Math.sin(x), Math.cos(x));
+  const P = hkProfile([[0, 0, 1], [R - 0.3, 0, 1], [R, 0.4], [R, H - 1.6, 1], [R - 0.1, H - 0.6], [R - 0.6, H, 1], [R - 1.3, H - 0.45], [2.6, H - 1.5], [0.8, H - 1.8], [0, H - 1.8, 1]], 0.8);
+  const nd = 4 + Math.floor(r() * 3.5), drips = Array.from({ length: nd }, (_, j) => { const long = r() < 0.45;
+    return { a: (j + 0.15 + r() * 0.7) / nd * TAU, len: long ? 24 + r() * 40 : 5 + r() * 16, w: 1.0 + r() * 0.9, t: 0.7 + r() * 0.6,
+      mea: 0.2 + r() * 0.6, wf: 0.1 + r() * 0.15, ph: r() * 6.3, bead: 1.4 + r() * 0.5, lf: 0.35 + r() * 0.35, lp: r() * 6.3 }; });
+  const sw = [r() * 6.3, r() * 6.3, r() * 6.3], ov = 0.01 + r() * 0.015, oa = r() * 3.14;
+  const g = hkLathe(P, 48, (i, a, rr, y) => {
+    let k = 1 + 0.012 * Math.sin(y * 0.11 + sw[0]) + 0.007 * Math.sin(y * 0.29 + sw[1]) + ov * Math.cos(2 * (a - oa)) * hkC(y / 3), dy = 0, out = 0;
+    if (y > H - 2.4){ let rim = 0.3 * Math.sin(a * 2 + sw[2]) + 0.18 * Math.sin(a * 5 + sw[0]);
+      for (const d of drips) rim -= 0.8 * Math.exp(-((ang(a - d.a) * R / (d.w * 1.8)) ** 2));
+      dy = hkC((y - (H - 2.4)) / 2.4) * rim; }
+    for (const d of drips){ const along = H - y, q = along / d.len; if (q < -0.04 || q > 1.2) continue;
+      const lat = d.mea * Math.sin(along * d.wf + d.ph) * hkC(q * 4), bead = q > 0.78 ? Math.sin(hkC((q - 0.78) / 0.22) * Math.PI / 2) : 0;
+      let th = d.t * (1 - 0.3 * hkC(q)) * (1 + (d.bead - 1) * bead) * (1 + 0.5 * hkC(1 - q * 12)) * (1 + 0.22 * Math.sin(along * d.lf + d.lp) * hkC(q * 3)),
+        wq = d.w * (1 + 0.3 * bead) * (1 + 0.6 * hkC(1 - q * 10));
+      if (q > 1){ const c = (along - d.len) / (wq * 1.1); if (c >= 1) continue; th *= Math.sqrt(1 - c * c); wq *= Math.sqrt(1 - c * c); }
+      const sd = (ang(a - d.a) * R - lat) / wq; if (Math.abs(sd) < 1) out = Math.max(out, th * Math.sqrt(1 - sd * sd)); }
+    return [k + out / R, dy]; }, () => 1);
+  const tilt = (r() - 0.5) * 0.04, tz = (r() - 0.5) * 0.04; g.rotateZ(tilt); g.rotateX(tz);
+  const wick = new THREE.CatmullRomCurve3([new V3(0, H - 2.5, 0), new V3(0.2, H + 2.5, 0), new V3(0.9, H + 5.6, 0.2), new V3(1.6, H + 7, 0.4)]);
+  const top = new V3(0, H + 0.3, 0).applyAxisAngle(new V3(0, 0, 1), tilt).applyAxisAngle(new V3(1, 0, 0), tz);
+  return { g, wick: new THREE.TubeGeometry(wick, 12, 0.42, 6).rotateZ(tilt).rotateX(tz), tip: top.clone().add(new V3(1.3, 6.6, 0.3)), top }; }
+// the wax: white, a little translucent; its top lit from within round a burning wick (glow: that candle's own, 0-1)
+function hkWax(glow){ const m = new THREE.MeshStandardMaterial({ color: '#f2ebdc', roughness: 0.5, metalness: 0 });
+  m.onBeforeCompile = sh => { sh.uniforms.uGlow = glow; sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vH;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvH = position.y;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vH; uniform float uGlow;')
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n totalEmissiveRadiance += vec3(1.0, 0.55, 0.22) * uGlow * (exp(-(${HK_CANDLE.h.toFixed(1)} - vH) / 9.0) * 1.6 + 0.05);`); };
+  m.customProgramCacheKey = () => 'hk-wax'; return m; }
+function hkFlameMat(seed){
+  return new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false,
+    uniforms: { uT: { value: 0 }, uSeed: { value: seed }, uOn: { value: 0 } },
+    vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: `varying vec2 vUv; uniform float uT, uSeed, uOn;
+      float h1(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+      float n2(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+        return mix(mix(h1(i), h1(i + vec2(1.0, 0.0)), f.x), mix(h1(i + vec2(0.0, 1.0)), h1(i + vec2(1.0, 1.0)), f.x), f.y); }
+      float fbm(vec2 p){ float s = 0.0, a = 0.5; for (int i = 0; i < 4; i++){ s += a * n2(p); p = p * 2.03 + vec2(1.7, 9.2); a *= 0.5; } return s; }
+      void main(){ float t = uT + uSeed * 17.3;
+        float br = 0.16 * (n2(vec2(t * 1.7, uSeed * 7.0)) - 0.5) + 0.12 * (n2(vec2(t * 6.5, uSeed * 3.0 + 5.0)) - 0.5) + 0.14 * smoothstep(0.72, 0.95, n2(vec2(t * 0.9, uSeed + 2.0)));
+        float y = vUv.y / (0.78 * (1.0 + br)), lean = 0.13 * (n2(vec2(t * 0.9, uSeed + 11.0)) - 0.5) + 0.06 * (n2(vec2(t * 4.1, uSeed + 4.0)) - 0.5);
+        float x = (vUv.x - 0.5) * 1.25 / (1.0 - 0.45 * br) - lean * y * y;
+        float N = fbm(vec2(x * 7.0 + uSeed * 3.1, y * 2.6 - t * 3.4));
+        x += (N - 0.5) * 0.16 * smoothstep(0.35, 1.0, y);
+        float yw = 0.32, W = 0.25, q = clamp((yw - y) / (yw - 0.02), 0.0, 1.0), s = clamp((y - yw) / (1.0 - yw), 0.0, 1.0);
+        float w = y < yw ? W * sqrt(max(0.0, 1.0 - q * q)) : W * pow(max(0.0, 1.0 - pow(s, 1.55)), 1.25);
+        float e = abs(x) / max(w, 1e-4), f = 1.0 - e + (N - 0.5) * 0.3 * smoothstep(0.45, 1.0, y);
+        float a = smoothstep(0.0, 0.26, f) * step(0.02, y);
+        float c = clamp(f * 1.4, 0.0, 1.0);
+        float yb = 0.25 + 0.09 * e * e, lum = smoothstep(yb - 0.04, yb + 0.07, y) * (1.0 - 0.4 * smoothstep(0.7, 1.0, y));
+        vec3 col = mix(vec3(1.0, 0.42, 0.08), vec3(1.0, 0.8, 0.38), smoothstep(0.05, 0.45, c));
+        col = mix(col, vec3(1.0, 0.97, 0.86), smoothstep(0.4, 0.88, c) * smoothstep(yb, yb + 0.14, y) * (1.0 - smoothstep(0.6, 0.92, y)));
+        float blue = a * (1.0 - lum) * smoothstep(0.02, 0.07, y) * (0.45 + 0.55 * smoothstep(0.55, 0.05, f));
+        vec3 o = col * a * lum * (0.6 + 0.55 * c) + vec3(0.05, 0.3, 1.0) * blue * 0.55;
+        gl_FragColor = vec4(o * uOn * (0.88 + 0.12 * n2(vec2(t * 7.0, uSeed)) + 0.1 * br), 1.0); }` }); }
+function hkGlowTex(){ if (HK.glowT) return HK.glowT; const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), gr = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+  gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.12, 'rgba(255,255,255,.55)'); gr.addColorStop(0.35, 'rgba(255,255,255,.16)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = gr; g.fillRect(0, 0, 128, 128); return HK.glowT = new THREE.CanvasTexture(c); }
+// the nine candles in the menorah (all made; those not stood in it yet hidden), each with a hit box a little wider than it, flame and all
+function hkCandles(M){ const variants = Array.from({ length: 9 }, (_, i) => hkCandleGeo(4471 + i * 31)), px = new THREE.Vector2(),
+    wickM = new THREE.MeshStandardMaterial({ color: '#1a1410', roughness: 0.9 }), tipM = new THREE.MeshBasicMaterial({ color: '#ff7a2a', toneMapped: false });
+  return M.slots.map((s, i) => { const v = variants[i], g = new THREE.Group(), sc = 0.001 * (i === 8 ? 1.04 : 1), glow = { value: 0 };
+    const wax = new THREE.Mesh(v.g, hkWax(glow)); wax.castShadow = true; g.add(wax); g.add(new THREE.Mesh(v.wick, wickM));
+    const tip = new THREE.Mesh(new THREE.SphereGeometry(0.55, 8, 6), tipM); tip.position.copy(v.tip); g.add(tip);
+    const fl = new THREE.Mesh(new THREE.PlaneGeometry(15, 31).translate(0, 13.5, 0), hkFlameMat(i * 1.37 + 0.3)); fl.position.copy(v.top).add(new V3(0.3, 1.2, 0)); fl.renderOrder = 5; g.add(fl);
+    const glowSp = col => { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: hkGlowTex(), color: col, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0, toneMapped: false }));
+      sp.position.copy(v.top).add(new V3(0.3, 10.5, 0)); sp.renderOrder = 6; g.add(sp); return sp; };
+    const halo = glowSp('#ffb468'), bloom = glowSp('#ff8a3c');
+    const hit = new THREE.Mesh(new THREE.CylinderGeometry(16, 16, 118, 8).translate(0, 59, 0), HK.hitM); hit.userData = { hk: 'candle', i }; g.add(hit);
+    g.scale.setScalar(sc); g.position.copy(s); M.grp.add(g);
+    const c = { g, wax, fl, halo, bloom, tip, glow, hit, v: 0, on: 0, seed: i * 1.37 + 0.3, w: new V3() };
+    // (the flame turned to the eye about its own upright; the glows kept some pixels across from far off, and flickering as it does)
+    fl.onBeforeRender = (r, sc_, cam) => { fl.getWorldPosition(c.w); fl.rotation.y = Math.atan2(cam.position.x - c.w.x, cam.position.z - c.w.z); fl.updateMatrixWorld(); fl.material.uniforms.uT.value = timeU.value; };
+    halo.onBeforeRender = (r, sc_, cam) => { const D = cam.position.distanceTo(c.w), pxs = 2 * Math.tan(cam.fov * Math.PI / 360) * D / r.getDrawingBufferSize(px).y, far = hkS(2, 12, D);
+      halo.scale.setScalar(Math.max(0.05, (9 + 5 * far) * pxs) / sc); bloom.scale.setScalar(Math.max(0.22, (26 + 20 * far) * pxs) / sc);
+      const tt = timeU.value, fk = 1 + 0.12 * Math.sin(tt * 7.3 + c.seed * 4.1) + 0.07 * Math.sin(tt * 15.9 + c.seed * 2.3);
+      halo.material.opacity = 0.55 * c.on * (1 + 0.5 * far) * fk; bloom.material.opacity = 0.16 * c.on * (1 + 1.2 * far) * fk; };
+    return c; }); }
+// each frame: which candles stand in it, each catching (a third of a second) or going out (most of a second), and their light
+function hkCandlesAt(dt, t){ let w = 0; const p = HK.p.set(0, 0, 0);
+  HK.C.forEach((c, i) => { const here = i === 8 || i < HK.n, want = here && HK.lit[i] ? 1 : 0;
+    c.v = want > c.v ? Math.min(1, c.v + dt / 0.35) : Math.max(0, c.v - dt / 0.9); const on = c.on = hkS(0, 1, c.v);
+    c.g.visible = here; c.fl.visible = c.halo.visible = c.bloom.visible = on > 0.001; c.fl.material.uniforms.uOn.value = on; c.glow.value = on; c.tip.visible = on > 0.05;
+    if (on > 0.01){ c.fl.getWorldPosition(HK.q); p.addScaledVector(HK.q, on); w += on; } });
+  const L = HK.light; if (w > 0 && (room.visible || HK.out)){ L.position.copy(p.multiplyScalar(1 / w)); L.position.y += 0.012; L.position.z -= 0.11;   // (a little towards the room)
+    L.intensity = HK_LK * w * (1 + 0.09 * Math.sin(t * 7.3) + 0.05 * Math.sin(t * 13.1 + 1.1) + 0.03 * Math.sin(t * 23.1)); } else L.intensity = 0;
+  return w; }
+
+/* ---------- the dreidel: carved by hand from a block of beech, 24 mm square, its bottom rounded to the point it spins on, a dark dowel for a
+   stem; on each side a cartouche cut down and stained dark, the side's letter standing in it in the bare wood, scrolls curling round it:
+   nun, gimel, hei and shin. It spins, slows, wobbles, leans wider and falls on its side, the letter it falls on uppermost ---------- */
+const HK_LETTERS = ['נ', 'ג', 'ה', 'ש'], HK_DR = { W: 12, H: 30, yc: 13, C: 0.6 };
+const hkDrW = y => { const { W, H, yc, C } = HK_DR; return (y >= yc ? W : W * Math.sqrt(Math.max(0, 1 - ((yc - y) / yc) ** 2))) - Math.max(0, y - (H - C)); };
+// a canvas's red channel as heights (0-1), blurred by so many pixels; heights as a tangent-space normal map (s: how many pixels high 1 stands)
+function hkHeights(c, blur = 0){ let s = c; if (blur){ s = document.createElement('canvas'); s.width = c.width; s.height = c.height; const g = s.getContext('2d'); g.drawImage(c, 0, 0); g.filter = `blur(${blur}px)`; g.drawImage(c, 0, 0); }
+  const d = s.getContext('2d').getImageData(0, 0, c.width, c.height).data, hf = new Float32Array(c.width * c.height); for (let i = 0; i < hf.length; i++) hf[i] = d[i * 4] / 255; return hf; }
+function hkNormals(hf, w, h, s){ const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'), im = g.createImageData(w, h), d = im.data;
+  const H = (x, y) => hf[Math.min(h - 1, Math.max(0, y)) * w + Math.min(w - 1, Math.max(0, x))];
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++){
+    const dx = (H(x + 1, y - 1) + 2 * H(x + 1, y) + H(x + 1, y + 1) - H(x - 1, y - 1) - 2 * H(x - 1, y) - H(x - 1, y + 1)) / 8, dy = (H(x - 1, y + 1) + 2 * H(x, y + 1) + H(x + 1, y + 1) - H(x - 1, y - 1) - 2 * H(x, y - 1) - H(x + 1, y - 1)) / 8;
+    const nx = -dx * s, ny = dy * s, l = Math.hypot(nx, ny, 1), i = (y * w + x) * 4; d[i] = 128 + 127 * nx / l; d[i + 1] = 128 + 127 * ny / l; d[i + 2] = 128 + 127 / l; d[i + 3] = 255; }
+  g.putImageData(im, 0, 0); const t = new THREE.CanvasTexture(c); t.anisotropy = 8; return t; }
+// beech: pale, its grain in fine wavy lines, its rays little dark flecks (k: the canvas's size against the film's)
+function hkBeech(seed, w, h, base = '#dcb07a', k = 1){ const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'), r = hkRng(seed);
+  g.fillStyle = base; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 90; i++){ const y = r() * h, a = 0.04 + r() * 0.1, ph = r() * 6; g.strokeStyle = `rgba(${120 + r() * 30 | 0},${70 + r() * 20 | 0},30,${a})`; g.lineWidth = (0.8 + r() * 3) * k;
+    g.beginPath(); g.moveTo(0, y); for (let x = 0; x <= w; x += 12 * k) g.lineTo(x, y + Math.sin(x / (70 * k) + ph) * 5 * k); g.stroke(); }
+  for (let i = 0; i < w * h / (300 * k * k); i++){ g.fillStyle = `rgba(${130 + r() * 30 | 0},${70 + r() * 20 | 0},30,${0.12 + r() * 0.22})`; g.fillRect(r() * w, r() * h, (3 + r() * 6) * k, (1 + r() * 1.5) * k); }
+  return c; }
+// a side of the dreidel: its colour, its carving as a normal map, its roughness (in mm on the side seen from outside: x across, y up from the point)
+function hkDrSide(letter){ const { W, H, yc } = HK_DR, w = PHONE ? 256 : 512, k = w / 512, PX = w / (2 * W), h = Math.round(H * PX);
+  const X = x => w / 2 + x * PX, Y = y => (H - y) * PX, IN = 1.7;
+  const shield = (g, ins) => { g.beginPath(); g.moveTo(X(-(W - ins)), Y(H - ins)); g.lineTo(X(W - ins), Y(H - ins)); g.lineTo(X(W - ins), Y(yc)); g.ellipse(X(0), Y(yc), (W - ins) * PX, (yc - ins) * PX, 0, 0, Math.PI); g.closePath(); };
+  const hc = document.createElement('canvas'); hc.width = w; hc.height = h; const g = hc.getContext('2d');
+  g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); shield(g, IN); g.fillStyle = '#000'; g.fill(); g.save(); shield(g, IN); g.clip();
+  g.fillStyle = g.strokeStyle = '#fff'; g.lineCap = g.lineJoin = 'round';
+  g.font = 'bold 100px "Times New Roman", serif'; let m = g.measureText(letter); const sz = 100 * Math.min(12.5 * PX / (m.actualBoundingBoxAscent + m.actualBoundingBoxDescent), 14 * PX / (m.actualBoundingBoxLeft + m.actualBoundingBoxRight));
+  g.font = `bold ${sz}px "Times New Roman", serif`; g.textAlign = 'center'; m = g.measureText(letter);
+  g.fillText(letter, X(0) + (m.actualBoundingBoxLeft - m.actualBoundingBoxRight) / 2, Y(17) + (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2);
+  const curl = (x, y, a, R0, turns, hand, wd) => { const n = 48; let px = X(x), py = Y(y), rr = R0;
+    for (let i = 0; i < n; i++){ const da = hand * turns * TAU / n, ds = rr * Math.abs(da); x += Math.cos(a) * ds; y += Math.sin(a) * ds; a += da; rr *= 0.96;
+      g.lineWidth = wd * PX * (1 - 0.65 * i / n); g.beginPath(); g.moveTo(px, py); px = X(x); py = Y(y); g.lineTo(px, py); g.stroke(); } };
+  const leaf = (x, y, a, L, wd) => { const c = Math.cos(a), s = Math.sin(a), tip = [x + c * L, y + s * L], n = [-s * wd, c * wd];
+    g.beginPath(); g.moveTo(X(x), Y(y)); g.quadraticCurveTo(X(x + c * L / 2 + n[0]), Y(y + s * L / 2 + n[1]), X(tip[0]), Y(tip[1])); g.quadraticCurveTo(X(x + c * L / 2 - n[0]), Y(y + s * L / 2 - n[1]), X(x), Y(y)); g.fill(); };
+  g.lineWidth = 0.5 * PX; shield(g, IN + 0.95); g.stroke();
+  for (const sd of [-1, 1]){ const A = a => sd > 0 ? a : Math.PI - a;
+    curl(sd * 0.4, 2.9, A(1.2), 3.3, 1.2, -sd, 0.85); leaf(sd * 1.3, 5.6, A(1.95), 3.0, 0.85); leaf(sd * 3.0, 4.6, A(0.75), 2.6, 0.7);
+    curl(sd * 9.0, 11.0, A(1.75), 2.4, 1.1, sd, 0.7); curl(sd * 8.7, 25.6, A(-1.6), 1.5, 1.05, -sd, 0.6); }
+  g.restore();
+  const hf = hkHeights(hc, 1.6 * k), ao = hkHeights(hc, 9 * k), wood = hkBeech(letter.charCodeAt(0), w, h, '#dcb07a', k), wd = wood.getContext('2d'), im = wd.getImageData(0, 0, w, h), d = im.data;
+  const rc = document.createElement('canvas'); rc.width = w; rc.height = h; const rg = rc.getContext('2d'), rim = rg.createImageData(w, h), rd = rim.data, r = hkRng(letter.charCodeAt(0) + 5);
+  for (let i = 0; i < w * h; i++){ const kk = hkS(0.25, 0.8, hf[i]), cav = Math.max(0, ao[i] - hf[i]), n = 0.85 + 0.3 * r(), j = i * 4;
+    for (let ch = 0; ch < 3; ch++){ const stain = [64, 36, 18][ch] * n * (d[j + ch] / [220, 176, 122][ch]); d[j + ch] = (stain + (d[j + ch] - stain) * kk) * (1 - 0.55 * cav); }
+    rd[j] = rd[j + 1] = rd[j + 2] = 255 * (0.52 + 0.3 * (1 - kk)); rd[j + 3] = 255; }
+  wd.putImageData(im, 0, 0); rg.putImageData(rim, 0, 0);
+  const map = new THREE.CanvasTexture(wood); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8;
+  return { map, rough: new THREE.CanvasTexture(rc), nrm: hkNormals(hf, w, h, 1.2 * PX * 0.45) }; }
+function hkDreidel(){ const { W, H } = HK_DR, grp = new THREE.Group(), body = new THREE.Group(); grp.add(body);
+  const NS = 40, NY = 90, dd = 0.07, q = s => Math.max(0, (Math.abs(s) - 0.8) / 0.2) ** 2, UP = new V3(0, 1, 0), hull = [], env = HK.env;
+  const N = [[0, 0, 1], [1, 0, 0], [0, 0, -1], [-1, 0, 0]].map(a => new V3(...a));
+  const ptAt = (k, s, y) => { const n = N[k], t = UP.clone().cross(n), w = hkDrW(y), e = 1 - dd * q(s); return n.clone().multiplyScalar(w * e).addScaledVector(t, w * s * e).setY(y); };
+  const mesh = (pos, uv, idx, mat, k) => { const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setIndex(idx); geo.computeVertexNormals();
+    const m = new THREE.Mesh(geo, mat); m.castShadow = m.receiveShadow = true; body.add(m); HK.envMats.push([mat, k, k]); return m; };
+  HK_LETTERS.forEach((L, k) => { const pos = [], uv = [], idx = [];
+    for (let j = 0; j <= NY; j++){ const y = H * j / NY; for (let i = 0; i <= NS; i++){ const s = -1 + 2 * i / NS, p = ptAt(k, s, y); pos.push(p.x, p.y, p.z); uv.push(0.5 + s * (1 - dd * q(s)) * hkDrW(y) / (2 * W), y / H); if (i % 5 === 0 && j % 6 === 0) hull.push(p); } }
+    for (let j = 0; j < NY; j++) for (let i = 0; i < NS; i++){ const a = j * (NS + 1) + i, b = a + NS + 1; idx.push(a, a + 1, b, a + 1, b + 1, b); }
+    const S_ = hkDrSide(L); mesh(pos, uv, idx, new THREE.MeshStandardMaterial({ map: S_.map, normalMap: S_.nrm, roughnessMap: S_.rough, roughness: 1, envMap: env, envMapIntensity: 0.9 }), 0.9); });
+  { const pos = [0, H, 0], uv = [0.5, 0.5], idx = []; let n = 0; for (let k = 0; k < 4; k++) for (let i = 0; i < NS; i++){ const p = ptAt(k, -1 + 2 * i / NS, H); pos.push(p.x, p.y, p.z); uv.push(0.5 + p.x / (2 * W), 0.5 - p.z / (2 * W)); n++; }
+    for (let i = 0; i < n; i++) idx.push(0, 1 + i, 1 + (i + 1) % n);
+    const t = new THREE.CanvasTexture(hkBeech(91, PHONE ? 256 : 512, PHONE ? 256 : 512, '#c4945c', PHONE ? 0.5 : 1)); t.colorSpace = THREE.SRGBColorSpace; mesh(pos, uv, idx, new THREE.MeshStandardMaterial({ map: t, roughness: 0.6, envMap: env, envMapIntensity: 0.5 }), 0.5); }
+  { const t = new THREE.CanvasTexture(hkBeech(17, 64, 256, '#6a3c1c')); t.colorSpace = THREE.SRGBColorSpace; t.rotation = Math.PI / 2; const dark = new THREE.MeshStandardMaterial({ map: t, roughness: 0.5, envMap: env, envMapIntensity: 0.9 }); HK.envMats.push([dark, 0.9, 0.9]);
+    for (const g of [new THREE.CylinderGeometry(2.3, 2.3, 24, 24, 1, true).translate(0, H + 11, 0), new THREE.SphereGeometry(2.3, 24, 8, 0, TAU, 0, Math.PI / 2).scale(1, 0.4, 1).translate(0, H + 23, 0)]){ const m = new THREE.Mesh(g, dark); m.castShadow = true; body.add(m); }
+    for (let i = 0; i < 8; i++) hull.push(new V3(2.3 * Math.cos(i * Math.PI / 4), H + 23.5, 2.3 * Math.sin(i * Math.PI / 4))); }
+  body.scale.setScalar(0.001);
+  return { grp, body, hull, base: new V3(), t0: -99, dur: 3, letter: 0, psiEnd: 0, w0: 30, landed: true }; }
+// spun at t0 for dur seconds, falling on the letter asked for, its top towards (sin psiEnd, cos psiEnd); w0 how fast it is spun (radians a second)
+function hkDrSpin(t0, dur, letter, psiEnd, w0){ Object.assign(HK.D, { t0, dur, letter, psiEnd, w0, landed: t0 + dur < HK.time }); hkDrAt(HK.time); }
+function hkDrAt(t){ const D = HK.D, s = hkC((t - D.t0) / D.dur), after = Math.max(0, t - D.t0 - D.dur);
+  const phiF = D.psiEnd + Math.PI - [0, Math.PI / 2, Math.PI, -Math.PI / 2][D.letter], phiRaw = D.w0 * D.dur * (1 - Math.pow(1 - s, 2.2)) / 2.2, phiRawEnd = D.w0 * D.dur / 2.2;
+  const phi = t < D.t0 ? phiF - phiRawEnd : phiF - phiRawEnd + phiRaw;
+  const psi = D.psiEnd - 7 * Math.pow(1 - s, 0.7), fallS = hkC((s - 0.72) / 0.28);
+  let th = t < D.t0 ? 0 : 0.035 + 0.05 * s + 0.025 * Math.sin(s * 40) * s + (Math.PI / 2 - 0.1 * s) * Math.pow(fallS, 2.4);
+  if (s >= 1) th = Math.PI / 2 - 0.09 * Math.exp(-after * 9) * Math.abs(Math.cos(after * 26));   // (it lands, and rocks once or twice on its side)
+  const ax = HK.q.set(Math.cos(psi), 0, -Math.sin(psi)), Q = new THREE.Quaternion().setFromAxisAngle(ax, th).multiply(new THREE.Quaternion().setFromAxisAngle(new V3(0, 1, 0), phi));
+  D.body.quaternion.copy(Q); let lo = Infinity; for (const h of D.hull) lo = Math.min(lo, HK.q2.copy(h).applyQuaternion(Q).y);
+  const drift = t < D.t0 ? 0 : 0.004 * Math.sin(s * 9) * (1 - fallS);
+  D.grp.position.set(D.base.x + drift * Math.cos(s * 7), D.base.y - lo * 0.001, D.base.z + drift * Math.sin(s * 7)); }
+
+/* ---------- the kopecks: brass 1, 2, 3 and 5 and a cupronickel 10, as struck from 1961 on: the value big, the word and the year under it,
+   in a wreath of wheat ears on oak leaves meeting over a rising sun; a raised rim, the edge reeded; their relief a normal map, the hollows
+   tarnished and the high points rubbed bright ---------- */
+const HK_COIN = { 1: [15, 0.8, 'КОПЕЙКА', 1984, '#c49a4c'], 2: [18, 1.05, 'КОПЕЙКИ', 1976, '#a98242'], 3: [22, 1.05, 'КОПЕЙКИ', 1980, '#bd9446'], 5: [25, 1.35, 'КОПЕЕК', 1972, '#d0a654'], 10: [17.3, 0.95, 'КОПЕЕК', 1979, '#c2c1bb'] };
+function hkCoinFace(v){ HK.coinF = HK.coinF || {}; if (HK.coinF[v]) return HK.coinF[v]; const [D, , word, year, base] = HK_COIN[v], N = PHONE ? 256 : 512, kq = N / 1024, big = v === 5 || v === 10;
+  const c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d'), r = hkRng(v * 977 + 1), P = (x, y) => [N / 2 + x * N / 2, N / 2 - y * N / 2], K = N / 2, gray = l => `rgb(${l * 255 | 0},${l * 255 | 0},${l * 255 | 0})`;
+  g.fillStyle = '#000'; g.fillRect(0, 0, N, N); g.globalCompositeOperation = 'lighten'; g.lineCap = g.lineJoin = 'round';
+  const fit = (s, x0, x1, y0, y1, l = 0.9) => { g.save(); g.font = 'bold 200px Charter, "Times New Roman", serif'; const m = g.measureText(s), wd = m.actualBoundingBoxLeft + m.actualBoundingBoxRight, ht = m.actualBoundingBoxAscent + m.actualBoundingBoxDescent;
+    const [ax, ay] = P(x0, y1), [bx, by] = P(x1, y0); g.translate(ax, ay); g.scale((bx - ax) / wd, (by - ay) / ht); g.fillStyle = g.strokeStyle = gray(l); g.lineWidth = 7; g.textAlign = 'left'; g.fillText(s, m.actualBoundingBoxLeft, m.actualBoundingBoxAscent); g.strokeText(s, m.actualBoundingBoxLeft, m.actualBoundingBoxAscent); g.restore(); };
+  const dome = (x, y, a, rx, ry, l0, l1) => { const [px, py] = P(x, y); g.save(); g.translate(px, py); g.rotate(-a); g.scale(1, ry / rx); const gr = g.createRadialGradient(0, 0, 0, 0, 0, rx * K); gr.addColorStop(0, gray(l0)); gr.addColorStop(1, gray(l1)); g.fillStyle = gr; g.beginPath(); g.arc(0, 0, rx * K, 0, 7); g.fill(); g.restore(); };
+  const line = (pts, wd, l) => { g.strokeStyle = gray(l); g.lineWidth = wd * K; g.beginPath(); pts.forEach(([x, y], i) => { const [px, py] = P(x, y); i ? g.lineTo(px, py) : g.moveTo(px, py); }); g.stroke(); };
+  const side = () => {
+    line([...Array(12)].map((_, i) => { const a = -1.42 + i * 0.1; return [0.79 * Math.cos(a), 0.79 * Math.sin(a)]; }), 0.024, 0.62);
+    for (const [a0, L, W] of [[-1.2, 0.27, 0.13], [-0.82, 0.28, 0.135], [-0.42, 0.27, 0.13]]){ const bx = 0.76 * Math.cos(a0), by = 0.76 * Math.sin(a0), dir = a0 + Math.PI / 2 + 0.12, cc = Math.cos(dir), s = Math.sin(dir), pts = [];
+      for (let i = 0; i <= 24; i++){ const t = i / 24, hw = W / 2 * Math.pow(Math.sin(Math.PI * Math.min(1, t * 1.08)), 0.75) * (0.82 + 0.18 * Math.cos(t * Math.PI * 7)); pts.push([bx + cc * L * t - s * hw, by + s * L * t + cc * hw]); }
+      for (let i = 24; i >= 0; i--){ const t = i / 24, hw = W / 2 * Math.pow(Math.sin(Math.PI * Math.min(1, t * 1.08)), 0.75) * (0.82 + 0.18 * Math.cos(t * Math.PI * 7 + 0.6)); pts.push([bx + cc * L * t + s * hw, by + s * L * t - cc * hw]); }
+      g.fillStyle = gray(0.74); g.beginPath(); pts.forEach(([x, y], i) => { const [px, py] = P(x, y); i ? g.lineTo(px, py) : g.moveTo(px, py); }); g.fill();
+      g.globalCompositeOperation = 'darken'; line([[bx, by], [bx + cc * L * 0.92, by + s * L * 0.92]], 0.009, 0.52);
+      for (let k = 1; k <= 3; k++) for (const sd of [-1, 1]){ const t = k * 0.22, ox = bx + cc * L * t, oy = by + s * L * t; line([[ox, oy], [ox + cc * 0.04 - sd * s * W * 0.36, oy + s * 0.04 + sd * cc * W * 0.36]], 0.006, 0.6); }
+      g.globalCompositeOperation = 'lighten'; }
+    const B = [0.71, -0.06], Cq = [0.83, 0.27], E = big ? [0.56, 0.6] : [0.55, 0.66], at = u => [(1 - u) ** 2 * B[0] + 2 * u * (1 - u) * Cq[0] + u * u * E[0], (1 - u) ** 2 * B[1] + 2 * u * (1 - u) * Cq[1] + u * u * E[1]];
+    const tan = u => { const a = at(Math.max(0, u - 0.01)), b = at(Math.min(1, u + 0.01)); return Math.atan2(b[1] - a[1], b[0] - a[0]); };
+    line([...Array(10)].map((_, i) => at(i / 10)), 0.02, 0.66);
+    for (let i = 0; i < 7; i++){ const u = 0.17 + i * 0.118, [x, y] = at(u), a = tan(u), sz = 1 - 0.12 * i / 6;
+      for (const sd of [-1, 1]){ const n = a + sd * Math.PI / 2, aa = a + sd * 0.62; dome(x + Math.cos(n) * 0.036 * sz + Math.cos(a) * 0.014, y + Math.sin(n) * 0.036 * sz + Math.sin(a) * 0.014, aa, 0.062 * sz, 0.033 * sz, 0.98, 0.6); } }
+    { const a = tan(1), [x, y] = at(1); dome(x + Math.cos(a) * 0.02, y + Math.sin(a) * 0.02, a, 0.05, 0.028, 0.96, 0.6); }
+    for (let i = 4; i < 7; i++){ const u = 0.17 + i * 0.118, [x, y] = at(u), a = tan(u) + 0.25, n = tan(u) + Math.PI / 2; line([[x + Math.cos(n) * 0.06, y + Math.sin(n) * 0.06], [x + Math.cos(n) * 0.06 + Math.cos(a) * 0.15, y + Math.sin(n) * 0.06 + Math.sin(a) * 0.15]], 0.009, 0.7); } };
+  side(); g.save(); g.translate(N, 0); g.scale(-1, 1); side(); g.restore();
+  { const [cx, cy] = P(0, -0.8); g.fillStyle = gray(0.7); g.beginPath(); g.arc(cx, cy, 0.15 * K, Math.PI, 0); g.fill(); g.globalCompositeOperation = 'darken';
+    for (let k = 1; k < 12; k++){ const a = Math.PI * k / 12; line([[0.035 * Math.cos(a), -0.8 + 0.035 * Math.sin(a)], [0.155 * Math.cos(a), -0.8 + 0.155 * Math.sin(a)]], 0.008, 0.48); } g.globalCompositeOperation = 'lighten'; dome(0, -0.8, 0, 0.035, 0.035, 0.85, 0.65); }
+  if (big){ fit(String(v), v === 10 ? -0.36 : -0.26, v === 10 ? 0.36 : 0.26, -0.04, 0.83, 1); fit(word, -0.52, 0.52, -0.31, -0.14); fit(String(year), -0.27, 0.27, -0.58, -0.42); }
+  else { fit(String(v), -0.2, 0.2, 0.2, 0.84, 1); fit(word, -0.58, 0.58, -0.14, 0.07); fit(String(year), -0.43, 0.43, -0.4, -0.2); }
+  const hf = hkHeights(c, 1.3 * kq), hb = hkHeights(c, 7 * kq); for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (Math.hypot(x - K, y - K) > 0.91 * K) hf[y * N + x] = hb[y * N + x] = 0;
+  const sm = document.createElement('canvas'); sm.width = sm.height = 16; { const x = sm.getContext('2d'); for (let i = 0; i < 256; i++){ const l = 120 + r() * 135 | 0; x.fillStyle = `rgb(${l},${l},${l})`; x.fillRect(i % 16, i / 16 | 0, 1, 1); } }
+  const nc = document.createElement('canvas'); nc.width = nc.height = N; const ng = nc.getContext('2d'); ng.imageSmoothingQuality = 'high'; ng.drawImage(sm, 0, 0, N, N); const nz = ng.getImageData(0, 0, N, N).data;
+  const cc = document.createElement('canvas'); cc.width = cc.height = N; const cg = cc.getContext('2d'), im = cg.createImageData(N, N), d = im.data, col = new THREE.Color(base);
+  const rc = document.createElement('canvas'); rc.width = rc.height = N; const rg = rc.getContext('2d'), rim = rg.createImageData(N, N), rd = rim.data;
+  for (let i = 0; i < N * N; i++){ const x = i % N, y = i / N | 0, rr = Math.hypot(x - K, y - K) / K, h = rr > 0.91 ? 1 : hf[i], cav = rr > 0.91 ? 0 : Math.max(0, hb[i] - hf[i]), n = nz[i * 4] / 255, j = i * 4;
+    const k = (0.6 + 0.48 * h) * (1 - 1.3 * cav) * (0.82 + 0.25 * n);
+    d[j] = 255 * Math.min(1, Math.pow(col.r, 1 / 2.2) * k); d[j + 1] = 255 * Math.min(1, Math.pow(col.g, 1 / 2.2) * k); d[j + 2] = 255 * Math.min(1, Math.pow(col.b, 1 / 2.2) * k); d[j + 3] = 255;
+    rd[j] = rd[j + 1] = rd[j + 2] = 255 * (0.46 - 0.2 * h + 0.12 * (1 - n)); rd[j + 3] = 255; }
+  cg.putImageData(im, 0, 0); rg.putImageData(rim, 0, 0);
+  cg.globalAlpha = 0.18; cg.strokeStyle = '#fff6dc'; for (let i = 0; i < 26; i++){ cg.lineWidth = (0.6 + r()) * kq; const a = r() * TAU, x0 = K + (r() - 0.5) * N * 0.8, y0 = K + (r() - 0.5) * N * 0.8, L = (30 + r() * 140) * kq; cg.beginPath(); cg.moveTo(x0, y0); cg.lineTo(x0 + Math.cos(a) * L, y0 + Math.sin(a) * L); cg.stroke(); }
+  const map = new THREE.CanvasTexture(cc); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8;
+  return HK.coinF[v] = { map, rough: new THREE.CanvasTexture(rc), nrm: hkNormals(hf, N, N, 0.12 * N / D) }; }
+// a coin's body, in mm, its face up at y = its thickness: the field, the rim, the chamfered edge, the reeds round its side, its underside
+function hkCoinGeo(v){ const [D, Tk] = HK_COIN[v], R = D / 2, rim = 0.045 * D, f = 0.1, SEG = 160, pos = [], uv = [], idx = [];
+  const ring = (r, y) => { const o = pos.length / 3; for (let j = 0; j <= SEG; j++){ const a = j / SEG * TAU; pos.push(r * Math.cos(a), y, r * Math.sin(a)); uv.push(0.5 + r * Math.cos(a) / (2 * R), 0.5 - r * Math.sin(a) / (2 * R)); } return o; };
+  const strip = (a, b) => { for (let j = 0; j < SEG; j++) idx.push(a + j, a + j + 1, b + j, a + j + 1, b + j + 1, b + j); };
+  const prof = [[0, Tk - f]]; for (let i = 1; i <= 16; i++) prof.push([(R - rim - 0.15) * i / 16, Tk - f]); prof.push([R - rim, Tk - 0.025], [R - rim * 0.55, Tk], [R - 0.22, Tk], [R - 0.04, Tk - 0.16]);
+  let prev = ring(...prof[0]); for (let i = 1; i < prof.length; i++){ const o = ring(...prof[i]); strip(prev, o); prev = o; }
+  const top = idx.length, ribs = Math.round(Math.PI * D / 0.75), S2 = ribs * 4, o0 = pos.length / 3; for (const y of [Tk - 0.16, 0.16]) for (let j = 0; j <= S2; j++){ const a = j / S2 * TAU, q = R - (j % 4 >= 2 ? 0.06 : 0); pos.push(q * Math.cos(a), y, q * Math.sin(a)); uv.push(0, 0); }
+  for (let j = 0; j < S2; j++){ const a = o0 + j, b = o0 + S2 + 1 + j; idx.push(a, a + 1, b, a + 1, b + 1, b); }
+  prev = ring(R - 0.04, 0.16); for (const [r_, y] of [[R - 0.22, 0], [R - rim, 0.06], [0, 0.06]]){ const o = ring(r_, y); strip(prev, o); prev = o; }
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setIndex(idx); geo.computeVertexNormals();
+  geo.addGroup(0, top, 0); geo.addGroup(top, idx.length - top, 1); return geo; }
+// the coins on my table, at the window's end of it, clear of the book and the lamp: three in a little pile (the pot) and four about it
+function hkKopecks(){ const g = new THREE.Group(), r = hkRng(5), at = [[4.70, -151.065], [4.70, -151.065], [4.70, -151.065], [4.775, -151.03], [4.80, -151.095], [4.655, -151.115], [4.845, -151.03]]; let up = 0;
+  [2, 3, 1, 5, 10, 2, 1].forEach((v, i) => { const F = hkCoinFace(v), [, Tk, , , base] = HK_COIN[v];
+    const face = new THREE.MeshStandardMaterial({ map: F.map, normalMap: F.nrm, roughnessMap: F.rough, roughness: 1, metalness: 1, envMap: HK.env, envMapIntensity: 1.6 });
+    const edge = new THREE.MeshStandardMaterial({ color: base, roughness: 0.34, metalness: 1, envMap: HK.env, envMapIntensity: 1.6 }); HK.envMats.push([face, 1.2, 1.6], [edge, 1.2, 1.6]);
+    const c = new THREE.Mesh(hkCoinGeo(v), [face, edge]); c.scale.setScalar(0.001); c.castShadow = c.receiveShadow = true;
+    const pile = i < 3, a = r() * TAU; c.position.set(at[i][0] + (pile ? Math.cos(a) * 0.006 * i : 0), 7.95 + 0.00005 + (pile ? up : 0), at[i][1] + (pile ? Math.sin(a) * 0.006 * i : 0)); c.rotation.y = r() * TAU;
+    if (pile) up += Tk * 0.001; g.add(c); });
+  return g; }
+
+/* ---------- a plate of latkes: a white plate with a cobalt band, potato pancakes golden-brown with dark lacy edges, a spoonful of sour cream
+   on the top one and more on two others; once one is eaten, crumbs and a smear of the cream on the plate ---------- */
+function hkLatkes(){ const g = new THREE.Group(), k = 0.001;
+  const P = hkProfile([[0, 0, 1], [55, 0, 1], [58, 1.2], [60, 3, 1], [64, 4.5], [88, 10], [95, 14, 1], [96, 15.5], [94.5, 15.5], [87, 11.2], [62, 6.2], [58, 5.4], [0, 5.4, 1]], 1.0);
+  const plateG = hkLathe(P, 72, () => [1, 0], () => 1), col = plateG.attributes.color, pos = plateG.attributes.position;
+  for (let i = 0; i < pos.count; i++){ const rr = Math.hypot(pos.getX(i), pos.getZ(i)), band = rr > 84 && rr < 89.5 && pos.getY(i) > 8 ? 1 : rr > 92.5 ? 0.6 : 0; col.setXYZ(i, lerp(0.96, 0.12, band), lerp(0.95, 0.22, band), lerp(0.93, 0.62, band)); }
+  const plate = new THREE.Mesh(plateG, new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.18, clearcoat: 0.6 })); plate.castShadow = plate.receiveShadow = true; plate.scale.setScalar(k); g.add(plate);
+  const cakeG = seed => { const r = hkRng(seed), R = 30 + r() * 6, ph = [r() * 6, r() * 6, r() * 6], H = 7.5 + r() * 2;
+    const Q = hkProfile([[0, 0, 1], [R - 4, 0], [R, 2.5], [R - 1, H - 2], [R - 5, H], [0, H + 0.6, 1]], 1.0);
+    const geo = hkLathe(Q, 48, (i, a, rr, y) => [1 + 0.07 * Math.sin(a * 3 + ph[0]) + 0.05 * Math.sin(a * 7 + ph[1]) + 0.04 * Math.sin(a * 13 + ph[2]) + (rr > R - 6 ? 0.05 * (r() - 0.5) : 0), (rr < R - 6 ? 0.6 * (r() - 0.5) : 0)], () => 1);
+    const c = geo.attributes.color, p = geo.attributes.position; for (let i = 0; i < p.count; i++){ const rr = Math.hypot(p.getX(i), p.getZ(i)) / R, n = r();
+      const edge = hkS(0.7, 1.05, rr), b = 0.75 - 0.4 * edge + 0.15 * (n - 0.5); c.setXYZ(i, 0.78 * b + 0.05, 0.48 * b, 0.16 * b); }
+    geo.computeVertexNormals(); return geo; };
+  const fried = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55 }), cakes = [];
+  [[-22, 12, 0, 0.2], [24, 8, 0, 1.4], [-4, -26, 0, 2.6], [6, 4, 9, 0.9], [-14, -4, 17, 3.8]].forEach(([x, z, y, a], i) => { const m = new THREE.Mesh(cakeG(77 + i * 13), fried);
+    m.position.set(x, 5.4 + y, z); m.rotation.set((i % 2 ? 0.08 : -0.06) * (y ? 1 : 0.5), a, (i % 3 ? 0.07 : -0.05) * (y ? 1 : 0.4)); m.castShadow = true; plate.add(m); cakes.push(m); });
+  const creamM = new THREE.MeshPhysicalMaterial({ color: '#f7f3ea', roughness: 0.3, clearcoat: 0.3, clearcoatRoughness: 0.4 });
+  const dollop = seed => { const r = hkRng(seed), ph = r() * 6, Q = hkProfile([[0, 0, 1], [15, 0], [16.5, 2.2], [15, 5.6], [10.5, 8.6], [5.5, 11.2], [2.4, 13.6], [0.9, 15.6], [0, 16.2, 1]], 0.8);
+    const geo = hkLathe(Q, 40, (i, a, rr, y) => [1 + 0.07 * Math.sin(2 * a + ph + y * 0.25) + 0.035 * Math.sin(5 * a + y * 0.4), 0], () => 1), p = geo.attributes.position;
+    for (let i = 0; i < p.count; i++){ const y = p.getY(i), kk = hkS(9, 16, y); p.setX(i, p.getX(i) + 3.2 * kk); }   // (the peak folded over to one side)
+    geo.computeVertexNormals(); const m = new THREE.Mesh(geo, creamM); m.castShadow = true; return m; };
+  const cream = dollop(3); cream.position.set(1, 8.2, 2); cream.scale.set(1.15, 1.0, 1.15); cakes[4].add(cream);
+  for (const [i, x, z, s, a] of [[3, -6, 4, 0.72, 1.2], [1, 4, -3, 0.62, 2.6]]){ const m = dollop(10 + i); m.position.set(x, 8.4, z); m.scale.set(s, s * 0.85, s); m.rotation.y = a; cakes[i].add(m); }
+  const crumbs = new THREE.Group(), crumbM = new THREE.MeshStandardMaterial({ color: '#a8702e', roughness: 0.7 }); { const r = hkRng(5); for (let i = 0; i < 26; i++){ const m = new THREE.Mesh(new THREE.IcosahedronGeometry(0.8 + r() * 1.6, 0), crumbM); const a = r() * TAU, rr = r() * 48; m.position.set(Math.cos(a) * rr, 6, Math.sin(a) * rr); crumbs.add(m); } }
+  { const sm = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 10), creamM); sm.scale.set(17, 1.3, 9); sm.position.set(10, 6.2, 14); sm.rotation.y = 0.7; crumbs.add(sm); }
+  crumbs.visible = false; plate.add(crumbs);
+  return { g, cakes, crumbs, left(n){ cakes.forEach((c, i) => c.visible = i < n); crumbs.visible = n < 5; } }; }
+
+/* ---------- the cat: in by my door, across the room between the chair and the bookshelf, a moment before the radiator looking up, and a
+   spring onto the sill by the plate, where it sits in the film; fed a latke it looks down at the plate, eats, and licks its chops, its
+   tongue out over its lip and away to the side, twice, its eyes half shut ---------- */
+function hkCatIn(){ const F = 7.2;
+  cat.q = []; cat.mouse.visible = cat.bird.visible = false; cat.where = 'room'; cat.state = 'on'; cat.treePath = null;
+  cat.root.position.set(HOME.x + 0.75, F, BZ - 4.86); cat.root.rotation.set(0, 0, 0); cat.root.visible = true;
+  catGo(new V3(HOME.x + 0.45, F, BZ - 1.45), 1.0); catGo(new V3(HOME.x - 0.1, F, BZ - 0.88), 0.9); catPose('sit', 1.0);
+  catGo(new V3(4.87, 8.115, BZ - 0.42), 4, { jump: true, arc: 0.35 }); catPose('sit', 1e9);
+  cat.seen = cat.preySeen = cat.treeSeen = true; cat.meowT = 1.5; HK.cat = true;
+  caption('Nine flames in the window — and the cat came in to them, out of nowhere, as always.', 7); }
+const hkCatSat = () => HK.cat && cat.where === 'room' && cat.q.length === 1 && cat.q[0].type === 'pose' && cat.root.position.y > 8;
+function hkTongue(){ if (HK.tongue) return HK.tongue; const g = new THREE.SphereGeometry(1, 20, 12).scale(0.008, 0.0023, 0.012).translate(0, 0, 0.012), p = g.attributes.position;   // (a little larger than the film's: here it is seen from across the room)
+  for (let i = 0; i < p.count; i++) p.setY(i, p.getY(i) + 14 * p.getZ(i) ** 2);   // (curling up towards its tip)
+  g.computeVertexNormals(); const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: '#e7a0a8', roughness: 0.38 })); m.position.set(0, -0.0275, 0.036); m.visible = false; cat.head.add(m); return HK.tongue = m; }
+function hkFeedAt(dt, t){ const F = HK.feed, s = F.t += dt, h = cat.head, R = cat.root, P = HK.L.g.position;
+  // turned to the plate (it sits facing you, and the plate is beside it), and back to you to lick its chops
+  const wb = hkS(0, 0.3, s) * (1 - hkS(0.9, 1.2, s)); if (wb > 0) R.rotation.y += wrapA(Math.atan2(P.x - R.position.x, P.z - R.position.z) - R.rotation.y) * Math.min(1, dt * 8) * wb;
+  if (!F.ate && s > 0.7){ F.ate = true; HK.left--; HK.L.left(HK.left); sfx.crunch(); caption(HK.left ? 'A latke for the cat. It licked its chops.' : 'The last latke. The plate was empty, and the cat licked its chops.', 5); }
+  const w = hkS(0.15, 0.45, s) * (1 - hkS(0.85, 1.15, s));   // (down to the plate, and up again)
+  if (w > 0){ cat.chest.rotation.x += 0.5 * w; R.updateMatrixWorld(true); const d = h.parent.worldToLocal(HK.q.copy(P).add(HK.q2.set(0, 0.03, 0))).sub(h.position).normalize();   // (its chest bent forward over the plate)
+    h.rotation.x = lerp(h.rotation.x, hkC(Math.atan2(-d.y, d.z), cat.cur.hx - 0.9, cat.cur.hx + 1.0), w); h.rotation.y = lerp(h.rotation.y, hkC(Math.asin(hkC(d.x, -1, 1)), -1.15, 1.15), w); }   // (further down than it looks at you: it is not its chest it looks at)
+  const m = hkTongue(); let e = 0, k = 0, sd = 1;
+  [1.2, 1.85].forEach((t0, i) => { const q = (s - t0) / 0.42; if (q > 0 && q < 1){ e = Math.sin(Math.PI * q); k = q; sd = i % 2 ? -1 : 1; } });
+  m.visible = e > 0.02; m.scale.set(1, 1, 0.15 + 0.85 * e); m.rotation.set(lerp(0.55, -0.55, k), sd * lerp(0.55, -0.35, k), 0);   // (out and down from under the lip, then up and across it)
+  h.rotation.x -= 0.07 * e; for (const ey of cat.eyes) ey.scale.y = Math.min(ey.scale.y, 1 - 0.5 * e);
+  cat.skin(1 + Math.sin(t * 2.2) * 0.012);   // (skinned again, so the neck goes with the head)
+  if (s > 2.5){ HK.feed = null; m.visible = false; } }
+
+/* ---------- three taps, and what they do ---------- */
+// what can be tapped: the sill, in December, until it is set; then the menorah, each candle in it, the plate and the dreidel
+function hkPick(){ if (!HK.on) return hkMonth() === 0 && desk.sill ? [desk.sill] : [];
+  return [HK.M.hit, HK.L.hit, HK.D.hit, HK.K.hit, ...HK.C.filter((c, i) => i === 8 || i < HK.n).map(c => c.hit)]; }
+// a click on one of them: the first looks closer at it (as at my table: the menorah and the plate standing, the dreidel and the kopecks
+// sitting down at it); looking at it, three taps do what they do (at the menorah, on a candle too)
+const HK_VIEW = { men: 'hkMen', candle: 'hkMen', plate: 'hkPlate', dr: 'hkDr', kop: 'hkKop' };
+function hkClick(b){ const v = HK_VIEW[b.userData.hk];
+  if (!v || desk.on && desk.f === v){ hkTap(b); return; }
+  HK.taps = [];
+  if (!desk.on){ if (deskHome(v)) sitDesk(true, v); else { sitDesk(true); deskView(v); } }
+  else { desk.home = deskHome(v) ? v : deskHome(desk.home) ? null : desk.home; deskView(v); }
+  const C = { hkMen: ['The menorah. Click it three times to put in the next night’s candle, and a candle three times to light it; Esc to step back.', 'The menorah. Tap it three times to put in the next night’s candle, and a candle three times to light it; ↩︎ to step back.'],
+    hkPlate: ['Latkes with sour cream. When the cat comes in to the candles, click the plate three times to give it one; Esc to step back.', 'Latkes with sour cream. When the cat comes in to the candles, tap the plate three times to give it one; ↩︎ to step back.'],
+    hkDr: ['The dreidel: nun, gimel, hei and shin. Click it three times to spin it; Esc to go back.', 'The dreidel: nun, gimel, hei and shin. Tap it three times to spin it; ↩︎ to go back.'],
+    hkKop: ['A few kopecks to play the dreidel for: a one, a two, a three, a five and a ten; Esc to go back.', 'A few kopecks to play the dreidel for: a one, a two, a three, a five and a ten; ↩︎ to go back.'] };
+  caption(C[v][TOUCH ? 1 : 0], 7); }
+function hkTap(b){ const k = b.userData.hk, i = b.userData.i ?? -1, key = k + i, now = performance.now();
+  if (HK.tapK !== key) HK.taps = []; HK.tapK = key; HK.taps = HK.taps.filter(t0 => now - t0 < 1200); HK.taps.push(now);
+  if (HK.taps.length < 3) return; HK.taps = [];
+  if (k === 'sill') hkArrange();
+  else if (k === 'men'){ if (HK.n < 8){ HK.n++; sfx.tock(0.7); } }
+  else if (k === 'candle'){ if (HK.lit[i]) return; if (!hkDark()){ caption('Not yet: the Hanukkah candles are lit when it gets dark.', 4); return; }
+    HK.lit[i] = true; sfx.strike(); if (!HK.cat && HK.n === 8 && HK.lit.every(Boolean)) HK.catT = 1.8; }
+  else if (k === 'dr'){ const D = HK.D; if (HK.time < D.t0 + D.dur + 0.4) return;   // (still spinning)
+    hkDrSpin(HK.time + 0.1, 3.2, Math.random() * 4 | 0, (Math.random() < 0.5 ? 1 : -1) * Math.PI / 2 + (Math.random() - 0.5) * 0.5, 30); sfx.spin(); }   // (it falls along the table, not off it)
+  else if (k === 'plate'){ if (hkCatSat() && HK.left > 0 && !HK.feed) HK.feed = { t: 0, ate: false }; } }
+// building it all, the first time (and the canvases it was painted on let go, as the rest of the town's are)
+function hkBuild(){ if (HK.built) return; HK.built = true; hkBrass();
+  const M = HK.M = hkMenorah(); M.grp.position.set(HOME.x, 8.1152, BZ - 0.45); roomWin.add(M.grp); HK.C = hkCandles(M);
+  M.hit = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.27, 0.13).translate(0, 0.135, 0), HK.hitM); M.hit.userData.hk = 'men'; M.grp.add(M.hit);
+  const L = HK.L = hkLatkes(); L.g.position.set(5.1, 8.1153, BZ - 0.4); L.g.rotation.y = 0.4; roomWin.add(L.g);   // (on the sill: seen from the yard too)
+  L.hit = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.06, 12).translate(0, 0.03, 0), HK.hitM); L.hit.userData.hk = 'plate'; L.g.add(L.hit);
+  const D = HK.D = hkDreidel(); D.base.set(4.95, 7.95, BZ - 1.065); room.add(D.grp);
+  D.hit = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.04, 0.05), HK.hitM); D.hit.position.copy(D.base).add(new V3(0, 0.02, 0)); D.hit.userData.hk = 'dr'; room.add(D.hit);   // (no taller than it lies, or looked at closely it would catch clicks meant for the kopecks beyond it)
+  HK.K = hkKopecks(); room.add(HK.K);
+  HK.K.hit = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.02, 0.13), HK.hitM); HK.K.hit.position.set(4.75, 7.96, -151.075); HK.K.hit.userData.hk = 'kop'; room.add(HK.K.hit);
+  // looked at closer, as the things on my table are: the menorah and the plate from in the room, the window and the yard behind them (the
+  // plate a little from the side, with the cat beside it, head and all); the dreidel and the kopecks from my chair's side of the table, from above (the kopecks from right above: all of them)
+  desk.views.hkMen = { t: new V3(HOME.x, 8.27, BZ - 0.45), yaw: Math.PI, pitch: 0.22, d: 0.62, wide: true, y0: Math.PI - 0.95, y1: Math.PI + 0.7, p0: -0.2, p1: 1.25, d0: 0.28, d1: 0.95 };
+  desk.views.hkPlate = { t: new V3(4.99, 8.32, BZ - 0.42), yaw: Math.PI - 0.4, pitch: 0.32, d: 0.62, wide: true, y0: Math.PI - 1.2, y1: Math.PI + 0.6, p0: 0, p1: 1.3, d0: 0.25, d1: 0.95 };   // (high enough for the cat's head, when it sits by it)
+  desk.views.hkDr = { t: D.base.clone().add(new V3(0, 0.02, 0)), yaw: Math.PI / 2 + 0.25, pitch: 0.7, d: 0.15, wide: true, yr: 1.2, p0: 0.2, p1: 1.4, d0: 0.07, d1: 0.45 };
+  desk.views.hkKop = { t: new V3(4.75, 7.955, -151.07), yaw: Math.PI / 2 + 0.15, pitch: 1.2, d: 0.26, wide: true, yr: 1.0, p0: 0.35, p1: 1.45, d0: 0.07, d1: 0.45 };
+  for (const o of [M.grp, L.g, D.grp, HK.K]){ o.visible = false; freeCanvases(o); } }
+// three taps on the sill in December: the sill set for Hanukkah
+function hkArrange(){ if (HK.on || hkMonth() !== 0) return; hkBuild();
+  HK.on = true; HK.n = 1; HK.lit.fill(false); HK.left = 5; HK.L.left(5); HK.feed = null; HK.catT = 0; HK.cat = false;
+  for (const c of HK.C){ c.v = c.on = 0; } for (const o of [HK.M.grp, HK.L.g, HK.D.grp, HK.K]) o.visible = true;
+  for (const c of desk.nuts || []) c.position.copy(c.userData.home).add(HK.q.set(0.66, 0, 0.08));   // (the conkers moved along, past the menorah)
+  hkDrSpin(-99, 3.2, Math.random() * 4 | 0, (Math.random() < 0.5 ? 1 : -1) * Math.PI / 2, 30);   // (the dreidel lying on its side)
+  sfx.tock(0.8); caption('Hanukkah: the menorah on the sill, a plate of latkes with sour cream, and the dreidel and a few kopecks on my table.', 7); }
+// January: all of it put away, the sill as it was, and the cat back to the gardens
+function hkPutAway(){ HK.on = false; HK.lit.fill(false); HK.feed = null; HK.catT = 0; HK.outT = 0; HK.w = 0; HK.light.intensity = 0;
+  if (desk.on && /^hk/.test(desk.f || '')){ if (deskHome(desk.home)) sitDesk(false); else deskView(desk.home); }   // (looking at one of them closer: back out of it)
+  for (const o of [HK.M.grp, HK.L.g, HK.D.grp, HK.K]) o.visible = false;
+  for (const c of desk.nuts || []) c.position.copy(c.userData.home);
+  if (HK.tongue) HK.tongue.visible = false;
+  const had = HK.cat && cat.where === 'room'; HK.cat = false;
+  if (had){ cat.q = []; cat.state = 'hidden'; cat.root.visible = false; cat.force = 'garden'; cat.timer = 3; }
+  caption(had ? 'January. The menorah was put away until next December, and the cat went back to the gardens.' : 'January. The menorah was put away until next December.', 7); }
+// each frame
+function hkUpdate(dt, t){ HK.time = t; if (!HK.on) return;
+  if (hkMonth() !== 0){ hkPutAway(); return; }
+  if (HK.lit.some(Boolean) && !hkDark()){ HK.lit.fill(false); HK.outT = 4; caption('Morning, and the candles had gone out.', 5); } else if (HK.outT > 0) HK.outT -= dt;
+  const w = HK.w = hkCandlesAt(dt, t);
+  // the brass (and the dreidel and the coins) giving back the candles' room by night, the room by day
+  const nightLit = w > 0.01 && env.night > 0.4, kd = 0.18 + 0.82 * env.day, kw = 0.35 + 0.65 * w / 9;
+  for (const [m, kDay, kNight] of HK.envMats){ const e = nightLit || !desk.roomEnv ? HK.env : desk.roomEnv; if (m.envMap !== e) m.envMap = e; m.envMapIntensity = nightLit ? kNight * kw : kDay * kd; }
+  if (HK.catT > 0 && (HK.catT -= dt) <= 0) hkCatIn();
+  if (HK.feed && cat.root.visible) hkFeedAt(dt, t);
+  hkDrAt(t); const D = HK.D; if (!D.landed && t >= D.t0 + D.dur){ D.landed = true; sfx.tock(0.8); caption(['Nun: nothing. Spin again.', 'Gimel: take it all!', 'Hei: take half.', 'Shin: put one in.'][D.letter], 4); } }
+
+/* ---------- my window from the yard, while the menorah is in it ----------
+   From the yard the house's front is a picture, our window painted on it among the rest, with the game's little painted room behind
+   its glass (homeWin); the room itself is drawn only from inside it, or from right by the window. While the menorah is in, the window
+   is seen through, as in the film: the front is cut open where our window is, homeWin put away (frame, casements, glass and painted
+   room: it is this same window, and the two side by side would be a double window), and the window's own niche (roomWin: the wall
+   round it, its frame, casements and glass, the sill and all that is on it) drawn from in front of the house too, its wall's
+   thickness the reveal. From the yard the rest of the room is not drawn (it is three hundred meshes and three quarters of a million
+   vertices): a box behind the sill (HK.back) stands for it, a room's dim inside by day, dark by night or lit by my lamp, and warmed
+   round the menorah by the candles as they are lit. Leaning out of the window, the room is drawn, and it is seen, not the box. */
+const roomWin = new THREE.Group(); scene.add(roomWin);
+for (const c of room.children.slice()){ const b = new THREE.Box3().setFromObject(c);   // (what lies within the wall's thickness and the sill's depth, but not the radiator under the sill, which the wall hides from the yard)
+  if (b.min.z > BZ - 0.7 && b.min.x < HOME.x + 1.2 && b.max.x > HOME.x - 1.2 && b.max.y > 7.9 && !(b.min.y < 7.5 && b.max.z < BZ - 0.42)) roomWin.add(c); }
+// the hole in the front's picture: its fragments within the window's opening let go (the hook in place from the start, so nothing is
+// compiled again when it opens; shut, it is a rectangle of no size)
+HK.hole = { value: new THREE.Vector4() }; HK.holeR = [(HOME.x - 0.7 + BW / 2) / BW, 8.1 / BH, (HOME.x + 0.7 + BW / 2) / BW, 9.8 / BH];
+{ const F = buildingFront, prev = F.onBeforeCompile, key = F.customProgramCacheKey;
+  F.onBeforeCompile = function (sh, r){ if (prev) prev.call(this, sh, r); sh.uniforms.uHkHole = HK.hole;
+    sh.fragmentShader = sh.fragmentShader.replace('void main() {', 'uniform vec4 uHkHole;\nvoid main() {')
+      .replace('#include <map_fragment>', '#include <map_fragment>\n  if (uHkHole.z > uHkHole.x && vMapUv.x > uHkHole.x && vMapUv.x < uHkHole.z && vMapUv.y > uHkHole.y && vMapUv.y < uHkHole.w) discard;'); };
+  F.customProgramCacheKey = function (){ return (key ? key.call(this) : '') + '|hk-hole'; }; }
+// the room behind the sill, from outside: an open box as wide and high as the room and half a metre deep, the ceiling lightest and the
+// floor darkest; on its far side the candles' warmth, low and round the menorah, dying into the dark
+HK.back = (() => { const x0 = HOME.x - 0.99, x1 = HOME.x + 0.99, y0 = 7.21, y1 = 10.09, z0 = BZ - 0.42, z1 = BZ - 0.95,   // (a centimetre inside the room's walls, floor and ceiling)
+    sh = [0.8, 0.8, 1.15, 0.55, 1, 1], col = [];
+  const g = new THREE.BoxGeometry(x1 - x0, y1 - y0, z0 - z1); for (let f = 0; f < 6; f++) for (let k = 0; k < 4; k++) col.push(sh[f], sh[f], sh[f]);   // (faces +x, -x, +y, -y, +z, -z)
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.clearGroups(); g.addGroup(0, 24, 0); g.addGroup(30, 6, 0);   // (no face at the wall: open to the window)
+  const box = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide })); box.position.set(HOME.x, (y0 + y1) / 2, (z0 + z1) / 2);
+  const c = document.createElement('canvas'); c.width = 128; c.height = 186; const x = c.getContext('2d'), cy = (1 - (8.45 - y0) / (y1 - y0)) * 186, gr = x.createRadialGradient(64, cy, 2, 64, cy - 4, 90);
+  gr.addColorStop(0, 'rgb(255,170,90)'); gr.addColorStop(0.3, 'rgb(150,80,34)'); gr.addColorStop(0.7, 'rgb(40,20,10)'); gr.addColorStop(1, 'rgb(0,0,0)'); x.fillStyle = gr; x.fillRect(0, 0, 128, 186);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  const glow = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, y1 - y0), new THREE.MeshBasicMaterial({ map: t, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0 }));
+  glow.position.set(HOME.x, (y0 + y1) / 2, z1 + 0.005); const grp = new THREE.Group(); grp.add(box, glow); grp.visible = false; scene.add(grp);
+  return { grp, box, glow }; })();
+// each frame, once it is known whether the room is drawn: HK.out, the menorah in and the eye out in front of the house (the window seen
+// through, its niche drawn, homeWin not); HK.far, that and the room not drawn (the box drawn behind the sill instead)
+function hkView(){ const out = HK.out = HK.on && camera.position.z > BZ, far = out && !room.visible;
+  if (far !== HK.far){ HK.far = far; const pl = desk.winWall[0].material[0]; pl.polygonOffset = far; pl.polygonOffsetUnits = 4;   // (the wall round the window ends 3 mm behind the front: pushed behind it in depth, or from down the lane the two would take turns)
+    if (far){ HK.cast = []; roomWin.traverse(o => { if (o.isMesh && o.castShadow){ HK.cast.push(o); o.castShadow = false; } }); }   // (from the yard their shadows on the sill are not to be seen: kept out of the sun's maps)
+    else for (const o of HK.cast || []) o.castShadow = true; }
+  roomWin.visible = room.visible || out; HK.back.grp.visible = far;
+  const R = HK.on ? HK.holeR : null; HK.hole.value.set(R ? R[0] : 0, R ? R[1] : 0, R ? R[2] : 0, R ? R[3] : 0);
+  if (far){ const d = env.day, L = deskLamp.on ? 1 - d : 0, k = 0.3 + 0.7 * d;
+    HK.back.box.material.color.setRGB(lerp(0.012, 0.075, k * d) + 0.3 * L, lerp(0.012, 0.08, k * d) + 0.22 * L, lerp(0.018, 0.09, k * d) + 0.12 * L);   // (by day darker than the street, as a room is from outside; lamp-lit, the cream of the other lit windows)
+    HK.back.glow.material.opacity = Math.min(1, (HK.w || 0) / 9 * 1.1) * (1 - 0.8 * d); } }
+
 /* ============================== season & time ============================== */
 const SEASON_RU = ['Зима', 'Весна', 'Лето', 'Осень'], SEASON_EN = ['Winter', 'Spring', 'Summer', 'Autumn'];
 const MONTH = ['December', 'January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November'];
@@ -11139,6 +11743,8 @@ const sfx = (() => {
     click(){ if (ctx){ noiseHit(ctx.currentTime, 'bandpass', 3500, 0.12, 0.015); tone(ctx.currentTime, 1800, 900, 0.03, 0.03, 'square'); } },
     shutter(){ if (ctx){ const t = ctx.currentTime; noiseHit(t, 'bandpass', 1300, 0.2, 0.035); tone(t, 210, 80, 0.12, 0.09); noiseHit(t + 0.012, 'bandpass', 3800, 0.09, 0.02); noiseHit(t + 0.05, 'bandpass', 2600, 0.08, 0.025); tone(t + 0.05, 900, 500, 0.02, 0.03, 'square'); } },   // a Zenit's release: the mirror's slap, the curtains' clack
     flutter(){ if (ctx) for (let i = 0; i < 14; i++) noiseHit(ctx.currentTime + i * 0.03 + Math.random() * 0.2, 'bandpass', 600 + Math.random() * 500, 0.06, 0.05); },
+    strike(){ if (ctx){ const t = ctx.currentTime; noiseHit(t, 'bandpass', 3400, 0.1, 0.04); noiseHit(t + 0.03, 'bandpass', 2600, 0.08, 0.05); noiseHit(t + 0.07, 'bandpass', 900, 0.12, 0.4); } },   // a match struck on its box, and catching
+    spin(){ if (ctx){ const t = ctx.currentTime; for (let i = 0; i < 26; i++) noiseHit(t + i * 0.11 + i * i * 0.0012, 'bandpass', 1500 + Math.random() * 600, 0.03 * (1 - i / 30), 0.03); } },   // a wooden dreidel's point running on the table, slowing
   };
 })();
 function toggleMusic(){ sfx.toggle(); syncButtons(); }
@@ -11281,6 +11887,27 @@ const I18N = {   // English → [Russian, Latvian]
   'He would stand guard over the yard until spring.': ['Он будет стоять на посту во дворе до самой весны.', 'Viņš sargās pagalmu līdz pat pavasarim.'],
   'The snowman was melting — leaning, losing his nose, crying into the grass.': ['Снеговик таял — кренился, терял нос, плакал в траву.', 'Sniegavīrs kusa — sašķiebās, zaudēja degunu, raudāja zālē.'],
   'All that was left of him: a carrot, two coals and the bucket.': ['От него остались только морковка, угольки и ведро.', 'No viņa palika tikai burkāns, ogles un spainis.'],
+  'Hanukkah: the menorah on the sill, a plate of latkes with sour cream, and the dreidel and a few kopecks on my table.': ['Ханука: на подоконнике менора и тарелка латкес со сметаной, а на моём столе — ханукальный волчок и горстка копеек.', 'Hanuka: uz palodzes menora un šķīvis ar latkēm un krējumu, bet uz mana galda — dreidels un sauja kapeiku.'],
+  'Not yet: the Hanukkah candles are lit when it gets dark.': ['Ещё рано: ханукальные свечи зажигают, когда стемнеет.', 'Vēl par agru: Hanukas sveces aizdedz, kad satumst.'],
+  'Nine flames in the window — and the cat came in to them, out of nowhere, as always.': ['Девять огоньков в окне — и на них пришёл кот, как всегда ниоткуда.', 'Deviņas liesmiņas logā — un pie tām atnāca kaķis, kā vienmēr — no nekurienes.'],
+  'A latke for the cat. It licked its chops.': ['Латкес — коту. Он облизнулся.', 'Latke kaķim. Tas nolaizījās.'],
+  'The last latke. The plate was empty, and the cat licked its chops.': ['Последний латкес. Тарелка опустела, а кот облизнулся.', 'Pēdējā latke. Šķīvis bija tukšs, un kaķis nolaizījās.'],
+  'Nun: nothing. Spin again.': ['Нун: ничего. Крути ещё.', 'Nun: nekas. Griez vēlreiz.'],
+  'Gimel: take it all!': ['Гимель: забирай всё!', 'Gimel: ņem visu!'],
+  'Hei: take half.': ['Хей: бери половину.', 'Hei: ņem pusi.'],
+  'Shin: put one in.': ['Шин: клади одну.', 'Šin: ieliec vienu.'],
+  'Morning, and the candles had gone out.': ['Утро, и свечи погасли.', 'Rīts, un sveces bija nodzisušas.'],
+  'January. The menorah was put away until next December, and the cat went back to the gardens.': ['Январь. Менору убрали до следующего декабря, а кот вернулся в огороды.', 'Janvāris. Menoru nolika malā līdz nākamajam decembrim, un kaķis atgriezās dārziņos.'],
+  'January. The menorah was put away until next December.': ['Январь. Менору убрали до следующего декабря.', 'Janvāris. Menoru nolika malā līdz nākamajam decembrim.'],
+  'The menorah. Click it three times to put in the next night’s candle, and a candle three times to light it; Esc to step back.': ['Менора. Кликни по ней трижды — поставить свечу следующего вечера, а трижды по свече — зажечь её; Esc — отойти.', 'Menora. Noklikšķini uz tās trīsreiz, lai ieliktu nākamā vakara sveci, un trīsreiz uz sveces, lai to aizdegtu; Esc — atkāpties.'],
+  'The menorah. Tap it three times to put in the next night’s candle, and a candle three times to light it; ↩︎ to step back.': ['Менора. Коснись её трижды — поставить свечу следующего вечера, а трижды свечи — зажечь её; ↩︎ — отойти.', 'Menora. Pieskaries tai trīsreiz, lai ieliktu nākamā vakara sveci, un trīsreiz svecei, lai to aizdegtu; ↩︎ — atkāpties.'],
+  'Latkes with sour cream. When the cat comes in to the candles, click the plate three times to give it one; Esc to step back.': ['Латкес со сметаной. Когда на свечи придёт кот, кликни по тарелке трижды — дать ему один; Esc — отойти.', 'Latkes ar krējumu. Kad pie svecēm atnāks kaķis, noklikšķini uz šķīvja trīsreiz, lai iedotu tam vienu; Esc — atkāpties.'],
+  'Latkes with sour cream. When the cat comes in to the candles, tap the plate three times to give it one; ↩︎ to step back.': ['Латкес со сметаной. Когда на свечи придёт кот, коснись тарелки трижды — дать ему один; ↩︎ — отойти.', 'Latkes ar krējumu. Kad pie svecēm atnāks kaķis, pieskaries šķīvim trīsreiz, lai iedotu tam vienu; ↩︎ — atkāpties.'],
+  'The dreidel: nun, gimel, hei and shin. Click it three times to spin it; Esc to go back.': ['Ханукальный волчок: нун, гимель, хей и шин. Кликни по нему трижды — запустить; Esc — назад.', 'Dreidels: nun, gimel, hei un šin. Noklikšķini uz tā trīsreiz, lai to iegrieztu; Esc — atpakaļ.'],
+  'The dreidel: nun, gimel, hei and shin. Tap it three times to spin it; ↩︎ to go back.': ['Ханукальный волчок: нун, гимель, хей и шин. Коснись его трижды — запустить; ↩︎ — назад.', 'Dreidels: nun, gimel, hei un šin. Pieskaries tam trīsreiz, lai to iegrieztu; ↩︎ — atpakaļ.'],
+  'A few kopecks to play the dreidel for: a one, a two, a three, a five and a ten; Esc to go back.': ['Горстка копеек, чтобы играть в волчок: копейка, две, три, пять и гривенник; Esc — назад.', 'Sauja kapeiku dreidela spēlei: viena, divas, trīs, piecas un desmit kapeikas; Esc — atpakaļ.'],
+  'A few kopecks to play the dreidel for: a one, a two, a three, a five and a ten; ↩︎ to go back.': ['Горстка копеек, чтобы играть в волчок: копейка, две, три, пять и гривенник; ↩︎ — назад.', 'Sauja kapeiku dreidela spēlei: viena, divas, trīs, piecas un desmit kapeikas; ↩︎ — atpakaļ.'],
+  'Kis-kis-kis… but the cat stayed where it was, on my sill by the candles.': ['Кис-кис-кис… но кот остался где был — на моём подоконнике, у свечей.', 'Kis-kis-kis… bet kaķis palika, kur bija, — uz manas palodzes pie svecēm.'],
 };
 const MONTHS = { ru: ['Декабрь', 'Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь', 'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь'],
   lv: ['Decembris', 'Janvāris', 'Februāris', 'Marts', 'Aprīlis', 'Maijs', 'Jūnijs', 'Jūlijs', 'Augusts', 'Septembris', 'Oktobris', 'Novembris'] };
@@ -11415,10 +12042,10 @@ function walkStep(dt, mx, mz, sp_){
 // the pictures drawn for the town (hundreds of canvases) sent to the GPU, one at a time, each let go once it is there, so they are not kept
 // twice (a phone's memory will not hold them twice). Only those the scene uses, plain pictures (not the skies the shiny things mirror)
 let canvasesFreed = false;
-function freeCanvases(){ const byCanvas = new Map();
+function freeCanvases(root = scene){ const byCanvas = new Map();   // (root: what was built later, e.g. Hanukkah's things)
   const see = (t) => { if (!t || !t.isTexture || t.mapping !== THREE.UVMapping) return; const im = t.image; if (!(im instanceof HTMLCanvasElement) || im.width <= 1) return;
     if (!byCanvas.has(im)) byCanvas.set(im, new Set()); byCanvas.get(im).add(t); };
-  scene.traverse(o => { for (const m of (Array.isArray(o.material) ? o.material : o.material ? [o.material] : [])){ for (const k in m) see(m[k]); if (m.uniforms) for (const k in m.uniforms) see(m.uniforms[k] && m.uniforms[k].value); } });
+  root.traverse(o => { for (const m of (Array.isArray(o.material) ? o.material : o.material ? [o.material] : [])){ for (const k in m) see(m[k]); if (m.uniforms) for (const k in m.uniforms) see(m.uniforms[k] && m.uniforms[k].value); } });
   for (const [c, ts] of byCanvas){ for (const t of ts) renderer.initTexture(t); c.width = c.height = 1; } }
 // the canvases let go, the pictures cannot be sent again: if the GPU's context is lost (iOS does it to a page in the background), start again
 renderer.domElement.addEventListener('webglcontextlost', () => { if (canvasesFreed) setTimeout(() => location.reload(), 200); });
@@ -11428,7 +12055,7 @@ function frame(){
   const dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime; timeU.value = t;
   // advance season & time
   const S0 = S;
-  if (drift) S = (S + dt / 150) % 4;
+  if (drift) S = hkHold((S + dt / 150) % 4);   // (Hanukkah's candles hold December until the morning)
   else if (sTarget !== null){ const diff = ((sTarget - S) % 4 + 4) % 4, step = dt * (diff > 1 ? 0.7 : 0.35); if (diff < 0.003 || diff > 3.997 || step >= diff){ S = sTarget; sTarget = null; } else S = (S + step) % 4; }
   PLANT_A = PLANT_A === null ? S : PLANT_A + ((S - S0) % 4 + 4) % 4; if (CACTUS) CACTUS.update(PLANT_A, env.day);   // (the cactus on the sill: its age, on as the year goes forward)
   if (CHURCH_CLOCK) CHURCH_CLOCK(TOD * 24);   // (St. Gertrude's clocks keep the hour)
@@ -11485,6 +12112,7 @@ function frame(){
   }
   sky.position.copy(camera.position); stars.forEach(s => s.position.copy(camera.position));
   room.visible = mode === 'window' || (Math.abs(camera.position.z - BZ) < 6 && camera.position.y > 6 && Math.abs(camera.position.x - HOME.x) < 8);
+  hkView();   // (with the menorah in, my window seen through from the yard: see Hanukkah)
 
   // tree shake
   if (shakeT > 0){ shakeT -= dt; const k = Math.max(0, shakeT) / 1.6; treeG.rotation.z = Math.sin(t * 18) * 0.006 * k; treeG.rotation.x = Math.cos(t * 15) * 0.004 * k; windU.value = Math.max(windU.value, 2.5 * k); }
@@ -11547,10 +12175,10 @@ function frame(){
     b.g.position.copy(b.p);
   }
 
-  updateCat(dt, t); updateSnowmen(dt, t);
+  updateCat(dt, t); hkUpdate(dt, t); updateSnowmen(dt, t);
   winOpen.v += (winOpen.target - winOpen.v) * Math.min(1, dt * 2.2);
   for (const sh of winOpen.sashes) sh.g.rotation.y = -sh.dir * smooth(winOpen.v) * 1.45;
-  homeWin.visible = !room.visible;
+  homeWin.visible = !room.visible && !HK.out;   // (the menorah in and the eye in front of the house: the room's own window instead, see Hanukkah)
   if (homeWin.visible){ for (const sh of winOpen.outSashes) sh.g.rotation.y = -sh.dir * smooth(winOpen.v) * 1.45;
     const lt = 1 - env.day, rm = homeWin.userData.room;
     rm.emissiveIntensity = deskLamp.on ? 0.08 + lt * 0.85 : 0;                       // lamp on: a warm window; off: dark
