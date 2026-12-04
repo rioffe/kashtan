@@ -223,17 +223,18 @@ function hnFlameMat(seed){ const THREE = T.THREE;
         return mix(mix(h1(i), h1(i + vec2(1.0, 0.0)), f.x), mix(h1(i + vec2(0.0, 1.0)), h1(i + vec2(1.0, 1.0)), f.x), f.y); }
       float fbm(vec2 p){ float s = 0.0, a = 0.5; for (int i = 0; i < 4; i++){ s += a * n2(p); p = p * 2.03 + vec2(1.7, 9.2); a *= 0.5; } return s; }
       void main(){ float t = uT + uSeed * 17.3;
-        // (breathing: a little taller and shorter, slowly, and now and then a quicker stretch; a slow lean, more at the tip)
-        float h = 1.0 + 0.07 * (n2(vec2(t * 1.1, uSeed * 7.0)) - 0.5) + 0.05 * (n2(vec2(t * 4.3, uSeed * 3.0 + 5.0)) - 0.5);
-        float y = vUv.y / h, lean = 0.07 * (n2(vec2(t * 0.6, uSeed + 11.0)) - 0.5) + 0.025 * (n2(vec2(t * 2.9, uSeed + 4.0)) - 0.5);
-        float x = vUv.x - 0.5 - lean * y * y;
-        float N = fbm(vec2(x * 7.0 + uSeed * 3.1, y * 2.6 - t * 2.2));
-        x += (N - 0.5) * 0.09 * smoothstep(0.3, 1.0, y);                                       // (the tip licking; the root steady)
+        // (the flicker: its height breathing, a quicker tremor in it, and now and then a stretch, a flare, the flame thinner as it stretches;
+        // a sway from side to side, more at its tip; the tip licking. The flame drawn in the lower 0.78 of its plane, for room to stretch)
+        float br = 0.16 * (n2(vec2(t * 1.7, uSeed * 7.0)) - 0.5) + 0.12 * (n2(vec2(t * 6.5, uSeed * 3.0 + 5.0)) - 0.5) + 0.14 * smoothstep(0.72, 0.95, n2(vec2(t * 0.9, uSeed + 2.0)));
+        float y = vUv.y / (0.78 * (1.0 + br)), lean = 0.13 * (n2(vec2(t * 0.9, uSeed + 11.0)) - 0.5) + 0.06 * (n2(vec2(t * 4.1, uSeed + 4.0)) - 0.5);
+        float x = (vUv.x - 0.5) * 1.25 / (1.0 - 0.45 * br) - lean * y * y;
+        float N = fbm(vec2(x * 7.0 + uSeed * 3.1, y * 2.6 - t * 3.4));
+        x += (N - 0.5) * 0.16 * smoothstep(0.35, 1.0, y);                                      // (the tip licking; the root steady)
         // the shape (as a taper's flame is): a slim almond, round below, widest a third of the way up, its sides full and then drawn in
         // to a point
         float yw = 0.32, W = 0.25, q = clamp((yw - y) / (yw - 0.02), 0.0, 1.0), s = clamp((y - yw) / (1.0 - yw), 0.0, 1.0);
         float w = y < yw ? W * sqrt(max(0.0, 1.0 - q * q)) : W * pow(max(0.0, 1.0 - pow(s, 1.55)), 1.25);
-        float e = abs(x) / max(w, 1e-4), f = 1.0 - e + (N - 0.5) * 0.22 * smoothstep(0.45, 1.0, y);
+        float e = abs(x) / max(w, 1e-4), f = 1.0 - e + (N - 0.5) * 0.3 * smoothstep(0.45, 1.0, y);
         float a = smoothstep(0.0, 0.26, f) * step(0.02, y);
         float c = clamp(f * 1.4, 0.0, 1.0);
         // (its colour: the body white in its heart, pale yellow, a warmer yellow-orange at its edge and towards its tip; under it, round
@@ -243,7 +244,7 @@ function hnFlameMat(seed){ const THREE = T.THREE;
         col = mix(col, vec3(1.0, 0.97, 0.86), smoothstep(0.4, 0.88, c) * smoothstep(yb, yb + 0.14, y) * (1.0 - smoothstep(0.6, 0.92, y)));
         float blue = a * (1.0 - lum) * smoothstep(0.02, 0.07, y) * (0.45 + 0.55 * smoothstep(0.55, 0.05, f));
         vec3 o = col * a * lum * (0.6 + 0.55 * c) + vec3(0.05, 0.3, 1.0) * blue * 0.55;
-        gl_FragColor = vec4(o * uOn * (0.95 + 0.05 * n2(vec2(t * 9.0, uSeed))), 1.0); }` }); }
+        gl_FragColor = vec4(o * uOn * (0.88 + 0.12 * n2(vec2(t * 7.0, uSeed)) + 0.1 * br), 1.0); }` }); }
 function hnGlowTex(){ if (HN.glowT) return HN.glowT; const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), gr = g.createRadialGradient(64, 64, 0, 64, 64, 64);
   gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.12, 'rgba(255,255,255,.55)'); gr.addColorStop(0.35, 'rgba(255,255,255,.16)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
   g.fillStyle = gr; g.fillRect(0, 0, 128, 128); return HN.glowT = new T.THREE.CanvasTexture(c); }
@@ -256,7 +257,7 @@ function candles(){ if (HN.cand) return HN.cand; const THREE = T.THREE, M = meno
     const sham = i === 8, sc = sham ? 1.04 : 1;
     const wax = new THREE.Mesh(v.g, hnWax()); wax.castShadow = true; g.add(wax); g.add(new THREE.Mesh(v.wick, wickM));
     const tip = new THREE.Mesh(new THREE.SphereGeometry(0.55, 8, 6), tipM); tip.position.copy(v.tip); g.add(tip);
-    const fl = new THREE.Mesh(new THREE.PlaneGeometry(12, 24).translate(0, 12 - 2.0, 0), hnFlameMat(i * 1.37 + 0.3)); fl.position.copy(v.top).add(new THREE.Vector3(0.3, 1.2, 0)); fl.renderOrder = 5; g.add(fl);
+    const fl = new THREE.Mesh(new THREE.PlaneGeometry(15, 31).translate(0, 15.5 - 2.0, 0), hnFlameMat(i * 1.37 + 0.3)); fl.position.copy(v.top).add(new THREE.Vector3(0.3, 1.2, 0)); fl.renderOrder = 5; g.add(fl);
     const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: hnGlowTex(), color: '#ffb468', transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0, toneMapped: false }));
     const bloom = new THREE.Sprite(new THREE.SpriteMaterial({ map: hnGlowTex(), color: '#ff8a3c', transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0, toneMapped: false }));
     for (const sp of [halo, bloom]){ sp.position.copy(v.top).add(new THREE.Vector3(0.3, 10.5, 0)); sp.renderOrder = 6; g.add(sp); }
@@ -266,7 +267,8 @@ function candles(){ if (HN.cand) return HN.cand; const THREE = T.THREE, M = meno
     fl.onBeforeRender = (r, sc_, cam) => { fl.getWorldPosition(c.flameW); const p = cam.position; fl.rotation.y = Math.atan2(p.x - c.flameW.x, p.z - c.flameW.z) - g.getWorldQuaternion(new THREE.Quaternion()).y * 0; fl.updateMatrixWorld(); fl.material.uniforms.uT.value = performance.now() / 1000; };
     halo.onBeforeRender = (r, sc_, cam) => { const D = cam.position.distanceTo(c.flameW), px = 2 * Math.tan(cam.fov * Math.PI / 360) * D / r.getDrawingBufferSize(new THREE.Vector2()).y;   // (a pixel's size there, in metres)
       const far = hnS(2, 12, D); halo.scale.setScalar(Math.max(0.05, (9 + 5 * far) * px) / (k * sc)); bloom.scale.setScalar(Math.max(0.22, (26 + 20 * far) * px) / (k * sc));
-      halo.material.opacity = 0.55 * c.on * (1 + 0.5 * far); bloom.material.opacity = 0.16 * c.on * (1 + 1.2 * far); };
+      const tt = performance.now() / 1000, fk = 1 + 0.12 * Math.sin(tt * 7.3 + c.seed * 4.1) + 0.07 * Math.sin(tt * 15.9 + c.seed * 2.3);   // (the glow flickering as the flame does)
+      halo.material.opacity = 0.55 * c.on * (1 + 0.5 * far) * fk; bloom.material.opacity = 0.16 * c.on * (1 + 1.2 * far) * fk; };
     C.push(c); });
   // the light: one at the middle of each side's lit flames (the right's casting the shadows), and one at the shamash's
   const lights = [0, 1, 2].map(i => { const L = new THREE.PointLight(0xffbe78, 0, 7, 2); if (i === 0){ L.castShadow = true; L.shadow.mapSize.set(1024, 1024); L.shadow.camera.near = 0.02; L.shadow.camera.far = 6; L.shadow.bias = -0.002; L.shadow.radius = 3; } T.scene.add(L); return L; });
@@ -281,7 +283,7 @@ function setNight(n, lit = () => 1, sham = 1){ const K = candles(), t = performa
   const side = (a, b) => K.C.slice(a, b).reduce((s, c) => s + c.on, 0), wsum = (a, b) => { const p = new T.THREE.Vector3(); let w = 0; for (const c of K.C.slice(a, b)) if (c.on > 0){ c.fl.getWorldPosition(p); w += c.on; } return w; };
   const at = (a, b, L) => { const p = new T.THREE.Vector3(), q = new T.THREE.Vector3(); let w = 0; for (const c of K.C.slice(a, b)) if (c.on > 0.01){ c.g.updateWorldMatrix(true, false); c.fl.getWorldPosition(q); p.addScaledVector(q, c.on); w += c.on; }
     if (w > 0){ L.position.copy(p.multiplyScalar(1 / w)); L.position.y += 0.012; L.position.z -= 0.11; } return w; };   // (a little towards the room: the flames light the menorah's face and the room, and leave the window's frame behind them out of the glare that so near a light gives)
-  const fl = 1 + 0.05 * Math.sin(t * 9.3) + 0.03 * Math.sin(t * 23.1 + 1.1);
+  const fl = 1 + 0.09 * Math.sin(t * 7.3) + 0.05 * Math.sin(t * 13.1 + 1.1) + 0.03 * Math.sin(t * 23.1);   // (the room's light flickering with them)
   K.lights[0].intensity = HN.LK * at(0, 4, K.lights[0]) * fl; K.lights[1].intensity = HN.LK * at(4, 8, K.lights[1]) * fl; K.lights[2].intensity = HN.LK * 1.1 * at(8, 9, K.lights[2]) * fl;
   K.night = n; }
 
