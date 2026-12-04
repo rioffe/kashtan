@@ -587,7 +587,7 @@ var HSHOTS_HN = [
       const k = 0.88 * ease(Math.min(1, u / 0.55)) + 0.12 * u;
       // (from a little to the left: the menorah stands behind the window's middle bar, and from in front of it the bar hides the shamash; from
       // here the shamash and the first candle are both in the left pane. And it keeps the camera to the left of the chestnut's limb)
-      return hnTall() ? look(vmix(V(3.4, 1.75, -127.5), V(4.35, 8.75, -145.9), k), vmix(V(5.4, 7.0, -150), V(5.3, 8.7, -150.1), k))   // (tall: further back, for all of the window across)
+      return hnTall() ? look(vmix(V(3.4, 1.75, -127.5), V(3.85, 8.75, -145.9), k), vmix(V(5.4, 7.0, -150), V(5.3, 8.7, -150.1), k))   // (tall: further back, for all of the window across, so further left as well for the shamash to clear the bar)
         : look(vmix(V(3.4, 1.75, -127.5), V(4.3, 8.75, -147.0), k), vmix(V(5.4, 7.0, -150), V(5.25, 8.58, -150.1), k)); } },
   // 2 · Night one. One candle. One cat. Low in the snow, the cat under our window looking up at it, its eyes shining; up with its look to
   // the window and the one candle
