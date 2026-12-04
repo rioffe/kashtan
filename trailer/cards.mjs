@@ -308,7 +308,13 @@ const CSS_TALL = `
     text-transform:uppercase;color:#f4efe6;text-wrap:balance;text-shadow:0 1px 14px rgba(0,0,0,.9),0 0 3px rgba(0,0,0,.7)}
   .lbl span{display:inline-block;padding-top:16px;border-top:2px solid rgba(232,194,122,.85)}
   .off{visibility:hidden}`;
-const TALL = plan.layout === 'portrait' || plan.layout === 'square', CSS = TALL ? CSS_TALL : CSS_WIDE;   // (landscape and scope: the wide layout)
+// portrait (1080x1920): the words at the foot halfway down from where the square frame has them to the bottom, into the
+// apps' caption band but off the picture's middle, which is where a tall frame keeps what it shows
+const CSS_PORTRAIT = `
+  .cap,.end,.hol{bottom:13.5vh}
+  .lbl{bottom:14vh}`;
+const TALL = plan.layout === 'portrait' || plan.layout === 'square',
+  CSS = TALL ? CSS_TALL + (plan.layout === 'portrait' ? CSS_PORTRAIT : '') : CSS_WIDE;   // (landscape and scope: the wide layout)
 
 // the layout fitted to the frame: the page is the frame divided by the scale; drawn larger by Chrome for a bigger frame
 // (4K), and for a smaller one drawn at 1:1 and scaled down when the trailer is put together

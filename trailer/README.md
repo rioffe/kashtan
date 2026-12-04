@@ -118,8 +118,10 @@ Any size works. The script picks a layout from the shape of the frame and puts i
   synagogue's gables) and far more to the sides: a 50° lens sees about 96° across, a little stretched at the edges.
   A shot can set `scopeFov` to see less.
 - **Portrait and square** (Instagram Reels, Stories, TikTok, YouTube Shorts): the captions get their own layout.
-  It's 1080 wide with larger type, and lines wrap where they fit. Everything stays clear of the apps' own furniture:
-  the bottom quarter (name, caption, sound), the top tenth, and the buttons down the right.
+  It's 1080 wide with larger type, and lines wrap where they fit. Everything stays clear of the top tenth and the
+  buttons down the right. A square frame keeps its captions above the bottom quarter (the app's name, caption and
+  sound). A portrait frame sets them halfway between there and the bottom, 13.5% of the height up, so they stay off the
+  middle of the picture.
   - **A wider lens.** A tall frame sees far less across than a 16:9 one at the same lens, so each shot gets a wider
     one: its `tallFov`, or 1.3× its `fov`. That shows more sky and ground instead of losing the sides.
   - **Two shots set it themselves.** The chess close-up uses a much wider lens so the whole board fits. The closing
