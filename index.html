@@ -10143,9 +10143,9 @@ function inView(p){ projM.multiplyMatrices(camera.projectionMatrix, camera.matri
 
 /* ---------- my Orlyonok: the year I turned twelve my parents finally bought me my own bicycle. It leans against the wall to the right of
    our entrance: the red-orange frame, red mudguards, chrome riser bars with black grips, the black sprung saddle, chrome rims and
-   thirty-six spokes a wheel, the chainring behind its black guard, block pedals, a bell. Click it and ride round the yard (W to pedal,
-   S to brake, A / D to steer, Space for the bell): your hands on the grips, your knees going up and down; Esc to bring it back to the
-   door. Not through the garden fences, the garages, the trees or the benches ---------- */
+   thirty-six spokes a wheel, the chainring behind its black guard, block pedals, a bell by the right grip, the works' badge on the head
+   tube. Click it and ride round the yard (W to pedal, S to brake, A / D to steer, Space for the bell): your hands on the grips, your
+   knees going up and down; Esc to bring it back to the door. Not through the garden fences, the garages, the trees or the benches ---------- */
 const BIKE = (() => { const up = new V3(0, 1, 0), X = new V3(1, 0, 0), Z = new V3(0, 0, 1), K = 0.00146, Rw = 0.305;
   const qFrom = (a, b) => new THREE.Quaternion().setFromUnitVectors(a, b.clone().normalize());
   const rod = (a, b, r0, r1 = r0, seg = 10) => { const len = a.distanceTo(b), g = new THREE.CylinderGeometry(r1, r0, len, seg, 1, false); g.translate(0, len / 2, 0); g.applyQuaternion(qFrom(up, b.clone().sub(a))); g.translate(a.x, a.y, a.z); return g; };
@@ -10334,13 +10334,99 @@ const BIKE = (() => { const up = new V3(0, 1, 0), X = new V3(1, 0, 0), Z = new V
     ...[-1, 1].map(s => tube([clamp0.clone().add(P(0, 0, s * 0.03)), clamp0.clone().add(P(-0.002, 0.008, s * 0.085)), clamp0.clone().add(P(-0.018, 0.075, s * 0.17)), clamp0.clone().add(P(-0.06, 0.122, s * 0.218)), clamp0.clone().add(P(-0.075, 0.127, s * 0.238))], 0.0108, 32, 8))], chrome, steer);
   for (const s of [-1, 1]){ const a = clamp0.clone().add(P(-0.075, 0.127, s * 0.236)), b = clamp0.clone().add(P(-0.108, 0.132, s * 0.338)); grips.push({ a, b, s });
     add([rod(a, b, 0.0165, 0.0175, 14), rod(b, b.clone().add(b.clone().sub(a).normalize().multiplyScalar(0.006)), 0.019, 0.019, 14)], rubber, steer); }
-  { const bell = clamp0.clone().add(P(0.005, 0.03, -0.075)); add([new THREE.SphereGeometry(0.027, 16, 8, 0, TAU, 0, Math.PI / 2).translate(bell.x, bell.y, bell.z), rod(bell.clone().add(P(0, -0.02, 0)), bell, 0.004)], chrome, steer);   // the bell
-    add([rod(bell.clone().add(P(-0.01, 0.002, 0.012)), bell.clone().add(P(-0.035, 0.004, 0.03)), 0.0025)], chrome, steer);
-    const lk = S_(HT.clone().addScaledVector(axis, -0.0195)), fw = new V3(-axis.y, axis.x, 0), rc = lk.clone().addScaledVector(fw, 0.05), ang = Math.atan2(fw.y, fw.x);   // the front reflector, on a bracket clamped under the locknut
+  // the bell, a rotary one, as they all came then: on the right bar by the grip, where the thumb flicks its lever without the hand leaving
+  // the bar. A pressed steel cup for a base, a chrome gong over it, a deep dome with a flat round top, a narrow dark gap between the two that
+  // the lever comes out of at the back: a teardrop of stamped steel, a thin neck twisted a quarter turn, then a round paddle standing on
+  // edge facing the rider, running out along the bar towards the grip. Under
+  // the cup, a band clamped round the bar by a bolt through its two ears. Inside (not shown) the lever's teeth spin a wheel with two loose
+  // discs that fly out against the gong, so a flick gives a long ring-ring, not one ding. Built in millimetres in its own frame (y up its
+  // axis from the bar's, z out along the bar, x across it) and set on the bar there
+  const bandM = satin.clone(), lvM = satin.clone(); lvM.color.set('#b2aea6'); lvM.roughness = 0.36;   // (the band's plain steel; the lever's duller, worn by thumbs)
+  const bellLever = (() => { const mm = (g, crease = 0.6) => { for (const n of Object.keys(g.attributes)) if (n !== 'position') g.deleteAttribute(n); return toCreasedNormals(g, crease); };
+    const bar = new THREE.CatmullRomCurve3([P(0, 0, 0.03), P(-0.002, 0.008, 0.085), P(-0.018, 0.075, 0.17), P(-0.06, 0.122, 0.218), P(-0.075, 0.127, 0.238)].map(p => p.add(clamp0)));   // (the right bar, as its tube follows it)
+    const o = bar.getPointAt(0.91), T = bar.getTangentAt(0.91), U = up.clone().addScaledVector(T, -T.y).normalize(), M = new THREE.Matrix4().makeBasis(new V3().crossVectors(U, T), U, T).scale(new V3(0.001, 0.001, 0.001)).setPosition(o);
+    const lathe = (pts, n = 48) => new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(r, y)), n);
+    const B0 = 17, G0 = 25.6, dome = [[0, 26.2], [26.4, 26.2], [27.0, G0], [27.8, G0], [28.3, G0 + 0.4], [28.5, G0 + 1.2], [28.4, G0 + 2.4], [28.2, 30.5]];
+    for (let i = 1; i <= 16; i++){ const a = i / 16 * Math.PI / 2; dome.push([16 + 12.2 * Math.cos(a), 30.5 + 14 * Math.sin(a)]); }   // (the shoulder, rounding up into the top)
+    dome.push([15.4, 44.75], [14.9, 44.8], [14.5, 44.55], [14.4, 44.3], [9, 44.4], [0, 44.45]);   // (a bead round the flat top, a step down to it, the top a mirror for the sky)
+    const band = new THREE.Shape(), ro = 12.4, ri = 11.4, eo = 3.2, ei = 2.0, ey = -20;   // the band round the bar, its two ears down under it
+    band.moveTo(eo, ey); band.lineTo(eo, -Math.sqrt(ro * ro - eo * eo)); band.absarc(0, 0, ro, Math.atan2(-Math.sqrt(ro * ro - eo * eo), eo), Math.atan2(-Math.sqrt(ro * ro - eo * eo), -eo) + TAU, false);
+    band.lineTo(-eo, ey); band.lineTo(-ei, ey); band.lineTo(-ei, -Math.sqrt(ri * ri - ei * ei)); band.absarc(0, 0, ri, Math.atan2(-Math.sqrt(ri * ri - ei * ei), -ei) + TAU, Math.atan2(-Math.sqrt(ri * ri - ei * ei), ei), true); band.lineTo(ei, ey); band.closePath();
+    const bolt = [new THREE.CylinderGeometry(1.6, 1.6, 12, 12).rotateZ(Math.PI / 2).translate(0.4, -16.5, 0), new THREE.SphereGeometry(3.2, 16, 6, 0, TAU, 0, Math.PI / 2).scale(1, 0.45, 1).rotateZ(Math.PI / 2).translate(-3.5, -16.5, 0),
+      new THREE.CylinderGeometry(3.3, 3.3, 2.6, 6).rotateZ(Math.PI / 2).translate(4.8, -16.5, 0)];   // (its domed head behind, the nut in front)
+    const chromeG = [lathe([[0, B0], [26.5, B0], [28.6, B0 + 0.3], [29.5, B0 + 1.0], [29.7, B0 + 1.8], [29.3, B0 + 3.5], [28.7, B0 + 5.3], [28.4, B0 + 6.0], [28.5, B0 + 6.5], [28.3, B0 + 6.9], [27.7, B0 + 7.0], [27.3, B0 + 6.7], [0, B0 + 6.7]]),   // the cup, its side flaring out to a rounded foot, a rolled lip at the top
+      lathe(dome, 64), new THREE.CylinderGeometry(4.5, 5.2, 6.2, 20).translate(0, 14.3, 0)].map(g => { g.deleteAttribute('uv'); return g.applyMatrix4(M); });   // the gong, and the boss under the cup (turned shapes: their own normals will do)
+    add(chromeG, chrome, steer);
+    add([new THREE.ExtrudeGeometry(band, { depth: 9.4, bevelEnabled: true, bevelThickness: 0.3, bevelSize: 0.3, bevelSegments: 1, curveSegments: 40 }).translate(0, 0, -4.7), ...bolt].map(g => mm(g).applyMatrix4(M)), bandM, steer);   // the band and the bolt
+    // the lever: a strip of stamped steel from its pivot inside the cup out through the gap at the back, flat there, then twisted a quarter
+    // turn so that the paddle stands on edge facing the rider, and running out along the bar towards the grip, a little down, for the thumb
+    const cl = new THREE.CatmullRomCurve3([[-18, 24.8, -10], [-23, 24.8, -4], [-27, 24.8, 3], [-30, 24.8, 10], [-31.5, 24.3, 20], [-31.5, 21.5, 32], [-31.5, 18.5, 44]].map(p => new V3(...p))), L = cl.getLength();
+    let sr = 0; for (let i = 0; i <= 200; i++){ const p = cl.getPointAt(i / 200); if (Math.hypot(p.x, p.z) > 28.6){ sr = i / 200 * L; break; } }   // (where it comes out of the gap)
+    const hw = 2, nk = sr + 14, pr = 7.2, pc = L - pr, d = Math.hypot(pc - nk, hw), ta = Math.atan2(-hw, pc - nk) + Math.asin(pr / d), tl = Math.sqrt(d * d - pr * pr), tx = nk + tl * Math.cos(ta), ty = hw + tl * Math.sin(ta);
+    const hwAt = s => s < hw ? Math.sqrt(Math.max(0, hw * hw - (hw - s) ** 2)) : s <= nk ? hw : s <= tx ? hw + (ty - hw) * (s - nk) / (tx - nk) : Math.sqrt(Math.max(0, pr * pr - (s - pc) ** 2));   // (its half-width: the neck, the sides opening out, the round paddle)
+    const S = []; for (let k = 0; k < 6; k++) S.push(hw * (1 - Math.cos(k / 6 * Math.PI / 2))); for (let s = hw; s < pc; s += 0.9) S.push(s); for (let k = 0; k <= 12; k++) S.push(pc + pr * Math.sin(k / 12 * Math.PI / 2));
+    const sec = (a, h) => { const q = [[0, h], [a, h]], c = Math.PI / 180; for (const al of [60, 30, 0, -30, -60]) q.push([a + h * Math.cos(al * c), h * Math.sin(al * c)]); q.push([a, -h], [0, -h], [-a, -h]);
+      for (const al of [-120, -150, 180, 150, 120]) q.push([-a + h * Math.cos(al * c), h * Math.sin(al * c)]); q.push([-a, h]); return q; };   // (across it: flat faces, rounded edges)
+    const rows = S.map(s => { const u = Math.min(s / L, 1), c = cl.getPointAt(u), t = cl.getTangentAt(u), u0 = new V3(0, 1, 0).addScaledVector(t, -t.y).normalize(), b0 = new V3().crossVectors(t, u0).normalize(), th = Math.PI / 2 * smooth((s - sr - 6) / 8);
+      const n = u0.multiplyScalar(Math.cos(th)).addScaledVector(b0, Math.sin(th)), w = new V3().crossVectors(n, t), h = Math.min(0.6, hwAt(s)), a = Math.max(0, hwAt(s) - h); return sec(a, h).map(([p, q]) => c.clone().addScaledVector(w, p).addScaledVector(n, q)); });
+    const m = new THREE.Mesh(mm(grid((u, v) => rows[Math.round(u * (S.length - 1))][Math.round(v * 16) % 16], S.length - 1, 16)), lvM); m.castShadow = true; m.matrixAutoUpdate = false; steer.add(m);
+    const piv = cl.points[0], Mp = M.clone().multiply(new THREE.Matrix4().makeTranslation(piv.x, 0, piv.z)), R = new THREE.Matrix4(), ofs = new THREE.Matrix4().makeTranslation(-piv.x, 0, -piv.z);
+    m.userData.M = M; let t0 = -1;
+    const pose = (a) => { m.matrix.copy(Mp).multiply(R.makeRotationY(a)).multiply(ofs); m.matrixWorldNeedsUpdate = true; }; pose(0);
+    return { flick(){ t0 = performance.now(); }, update(){ if (t0 < 0) return; const t = (performance.now() - t0) / 1000;   // (the thumb pushes the paddle forward, the spring brings it back)
+      pose(t < 0.08 ? 0.2 * smooth(t / 0.08) : t < 0.34 ? 0.2 * (1 - smooth((t - 0.08) / 0.26)) : 0); if (t >= 0.34) t0 = -1; } }; })();
+  { const lk = S_(HT.clone().addScaledVector(axis, -0.0195)), fw = new V3(-axis.y, axis.x, 0), rc = lk.clone().addScaledVector(fw, 0.05), ang = Math.atan2(fw.y, fw.x);   // the front reflector, on a bracket clamped under the locknut
     add([new THREE.CylinderGeometry(0.0212, 0.0212, 0.0026, 28).applyQuaternion(qFrom(up, axis)).translate(lk.x, lk.y, lk.z), new THREE.BoxGeometry(0.034, 0.0024, 0.009).rotateZ(ang).translate(...lk.clone().addScaledVector(fw, 0.031).toArray()),
       new THREE.BoxGeometry(0.0024, 0.016, 0.009).rotateZ(ang).translate(...lk.clone().addScaledVector(fw, 0.047).addScaledVector(axis, 0.006).toArray()), nut(0.0042, 0.004, 0.0075, ...lk.clone().addScaledVector(fw, 0.047).addScaledVector(axis, 0.004).toArray().slice(0, 2)),
       new THREE.TorusGeometry(0.0235, 0.0024, 8, 32).applyQuaternion(qFrom(Z, fw)).translate(...rc.clone().addScaledVector(fw, 0.0035).toArray())], chrome, steer);
     const rf = new THREE.Mesh(new THREE.CylinderGeometry(0.0232, 0.0232, 0.008, 28).applyQuaternion(qFrom(up, fw)).translate(...rc.clone().addScaledVector(fw, 0.0035).toArray()), white); rf.castShadow = true; steer.add(rf); }
+  // the head badge of the works at Šiauliai, Vairas ('the wheel'), riveted to the front of the head tube and bent round it: stamped aluminium,
+  // alike top and bottom and side to side, its scrolls standing in relief on a ground of orange-red enamel stippled with silver dots. A pair
+  // of lobes curled in at the top and the bottom, a curl at each shoulder, a long loop out to each side for wings, and in the middle a ring
+  // of dark green enamel, two bars across its top, a dot at its middle and VAIRAS round its lower half, the letters' tops to the middle.
+  // Drawn three times over, in units of a photo of it (910 across, y up from its middle): its colours, its relief, its metal and enamel
+  const badgeM = (() => { const W = 512, H = 576, k = W / 930, at = g => g.setTransform(k, 0, 0, -k, W / 2, H / 2), D = Math.PI / 180, RING = [0, 28];
+    const curl = (cx, cy, key, sx, sy, oy = 0) => { const p = new Path2D(); let end;   // a curling strip, as [angle, radius] round (cx, cy), drawn for the upper left and mirrored
+      key.forEach(([a1, r1], i) => { if (!i) return; const [a0, r0] = key[i - 1], n = Math.ceil(Math.abs(a1 - a0) / 3);
+        for (let j = i > 1 ? 1 : 0; j <= n; j++){ const t = j / n, A = (a0 + (a1 - a0) * t) * D, r = r0 + (r1 - r0) * t; end = [sx * (cx + r * Math.cos(A)), oy + sy * (cy + r * Math.sin(A))]; (i === 1 && j === 0) ? p.moveTo(...end) : p.lineTo(...end); } });
+      return { p, end }; };
+    const disc = (x, y, r) => { const p = new Path2D(); p.arc(x, y, r, 0, TAU); return p; };
+    const body = [], curls = [], loops = [], feathers = [];
+    for (const sx of [1, -1]){
+      const poly = new Path2D(); [[0, 430], [-88, 402], [-150, 340], [-219, 307], [-236, 247], [-215, 185], [-215, 132], [-165, 132], [-165, -110], [-215, -110], [-215, -165], [-236, -227], [-219, -287], [-150, -320], [-88, -402], [0, -430]].forEach(([x, y], i) => i ? poly.lineTo(sx * x, y) : poly.moveTo(sx * x, y)); poly.closePath(); body.push(poly);   // (the ground between the ornaments)
+      const wing = new Path2D(); wing.moveTo(sx * -140, 150); wing.arcTo(sx * -448, 150, sx * -448, -130, 138); wing.arcTo(sx * -448, -130, sx * -140, -130, 138); wing.lineTo(sx * -140, -130); wing.closePath(); body.push(wing);
+      const loop = new Path2D(); loop.moveTo(sx * -176, 132); loop.arcTo(sx * -434, 132, sx * -434, -110, 118); loop.arcTo(sx * -434, -110, sx * -150, -110, 118); loop.lineTo(sx * -150, -110); loops.push(loop);   // (the wing's loop)
+      for (const pts of [[[-160, 84], [-246, 84], [-200, 2], [-160, 2]], [[-160, -16], [-206, -16], [-182, -60], [-160, -60]]]){ const f = new Path2D(); pts.forEach(([x, y], i) => i ? f.lineTo(sx * x, y) : f.moveTo(sx * x, y)); f.closePath(); feathers.push(f); }   // (the two feathers by the ring)
+      for (const sy of [1, -1]){
+        body.push(disc(sx * -88, sy * 402, 74), disc(sx * -236, 10 + sy * 237, 44));
+        curls.push({ ...curl(-88, 402, [[17, 92], [60, 82], [90, 80], [180, 73], [240, 62], [276, 50]], sx, sy), r: 45 }, { ...curl(-236, 237, [[74, 62], [-156, 62]], sx, sy, 10), r: 42, start: [sx * (-236 + 62 * Math.cos(74 * D)), 10 + sy * (237 + 62 * Math.sin(74 * D))], rs: 42 });   // (the lobe; the shoulder's C, a round head at either end, opening up and out)
+      } }
+    const cv = () => { const c = document.createElement('canvas'); c.width = W; c.height = H; return c; };
+    const E = cv(), e = E.getContext('2d'), E0 = cv(), bp = 20 * k; at(e); e.fillStyle = '#fff'; for (const p of body) e.fill(p);   // the enamelled ground: the plate less a silver rim round it
+    E0.getContext('2d').drawImage(E, 0, 0); e.setTransform(1, 0, 0, 1, 0, 0); e.globalCompositeOperation = 'destination-in'; for (let i = 0; i < 12; i++) e.drawImage(E0, Math.cos(i * TAU / 12) * bp, Math.sin(i * TAU / 12) * bp);
+    const dots = new Path2D(); for (let j = -22; j <= 22; j++) for (let i = -18; i <= 18; i++){ const x = (i + (j & 1) * 0.5) * 28, y = j * 24.2; dots.moveTo(x + 4.6, y); dots.arc(x, y, 4.6, 0, TAU); }
+    const draw = (g, P) => { g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, W, H); g.fillStyle = P.bg; g.fillRect(0, 0, W, H); at(g); g.fillStyle = g.strokeStyle = P.silver;
+      for (const p of body) g.fill(p);
+      const T = cv(), t = T.getContext('2d'); t.drawImage(E, 0, 0); t.globalCompositeOperation = 'source-in'; t.fillStyle = P.red; t.fillRect(0, 0, W, H); t.globalCompositeOperation = 'source-atop'; at(t); t.fillStyle = P.dot; t.fill(dots);
+      g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(T, 0, 0); at(g);
+      g.lineJoin = 'round'; g.lineCap = 'round'; g.lineWidth = 40; for (const c of curls){ g.stroke(c.p); g.fill(disc(...c.end, c.r)); if (c.start) g.fill(disc(...c.start, c.rs)); }
+      g.lineCap = 'butt'; g.lineWidth = 38; for (const l of loops) g.stroke(l); for (const f of feathers) g.fill(f);
+      for (const y of [280, -270]) g.fill(disc(0, y, 30));   // (the rivets' bosses)
+      g.fill(disc(...RING, 165)); g.fillStyle = P.green; g.fill(disc(...RING, 141)); g.fillStyle = P.silver;   // the ring, the green inside it
+      g.save(); g.clip(disc(...RING, 141)); g.fillRect(-170, RING[1] + 96, 340, 20); g.fillRect(-170, RING[1] + 59, 340, 23); g.restore(); g.fill(disc(...RING, 14));
+      g.font = 'bold 82px Arial, Helvetica, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      [...'VAIRAS'].forEach((ch, i) => { const a = (185 + i * 35) * D; g.save(); g.translate(RING[0] + 94 * Math.cos(a), RING[1] + 94 * Math.sin(a)); g.rotate(a + Math.PI / 2); g.scale(1, -1); g.fillText(ch, 0, 0); g.restore(); }); };
+    const map = tex(W, H, g => draw(g, { bg: 'rgba(214,214,208,0.012)', silver: '#d6d6d0', red: '#a63a1d', dot: '#e8e6e0', green: '#24352c' }));
+    const orm = tex(W, H, g => draw(g, { bg: 'rgb(0,112,255)', silver: 'rgb(0,112,255)', red: 'rgb(0,84,0)', dot: 'rgb(0,112,255)', green: 'rgb(0,80,0)' }), { srgb: false });   // (green: roughness, blue: metal)
+    const hC = cv(); draw(hC.getContext('2d'), { bg: '#000', silver: '#fff', red: '#5a5a5a', dot: '#6c6c6c', green: '#5a5a5a' });
+    const nrm = reliefNormals(W / 2, H / 2, g => { g.filter = 'blur(0.7px)'; g.drawImage(hC, 0, 0, W / 2, H / 2); g.filter = 'none'; }, 1.5);   // (the relief at half the size: it is soft anyway)
+    return new THREE.MeshStandardMaterial({ map, normalMap: nrm, roughnessMap: orm, metalnessMap: orm, roughness: 1, metalness: 1, alphaTest: 0.5, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, envMap: yardEnv, envMapIntensity: 1 }); })();   // (drawn a touch nearer than it is, so it never flickers into the paint from afar)
+  { const R0 = 0.0189, RB = 0.0225, du = 0.0544 / 910, Th = 930 * du / RB, Hh = 1046 * du, c0 = HT.clone().addScaledVector(axis, 0.062), fw = new V3(-axis.y, axis.x, 0), pos = [], uv = [], idx = [], NA = 36, NS = 6;   // bent round the tube, though not so tightly as it: on it at the middle, its wings' tips standing off
+    for (let j = 0; j <= NS; j++) for (let i = 0; i <= NA; i++){ const u = i / NA, v = j / NS, th = (0.5 - u) * Th, p = c0.clone().addScaledVector(axis, (0.5 - v) * Hh).addScaledVector(fw, RB * Math.cos(th) - (RB - R0)).addScaledVector(Z, RB * Math.sin(th)); pos.push(p.x, p.y, p.z); uv.push(u, v); }
+    for (let j = 0; j < NS; j++) for (let i = 0; i < NA; i++){ const a = j * (NA + 1) + i, b = a + NA + 1; idx.push(a, a + 1, b, a + 1, b + 1, b); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
+    const b = new THREE.Mesh(g, badgeM); b.receiveShadow = true; frame.add(b);
+    add([280, -270].map(y => dome(22 * du, 0.55, fw, c0.clone().addScaledVector(axis, -(y - 0) * du).addScaledVector(fw, R0))), chrome); }   // (its two rivets, domed)
   // me: hands on the grips, forearms back to the elbows, knees going round with the pedals (only when riding)
   const me = new THREE.Group(); me.visible = false; root.add(me);
   const skin = new THREE.MeshPhysicalMaterial({ color: '#e0aa88', roughness: 0.58, sheen: 0.5, sheenColor: new THREE.Color('#ffcab2'), sheenRoughness: 0.55 }), sleeveM = new THREE.MeshStandardMaterial({ color: '#2c4a7a', roughness: 0.9 }), trouserM = new THREE.MeshStandardMaterial({ color: '#2a3048', roughness: 0.9 });
@@ -10753,7 +10839,7 @@ const BIKE = (() => { const up = new V3(0, 1, 0), X = new V3(1, 0, 0), Z = new V
   renderer.domElement.addEventListener('pointerdown', e => { down = { x: e.clientX, y: e.clientY }; });
   renderer.domElement.addEventListener('pointerup', e => { if (mode !== 'walk' || st.riding || !down || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 6) return; if (camera.position.distanceTo(root.position) < 6 && pickBike(e)) mount(); });
   renderer.domElement.addEventListener('pointermove', e => { if (mode !== 'walk' || st.riding || camera.position.distanceTo(root.position) > 6) return; const on = pickBike(e); if (on !== st.hover){ st.hover = on; renderer.domElement.style.cursor = on ? 'pointer' : ''; } });
-  return { get riding(){ return st.riding; }, get roll(){ return st.roll; }, st, root, mount, dismount, step, parkHere, paint, paintDS, set paintEnv(v){ paintEnv = v; }, bell(){ if (st.riding) sfx.bell(); }, update(){ if (st.riding) seasonWear(); const kd = 0.25 + 0.75 * env.day; paint.envMapIntensity = paintDS.envMapIntensity = paintEnv * kd; chrome.envMapIntensity = kd; leather.envMapIntensity = 0.3 * kd; }, blocked };
+  return { get riding(){ return st.riding; }, get roll(){ return st.roll; }, st, root, mount, dismount, step, parkHere, paint, paintDS, set paintEnv(v){ paintEnv = v; }, bell(){ if (st.riding){ sfx.bell(); bellLever.flick(); } }, update(){ bellLever.update(); if (st.riding) seasonWear(); const kd = 0.25 + 0.75 * env.day; paint.envMapIntensity = paintDS.envMapIntensity = paintEnv * kd; chrome.envMapIntensity = badgeM.envMapIntensity = kd; bandM.envMapIntensity = lvM.envMapIntensity = 0.9 * kd; leather.envMapIntensity = 0.3 * kd; }, blocked };
 })();
 
 /* ============================== Hanukkah ============================== */
@@ -12055,7 +12141,11 @@ const sfx = (() => {
       else if (kind === 'tar') noiseHit(t, 'lowpass', 600, 0.08 * v, 0.07); else noiseHit(t, 'lowpass', 900, 0.1 * v, 0.06); },
     crunch(){ if (!ctx) return; const t = ctx.currentTime; for (let i = 0; i < 4; i++) noiseHit(t + i * 0.035 + Math.random() * 0.02, 'bandpass', 1200 + Math.random() * 1500, 0.07, 0.05); },
     tick(v = 1){ if (ctx) noiseHit(ctx.currentTime, 'bandpass', 4200, 0.035 * v, 0.008); },   // a freewheel's pawl
-    bell(){ if (ctx){ const t = ctx.currentTime; for (const d of [0, 0.17]){ tone(t + d, 2700, 2680, 0.07, 1.1); tone(t + d, 4120, 4100, 0.035, 0.7); tone(t + d, 1660, 1650, 0.02, 0.9); } } },   // a bicycle bell, rung twice
+    bell(){ if (!ctx) return; const t0 = ctx.currentTime, hits = []; let t = t0, dt = 0.024;   // a rotary bicycle bell: the lever spins a wheel and its two loose discs strike the gong
+      for (let i = 0; t < t0 + 0.46; i++){ hits.push([t, (1 - (t - t0) * 1.1) * (i & 1 ? 0.75 : 1) * (0.8 + Math.random() * 0.4)]); t += dt * (i & 1 ? 1.15 : 0.85); dt *= 1.07; }   // (fast, then slowing as the wheel runs down: a ring-ring, not one ding)
+      for (const [f, v, tau] of [[2700, 0.06, 0.32], [4120, 0.03, 0.16], [1660, 0.018, 0.25], [6350, 0.008, 0.06]]){ const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.value = f * (0.995 + Math.random() * 0.01);
+        g.gain.setValueAtTime(0, t0); for (const [th, a] of hits){ g.gain.setValueAtTime(v * a, th); g.gain.setTargetAtTime(0, th, tau); } o.connect(g); g.connect(amb); o.start(t0); o.stop(t + tau * 8); }   // (the gong ringing on between the strikes)
+      for (const [th, a] of hits) noiseHit(th, 'bandpass', 5200, 0.02 * a, 0.006); },
     tock(v = 1){ if (ctx){ noiseHit(ctx.currentTime, 'bandpass', 2600, 0.09 * v, 0.018); tone(ctx.currentTime, 1150, 700, 0.035 * v, 0.045, 'sine'); tone(ctx.currentTime, 260, 170, 0.05 * v, 0.07, 'sine'); } },   // a lacquered piece set down on a lacquered board
     click(){ if (ctx){ noiseHit(ctx.currentTime, 'bandpass', 3500, 0.12, 0.015); tone(ctx.currentTime, 1800, 900, 0.03, 0.03, 'square'); } },
     shutter(){ if (ctx){ const t = ctx.currentTime; noiseHit(t, 'bandpass', 1300, 0.2, 0.035); tone(t, 210, 80, 0.12, 0.09); noiseHit(t + 0.012, 'bandpass', 3800, 0.09, 0.02); noiseHit(t + 0.05, 'bandpass', 2600, 0.08, 0.025); tone(t + 0.05, 900, 500, 0.02, 0.03, 'square'); } },   // a Zenit's release: the mirror's slap, the curtains' clack
@@ -12677,7 +12767,7 @@ function frame(){
 document.querySelectorAll('#langs button').forEach(b => b.onclick = () => setLang(b.dataset.l));
 $('hudtop').addEventListener('pointerdown', () => { const n = performance.now(); catTapN = n - catTapT < 450 ? catTapN + 1 : 1; catTapT = n; if (catTapN >= 3 && started){ catTapN = 0; summonCat(); } });   // the secret on a touch screen: triple-tap the season name
 setLang(LANG); updateNutHUD(); syncButtons(); frame();
-window.__k = { get S(){ return S; }, set S(v){ S = v; }, get TOD(){ return TOD; }, set TOD(v){ TOD = v; }, setMode, setSeason, setTime, camera, get CHESS(){ return CHESS; } };
+window.__k = { get S(){ return S; }, set S(v){ S = v; }, get TOD(){ return TOD; }, set TOD(v){ TOD = v; }, setMode, setSeason, setTime, camera, get CHESS(){ return CHESS; }, get BIKE(){ return BIKE; } };
 </script>
 </body>
 </html>
