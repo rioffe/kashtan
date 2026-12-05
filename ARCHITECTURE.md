@@ -7,10 +7,12 @@ Line numbers below are approximate and drift with every change. Each section of 
 
 ## At a glance
 
-- **One page, no build step.** The whole game is `index.html`: about 11,000 lines and 1.4 MB, of which the first hundred are the
+- **One page, no build step.** The whole game is `index.html`: about 12,500 lines and 1.7 MB, of which the first hundred are the
   HTML and CSS of the overlay and the rest is a single `<script type="module">`.
 - **Three.js 0.160 from unpkg**, through an import map. The page also imports `mergeGeometries` / `mergeVertices` / `toCreasedNormals` from the addons,
-  and fetches `GLTFLoader` and the meshopt decoder only when the room needs the figurine.
+  and fetches `GLTFLoader` and the meshopt decoder only when the room needs the figurine. Two `modulepreload` links (after the
+  import map, which must come first) start fetching `three.module.js` and `BufferGeometryUtils.js` while the rest of the page is
+  still downloading. Otherwise the fetch would wait for the whole inline script, which is most of the page's 1.7 MB.
 - **Everything is made in code at load time.** Geometry is built vertex by vertex, every texture is painted on a canvas, and all
   sound is synthesised with the Web Audio API. The one binary asset is `models/bather.glb` (the porcelain figurine on the table).
   Besides that, the only download is the Google Fonts stylesheet.
@@ -68,7 +70,7 @@ The script runs from top to bottom, and the sections below are in that order.
 | 11890  | UI / languages                            | `I18N`, `tr`, `caption`, the button bar, HUD, `syncButtons`, `syncCtx` |
 | 12120  | touch                                     | the stick and buttons |
 | 12138  | begin                                     | the Begin button |
-| 12147  | main loop                                 | `walkStep`, `freeCanvases`, `frame()`, the URL debug harness, start-up |
+| 12147  | main loop                                 | `walkStep`, the shaders compiled ahead (`compileFor`, `inSight`, `WARM`, `warmShaders`), `freeCanvases`, `frame()`, the URL debug harness, start-up |
 
 ## Lifecycle
 
@@ -91,10 +93,42 @@ the player standing on Stabu iela in front of the gateway.
 
 ### The first frame
 
-The first call to `frame()` runs `freeCanvases()`. It collects every canvas texture used by a material in the scene, uploads
-each to the GPU with `renderer.initTexture`, then shrinks its canvas to 1×1 so the browser can free the pixels. That is what lets
-a phone hold the town (see [Devices and memory](#devices-and-memory)). The cost is that the textures can't be uploaded again, so
-if the WebGL context is lost (iOS does this to pages in the background) the page reloads itself.
+Three.js compiles a material's shader the first time that material is drawn. Every shader a frame needs is compiled during that
+frame, and the picture stops until they are all done. So the first frame is not drawn straight away. When the first call to
+`frame()` reaches the render, it does three things and returns:
+
+1. It starts compiling the shaders for everything in view (`compileFor(inSight())`, a frustum test like the renderer's own).
+   Where the browser has `KHR_parallel_shader_compile`, they compile side by side, off the main thread.
+2. It runs `freeCanvases()` while they compile. That function collects every canvas texture used by a material in the scene,
+   uploads each to the GPU with `renderer.initTexture`, then shrinks its canvas to 1×1 so the browser can free the pixels. That
+   is what lets a phone hold the town (see [Devices and memory](#devices-and-memory)). The cost is that the textures can't be
+   uploaded again, so if the WebGL context is lost (iOS does this to pages in the background) the page reloads itself.
+3. It sets `firstUp`. Later frames run as usual but skip the render until the shaders are ready (or 5 s have passed).
+
+### Shaders compiled ahead
+
+From the twentieth frame on, `warmShaders()` runs after each render and compiles the rest ahead of time, one new shader per
+frame. It goes in this order:
+
+1. My room's materials. The room is hidden until the eye comes up to it, so until this existed the first trip to my window
+   compiled all of the room's shaders in one frame.
+2. `CHESS.warm`, the pieces' shaders for the lacquer's reflection. That pass draws into a render target, which needs its own
+   variants of the shaders.
+3. While the title card is up (`mode === 'intro'`), the rest of the town, nearest my window first. Once you are walking,
+   whatever comes into view is compiled when it first appears, as before.
+
+The queue (`warmList`) holds one object per distinct material and kind of object (plain or instanced, with or without
+instance colours, vertex colours, and so on), because each of those makes a different shader. Compiling an object whose
+shader already exists costs next to nothing, so `warmShaders` moves on to the next object until something new has compiled or
+3 ms have passed. It then waits for that shader to be ready and calls `getUniforms()` on it. In a browser that can't compile
+in the background, that call is where the work happens, and it happens here rather than the first time the object is drawn.
+The figurine loads later, so `warmAlso(g.scene)` puts it next in line when it arrives.
+
+`compileFor(list, cam)` compiles just the objects listed, not their children, by passing `compile` a stand-in for the scene.
+It calls `compileAsync` only where the browser has the extension; elsewhere `compileAsync` would log a warning on every call.
+
+On an M5 Max in Chrome, the time from the end of the script to the first picture went from about 0.85 s to 0.5 s. The first
+trip into my room went from compiling 112 shaders in one frame (1.5 s with the picture stopped) to compiling one.
 
 ### Every frame
 
@@ -115,7 +149,8 @@ if the WebGL context is lost (iOS does this to pages in the background) the page
 9. Updates the fire and its sparks.
 10. Calls `syncCtx()` for the context buttons, applies any debug overrides, and sets the leaf-glow uniforms.
 11. Calls `CHESS.reflect()`, which renders the pieces into a small render target for the board's lacquer, then
-    `renderer.render(scene, camera)`.
+    `renderer.render(scene, camera)` (but not until the first frame's shaders are ready; see [The first frame](#the-first-frame)).
+12. Calls `warmShaders()`, which compiles the next shader ahead of time (see [Shaders compiled ahead](#shaders-compiled-ahead)).
 
 ## The state that drives everything
 
@@ -657,3 +692,9 @@ is slow (the street-lamp shader can take minutes a frame), so run it in the back
 - **Put what stands in my window's niche in `roomWin`, not `room`.** It is the part of the room drawn from the yard while the
   menorah is in.
 - **Keep the ground's layers in their order** (see *What lies on the ground*): a new one gets its own height and its own fixed steps of depth.
+- **Keep the number of lights the same in every view.** Every lit material's shader is compiled for the lights in view, and a
+  light inside a group that is hidden and shown (the room, say) changes that count whenever the group appears or disappears.
+  The calculator's glow used to live inside the room, and the first trip to my window recompiled every lit material in sight.
+  Add a light to `scene` at load with intensity 0, as `HK.light` and the calculator's glow are, and change only its intensity
+  and position. To check a change, compare `renderer.info.programs.length` before and after going up to my window: it should go
+  up by about one.

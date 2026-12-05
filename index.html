@@ -9,6 +9,7 @@
 <meta name="apple-mobile-web-app-title" content="Kashtan">
 <title>Kashtan</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400&family=Inter:wght@400;500&display=swap" rel="stylesheet">
 <style>
   :root{
@@ -81,6 +82,9 @@
 <script type="importmap">
 {"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js","three/addons/":"https://unpkg.com/three@0.160.0/examples/jsm/"}}
 </script>
+<!-- fetched at once, alongside the rest of this page (the script below is most of it), not only once all of it is in; after the import map -->
+<link rel="modulepreload" href="https://unpkg.com/three@0.160.0/build/three.module.js">
+<link rel="modulepreload" href="https://unpkg.com/three@0.160.0/examples/jsm/utils/BufferGeometryUtils.js">
 </head>
 <body>
 <div id="intro"><div class="card">
@@ -1893,6 +1897,7 @@ var roomLight, CHESS, CACTUS, CHURCH_CLOCK;   // (CACTUS: the Easter cactus on t
     // lying with the display away from me, turned a little towards the notebook
     C.position.set(x0 + 0.42, ty, TB - 1.52); C.rotation.y = Math.PI / 2 - 0.26;
     for (const m of calc.parts) m.userData.desk = 'calc';
+    room.updateMatrixWorld(true); scene.attach(glow);   // (its light hangs in the scene, not in the room: every lit material's shader is compiled for the lights there are, and a light that came and went with the room had the whole town's compiled again the first time I went up to my window)
     desk.views.calc = { t: new THREE.Vector3(x0 + 0.42, ty + 0.025, TB - 1.52), yaw: Math.PI / 2 - 0.26, pitch: 1.0, d: 0.3, yr: 0.7, p0: 0.35, p1: 1.4, d0: 0.13, d1: 0.45 };
   }
   // the book by Uspensky — "Машина Поста"
@@ -1934,7 +1939,7 @@ var roomLight, CHESS, CACTUS, CHURCH_CLOCK;   // (CACTUS: the Easter cactus on t
       new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).load('models/bather.glb', g => { const t0 = performance.now();
         g.scene.rotation.y = 0;
         g.scene.traverse(o => { if (!o.isMesh) return; o.castShadow = true; desk.figM = o.material; });   // (the room's reflections set on her by the chessboard's light, below)
-        fig.add(g.scene); if (DEBUG_FIG) console.log('figurine loaded', (performance.now() - t0).toFixed(0) + ' ms'); },
+        fig.add(g.scene); warmAlso(g.scene); if (DEBUG_FIG) console.log('figurine loaded', (performance.now() - t0).toFixed(0) + ' ms'); },
         undefined, e => console.warn('the bather did not load', e)));
   }
 
@@ -2754,7 +2759,9 @@ var roomLight, CHESS, CACTUS, CHURCH_CLOCK;   // (CACTUS: the Easter cactus on t
         renderer.setRenderTarget(prevT); renderer.setClearColor(rv.cc, pa); renderer.shadowMap.autoUpdate = au; rU.uReflK.value = RK; };
       const dbg = (new URLSearchParams(location.search).get('chesscam') || '').split(',').filter(Boolean).map(Number);   // debug: ?chesscam=x,y,z,tx,ty,tz in the board's frame (metres)
       const only = new URLSearchParams(location.search).get('chessonly'); if (only) meshes.forEach(e => e.m.visible = e.type === only);
-      CHESS = { ctr, board, reflect, tap, reset, play, G, lod(){ const kd = 0.18 + 0.82 * env.day; for (const m of desk.carM || []){ if (m.envMap !== roomEnv){ m.envMap = roomEnv; m.needsUpdate = true; } m.envMapIntensity = 0.7 * kd; } for (const [m, k, e = roomEnv] of desk.envM || []){ if (m.envMap !== e){ m.envMap = e; m.needsUpdate = true; } m.envMapIntensity = k * kd; } if (desk.figM){ if (desk.figM.envMap !== roomEnv){ desk.figM.envMap = roomEnv; desk.figM.needsUpdate = true; } desk.figM.envMapIntensity = 0.8 * kd; } BOX.envMapIntensity = 0.6 * kd; EBO.envMapIntensity = 0.9 * kd; boardTop.envMapIntensity = boardSide.envMapIntensity = 0.6 * kd; if (dbg.length === 6 && mode === 'window'){ camera.position.copy(board.localToWorld(new V3(dbg[0], dbg[1], dbg[2]))); camera.lookAt(board.localToWorld(new V3(dbg[3], dbg[4], dbg[5]))); camera.updateMatrixWorld(); if (camera.near > 0.02){ camera.near = 0.01; camera.updateProjectionMatrix(); } }
+      const warm = () => { if (!litRL){ scene.traverse(o => { if (o.isLight) o.layers.enable(RL); }); litRL = true; } vcam.layers.set(RL);   // (their shaders for that picture compiled ahead: see main loop)
+        const prevT = renderer.getRenderTarget(); renderer.setRenderTarget(rt); const done = compileFor([...meshes.map(e => e.m), felt], vcam); renderer.setRenderTarget(prevT); return done; };
+      CHESS = { ctr, board, reflect, warm, tap, reset, play, G, lod(){ const kd = 0.18 + 0.82 * env.day; for (const m of desk.carM || []){ if (m.envMap !== roomEnv){ m.envMap = roomEnv; m.needsUpdate = true; } m.envMapIntensity = 0.7 * kd; } for (const [m, k, e = roomEnv] of desk.envM || []){ if (m.envMap !== e){ m.envMap = e; m.needsUpdate = true; } m.envMapIntensity = k * kd; } if (desk.figM){ if (desk.figM.envMap !== roomEnv){ desk.figM.envMap = roomEnv; desk.figM.needsUpdate = true; } desk.figM.envMapIntensity = 0.8 * kd; } BOX.envMapIntensity = 0.6 * kd; EBO.envMapIntensity = 0.9 * kd; boardTop.envMapIntensity = boardSide.envMapIntensity = 0.6 * kd; if (dbg.length === 6 && mode === 'window'){ camera.position.copy(board.localToWorld(new V3(dbg[0], dbg[1], dbg[2]))); camera.lookAt(board.localToWorld(new V3(dbg[3], dbg[4], dbg[5]))); camera.updateMatrixWorld(); if (camera.near > 0.02){ camera.near = 0.01; camera.updateProjectionMatrix(); } }
         const d = camera.position.distanceTo(ctr), l = d < 1.15 ? 0 : d < 3.4 ? 1 : 2; board.visible = d < 18; if (l === cur) return; cur = l; for (const { m, geos } of meshes) m.geometry = geos[l]; } };
       if (new URLSearchParams(location.search).has('chesslog')) console.log('CHESS tris per LOD', [0, 1, 2].map(l => meshes.reduce((a, { m, geos }) => a + geos[l].index.count / 3 * m.count, 0)).join('/'), 'board', (BL * 100).toFixed(1) + 'x' + (BW * 100).toFixed(1) + ' cm', 'at', ctr.toArray().map(v => v.toFixed(3)).join(','));
     }
@@ -12177,6 +12184,35 @@ function walkStep(dt, mx, mz, sp_){
   }
   p.y = body.feet + 1.6 + Math.sin(bob) * 0.035;
 }
+/* the shaders, compiled ahead. three.js compiles a material's shader the first time it is drawn, every one a frame needs in that frame,
+   and the picture stands still meanwhile. So the first frame's are set compiling all together, side by side where the browser can
+   (KHR_parallel_shader_compile), while the pictures go to the GPU, and that frame is drawn when they are ready; and from a little after it
+   the rest are compiled ahead, a new one a frame: my room's first (the room is hidden until the eye comes up to it, and then it had all
+   of its own compiled at once), with the pieces' for the chessboard's lacquer, then, while the title card is up, the rest of the town's,
+   the nearest my window first. What is out on its own (the figurine) is put next in line when it comes */
+const PARALLEL = renderer.extensions.has('KHR_parallel_shader_compile');   // (without it, compileAsync would complain of it at every call)
+function compileFor(list, cam = camera){ const these = { traverse: f => list.forEach(f), traverseVisible(){} };   // (these, not their children)
+  if (PARALLEL) return renderer.compileAsync(these, cam, scene); renderer.compile(these, cam, scene); return Promise.resolve(); }
+function inSight(){ scene.updateMatrixWorld(); camera.updateMatrixWorld(); const F = new THREE.Frustum().setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)), out = [];
+  scene.traverseVisible(o => { if (o.material && (!o.frustumCulled || (o.isSprite ? F.intersectsSprite(o) : F.intersectsObject(o)))) out.push(o); }); return out; }
+const WARM = { q: null, i: 0, rest: 0, busy: false, n: 0 };
+function warmList(root, skip){ const out = [], seen = new Set();   // (one of each material on each kind of thing: the same make the same shader)
+  root.traverse(o => { if (!o.material || skip && skip.has(o)) return; const ms = [].concat(o.material); if (!ms.some(m => m.visible)) return; const g = o.geometry && o.geometry.attributes || {};
+    const k = ms.map(m => m.id).join() + (o.isInstancedMesh ? 'i' + !!o.instanceColor : '') + (o.isSkinnedMesh ? 's' : '') + (o.isPoints ? 'p' : o.isLine ? 'l' : o.isSprite ? 'S' : '') + (g.tangent ? 't' : '') + (g.color ? 'c' + g.color.itemSize : '') + (g.uv1 ? 'u' : '') + (o.geometry && Object.keys(o.geometry.morphAttributes).length ? 'm' : '');
+    if (!seen.has(k)){ seen.add(k); out.push(o); } }); return out; }
+function warmAlso(root){ if (!WARM.q) return; const add = warmList(root); WARM.q.splice(WARM.i, 0, ...add); if (WARM.rest >= WARM.i) WARM.rest += add.length; }
+function warmShaders(){
+  if (WARM.busy || ++WARM.n < 20) return;
+  if (!WARM.q){ const mine = warmList(room), at = new V3(), inRoom = new Set(); room.traverse(o => inRoom.add(o));
+    const rest = warmList(scene, inRoom).map(o => [o, o.getWorldPosition(at).distanceToSquared(HOME)]).sort((a, b) => a[1] - b[1]);
+    WARM.q = [...mine, CHESS.warm, ...rest.map(r => r[0])]; WARM.rest = mine.length + 1; }
+  const P = renderer.info.programs, n0 = P.length, t0 = performance.now(); let done;
+  while (WARM.i < WARM.q.length && P.length === n0 && performance.now() - t0 < 3){   // (those already compiled cost next to nothing: on to the next)
+    if (WARM.i >= WARM.rest && mode !== 'intro') return;   // (the town's only while the title card is up; once I am in it, what comes into view is compiled as it comes)
+    const o = WARM.q[WARM.i++]; done = typeof o === 'function' ? o() : compileFor([o]); }
+  if (P.length > n0){ WARM.busy = true; done.then(() => { for (const p of P.slice(n0)) p.getUniforms(); WARM.busy = false; }); }   // (getUniforms: where it could not compile in the background, it does here, and not on its first drawing)
+}
+let firstUp = null;   // (the first frame's shaders compiling; then true)
 // the pictures drawn for the town (hundreds of canvases) sent to the GPU, one at a time, each let go once it is there, so they are not kept
 // twice (a phone's memory will not hold them twice). Only those the scene uses, plain pictures (not the skies the shiny things mirror)
 let canvasesFreed = false;
@@ -12189,7 +12225,6 @@ function freeCanvases(root = scene){ const byCanvas = new Map();   // (root: wha
 renderer.domElement.addEventListener('webglcontextlost', () => { if (canvasesFreed) setTimeout(() => location.reload(), 200); });
 function frame(){
   requestAnimationFrame(frame);
-  if (!canvasesFreed){ canvasesFreed = true; freeCanvases(); }
   const dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime; timeU.value = t;
   // advance season & time
   const S0 = S;
@@ -12337,7 +12372,9 @@ function frame(){
     for (const o of scene.children) if (!o.isLight && o !== cat.root && o !== window.__studioP) o.visible = false;
     scene.background = new THREE.Color('#77756f'); scene.fog.density = 0; }   // debug: ?studio=1
   if (window.__camLock){ const [c, y, p] = typeof window.__camLock === 'function' ? window.__camLock() : window.__camLock; camera.position.copy(c); camera.rotation.set(p, y, 0); camera.updateMatrixWorld(); }   // (debug: a fixed view)
+  if (firstUp !== true){ if (!firstUp){ firstUp = Promise.race([compileFor(inSight()), new Promise(r => setTimeout(r, 5000))]).then(() => { firstUp = true; }); canvasesFreed = true; freeCanvases(); } return; }   // (the first frame: see the shaders, compiled ahead)
   CHESS.reflect(); renderer.render(scene, camera);   // (the pieces in the chessboard's lacquer first)
+  warmShaders();
 }
 
 { const q = new URLSearchParams(location.search);
