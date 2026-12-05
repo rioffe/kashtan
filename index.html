@@ -1691,7 +1691,7 @@ var roomLight, CHESS, CACTUS, CHURCH_CLOCK;   // (CACTUS: the Easter cactus on t
     newSegs.frustumCulled = flowersIM.frustumCulled = budsIM.frustumCulled = false;
     const M = new THREE.Matrix4(), SM = new THREE.Matrix4(), Q = new THREE.Quaternion(), Q2 = new THREE.Quaternion(), Sc = new V3(), P = new V3(), down = new V3(), ax = new V3(), Z = new THREE.Matrix4().makeScale(0, 0, 0);
     const young = new THREE.Color('#c4e48a'), mature = new THREE.Color('#5e9a40'), fresh = new THREE.Color(1, 1, 1), wilt = new THREE.Color('#8a5a6a'), rest = new THREE.Color('#e8bcb2'), last = { A: -9, d: -9 };
-    CACTUS = { update(A, day){ if (Math.abs(A - last.A) < 0.0006 && Math.abs(day - last.d) < 0.02) return; last.A = A; last.d = day;
+    CACTUS = { g: plant, update(A, day){ if (Math.abs(A - last.A) < 0.0006 && Math.abs(day - last.d) < 0.02) return; last.A = A; last.d = day;
       const yr = Math.floor(A / 4), s = A - yr * 4;
       // the stems: resting red-purple at their edges in the cold months, fresh green in summer
       const rk = s < 1.5 ? 1 - smooth((s - 0.9) / 0.6) : smooth((s - 3.3) / 0.6); stems.material.color.copy(fresh).lerp(rest, rk * 0.85); segM.color.copy(stems.material.color);
@@ -2742,6 +2742,7 @@ var roomLight, CHESS, CACTUS, CHURCH_CLOCK;   // (CACTUS: the Easter cactus on t
               outgoingLight = outgoingLight * (1.0 - F * rc.a * 0.75) + rc.rgb * F; }
             #include <opaque_fragment>`); };
       boardTop.customProgramCacheKey = () => 'chessboardtop';
+      for (const m of new Set([boardTop, boardSide, ...meshes.map(e => e.m.material)])) hkFlamesOn(m);   // (the menorah's candles in the lacquer one by one, not as one light: see Hanukkah)
       for (const { m } of meshes) m.layers.enable(RL); felt.layers.enable(RL);
       let litRL = false; const rv = { n: new V3(0, 1, 0), p: new V3(), c: new V3(), view: new V3(), look: new V3(), tgt: new V3(), rot: new THREE.Matrix4(), cc: new THREE.Color(), sz: new THREE.Vector2() };
       const reflect = () => { rU.uReflK.value = 0; if (!board.visible || cur > 1 || mode !== 'window') return;
@@ -10647,6 +10648,18 @@ const HK = { built: false, on: false, n: 1, lit: new Array(9).fill(false), left:
   draft: { value: 0 }, gust: { value: 0 } };   // (the draft through my open window on the flames, and its gusts: see hkCandlesAt)
 scene.add(HK.light);   // (there from the start, dark: a light added later would have every material in the town compiled again)
 const HK_LK = 0.0055;   // (the light of one candle, as in the film)
+// the candles on a lacquer: everywhere else one light stands for all of them (nine would be nine more lights in every shader in the town),
+// but a glossy face mirrors its light, and there the one light showed as one spot. So on the chess set's lacquer it is left out, and each
+// lit flame lights it on its own, from where it burns and flickering as it does: a row of small spots, as the real candles gave
+const HKF = { pos: { value: Array.from({ length: 9 }, () => new V3()) }, col: { value: Array.from({ length: 9 }, () => new V3()) }, one: { value: new V3() }, on: { value: 0 } };
+function hkFlamesOn(mat){ return shaderChain(mat, 'hkFlames', sh => { Object.assign(sh.uniforms, { hkPos: HKF.pos, hkCol: HKF.col, hkOne: HKF.one, hkOn: HKF.on });
+  sh.fragmentShader = 'uniform vec3 hkPos[9]; uniform vec3 hkCol[9]; uniform vec3 hkOne; uniform float hkOn;\n' + sh.fragmentShader.replace('#include <lights_fragment_begin>',
+    THREE.ShaderChunk.lights_fragment_begin.replace('getPointLightInfo( pointLight, geometryPosition, directLight );',   // (the one light, known by where it is: not here)
+      'getPointLightInfo( pointLight, geometryPosition, directLight ); if ( hkOn > 0.0 && distance( pointLight.position, ( viewMatrix * vec4( hkOne, 1.0 ) ).xyz ) < 0.001 ) directLight.color = vec3( 0.0 );')
+    + `\nif ( hkOn > 0.0 ){ for ( int i = 0; i < 9; i ++ ){ if ( hkCol[ i ].r <= 0.0 ) continue;   // (and the flames, each its own)
+      vec3 lv = ( viewMatrix * vec4( hkPos[ i ], 1.0 ) ).xyz - geometryPosition; float ld = length( lv );
+      directLight.direction = lv / ld; directLight.color = hkCol[ i ] * getDistanceAttenuation( ld, 7.0, 2.0 ); directLight.visible = true;
+      RE_Direct( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight ); } }`); }); }
 const hkMonthOf = s => Math.floor(s * 3 + 0.5) % 12, hkMonth = () => hkMonthOf(S);   // (0: December)
 const hkDark = () => TOD >= TIMES.Dusk - 0.004 || TOD < TIMES.Dawn;   // (from dusk until the morning)
 // the season as it drifts: a month goes by in 50 s and a night takes three minutes, so burning candles hold December at its last moment
@@ -10927,16 +10940,41 @@ function hkReflect(M, C){ const grp = new THREE.Group(); grp.visible = false; sc
   const brass = faint(HK.brass.clone()); HK.envMats.push([brass, 1, 2.3]);
   const put = (src, mat) => { const m = new THREE.Mesh(src.geometry, mat); m.matrixAutoUpdate = false; m.matrix.copy(src.matrixWorld); mir.add(m); return m; };
   put(M.mesh, brass); const wax = C.map(c => put(c.wax, faint(hkWax(c.glow))));
-  return { grp, R, brass, wax }; }
+  // the cat, the cactus, the latkes and the conkers in the glass too. They cannot be copies (the cat moves, and its fur is a shader of its own), so they
+  // are drawn as they are, by the candles' light, from the eye's mirror image beyond the glass, into a picture of their own, and that is
+  // added over the panes, a little less faint than the menorah (the window's bars, nearer, hide it where they are)
+  const RL = 6, rt = new THREE.WebGLRenderTarget(16, 16, { type: THREE.HalfFloatType }), vcam = new THREE.PerspectiveCamera(), kU = { value: 0 }, reflM = { value: new THREE.Matrix4() };
+  const pane = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 1.7).rotateY(Math.PI), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { tRefl: { value: rt.texture }, uReflM: reflM, uK: kU },
+    vertexShader: 'uniform mat4 uReflM; varying vec4 vR;\nvoid main(){ vec4 w = modelMatrix * vec4(position, 1.0); vR = uReflM * w; gl_Position = projectionMatrix * viewMatrix * w; }',
+    fragmentShader: 'uniform sampler2D tRefl; uniform float uK; varying vec4 vR;\nvoid main(){ gl_FragColor = vec4(texture2D(tRefl, vR.xy / vR.w).rgb, 1.0);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n  gl_FragColor.a = uK; }' }));
+  pane.position.set(HOME.x, 8.95, HK_GLASS_Z - 0.002); pane.renderOrder = 4; grp.add(pane);   // (facing into the room)
+  const v = { f: new V3(), u: new V3(), sz: new THREE.Vector2(), cc: new THREE.Color(), F: new THREE.Frustum(), M: new THREE.Matrix4() }; let lit = false, ready = false;   // (ready: drawn only once its shaders are, a frame or two after the menorah comes)
+  const sill = () => { const out = [cat.where === 'room' ? cat.root : null, CACTUS && CACTUS.g, HK.L && HK.L.g, ...(desk.nuts || [])].filter(Boolean);   // (the cat only once it has come in)
+    if (!lit){ scene.traverse(o => { if (o.isLight) o.layers.enable(RL); }); lit = true; }   // (the lights light the second drawing too)
+    cat.root.traverse(o => o.layers.disable(RL)); for (const g of out) g.traverse(o => o.layers.enable(RL)); vcam.layers.set(RL); return out; };
+  const draw = () => { if (!ready || !grp.visible || kU.value < 0.004) return;
+    camera.updateMatrixWorld(); pane.updateMatrixWorld(); v.F.setFromProjectionMatrix(v.M.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)); if (!v.F.intersectsObject(pane)) return;
+    sill(); vcam.position.setFromMatrixPosition(camera.matrixWorld); vcam.position.z = 2 * HK_GLASS_Z - vcam.position.z;   // (the glass's plane is square to z: the mirror flips z alone)
+    v.f.set(0, 0, -1).transformDirection(camera.matrixWorld); v.f.z = -v.f.z; v.u.set(0, 1, 0).transformDirection(camera.matrixWorld); v.u.z = -v.u.z;
+    vcam.up.copy(v.u); vcam.lookAt(v.f.add(vcam.position)); vcam.updateMatrixWorld(); vcam.projectionMatrix.copy(camera.projectionMatrix); vcam.projectionMatrixInverse.copy(camera.projectionMatrixInverse);
+    reflM.value.set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1).multiply(vcam.projectionMatrix).multiply(vcam.matrixWorldInverse);
+    renderer.getDrawingBufferSize(v.sz).divideScalar(Math.max(1, renderer.getPixelRatio())); const w = Math.max(16, Math.round(v.sz.x)), h = Math.max(16, Math.round(v.sz.y)); if (rt.width !== w || rt.height !== h) rt.setSize(w, h);   // (a pixel of it to a point of the page: fine enough for something this faint)
+    const prevT = renderer.getRenderTarget(), pa = renderer.getClearAlpha(), au = renderer.shadowMap.autoUpdate; renderer.getClearColor(v.cc);
+    renderer.shadowMap.autoUpdate = false; renderer.setRenderTarget(rt); renderer.setClearColor(0x000000, 0); renderer.clear(); renderer.render(scene, vcam);
+    renderer.setRenderTarget(prevT); renderer.setClearColor(v.cc, pa); renderer.shadowMap.autoUpdate = au; };
+  const warm = () => { const one = o => () => { sill(); const prevT = renderer.getRenderTarget(); renderer.setRenderTarget(rt); const done = compileFor([o], vcam); renderer.setRenderTarget(prevT); return done; };
+    return [...[cat.root, CACTUS.g, HK.L.g, ...(desk.nuts || [])].flatMap(g => warmList(g)).map(one), () => compileFor([pane]).then(() => { ready = true; })]; };   // (their shaders for that picture, compiled ahead a new one at a time, as the rest: see main loop)
+  return { grp, R, brass, wax, kU, draw, warm }; }
 // each frame, once it is known whether the room is drawn
 function hkReflAt(){ const F = HK.refl, cp = camera.position;
   const k = HK.on && room.visible && cp.z < HK_GLASS_Z - 0.02 ? (1 - hkS(0, 0.22, winOpen.v)) * (1 - 0.92 * env.day) : 0;
-  F.grp.visible = k > 0.005 && (HK.w || 0) > 0.001; if (!F.grp.visible) return;
+  F.grp.visible = k > 0.005 && (HK.w || 0) > 0.001; F.kU.value = 0; if (!F.grp.visible) return;
   const M = HK.M.grp.getWorldPosition(HK.q), d = HK.q2.set(M.x, M.y + 0.3, 2 * HK_GLASS_Z - M.z).sub(cp), cs = Math.abs(d.z) / d.length(), fr = 1 + 1.6 * (1 - cs) ** 3;   // (slantwise, more)
   for (const r of F.R){ const c = r.c; r.fl.visible = r.halo.visible = r.bloom.visible = c.fl.visible; if (!c.fl.visible) continue; r.k = c.on * k * fr * 0.6;
     c.fl.getWorldPosition(r.fl.position); r.fl.position.z = 2 * HK_GLASS_Z - r.fl.position.z; c.fl.getWorldScale(r.fl.scale);
     c.halo.getWorldPosition(r.halo.position); r.halo.position.z = 2 * HK_GLASS_Z - r.halo.position.z; r.bloom.position.copy(r.halo.position); r.fl.material.uniforms.uOn.value = c.on * k * fr * 0.7; }
-  F.brass.opacity = k * fr * 0.3; F.wax.forEach((m, i) => { m.visible = F.R[i].c.g.visible; m.material.opacity = k * fr * 0.3; }); }
+  F.brass.opacity = k * fr * 0.3; F.wax.forEach((m, i) => { m.visible = F.R[i].c.g.visible; m.material.opacity = k * fr * 0.3; });
+  F.kU.value = k * fr * 0.5; }   // (the cat, the cactus, the latkes and the conkers: matte, and further from the flames than the brass, they would hardly show as faint as it)
 // each frame: which candles stand in it, each catching (a third of a second) or going out (most of a second), and their light
 function hkCandlesAt(dt, t){ let w = 0; const p = HK.p.set(0, 0, 0);
   // the draft: as far as the window is open, and as the weather is windy (fair weather least, rain or snow most), with the game's gusts;
@@ -10951,6 +10989,11 @@ function hkCandlesAt(dt, t){ let w = 0; const p = HK.p.set(0, 0, 0);
   const L = HK.light; if (w > 0 && (room.visible || HK.out)){ L.position.copy(p.multiplyScalar(1 / w)); L.position.y += 0.012; L.position.z -= 0.11;   // (a little towards the room)
     L.position.z -= D * G * 0.025; L.intensity = HK_LK * w * (1 + 0.09 * Math.sin(t * 7.3) + 0.05 * Math.sin(t * 13.1 + 1.1) + 0.03 * Math.sin(t * 23.1)
       + D * (0.16 * Math.sin(t * 9.7) + 0.09 * Math.sin(t * 17.3 + 0.7) + 0.05 * Math.sin(t * 29.1 + 2.1) - 0.22 * G)); } else L.intensity = 0;
+  HKF.on.value = L.intensity > 0 ? 1 : 0; HKF.one.value.copy(L.position);   // (each flame its own light on the chess set's lacquer: see HKF)
+  HK.C.forEach((c, i) => { const k = HKF.col.value[i], s = c.seed; if (!HKF.on.value || c.on <= 0.01){ k.set(0, 0, 0); return; }
+    const P = c.fl.getWorldPosition(HKF.pos.value[i]); P.y += 0.012; P.z -= D * G * 0.025;
+    k.set(L.color.r, L.color.g, L.color.b).multiplyScalar(HK_LK * c.on * (1 + 0.09 * Math.sin(t * 7.3 + s * 4.1) + 0.05 * Math.sin(t * 13.1 + 1.1 + s * 2.3) + 0.03 * Math.sin(t * 23.1 + s * 5.7)
+      + D * (0.16 * Math.sin(t * 9.7 + s * 3.1) + 0.09 * Math.sin(t * 17.3 + 0.7 + s * 1.7) + 0.05 * Math.sin(t * 29.1 + 2.1 + s) - 0.22 * G))); });
   return w; }
 
 /* ---------- the dreidel: carved by hand from a block of beech, 24 mm square, its bottom rounded to the point it spins on, a dark dowel for a
@@ -11198,7 +11241,8 @@ function hkBuild(){ if (HK.built) return; HK.built = true; hkBrass();
   desk.views.hkPlate = { t: new V3(4.99, 8.32, BZ - 0.42), yaw: Math.PI - 0.4, pitch: 0.32, d: 0.62, wide: true, y0: Math.PI - 1.2, y1: Math.PI + 0.6, p0: 0, p1: 1.3, d0: 0.25, d1: 0.95 };   // (high enough for the cat's head, when it sits by it)
   desk.views.hkDr = { t: D.base.clone().add(new V3(0, 0.02, 0)), yaw: Math.PI / 2 + 0.25, pitch: 0.7, d: 0.15, wide: true, yr: 1.2, p0: 0.2, p1: 1.4, d0: 0.07, d1: 0.45 };
   desk.views.hkKop = { t: new V3(4.75, 7.955, -151.07), yaw: Math.PI / 2 + 0.15, pitch: 1.2, d: 0.26, wide: true, yr: 1.0, p0: 0.35, p1: 1.45, d0: 0.07, d1: 0.45 };
-  for (const o of [M.grp, L.g, D.grp, HK.K]){ o.visible = false; freeCanvases(o); } }
+  for (const o of [M.grp, L.g, D.grp, HK.K]){ o.visible = false; freeCanvases(o); }
+  warmAlso(HK.refl.warm()); }   // (the glass's picture of the cat, the cactus, the latkes and the conkers: next in line)
 // three taps on the sill in December: the sill set for Hanukkah
 function hkArrange(){ if (HK.on || hkMonth() !== 0) return; hkBuild();
   HK.on = true; HK.n = 1; HK.lit.fill(false); HK.left = 5; HK.L.left(5); HK.feed = null; HK.catT = 0; HK.cat = false;
@@ -11207,7 +11251,7 @@ function hkArrange(){ if (HK.on || hkMonth() !== 0) return; hkBuild();
   hkDrSpin(-99, 3.2, Math.random() * 4 | 0, (Math.random() < 0.5 ? 1 : -1) * Math.PI / 2, 30);   // (the dreidel lying on its side)
   sfx.tock(0.8); caption('Hanukkah: the menorah on the sill, a plate of latkes with sour cream, and the dreidel and a few kopecks on my table.', 7); }
 // January: all of it put away, the sill as it was, and the cat back to the gardens
-function hkPutAway(){ HK.on = false; HK.lit.fill(false); HK.feed = null; HK.catT = 0; HK.outT = 0; HK.w = 0; HK.light.intensity = 0;
+function hkPutAway(){ HK.on = false; HK.lit.fill(false); HK.feed = null; HK.catT = 0; HK.outT = 0; HK.w = 0; HK.light.intensity = 0; HKF.on.value = 0;
   if (desk.on && /^hk/.test(desk.f || '')){ if (deskHome(desk.home)) sitDesk(false); else deskView(desk.home); }   // (looking at one of them closer: back out of it)
   for (const o of [HK.M.grp, HK.L.g, HK.D.grp, HK.K]) o.visible = false;
   for (const c of desk.nuts || []) c.position.copy(c.userData.home);
@@ -12195,17 +12239,17 @@ function compileFor(list, cam = camera){ const these = { traverse: f => list.for
   if (PARALLEL) return renderer.compileAsync(these, cam, scene); renderer.compile(these, cam, scene); return Promise.resolve(); }
 function inSight(){ scene.updateMatrixWorld(); camera.updateMatrixWorld(); const F = new THREE.Frustum().setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)), out = [];
   scene.traverseVisible(o => { if (o.material && (!o.frustumCulled || (o.isSprite ? F.intersectsSprite(o) : F.intersectsObject(o)))) out.push(o); }); return out; }
-const WARM = { q: null, i: 0, rest: 0, busy: false, n: 0 };
+const WARM = { q: null, i: 0, rest: 0, busy: false, n: 0, pre: [] };   // (pre: compilings asked for before the line was drawn up)
 function warmList(root, skip){ const out = [], seen = new Set();   // (one of each material on each kind of thing: the same make the same shader)
   root.traverse(o => { if (!o.material || skip && skip.has(o)) return; const ms = [].concat(o.material); if (!ms.some(m => m.visible)) return; const g = o.geometry && o.geometry.attributes || {};
     const k = ms.map(m => m.id).join() + (o.isInstancedMesh ? 'i' + !!o.instanceColor : '') + (o.isSkinnedMesh ? 's' : '') + (o.isPoints ? 'p' : o.isLine ? 'l' : o.isSprite ? 'S' : '') + (g.tangent ? 't' : '') + (g.color ? 'c' + g.color.itemSize : '') + (g.uv1 ? 'u' : '') + (o.geometry && Object.keys(o.geometry.morphAttributes).length ? 'm' : '');
     if (!seen.has(k)){ seen.add(k); out.push(o); } }); return out; }
-function warmAlso(root){ if (!WARM.q) return; const add = warmList(root); WARM.q.splice(WARM.i, 0, ...add); if (WARM.rest >= WARM.i) WARM.rest += add.length; }
+function warmAlso(root){ const fns = Array.isArray(root) ? root : typeof root === 'function' ? [root] : null; if (!WARM.q){ if (fns) WARM.pre.push(...fns); return; } const add = fns || warmList(root); WARM.q.splice(WARM.i, 0, ...add); WARM.rest = Math.max(WARM.rest, WARM.i) + add.length; }   // (next in line, in any mode)
 function warmShaders(){
   if (WARM.busy || ++WARM.n < 20) return;
   if (!WARM.q){ const mine = warmList(room), at = new V3(), inRoom = new Set(); room.traverse(o => inRoom.add(o));
     const rest = warmList(scene, inRoom).map(o => [o, o.getWorldPosition(at).distanceToSquared(HOME)]).sort((a, b) => a[1] - b[1]);
-    WARM.q = [...mine, CHESS.warm, ...rest.map(r => r[0])]; WARM.rest = mine.length + 1; }
+    WARM.q = [...mine, CHESS.warm, ...WARM.pre, ...rest.map(r => r[0])]; WARM.rest = mine.length + 1 + WARM.pre.length; }
   const P = renderer.info.programs, n0 = P.length, t0 = performance.now(); let done;
   while (WARM.i < WARM.q.length && P.length === n0 && performance.now() - t0 < 3){   // (those already compiled cost next to nothing: on to the next)
     if (WARM.i >= WARM.rest && mode !== 'intro') return;   // (the town's only while the title card is up; once I am in it, what comes into view is compiled as it comes)
@@ -12373,7 +12417,7 @@ function frame(){
     scene.background = new THREE.Color('#77756f'); scene.fog.density = 0; }   // debug: ?studio=1
   if (window.__camLock){ const [c, y, p] = typeof window.__camLock === 'function' ? window.__camLock() : window.__camLock; camera.position.copy(c); camera.rotation.set(p, y, 0); camera.updateMatrixWorld(); }   // (debug: a fixed view)
   if (firstUp !== true){ if (!firstUp){ firstUp = Promise.race([compileFor(inSight()), new Promise(r => setTimeout(r, 5000))]).then(() => { firstUp = true; }); canvasesFreed = true; freeCanvases(); } return; }   // (the first frame: see the shaders, compiled ahead)
-  CHESS.reflect(); renderer.render(scene, camera);   // (the pieces in the chessboard's lacquer first)
+  CHESS.reflect(); if (HK.refl) HK.refl.draw(); renderer.render(scene, camera);   // (the pieces in the chessboard's lacquer first, and the sill's things in my window's glass)
   warmShaders();
 }
 

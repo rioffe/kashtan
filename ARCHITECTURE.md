@@ -122,7 +122,9 @@ instance colours, vertex colours, and so on), because each of those makes a diff
 shader already exists costs next to nothing, so `warmShaders` moves on to the next object until something new has compiled or
 3 ms have passed. It then waits for that shader to be ready and calls `getUniforms()` on it. In a browser that can't compile
 in the background, that call is where the work happens, and it happens here rather than the first time the object is drawn.
-The figurine loads later, so `warmAlso(g.scene)` puts it next in line when it arrives.
+The figurine loads later, so `warmAlso(g.scene)` puts it next in line when it arrives. `warmAlso` also takes functions
+(Hanukkah's mirror pass in my window's glass queues one per object). Whatever it is given goes next in line and runs in any
+mode, and anything that arrives before the queue exists waits in `WARM.pre`.
 
 `compileFor(list, cam)` compiles just the objects listed, not their children, by passing `compile` a stand-in for the scene.
 It calls `compileAsync` only where the browser has the extension; elsewhere `compileAsync` would log a warning on every call.
@@ -148,7 +150,8 @@ trip into my room went from compiling 112 shaders in one frame (1.5 s with the p
    snowmen, the window sashes, and the lit window as seen from outside.
 9. Updates the fire and its sparks.
 10. Calls `syncCtx()` for the context buttons, applies any debug overrides, and sets the leaf-glow uniforms.
-11. Calls `CHESS.reflect()`, which renders the pieces into a small render target for the board's lacquer, then
+11. Calls `CHESS.reflect()`, which renders the pieces into a small render target for the board's lacquer, and
+    `HK.refl.draw()`, which renders the cat, the cactus, the latkes and the conkers for my window's glass at Hanukkah, then
     `renderer.render(scene, camera)` (but not until the first frame's shaders are ready; see [The first frame](#the-first-frame)).
 12. Calls `warmShaders()`, which compiles the next shader ahead of time (see [Shaders compiled ahead](#shaders-compiled-ahead)).
 
@@ -552,8 +555,20 @@ Call it after changing the mode, season, time, weather or language.
   and its glows is drawn again faintly at its mirror image across the glass's plane (`HK_GLASS_Z`), sharing the candle's time
   and seed so the two flicker together. The menorah and the candles' wax are drawn again too: the same geometry under one
   mirror matrix (three.js turns the winding round for a negative determinant), with clones of their materials added over the
-  view through the glass (`AdditiveBlending`), so their dark is never darker than the night behind. All of it is seen only from
-  in the room, stronger slantwise, fading by day and as the window opens.
+  view through the glass (`AdditiveBlending`), so their dark is never darker than the night behind. The cat (once it is in
+  the room), the cactus (`CACTUS.g`), the plate of latkes and the three conkers (`desk.nuts`) can't all be copied that way: the cat moves, and its fur is a shader
+  of its own that a cloned material would lose. So `HK.refl.draw()`, called just before the main render, draws them as they
+  are, lit as they are, from the eye's mirror image across the glass (z flips, nothing else does, since the glass is square to
+  z) into a HalfFloat render target with one pixel per CSS pixel. They are put on layer 6 for it, and the lights are too. A
+  plane at the glass adds that picture over the panes through a projective lookup, a little stronger than the brass (0.5
+  against 0.3). The window's bars are nearer the eye, so they hide it where they stand. Its shaders, which are render-target
+  variants, are queued in the warm-up when Hanukkah's things are built (`warmAlso(HK.refl.warm())`, one object per entry), and
+  the pass draws nothing until the last of them is ready. All of it is seen only from in the room, stronger slantwise, fading
+  by day and as the window opens.
+  The chess set's lacquer is glossy enough to mirror a light as a spot, so there the one `HK.light` showed as one blob. The
+  board's and the pieces' materials (`hkFlamesOn`) leave it out, recognised in the shader by its position (`HKF.one`), and
+  instead light themselves from each lit flame on its own: `HKF.pos` and `HKF.col`, set in `hkCandlesAt` with each candle's
+  own flicker and draft. Only those few materials pay for the nine extra lights.
   The brass, the dreidel and the coins (`HK.envMats`) mirror `desk.roomEnv` by day and the
   candle-lit room (`HK.env`) by night; the two are the same size, so changing one for the other compiles nothing. With all nine
   lit, `hkCatIn` brings the cat (`cat.where = 'room'`) in by my door, across the room and up onto the sill by the plate, where it
