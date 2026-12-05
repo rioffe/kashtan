@@ -78,9 +78,27 @@
   button.p.on{background:rgba(255,248,235,.9);color:#141210}
   #hint{font-size:12px;color:var(--ink-dim);text-align:center;text-shadow:0 1px 6px rgba(0,0,0,.6);transition:opacity 1s}
   @media (max-width:640px){ #caption{bottom:210px} button.p{padding:6px 9px;font-size:12px} #bar{gap:4px 8px} }
+  /* the card by the chessboard: a side, a level, Play; in a game, whose move it is */
+  #chess{position:fixed;right:calc(16px + env(safe-area-inset-right));top:calc(56px + env(safe-area-inset-top));z-index:11;display:none;width:250px;padding:12px 14px 14px;border-radius:16px;
+    background:var(--glass);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid var(--line);font-size:12.5px;text-shadow:0 1px 6px rgba(0,0,0,.5)}
+  #chess.on{display:block}
+  #chess .t{font-family:var(--serif);font-style:italic;font-size:21px;line-height:1.2;color:var(--accent);margin-bottom:6px}
+  #chess .r{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:8px 0 4px}
+  #chess .l{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--ink-dim)}
+  #chess .lv{margin:10px 0 4px}
+  #chess .lvs{flex-wrap:nowrap;justify-content:space-between;gap:2px}
+  #chess .lvs button.p{padding:6px 0;width:25px;text-align:center}
+  #chess .n{font-size:11.5px;color:var(--ink-dim);margin-top:4px}
+  #chess .st{font-family:var(--serif);font-size:18px;line-height:1.3;margin:6px 0 2px}
+  #chess .mv{font-family:var(--serif);font-size:16px;color:var(--ink-dim);margin-top:2px}
+  #chess .go,#chess #ch-b{display:flex;justify-content:flex-start;gap:4px;margin-top:10px}
+  #chess button.play{font:500 12.5px var(--sans);letter-spacing:.2em;text-transform:uppercase;color:#1a1408;background:var(--accent);padding:9px 26px}
+  #chess button.play:hover{filter:brightness(1.08);background:var(--accent)}
+  #chess button.fig{font:400 30px/1 'Apple Symbols','Segoe UI Symbol','DejaVu Sans',serif;padding:4px 10px}
+  @media (max-width:420px){ #chess{width:min(250px,calc(100% - 32px));top:calc(68px + env(safe-area-inset-top))} }   /* (clear of the month under the season's name) */
 </style>
 <script type="importmap">
-{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js","three/addons/":"https://unpkg.com/three@0.160.0/examples/jsm/"}}
+{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js","three/addons/":"https://unpkg.com/three@0.160.0/examples/jsm/","chess.js":"https://unpkg.com/chess.js@1.4.0/dist/esm/chess.js"}}
 </script>
 <!-- fetched at once, alongside the rest of this page (the script below is most of it), not only once all of it is in; after the import map -->
 <link rel="modulepreload" href="https://unpkg.com/three@0.160.0/build/three.module.js">
@@ -100,6 +118,7 @@
 <div id="hudtop"><div class="t" id="seasonT">Весна</div><div class="s" id="seasonS">May · Rīga 1984</div></div>
 <div id="nuts">🌰 <span id="nutc">0</span><span id="roastc"></span></div>
 <div id="caption"></div>
+<div id="chess"></div>
 <div id="lampdbg" title="[ and ] to dim and brighten; click the number to reset"><div class="r"><span>Street lamps</span><b id="lampv">1.00×</b></div><input id="lampr" type="range" min="0" max="4" step="0.05" value="1"><div class="n" id="lampn"></div></div>
 <div id="ui" class="hidden">
   <div id="ctx"></div>
@@ -1420,6 +1439,7 @@ function toggleLamp(){ deskLamp.on = !deskLamp.on; sfx.click(); }
 function deskView(k){ desk.f = k; const v = desk.views[k || 'seat']; desk.yaw = v.yaw; desk.pitch = v.pitch; desk.d = v.d * (v.wide && camera.aspect < 1 ? Math.min(1.6, camera.aspect ** -0.5) : 1); }   // (wide: on a phone held upright, from further off, so it still fits across)
 function sitDesk(on, k = null){ if (on === desk.on || mode !== 'window') return; desk.on = on; desk.snap = false; const was = desk.home; desk.home = on ? k : null;   // (k: 'chess' to sit on the sofa by the chessboard)
   if (on){ desk.stand = { p: camera.position.clone(), yaw: cam.yaw, pitch: cam.pitch }; desk.cp.copy(camera.position); const fw = new THREE.Vector3(); camera.getWorldDirection(fw); desk.ct.copy(camera.position).addScaledVector(fw, 0.8); deskView(k); camera.near = 0.03; camera.updateProjectionMatrix();
+    if (k === 'chess' && CHESS.seat()) caption(TOUCH ? 'The game, as I left it. Drag to look around it; ↩︎ to get up.' : 'The game, as I left it. Drag to look around it; Esc to get up.', 6); else
     caption(k === 'chess' ? (TOUCH ? 'Dad’s chess set, the pieces set up for a game. Drag to look around it; ↩︎ to get up.' : 'Dad’s chess set, the pieces set up for a game. Drag to look around it; Esc to get up.') : k === 'zenit' ? (TOUCH ? 'My Zenit-3M, on the shelf among the books. Drag to look it over; tap it again to take a picture; ↩︎ to step back.' : 'My Zenit-3M, on the shelf among the books. Drag to look it over; click it again to take a picture; Esc to step back.') : pick(TOUCH ? ['I sat down at my table. Tap anything on it to look closer; ↩︎ to get up.', 'My table: the notebook, the calculator, the book, the bather. Tap to look closer; ↩︎ to get up.'] : ['I sat down at my table. Click anything on it to look closer; Esc to get up.', 'My table: the notebook, the calculator, the book, the bather. Click to look closer; Esc to get up.']), 6); }
   else { desk.f = null; camera.near = 0.1; camera.updateProjectionMatrix(); const v = desk.views.seat;
     if (was === 'chess'){ const t = desk.views.chess.t; camera.position.set(t.x + 1.0, WIN_POS.y, t.z + 0.2); cam.yaw = Math.PI / 2 + 0.15; cam.pitch = -0.55; }   // standing up from the sofa
@@ -1427,8 +1447,9 @@ function sitDesk(on, k = null){ if (on === desk.on || mode !== 'window') return;
     else if ((was === 'hkMen' || was === 'hkPlate') && desk.stand){ camera.position.copy(desk.stand.p); cam.yaw = desk.stand.yaw; cam.pitch = desk.stand.pitch; }   // back from the sill, to where I stood
     else { camera.position.set(HOME.x + 0.45, WIN_POS.y, v.t.z + 0.1); cam.yaw = Math.PI / 2 + 0.2; cam.pitch = -0.35; } } }
 function deskClick(b){ const k = b && b.userData.desk;
-  if (k){ if (desk.f === k){ if (k === 'book') window.open(POST_URL, '_blank', 'noopener'); else if (k === 'calc') toggleCalc(); else if (k === 'chess') CHESS.tap(); else if (k === 'car') window.open(RACE_URL, '_blank', 'noopener'); else if (k === 'zenit') fireZenit(); } else { desk.home = deskHome(k) ? k : deskHome(desk.home) ? null : desk.home; deskView(k); if (k === 'car') caption(TOUCH ? 'My Formula 1: the Ferrari of 1984, built from Salvo bricks. Tap it again to race downhill.' : 'My Formula 1: the Ferrari of 1984, built from Salvo bricks. Click it again to race downhill.', 6); } return; }
+  if (k){ if (desk.f === k){ if (k === 'book') window.open(POST_URL, '_blank', 'noopener'); else if (k === 'calc') toggleCalc(); else if (k === 'chess') CHESS.tap(desk.hit); else if (k === 'car') window.open(RACE_URL, '_blank', 'noopener'); else if (k === 'zenit') fireZenit(); } else { desk.home = deskHome(k) ? k : deskHome(desk.home) ? null : desk.home; deskView(k); if (k === 'car') caption(TOUCH ? 'My Formula 1: the Ferrari of 1984, built from Salvo bricks. Tap it again to race downhill.' : 'My Formula 1: the Ferrari of 1984, built from Salvo bricks. Click it again to race downhill.', 6); } return; }
   if (b && b.userData.lamp){ toggleLamp(); return; } if (b && b.userData.win){ toggleWindow(); return; }
+  if (desk.f === 'chess' && !b){ CHESS.tap(null); return; }   // (a click beside the board puts down the piece picked up)
   if (desk.f && desk.f !== desk.home) deskView(desk.home); }
 function toggleCalc(){ calc.on = !calc.on; sfx.click(); calc.update && calc.update(); }
 function fireZenit(){ sfx.shutter(); caption(pick(['Clack! The mirror went up and stayed there, until I wound the film on.', 'Clack! Another frame of the yard, on Svema film.', 'Clack! The Zenit’s mirror slapped up, and the finder went dark.']), 4); }
@@ -2664,9 +2685,14 @@ var roomLight, CHESS, CACTUS, CHURCH_CLOCK;   // (CACTUS: the Easter cactus on t
       const ORDER = ['rook', 'knight', 'bishop', 'queen', 'king', 'bishop', 'knight', 'rook'], pr = mkRng(1984), prn = (a, b) => a + (b - a) * pr(), list = [];
       for (const white of [true, false]) for (let f = 0; f < 8; f++){ list.push({ type: ORDER[f], white, r: white ? 0 : 7, f }, { type: 'pawn', white, r: white ? 1 : 6, f }); }
       for (const p of list){ p.x = sqX(p.r) + prn(-1.3, 1.3) * 0.001; p.z = sqZ(p.f) + prn(-1.3, 1.3) * 0.001; p.ry = p.type === 'knight' ? (p.white ? Math.PI : 0) + prn(-0.15, 0.15) : pr() * TAU; }
-      const M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), ONE = new V3(1, 1, 1), meshes = [];
+      // and, kept by, what a pawn may become at the far end: eight of each for each side, hidden until one is called for (drawn only from
+      // then on: each kind's count grows to take it in). Their own random numbers, so the pieces above and the game's moves keep theirs
+      { const sr = mkRng(1985); for (const white of [true, false]) for (const type of ['queen', 'rook', 'bishop', 'knight']) for (let i = 0; i < 8; i++)
+        list.push({ type, white, r: -1, f: -1, spare: true, hid: true, x: 0, z: 0, ry: type === 'knight' ? (white ? Math.PI : 0) + (sr() - 0.5) * 0.3 : sr() * TAU }); }
+      const M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), ONE = new V3(1, 1, 1), NONE = new V3(0, 0, 0), meshes = [];
       const add = (geos, mat, items) => { const m = new THREE.InstancedMesh(geos[0], mat, items.length);
-        items.forEach((p, i) => { m.setMatrixAt(i, M4.compose(new V3(p.x, TH + FELT * PX, p.z), Q.setFromAxisAngle(UP, p.ry), ONE)); (p.parts = p.parts || []).push([m, i]); });
+        items.forEach((p, i) => { m.setMatrixAt(i, M4.compose(new V3(p.x, TH + FELT * PX, p.z), Q.setFromAxisAngle(UP, p.ry), p.hid ? NONE : ONE)); (p.parts = p.parts || []).push([m, i]); });
+        m.count = m.userData.n0 = items.filter(p => !p.spare).length;
         m.frustumCulled = false; m.receiveShadow = true; m.userData.desk = 'chess'; board.add(m); desk.pick.push(m); meshes.push({ m, geos, type: items[0].type }); };
       for (const type of Object.keys(GEO)) for (const white of [true, false]){ const items = list.filter(p => p.type === type && p.white === white);
         add(GEO[type], white ? BOX : EBO, items); if (CON[type]) add(CON[type], white ? EBO : BOX, items); }   // (the king's finial and the queen's ball in the other wood)
@@ -2681,44 +2707,146 @@ var roomLight, CHESS, CACTUS, CHURCH_CLOCK;   // (CACTUS: the Easter cactus on t
       // Each piece is lifted clear of whatever stands in its way and set down with a click; what is taken goes off to the taker's end of the
       // sofa; Esc sets the pieces back
       const GAME6 = 'c2c4 e7e6 g1f3 d7d5 d2d4 g8f6 b1c3 f8e7 c1g5 e8g8 e2e3 h7h6 g5h4 b7b6 c4d5 f6d5 h4e7 d8e7 c3d5 e6d5 a1c1 c8e6 d1a4 c7c5 a4a3 f8c8 f1b5 a7a6 d4c5 b6c5 e1g1 a8a7 b5e2 b8d7 f3d4 e7f8 d4e6 f7e6 e3e4 d5d4 f2f4 f8e7 e4e5 c8b8 e2c4 g8h8 a3h3 d7f8 b2b3 a6a5 f4f5 e6f5 f1f5 f8h7 c1f1 e7d8 h3g3 a7e7 h2h4 b8b7 e5e6 b7c7 g3e5 d8e8 a2a4 e8d8 f1f2 d8e8 f2f3 e8d8 c4d3 d8e8 e5e4 h7f6 f5f6 g7f6 f3f6 h8g8 d3c4 g8h8 e4f4'.split(' ');
-      const HGT = { pawn: 197.3, rook: 228.5, knight: 271, bishop: 284.4, queen: 324, king: 394.5 }, G = { on: false, i: 0, wait: 0, tracks: [], at: new Map(), taps: [], cap: [0, 0], moved: false, clock: 0 };
+      const HGT = { pawn: 197.3, rook: 228.5, knight: 271, bishop: 284.4, queen: 324, king: 394.5 }, G = { on: false, i: 0, wait: 0, tracks: [], queue: [], at: new Map(), taps: [], cap: [0, 0], moved: false, clock: 0 };
       list.forEach((p, i) => { p.li = i; p.x0 = p.x; p.z0 = p.z; p.ry0 = p.ry; p.h = (HGT[p.type] + FELT) * PX; p.rb = RB[p.type] * PX; });
       const onBoard = (x, z) => Math.abs(x) < BL / 2 && Math.abs(z) < BW / 2, gv = new V3();
       const ground = (x, z) => onBoard(x, z) ? TH : (gv.set(x, 0, z).applyAxisAngle(UP, board.rotation.y).add(board.position), seatTop(gv.x, gv.z) - board.position.y - 0.002);   // (the board, or the cushion beside it)
-      const place = (p, x, y, z) => { p.x = x; p.y = y; p.z = z; const g = ground(x, z), k = Math.max(0, 1 - (y - g) / 0.012), r = p.rb;
-        Q.setFromAxisAngle(UP, p.ry); for (const [m, i] of p.parts){ m.setMatrixAt(i, M4.compose(gv.set(x, y + FELT * PX, z), Q, ONE)); m.instanceMatrix.needsUpdate = true; }
-        felt.setMatrixAt(p.li, M4.compose(gv.set(x, y, z), Q, new V3(r - 0.7 * PX, FELT * PX, r - 0.7 * PX)));
-        cshadow.setMatrixAt(p.li, M4.compose(gv.set(x, g + 0.0002, z), Q.identity(), new V3(r * 2.7 * k + 1e-5, 1, r * 2.7 * k + 1e-5))); felt.instanceMatrix.needsUpdate = cshadow.instanceMatrix.needsUpdate = true; };
-      const resetBoard = () => { G.on = false; G.tracks = []; G.at.clear(); G.cap = [0, 0]; G.moved = false; G.i = 0;
-        for (const p of list){ p.ry = p.ry0; G.at.set(p.f + p.r * 8, p); place(p, p.x0, TH, p.z0); } };
-      const sqOf = s => s.charCodeAt(0) - 97 + (s.charCodeAt(1) - 49) * 8;
+      const place = (p, x, y, z) => { p.x = x; p.y = y; p.z = z; const g = ground(x, z), k = Math.max(0, 1 - (y - g) / 0.012), r = p.rb, s = p.hid ? 0 : 1;   // (hidden: drawn at no size)
+        Q.setFromAxisAngle(UP, p.ry); for (const [m, i] of p.parts){ m.setMatrixAt(i, M4.compose(gv.set(x, y + FELT * PX, z), Q, s ? ONE : NONE)); m.instanceMatrix.needsUpdate = true; m.boundingSphere = null; }   // (three keeps the bound it first tested a click against: drawn afresh where they stand now)
+        felt.setMatrixAt(p.li, M4.compose(gv.set(x, y, z), Q, new V3((r - 0.7 * PX) * s, FELT * PX * s, (r - 0.7 * PX) * s)));
+        cshadow.setMatrixAt(p.li, M4.compose(gv.set(x, g + 0.0002, z), Q.identity(), new V3((r * 2.7 * k + 1e-5) * s, 1, (r * 2.7 * k + 1e-5) * s))); felt.instanceMatrix.needsUpdate = cshadow.instanceMatrix.needsUpdate = true; };
+      const resetBoard = () => { G.on = false; G.tracks = []; G.queue = []; G.at.clear(); G.cap = [0, 0]; G.moved = false; G.i = 0;
+        for (const p of list){ p.ry = p.ry0; p.gone = false; p.hid = !!p.spare; p.lk = 0; if (!p.spare) G.at.set(p.f + p.r * 8, p); place(p, p.x0, TH, p.z0); }
+        for (const { m } of meshes) m.count = m.userData.n0; GM.sel = null; GM.to = []; GM.up.clear(); };
+      const sqOf = s => s.charCodeAt(0) - 97 + (s.charCodeAt(1) - 49) * 8, sqName = s => 'abcdefgh'[s % 8] + (1 + (s >> 3));
       const tock = (onCushion) => { const d = camera.position.distanceTo(ctr); if (d > 6) return; const v = clamp(1.4 / Math.max(0.6, d), 0.15, 1); onCushion ? sfx.thunk(0.03 * v) : sfx.tock(v); };
       // a move: up, across (high enough to clear whatever is near its way), and down
       const track = (p, x1, z1, t0, ry1) => { const y0 = p.y, y1 = ground(x1, z1), dx = x1 - p.x, dz = z1 - p.z, L2 = dx * dx + dz * dz; let top = Math.max(y0, y1) + 0.022;
-        for (const q of list){ if (q === p || q.gone) continue; const t = clamp(((q.x - p.x) * dx + (q.z - p.z) * dz) / (L2 || 1)), d = Math.hypot(p.x + dx * t - q.x, p.z + dz * t - q.z);
+        for (const q of list){ if (q === p || q.gone || q.hid) continue; const t = clamp(((q.x - p.x) * dx + (q.z - p.z) * dz) / (L2 || 1)), d = Math.hypot(p.x + dx * t - q.x, p.z + dz * t - q.z);
           if (d < p.rb + q.rb - 0.004 && Math.hypot(q.x - p.x, q.z - p.z) > 0.012) top = Math.max(top, q.y + q.h + 0.012); }
         const dur = 0.5 + 0.9 * Math.sqrt(L2) + (top - Math.max(y0, y1)) * 3; G.tracks.push({ p, x0: p.x, z0: p.z, y0, x1, y1, z1, top, t0, dur, ry0: p.ry, ry1 }); return t0 + dur; };
-      const ply = () => { const mv = GAME6[G.i++], from = sqOf(mv), to = sqOf(mv.slice(2)), p = G.at.get(from), f1 = to % 8, r1 = to / 8 | 0; let t = 0;
-        const v = G.at.get(to); G.at.delete(from);
-        if (v){ const side = v.white ? 1 : 0, k = G.cap[side]++; v.gone = true; G.at.delete(to);   // taken off to the taker's end, in a row
-          t = track(v, (v.white ? 1 : -1) * (BL / 2 + 0.042), 0.165 - k * 0.046, 0, v.ry) - 0.15; }
+      // one move, in the engines' notation ('e2e4', 'e7e8q'), from time t: what it takes goes off to the taker's end of the sofa, in a row, and
+      // the piece goes over; castling brings the rook round after the king; en passant takes the pawn beside; a pawn at the far end is lifted
+      // off there, to the row, and in its place goes what it became: one of its side's taken before, lying there, or else one kept by
+      const offX = white => (white ? 1 : -1) * (BL / 2 + 0.042), offZ = k => 0.165 - k * 0.046;
+      const off = (v, t) => { const k = G.cap[v.white ? 1 : 0]++; v.gone = true; return track(v, offX(v.white), offZ(k), t, v.ry); };
+      const ply = (mv, t = 0) => { const from = sqOf(mv), to = sqOf(mv.slice(2)), p = G.at.get(from), f0 = from % 8, f1 = to % 8, r1 = to / 8 | 0;
+        let vs = to, v = G.at.get(to); if (!v && p.type === 'pawn' && f1 !== f0) v = G.at.get(vs = f1 + (from >> 3) * 8);   // (en passant)
+        G.at.delete(from); if (v){ G.at.delete(vs); t = off(v, t) - 0.15; }
         const jit = () => (pr() - 0.5) * 0.0024, ry1 = p.type === 'knight' ? (p.white ? Math.PI : 0) + (pr() - 0.5) * 0.3 : p.ry + (pr() - 0.5) * 0.6;
         t = track(p, sqX(r1) + jit(), sqZ(f1) + jit(), t, ry1); G.at.set(to, p);
-        if (p.type === 'king' && Math.abs(f1 - from % 8) === 2){ const rf = f1 > 4 ? 7 : 0, rt = f1 > 4 ? 5 : 3, rk = G.at.get(rf + r1 * 8);   // castling: the rook comes round after the king
+        if (p.type === 'king' && Math.abs(f1 - f0) === 2){ const rf = f1 > 4 ? 7 : 0, rt = f1 > 4 ? 5 : 3, rk = G.at.get(rf + r1 * 8);   // castling: the rook comes round after the king
           G.at.delete(rf + r1 * 8); G.at.set(rt + r1 * 8, rk); p.x = sqX(r1); p.z = sqZ(f1); p.y = TH; t = track(rk, sqX(r1) + jit(), sqZ(rt) + jit(), t - 0.1, rk.ry); }
+        const T = { q: 'queen', r: 'rook', b: 'bishop', n: 'knight' }[mv[4]];
+        if (T){ const tk = G.tracks[G.tracks.length - 1]; p.x = tk.x1; p.y = tk.y1; p.z = tk.z1; p.ry = ry1;   // (where it will be by then)
+          const t1 = off(p, t + 0.25), w = p.white; let q = list.find(o => o.gone && o.type === T && o.white === w);
+          if (!q){ q = list.find(o => o.spare && o.hid && o.type === T && o.white === w); const x = offX(w), z = offZ(G.cap[w ? 1 : 0]);   // (put down in the row, and shown as it sets off)
+            for (const [m, i] of q.parts) m.count = Math.max(m.count, i + 1); place(q, x, ground(x, z), z); }
+          q.gone = false; G.at.set(to, q); t = track(q, sqX(r1) + jit(), sqZ(f1) + jit(), t1 - 0.1, q.type === 'knight' ? (w ? Math.PI : 0) + (pr() - 0.5) * 0.3 : q.ry); }
         G.moved = true; return t; };
-      const start = () => { resetBoard(); G.on = true; G.wait = 1.4; caption(TOUCH ? 'Reykjavík, 1972: Fischer – Spassky, the sixth game. ↩︎ sets the pieces back.' : 'Reykjavík, 1972: Fischer – Spassky, the sixth game. Esc sets the pieces back.', 6); };
-      const play = (dt) => { if (!G.on && !G.tracks.length) return; G.clock += dt;
-        for (const tk of G.tracks){ if (G.clock < tk.t0) continue; const u = clamp((G.clock - tk.t0) / tk.dur), s = smooth((u - 0.2) / 0.6), hu = smooth(u / 0.22) * smooth((1 - u) / 0.22), p = tk.p;
+      const start = () => { resetBoard(); marks(); G.on = true; G.wait = 1.4; caption(TOUCH ? 'Reykjavík, 1972: Fischer – Spassky, the sixth game. ↩︎ sets the pieces back.' : 'Reykjavík, 1972: Fischer – Spassky, the sixth game. Esc sets the pieces back.', 6); };
+      const play = (dt) => { ui(); lift(dt); if (!G.on && !GM.on && !G.tracks.length && !G.queue.length) return; G.clock += dt;
+        for (const tk of G.tracks){ if (G.clock < tk.t0) continue; const u = clamp((G.clock - tk.t0) / tk.dur), s = smooth((u - 0.2) / 0.6), hu = smooth(u / 0.22) * smooth((1 - u) / 0.22), p = tk.p; p.hid = false;
           p.ry = lerp(tk.ry0, tk.ry1, s); const yb = lerp(tk.y0, tk.y1, s); place(p, lerp(tk.x0, tk.x1, s), yb + (tk.top - Math.max(tk.y0, tk.y1)) * hu + (Math.max(tk.y0, tk.y1) - yb) * hu, lerp(tk.z0, tk.z1, s));
           if (u >= 1){ tk.done = true; tock(!onBoard(tk.x1, tk.z1)); } }
         G.tracks = G.tracks.filter(tk => !tk.done);
+        if (!G.tracks.length && G.queue.length){ G.clock = 0; ply(G.queue.shift()); }   // (a move made while one was still being made: after it, from where it left the pieces)
+        if (GM.on){ reply(); return; }
         if (!G.on || G.tracks.length) return;
         if ((G.wait -= dt) > 0) return;
         if (G.i >= GAME6.length){ G.on = false; caption('Spassky resigned, and stood up with the audience to applaud Fischer.', 7); return; }
-        G.clock = 0; ply(); G.wait = 0.7 + pr() * 0.9; };   // (and a moment's thought before the next)
-      const tap = () => { const t = performance.now() / 1000; G.taps = G.taps.filter(x => t - x < 1.1); G.taps.push(t); if (G.taps.length >= 3){ G.taps = []; start(); } };
-      const reset = () => { if (!G.on && !G.moved && !G.tracks.length) return false; resetBoard(); return true; };
+        G.clock = 0; ply(GAME6[G.i++]); G.wait = 0.7 + pr() * 0.9; };   // (and a moment's thought before the next)
+      // ---- a game of my own: sitting by the board, choose a side and a level (1 to 8) on the card, and play the other side. The rules are
+      // chess.js's (fetched the first time I sit down here); the other side is Stockfish 19 (stockfish/: the lite net, single-threaded, so it
+      // runs in a worker on any static host), held back by level: its Skill Level, a shallower search, and at the two lowest a move now and
+      // then at random. Played against each other, each level won 10 to 12 games of 12 from the one below. A piece is picked up (it lifts
+      // off its square, and the squares it may go to are marked) and put down where it goes; the last move's squares stay marked, and the
+      // king's square glows red in check. Esc gets up and leaves the game as it stands; Resign ends it; Play sets the pieces up again
+      const LEVELS = [, { skill: 0, depth: 1, rand: 0.3 }, { skill: 0, depth: 1, rand: 0.1 }, { skill: 0, depth: 2 }, { skill: 2, depth: 3 }, { skill: 5, depth: 5 },
+        { skill: 9, depth: 8 }, { skill: 14, depth: 11, mt: 1200 }, { skill: 20, depth: 16, mt: 2000 }];
+      const GM = { on: false, side: 'w', lv: 3, cj: null, n: 0, sel: null, to: [], last: null, best: null, ask: 0, q: [], t0: 0, pause: 0, over: '', promo: null, up: new Set(), key: '', lib: null, eng: null };
+      const lib = () => GM.lib || (GM.lib = import('chess.js').catch(e => { GM.lib = null; throw e; }));
+      const fail = (e) => { console.warn('chess:', e); GM.on = false; GM.eng = null; GM.over = 'fail'; GM.key = ''; caption('The chess engine would not load.', 5); };
+      const engine = () => GM.eng || (GM.eng = new Promise((res, rej) => { const w = new Worker('stockfish/stockfish-19-lite-single.js');
+        w.onmessage = e => { const l = String(e.data); if (l === 'readyok') res(w); const m = /^bestmove (\S+)/.exec(l); if (m){ const id = GM.q.shift(); if (id === GM.ask && GM.on && m[1] !== '(none)') GM.best = m[1]; } };
+        w.onerror = e => { rej(e); if (GM.on) fail(e); }; w.postMessage('uci'); w.postMessage('isready'); }));   // (and if it fails later, the game ends there, not left thinking)
+      const uci = m => m.from + m.to + (m.promotion || '');
+      // the other side's turn: a moment's thought (more at the higher levels, where the search takes its own), then its move
+      const ask = () => { const L = LEVELS[GM.lv], id = ++GM.ask; GM.best = null; GM.t0 = performance.now() / 1000; GM.pause = 0.6 + Math.random() * (0.5 + GM.lv * 0.12);
+        if (L.rand && Math.random() < L.rand){ const ms = GM.cj.moves({ verbose: true }); GM.best = uci(ms[Math.floor(Math.random() * ms.length)]); return; }
+        const fen = GM.cj.fen(); engine().then(w => { if (GM.ask !== id) return; GM.q.push(id); w.postMessage('setoption name Skill Level value ' + L.skill); w.postMessage('position fen ' + fen);
+          w.postMessage('go depth ' + L.depth + (L.mt ? ' movetime ' + L.mt : '')); }, fail); };
+      const reply = () => { if (!GM.best || G.tracks.length || G.queue.length || performance.now() / 1000 - GM.t0 < GM.pause) return; const u = GM.best; GM.best = null; move(u); };
+      const END = { won: 'Checkmate! I won.', lost: 'Checkmate. I lost.', resigned: 'I resigned.', stalemate: 'Stalemate: a draw.', repetition: 'A draw: the same position three times.',
+        fifty: 'A draw: fifty moves without a capture or a pawn move.', material: 'A draw: too little left on the board to mate.', fail: 'The chess engine would not load.' };
+      const move = (u) => { let m; try { m = GM.cj.move({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] }); } catch (e) { console.warn('chess: no such move', u); return; }
+        G.queue.push(uci(m)); if (!G.tracks.length){ G.clock = 0; ply(G.queue.shift()); } GM.n++; GM.last = [m.from, m.to]; GM.sel = null; GM.to = []; GM.key = '';
+        const c = GM.cj, r = c.isCheckmate() ? (c.turn() === GM.side ? 'lost' : 'won') : c.isStalemate() ? 'stalemate' : c.isInsufficientMaterial() ? 'material' : c.isThreefoldRepetition() ? 'repetition' : c.isDrawByFiftyMoves() ? 'fifty' : '';
+        marks(); if (r){ GM.on = false; GM.over = r; setTimeout(() => caption(END[r], 7), 1500); return; }
+        if (c.turn() !== GM.side) ask(); };
+      const newGame = () => lib().then(({ Chess }) => { resetBoard(); GM.cj = new Chess(); GM.n = 0; GM.on = true; GM.over = ''; GM.last = GM.sel = GM.promo = null; GM.to = []; GM.ask++; GM.key = ''; marks();
+        engine().then(w => w.postMessage('ucinewgame'), fail); seat(); if (GM.side === 'b') ask(); }, fail);
+      const resign = () => { if (!GM.on) return; GM.ask++; GM.best = null; GM.on = false; GM.over = 'resigned'; GM.sel = GM.promo = null; GM.to = []; GM.key = ''; marks(); if (GM.eng) GM.eng.then(w => w.postMessage('stop'), () => {}); caption(END.resigned, 5); };
+      // a click on the board: on my turn, a piece of mine picks it up (another puts it down and picks that one up), a square it may go to moves it there
+      const byInst = new Map(); for (const p of list) for (const [m, i] of p.parts){ if (!byInst.has(m)) byInst.set(m, []); byInst.get(m)[i] = p; }
+      // what was clicked: the square of the piece hit, and the square of the board under the pointer (a tall piece in front may stand over it)
+      const lo = new V3(), ld = new V3();
+      const squares = (hit) => { if (!hit) return []; const out = [], p = hit.object.isInstancedMesh && hit.instanceId != null && (byInst.get(hit.object) || [])[hit.instanceId];
+        if (p && !p.gone) for (const [s, q] of G.at) if (q === p) out.push(s);
+        board.worldToLocal(lo.copy(camera.position)); board.worldToLocal(ld.copy(hit.point)).sub(lo); const k = (TH - lo.y) / ld.y;
+        if (k > 0){ const r = Math.floor((lo.x + ld.x * k) / SQ + 4), f = Math.floor((lo.z + ld.z * k) / SQ + 4); if (r >= 0 && r < 8 && f >= 0 && f < 8) out.push(f + r * 8); }
+        return out; };
+      const select = (p, n) => { GM.sel = p ? { p, n } : null; GM.to = p ? GM.cj.moves({ square: n, verbose: true }) : []; marks(); };
+      const choose = (hit) => { const c = GM.cj; if (!GM.on || c.turn() !== GM.side || GM.promo) return; const ss = squares(hit).map(sqName);
+        for (const n of ss){ const go = GM.to.filter(m => m.to === n); if (!go.length) continue;   // (a square it may go to, first)
+          if (go[0].promotion){ GM.promo = go; GM.key = ''; return; } move(uci(go[0])); return; }
+        for (const n of ss){ const p = G.at.get(sqOf(n)); if (p && (p.white ? 'w' : 'b') === GM.side){ select(GM.sel && GM.sel.p === p ? null : p, n); return; } }   // (then a piece of mine: picked up, or put down again)
+        select(null); };
+      const promote = (t) => { const go = GM.promo; GM.promo = null; GM.key = ''; if (go && GM.on) move(uci(go.find(m => m.promotion === t) || go[0])); };
+      // the piece picked up rises off its square, and settles again when put down
+      const lift = (dt) => { if (GM.sel) GM.up.add(GM.sel.p); for (const p of GM.up){ if (G.tracks.some(tk => tk.p === p)){ GM.up.delete(p); p.lk = 0; continue; }
+        const up = !!GM.sel && GM.sel.p === p; p.lk = clamp((p.lk || 0) + (up ? dt / 0.18 : -dt / 0.14)); place(p, p.x, TH + 0.009 * smooth(p.lk), p.z);
+        if (!up && !p.lk){ GM.up.delete(p); tock(false); } } };
+      // the marks on the squares: the last move's two squares, the picked-up piece's, a dot where it may go and a ring round what it may take,
+      // the king's square red in check. Soft, lit as the board is, just over the lacquer
+      const MK = (() => { const mk = (draw, k = 1) => { const geo = new THREE.PlaneGeometry(SQ * k, SQ * k).rotateX(-Math.PI / 2); const t = tex(64, 64, (g, w, h) => { g.clearRect(0, 0, w, h); draw(g, w, h); }, { srgb: false });
+          t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; const m = new THREE.InstancedMesh(geo, new THREE.MeshLambertMaterial({ map: t, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3 }), 64);
+          m.setColorAt(0, new THREE.Color()); m.count = 0; m.frustumCulled = false; m.renderOrder = 2; board.add(m); return m; };
+        const soft = (g, w, h, r0, r1, a) => { const gr = g.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2); gr.addColorStop(0, `rgba(255,255,255,${a})`); gr.addColorStop(r0, `rgba(255,255,255,${a})`); gr.addColorStop(r1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); };
+        return { sq: mk((g, w, h) => { g.fillStyle = 'rgba(255,255,255,0.42)'; g.beginPath(); g.roundRect(3, 3, w - 6, h - 6, 5); g.fill(); }),
+          dot: mk((g, w, h) => soft(g, w, h, 0.26, 0.34, 0.55)),
+          ring: mk((g, w, h) => { g.strokeStyle = 'rgba(255,255,255,0.5)'; g.lineWidth = 5; g.beginPath(); g.arc(w / 2, h / 2, w / 2 - 5, 0, TAU); g.stroke(); }),
+          glow: mk((g, w, h) => soft(g, w, h, 0.3, 1, 0.85), 1.9) }; })();   // (the glow wider than the square: the king's foot covers most of it)
+      const mkC = new THREE.Color();
+      const marks = () => { for (const k in MK) MK[k].count = 0;
+        const at = (m, n, col) => { const s = sqOf(n), i = m.count++; m.setMatrixAt(i, M4.makeTranslation(sqX(s >> 3), TH + 0.0003, sqZ(s % 8))); m.setColorAt(i, mkC.set(col)); m.instanceMatrix.needsUpdate = m.instanceColor.needsUpdate = true; };
+        if (GM.last) for (const n of GM.last) at(MK.sq, n, '#e8b048');
+        if (GM.sel) at(MK.sq, GM.sel.n, '#ffd27a');
+        const seen = new Set(); for (const m of GM.to) if (!seen.has(m.to)){ seen.add(m.to); at(m.captured ? MK.ring : MK.dot, m.to, '#4a3018'); }   // (a promotion's four, one mark)
+        if (GM.cj && GM.cj.inCheck() && (GM.on || GM.over)){ const k = GM.cj.findPiece({ type: 'k', color: GM.cj.turn() })[0]; if (k) at(MK.glow, k, '#e0401c'); } };
+      // the card: before a game, the side and the level and Play (and how the last game ended); during it, whose move and the last one, and Resign
+      const FIG = { K: '♔', Q: '♕', R: '♖', B: '♗', N: '♘' };
+      const ui = () => { const vis = started && mode === 'window' && desk.on && desk.f === 'chess' && !G.on, c = GM.cj, mine = GM.on && c.turn() === GM.side;
+        const key = [vis, GM.on, GM.promo ? 'p' : mine ? 'm' : '', GM.over, GM.side, GM.lv, LANG, GM.n].join(); if (key === GM.key) return; GM.key = key;   // (redrawn only when something on it changes)
+        const st = GM.on ? (GM.promo ? 'promo' : mine ? (c.inCheck() ? 'check' : 'you') : 'think') : GM.over, h = GM.on && vis ? c.history() : [];
+        const el = $('chess'); el.classList.toggle('on', vis); if (!vis) return; el.innerHTML = '';
+        const div = (cls, text, parent = el) => { const d = document.createElement('div'); d.className = cls; if (text) d.textContent = tr(text); parent.appendChild(d); return d; };
+        const row = (label, id) => { const r = div('r'); div('l', label, r); const g = div('grp', null, r); g.id = id; return r; };
+        if (!GM.on){ div('t', 'A game of chess'); if (GM.over) div('st', END[GM.over]);
+          row('I play', 'ch-side'); for (const [sd, n] of [['w', 'White'], ['b', 'Black']]) btn('ch-side', n, () => { GM.side = sd; GM.key = ''; }).classList.toggle('on', GM.side === sd);
+          div('l lv', 'Level'); const g = div('grp lvs'); g.id = 'ch-lv'; for (let i = 1; i <= 8; i++) btn('ch-lv', String(i), () => { GM.lv = i; GM.key = ''; }).classList.toggle('on', GM.lv === i);
+          div('n', '1 the easiest, 8 the strongest'); const b = div('go'); b.id = 'ch-go'; btn('ch-go', 'Play', newGame).classList.add('play'); return; }
+        div('t', tr('I play') + ' ' + tr(GM.side === 'w' ? 'White' : 'Black').toLocaleLowerCase() + ' · ' + tr('Level').toLocaleLowerCase() + ' ' + GM.lv);
+        if (h.length){ const n = h.length; div('mv').textContent = Math.ceil(n / 2) + (n % 2 ? '. ' : '… ') + h[n - 1].replace(/[KQRBN]/g, x => FIG[x]); }
+        div('st', st === 'think' ? 'Thinking…' : st === 'check' ? 'Check! Your move.' : st === 'promo' ? 'The pawn becomes:' : h.length < 2 ? (TOUCH ? 'Your move: tap a piece, then the square it goes to.' : 'Your move: click a piece, then the square it goes to.') : 'Your move.');
+        const g = div('grp'); g.id = 'ch-b';
+        if (st === 'promo') for (const [t, n, f] of [['q', 'Queen', '♛\uFE0E'], ['r', 'Rook', '♜\uFE0E'], ['b', 'Bishop', '♝\uFE0E'], ['n', 'Knight', '♞\uFE0E']]){ const b = btn('ch-b', f, () => promote(t)); b.dataset.title = n; b.title = tr(n); b.classList.add('fig'); }
+        else btn('ch-b', 'Resign', resign); };
+      // sitting down by the board: during a game, from my own end of it
+      const seat = () => { lib().catch(() => {}); if (!GM.on) return false; desk.yaw = GM.side === 'w' ? 0.14 : Math.PI - 0.14; desk.pitch = 0.98;
+        desk.d = clamp(0.25 / (Math.tan(camera.fov * Math.PI / 360) * camera.aspect), 0.56, 1.2); return true; };   // (on a phone held upright, from further back, so all eight files fit across)
+      const tap = (hit) => { if (GM.on){ choose(hit); return; } if (!hit) return; const t = performance.now() / 1000; G.taps = G.taps.filter(x => t - x < 1.1); G.taps.push(t); if (G.taps.length >= 3){ G.taps = []; GM.over = ''; GM.last = null; start(); } };
+      const reset = () => { if (GM.on || (!G.on && !G.moved && !G.tracks.length)) return false; resetBoard(); GM.over = ''; GM.last = null; GM.key = ''; marks(); return true; };   // (a game of my own is left as it stands)
       resetBoard();
       { const qs = new URLSearchParams(location.search); if (qs.has('chessgo')) setTimeout(() => { start(); for (let i = 0, n = +(qs.get('chessff') || 0) * 20; i < n; i++) play(0.05); console.log('CHESSGAME ply', G.i, 'of', GAME6.length, 'moving', G.tracks.length, 'taken', G.cap.join('/')); }, 400); }   // debug: ?chessgo[&chessff=seconds]
       // to look at it: click, and sit down on the sofa beside it
@@ -2762,7 +2890,7 @@ var roomLight, CHESS, CACTUS, CHURCH_CLOCK;   // (CACTUS: the Easter cactus on t
       const only = new URLSearchParams(location.search).get('chessonly'); if (only) meshes.forEach(e => e.m.visible = e.type === only);
       const warm = () => { if (!litRL){ scene.traverse(o => { if (o.isLight) o.layers.enable(RL); }); litRL = true; } vcam.layers.set(RL);   // (their shaders for that picture compiled ahead: see main loop)
         const prevT = renderer.getRenderTarget(); renderer.setRenderTarget(rt); const done = compileFor([...meshes.map(e => e.m), felt], vcam); renderer.setRenderTarget(prevT); return done; };
-      CHESS = { ctr, board, reflect, warm, tap, reset, play, G, lod(){ const kd = 0.18 + 0.82 * env.day; for (const m of desk.carM || []){ if (m.envMap !== roomEnv){ m.envMap = roomEnv; m.needsUpdate = true; } m.envMapIntensity = 0.7 * kd; } for (const [m, k, e = roomEnv] of desk.envM || []){ if (m.envMap !== e){ m.envMap = e; m.needsUpdate = true; } m.envMapIntensity = k * kd; } if (desk.figM){ if (desk.figM.envMap !== roomEnv){ desk.figM.envMap = roomEnv; desk.figM.needsUpdate = true; } desk.figM.envMapIntensity = 0.8 * kd; } BOX.envMapIntensity = 0.6 * kd; EBO.envMapIntensity = 0.9 * kd; boardTop.envMapIntensity = boardSide.envMapIntensity = 0.6 * kd; if (dbg.length === 6 && mode === 'window'){ camera.position.copy(board.localToWorld(new V3(dbg[0], dbg[1], dbg[2]))); camera.lookAt(board.localToWorld(new V3(dbg[3], dbg[4], dbg[5]))); camera.updateMatrixWorld(); if (camera.near > 0.02){ camera.near = 0.01; camera.updateProjectionMatrix(); } }
+      CHESS = { ctr, board, reflect, warm, tap, reset, play, seat, G, GM, move, sqX, sqZ, TH, __newGame: newGame, lod(){ const kd = 0.18 + 0.82 * env.day; for (const m of desk.carM || []){ if (m.envMap !== roomEnv){ m.envMap = roomEnv; m.needsUpdate = true; } m.envMapIntensity = 0.7 * kd; } for (const [m, k, e = roomEnv] of desk.envM || []){ if (m.envMap !== e){ m.envMap = e; m.needsUpdate = true; } m.envMapIntensity = k * kd; } if (desk.figM){ if (desk.figM.envMap !== roomEnv){ desk.figM.envMap = roomEnv; desk.figM.needsUpdate = true; } desk.figM.envMapIntensity = 0.8 * kd; } BOX.envMapIntensity = 0.6 * kd; EBO.envMapIntensity = 0.9 * kd; boardTop.envMapIntensity = boardSide.envMapIntensity = 0.6 * kd; if (dbg.length === 6 && mode === 'window'){ camera.position.copy(board.localToWorld(new V3(dbg[0], dbg[1], dbg[2]))); camera.lookAt(board.localToWorld(new V3(dbg[3], dbg[4], dbg[5]))); camera.updateMatrixWorld(); if (camera.near > 0.02){ camera.near = 0.01; camera.updateProjectionMatrix(); } }
         const d = camera.position.distanceTo(ctr), l = d < 1.15 ? 0 : d < 3.4 ? 1 : 2; board.visible = d < 18; if (l === cur) return; cur = l; for (const { m, geos } of meshes) m.geometry = geos[l]; } };
       if (new URLSearchParams(location.search).has('chesslog')) console.log('CHESS tris per LOD', [0, 1, 2].map(l => meshes.reduce((a, { m, geos }) => a + geos[l].index.count / 3 * m.count, 0)).join('/'), 'board', (BL * 100).toFixed(1) + 'x' + (BW * 100).toFixed(1) + ' cm', 'at', ctr.toArray().map(v => v.toFixed(3)).join(','));
     }
@@ -2825,7 +2953,7 @@ var roomLight, CHESS, CACTUS, CHURCH_CLOCK;   // (CACTUS: the Easter cactus on t
 {
   const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(); let hovered = null, down = null;
   const pickBook = (e) => { ndc.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); ray.setFromCamera(ndc, camera);
-    const hits = ray.intersectObjects([...BOOKS, ...deskLamp.parts, ...WIN_PARTS, ...calc.parts, ...desk.pick, ...hkPick()], false); return hits.length && hits[0].distance < 4 ? hits[0].object : null; };
+    const hits = ray.intersectObjects([...BOOKS, ...deskLamp.parts, ...WIN_PARTS, ...calc.parts, ...desk.pick, ...hkPick()], false); desk.hit = hits[0]; return hits.length && hits[0].distance < 4 ? hits[0].object : null; };   // (desk.hit: where, for the chessboard's squares)
   const setHover = (b) => { if (b === hovered) return;
     const glow = (o, on) => o.userData.glow ? o.userData.glow(on) : [].concat(o.material).forEach(m => m.emissive && m.emissive.set(on ? '#3a2c10' : '#000000'));   // (the books glow through their shader)
     if (hovered && !hovered.userData.lamp && !hovered.userData.win && !hovered.userData.calc && !hovered.userData.desk && !hovered.userData.chair && !hovered.userData.hk) glow(hovered, false);
@@ -12005,6 +12133,19 @@ const I18N = {   // English → [Russian, Latvian]
   'Reykjavík, 1972: Fischer – Spassky, the sixth game. Esc sets the pieces back.': ['Рейкьявик, 1972: Фишер — Спасский, шестая партия. Esc — расставить фигуры заново.', 'Reikjavīka, 1972: Fišers — Spaskis, sestā partija. Esc — salikt figūras atpakaļ.'],
   'My Formula 1: the Ferrari of 1984, built from Salvo bricks. Click it again to race downhill.': ['Моя «Формула-1» — «Феррари» 1984 года из кубиков Salvo. Кликни ещё раз, чтобы помчаться с горки.', 'Mana Formula 1 — 1984. gada Ferrari no Salvo kluciem. Noklikšķini vēlreiz, lai brauktu sacīkstēs lejā no kalna.'],
   'My Formula 1: the Ferrari of 1984, built from Salvo bricks. Tap it again to race downhill.': ['Моя «Формула-1» — «Феррари» 1984 года из кубиков Salvo. Коснись ещё раз, чтобы помчаться с горки.', 'Mana Formula 1 — 1984. gada Ferrari no Salvo kluciem. Pieskaries vēlreiz, lai brauktu sacīkstēs lejā no kalna.'],
+  'A game of chess': ['Партия в шахматы', 'Šaha partija'], 'I play': ['Играю', 'Spēlēju ar'], 'White': ['Белыми', 'Baltajiem'], 'Black': ['Чёрными', 'Melnajiem'],
+  'Level': ['Уровень', 'Līmenis'], '1 the easiest, 8 the strongest': ['1 — самый лёгкий, 8 — самый сильный', '1 — vieglākais, 8 — stiprākais'], 'Play': ['Играть', 'Spēlēt'], 'Resign': ['Сдаться', 'Padoties'],
+  'Your move.': ['Твой ход.', 'Tavs gājiens.'], 'Check! Your move.': ['Шах! Твой ход.', 'Šahs! Tavs gājiens.'], 'Thinking…': ['Думает…', 'Domā…'], 'The pawn becomes:': ['Пешка превращается в:', 'Bandinieks kļūst par:'],
+  'Your move: click a piece, then the square it goes to.': ['Твой ход: кликни по фигуре, потом по клетке, куда она пойдёт.', 'Tavs gājiens: noklikšķini uz figūras, tad uz lauciņa, uz kuru tā ies.'],
+  'Your move: tap a piece, then the square it goes to.': ['Твой ход: коснись фигуры, потом клетки, куда она пойдёт.', 'Tavs gājiens: pieskaries figūrai, tad lauciņam, uz kuru tā ies.'],
+  'Queen': ['Ферзь', 'Dāma'], 'Rook': ['Ладья', 'Tornis'], 'Bishop': ['Слон', 'Laidnis'], 'Knight': ['Конь', 'Zirdziņš'],
+  'Checkmate! I won.': ['Мат! Я выиграл.', 'Mats! Es uzvarēju.'], 'Checkmate. I lost.': ['Мат. Я проиграл.', 'Mats. Es zaudēju.'], 'I resigned.': ['Я сдался.', 'Es padevos.'], 'Stalemate: a draw.': ['Пат: ничья.', 'Pats: neizšķirts.'],
+  'A draw: the same position three times.': ['Ничья: одна и та же позиция трижды.', 'Neizšķirts: tā pati pozīcija trīs reizes.'],
+  'A draw: fifty moves without a capture or a pawn move.': ['Ничья: пятьдесят ходов без взятий и без ходов пешкой.', 'Neizšķirts: piecdesmit gājienu bez sitiena un bez bandinieka gājiena.'],
+  'A draw: too little left on the board to mate.': ['Ничья: на доске слишком мало фигур, чтобы поставить мат.', 'Neizšķirts: uz galdiņa palicis par maz, lai pieteiktu matu.'],
+  'The chess engine would not load.': ['Шахматная программа не загрузилась.', 'Šaha programma neielādējās.'],
+  'The game, as I left it. Drag to look around it; Esc to get up.': ['Партия, как я её оставил. Тяни, чтобы осмотреться; Esc — встать.', 'Partija, kā es to atstāju. Velc, lai paskatītos apkārt; Esc — piecelties.'],
+  'The game, as I left it. Drag to look around it; ↩︎ to get up.': ['Партия, как я её оставил. Тяни, чтобы осмотреться; ↩︎ — встать.', 'Partija, kā es to atstāju. Velc, lai paskatītos apkārt; ↩︎ — piecelties.'],
   'Spassky resigned, and stood up with the audience to applaud Fischer.': ['Спасский сдался — и вместе со зрителями встал аплодировать Фишеру.', 'Spaskis padevās — un kopā ar skatītājiem piecēlās, lai aplaudētu Fišeram.'],
   'I sat down at my table. Click anything on it to look closer; Esc to get up.': ['Я сел за свой стол. Кликни по любой вещи, чтобы рассмотреть; Esc — встать.', 'Es apsēdos pie sava galda. Noklikšķini uz jebkuras lietas, lai to aplūkotu tuvāk; Esc — piecelties.'],
   'My table: the notebook, the calculator, the book, the bather. Click to look closer; Esc to get up.': ['Мой стол: тетрадь, калькулятор, книга, купальщица. Кликни, чтобы рассмотреть; Esc — встать.', 'Mans galds: burtnīca, kalkulators, grāmata, peldētāja. Noklikšķini, lai aplūkotu tuvāk; Esc — piecelties.'],
@@ -12536,7 +12677,7 @@ function frame(){
 document.querySelectorAll('#langs button').forEach(b => b.onclick = () => setLang(b.dataset.l));
 $('hudtop').addEventListener('pointerdown', () => { const n = performance.now(); catTapN = n - catTapT < 450 ? catTapN + 1 : 1; catTapT = n; if (catTapN >= 3 && started){ catTapN = 0; summonCat(); } });   // the secret on a touch screen: triple-tap the season name
 setLang(LANG); updateNutHUD(); syncButtons(); frame();
-window.__k = { get S(){ return S; }, set S(v){ S = v; }, get TOD(){ return TOD; }, set TOD(v){ TOD = v; }, setMode, setSeason, setTime, camera };
+window.__k = { get S(){ return S; }, set S(v){ S = v; }, get TOD(){ return TOD; }, set TOD(v){ TOD = v; }, setMode, setSeason, setTime, camera, get CHESS(){ return CHESS; } };
 </script>
 </body>
 </html>

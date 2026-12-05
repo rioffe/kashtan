@@ -15,7 +15,13 @@ Line numbers below are approximate and drift with every change. Each section of 
   still downloading. Otherwise the fetch would wait for the whole inline script, which is most of the page's 1.7 MB.
 - **Everything is made in code at load time.** Geometry is built vertex by vertex, every texture is painted on a canvas, and all
   sound is synthesised with the Web Audio API. The one binary asset is `models/bather.glb` (the porcelain figurine on the table).
-  Besides that, the only download is the Google Fonts stylesheet.
+  Besides that, the only download is the Google Fonts stylesheet, until a game of chess is started on Dad's board.
+- **Chess, fetched when first wanted.** The rules are [chess.js](https://github.com/jhlywa/chess.js) 1.4.0, from unpkg through
+  the same import map, imported the first time you sit down by the board. The other side is Stockfish 19
+  ([Stockfish.js](https://github.com/nmrugg/stockfish.js), the lite net, single-threaded) in `stockfish/`, started as a Web Worker
+  when the first game begins. A worker must come from the page's own origin, so the engine is kept in the repository rather than
+  fetched from a CDN; the single-threaded build needs no `SharedArrayBuffer`, and so no cross-origin isolation headers, which
+  GitHub Pages cannot send. It talks UCI over `postMessage`.
 - **Deterministic.** One seeded random stream builds the same world on every load.
 - **No server and no saved game.** The only thing kept between visits is the language, in `localStorage['kashtan-lang']`.
 - **Hosting.** It is published as static files on GitHub Pages (https://rioffe.github.io/kashtan/). Locally, serve the folder
@@ -27,6 +33,7 @@ Line numbers below are approximate and drift with every change. Each section of 
 |---------------------|-------------------------------------------------------------------------|
 | `index.html`        | the game                                                                |
 | `models/bather.glb` | the *Young bather* figurine (1.3 MB, meshopt-compressed, ~90k triangles) |
+| `stockfish/`        | the chess engine for a game on Dad's board: Stockfish.js 19.0.1, lite and single-threaded (28 KB of script, a 1.8 MB `.wasm`), GPLv3 (`Copying.txt`; where its source is, in its `README.md`) |
 | `tools/worldmap.py`  | packs Natural Earth's countries (public domain), as the world was in 1984, into `index.html`'s `WORLD` for the map on my wall |
 | `README.md`         | for players: what there is, the controls, the three-tap secrets         |
 | `setting.md`        | the original brief                                                      |
@@ -471,10 +478,11 @@ through `catSurf`, which is `surf` plus, on the ground, the soil of the garden b
 - **Touch.** The stick (`stick.x`, `stick.y`, `stick.m`) is read alongside the keys. The jump, park and back buttons call the same
   functions as the keys.
 - **Picking.** In the room, a `Raycaster` tests a short list of objects: books, lamp parts, window parts, calculator parts, and
-  invisible hit proxies in `desk.pick`. Each object's `userData` says what it is. Outside, the tall house is found by intersecting
+  invisible hit proxies in `desk.pick`. Each object's `userData` says what it is; the hit itself is kept in `desk.hit`, for the
+  chessboard's squares. Outside, the tall house is found by intersecting
   the ray with each house's box in `EAVES` directly, without raycasting the town's meshes.
 - **Three-tap secrets.** Each counts its own taps: the season name (under 450 ms between taps), the tall house (three within
-  1.2 s), and the chessboard (`CHESS.tap`).
+  1.2 s), and the chessboard (`CHESS.tap`, only while no game of my own is on it: then a tap is a move).
 - **Links out.** The book opens the Post machine and the Ferrari opens Riga Downhill (`POST_URL`, `RACE_URL`), both in a new tab.
 
 ### Contextual UI
@@ -522,7 +530,28 @@ Call it after changing the mode, season, time, weather or language.
   the sofa (`worldMap`) is drawn from `WORLD`, which `tools/worldmap.py` packs from Natural Earth: the countries of 1984 on Miller's
   projection, cut as Soviet maps cut it, through the Bering Strait (168.5 W), so the Soviet Union is one mass; the Soviet Union pink and the rest in colours their neighbours have not, Moscow, and Rīga on its gulf. The three
   conkers on the sill each rest on their own lowest point. The chess set (`CHESS`) has lathe-turned pieces from `CH_PROF`; `play(dt)`
-  replays game 6 of Fischer–Spassky 1972, and `reflect()` mirrors the pieces in the board. The figurine is a glTF loaded after the
+  replays game 6 of Fischer–Spassky 1972, and `reflect()` mirrors the pieces in the board.
+  **A game on it** (`CHESS.GM`, in the chess set's block after the replay). Sitting by the board, the card `#chess` (drawn by `ui()`,
+  again only when what is on it changes) takes a side and a level, 1 to 8, and Play (`newGame`). The rules are a chess.js `Chess`
+  (`GM.cj`), the source of truth; the board follows it. Every move, the player's or the engine's, goes through `move(uci)`, which plays
+  it in chess.js and then hands it to `ply(uci)`, the replay's own mover made general: a capture goes off to the taker's end, castling
+  brings the rook round, en passant takes the pawn beside, and a pawn at the far end is lifted off and replaced by one of its side's
+  taken pieces of that kind lying there, or else by a spare. The spares, eight queens, rooks, bishops and knights a side, are extra
+  instances at the end of each kind's `InstancedMesh`, drawn at zero scale and beyond its `count` until called for, so they cost
+  nothing until then. A move made while another is still being drawn waits in `G.queue`: two moves' tracks run together would each
+  start from where the pieces stood before either. The engine (`engine()`, a Worker on `stockfish/stockfish-19-lite-single.js`) is
+  held back by `LEVELS`: its `Skill Level`, a search depth (and at 7 and 8 a time cap), and at levels 1 and 2 a move now and then at
+  random from chess.js's legal moves. Played against each other in Node, each level won 10 to 12 games of 12 from the one below.
+  `ask()` sends `position fen` and `go`; answers are matched to requests by `GM.ask`, so one that comes after a resignation or a new
+  game is dropped; `reply()` plays it after a moment's thought, never sooner. A click (`choose`) resolves to two squares: that of
+  the piece hit and that of the board under the pointer (a tall piece in front can stand over the square meant); a legal
+  destination among them is played, else a piece of mine among them is picked up, lifted 9 mm (`lift`). The marks (`MK`, four
+  `InstancedMesh`es of a square's quad, Lambert-lit so they darken with the room) show the last move, the piece picked up, a dot
+  where it may go, a ring round what it may take, and a red glow under a king in check. Three keeps an `InstancedMesh`'s bounding
+  sphere from the first raycast and tests clicks against it, so `place` clears it whenever a piece moves. `goBack` asks
+  `CHESS.reset()` first, which during a game declines: Esc gets up and leaves the game as it stands, and `CHESS.seat()` puts the
+  eye at my end of the board when I sit down again (further back on a phone held upright, so all eight files fit).
+  The figurine is a glTF loaded after the
   room is built. Each object on the table has a camera preset in `desk.views[k]`, with its orbit limits. The Zenit-3M on the
   bookshelf (`desk.views.zenit`) is built in millimetres and scaled down; its `dmax` keeps the orbit out of the books round its gap
   (`ZEN`), and its metal mirrors an environment of its own, set through `desk.envM` by `CHESS.lod`.
@@ -678,6 +707,7 @@ states.
 | `cam=x,y,z,yaw,pitch` | lock the camera to a fixed view; yaw = atan2(−dx, −dz), pitch = atan2(dy, horizontal distance) |
 | `noui` | hide the overlay |
 | `desk=seat`, `desk=chess`, `desk=<object>` | sit at the table, looking at that object (after `m=window`) |
+| `window.__k.CHESS` | the chess set from the console: `GM` (the game: `cj`, `side`, `lv`, `on`, `over`), `G` (the board: `at`, `tracks`, `queue`), `move('e2e4')`, `play(dt)` to run its clock by hand |
 | `lang=en`, `lang=ru`, `lang=lv`, `phone`, `touch` | language and device class (these work without `s`) |
 | `lamps`, `lampb=<k>` | the street-lamp panel, and a brightness multiplier |
 | `cactus=<age>`, `wo=1`, `lamp=0` | the cactus's age in seasons, window open, desk lamp off |

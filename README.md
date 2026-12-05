@@ -57,6 +57,12 @@ zoom, **Esc** to get up. Click a thing a second time to use it: the calculator s
 and the Formula 1 races downhill in [Riga Downhill](https://rioffe.github.io/riga-downhill/). Click the chessboard to sit
 down on the sofa beside it. Click the Zenit on the bookshelf to look it over, and again to take a picture.
 
+**A game on Dad's chessboard:** sitting by the board, choose on the card to play **White** or **Black** and a **level**
+from 1 (the easiest) to 8 (Stockfish at full strength), then **Play**. Click a piece to pick it up (the squares it may go to
+are marked), then the square it goes to; a pawn that reaches the far end asks what it becomes. The last move's squares stay
+marked, and the king's square glows red in check. **Esc** gets up and leaves the game as it stands (sit down again to go on);
+**Resign** ends it; after a game, **Esc** sets the pieces back.
+
 **On iPad / touch screens:** the stick (bottom left) walks (push it all the way to run); drag anywhere
 to look; ⤒ jumps or clambers onto a roof, and rings the bell on the bike; ↩︎ (under the season's name) does what Esc does;
 P parks the bike. Buttons appear when they apply: *Higher* / *Lower* in the tree, *Kick the trunk*, *Roast chestnuts*,
@@ -68,7 +74,7 @@ Tap (or click) three times in quick succession, about a second for all three:
 
 - **The season's name** (top left): the cat comes to you, even up the tree. On a keyboard, hold **Option / Alt** and
   type **K-I-S** (or **C-A-T**).
-- **The chessboard:** in my room, sit down on the sofa by Dad's chess set, then tap the board three times. It plays
+- **The chessboard:** in my room, sit down on the sofa by Dad's chess set, then (with no game of your own on it) tap the board three times. It plays
   itself the sixth game of Fischer and Spassky, Reykjavík 1972. **Esc** / ↩︎ sets the pieces back.
 - **The tall house across Stabu from the gateway:** while walking (not on the bike), tap the six-storey house three
   times. You go up the stairs, through the attic and out by the hatch onto its roof, with all of Rīga round you and our
