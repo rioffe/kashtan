@@ -32,7 +32,8 @@ bought me when I was twelve: click it and ride round the yard and out into the s
 cactus on the sill, and, on the table, the Post machine book, an Elektronika B3-34 calculator, a porcelain *Young bather*, and a
 1984 Ferrari Formula 1 built from Salvo bricks. Dad's chess set is set up on the sofa, under the political map of the world as it
 was in 1984 (drawn from [Natural Earth](https://www.naturalearthdata.com/)'s public-domain data), and my Zenit-3M camera stands on
-the bookshelf among the books.
+the bookshelf among the books, on my photo album. Load it with a roll of film and take it anywhere: the roll is developed and
+printed the night after you finish it, and in the morning the prints are in the album.
 
 Plays in English, Russian (Русский) or Latvian (Latviešu): pick on the title screen or with the
 EN / RU / LV button (or `?lang=ru`, `?lang=lv`).
@@ -55,7 +56,7 @@ the lamp (**O**) to switch it on, any book on the shelf to open the [Post machin
 Click the chair (**X**) to sit at the table, then click anything on it to look closer: drag to turn it, scroll to
 zoom, **Esc** to get up. Click a thing a second time to use it: the calculator switches on, the book opens the Post machine,
 and the Formula 1 races downhill in [Riga Downhill](https://rioffe.github.io/riga-downhill/). Click the chessboard to sit
-down on the sofa beside it. Click the Zenit on the bookshelf to look it over, and again to take a picture.
+down on the sofa beside it. Click the Zenit on the bookshelf to look it over and bring up its card (see *My Zenit* below).
 
 **A game on Dad's chessboard:** sitting by the board, choose on the card to play **White** or **Black** and a **level**
 from 1 (the easiest) to 8 (Stockfish at full strength), then **Play**. Click a piece to pick it up (the squares it may go to
@@ -63,9 +64,28 @@ are marked), then the square it goes to; a pawn that reaches the far end asks wh
 marked, and the king's square glows red in check. **Esc** gets up and leaves the game as it stands (sit down again to go on);
 **Resign** ends it; after a game, **Esc** sets the pieces back.
 
+**My Zenit:** on its card on the bookshelf, load a roll of **Svema Foto-64** (black and white) or **ORWO NC 19** (colour),
+thirty-six frames, then **Take it**: it goes with you, its frame count at the top of the screen. **Z** puts it to your eye wherever you
+are (walking, up the tree, lying in the grass, at my window, sitting at my table or by the chessboard; not on the bike), and
+**Z** or **Esc** lowers it. Click (or **Space**) to take the picture, and again to wind the film on; drag to aim. Under the
+frame are the shutter speed (**B**, 1/30 to 1/500) and the aperture (f/3.5 to f/16). They start *by the table* on the film's
+box, set for the weather and the hour; turn either to set them by hand: the **wheel** or **< >** for the speed, **Shift** and
+the wheel or **- +** for the aperture, and the pill beside them goes back to by the table. On **B** the shutter stays open for as
+long as you hold the button (or Space) down, for the night. A slow speed held in your hands comes out shaken; rest the camera on
+something (sit, lie down, stand by the chestnut's trunk, against a wall or the fence) and *braced* shows under the frame. Prints
+come out as many stops over or under as the settings were for the light, and the lens focuses on what is in the middle of the
+frame: wide open, close up, what is nearer and further goes soft. **Rewind** on the card winds a roll back before its end.
+
+**The album:** from half past nine at night by the game's clock Dad and I develop and print each finished roll, and from five
+in the morning the prints are in the album under the Zenit (click it, or **The album** on the card). **← / →** (or **A / D**)
+turn the leaves, or click a page; click a print to see it large, with what it was taken at, to **Save** it as a JPEG or
+**Take it out** of the album. **Esc** shuts it. Click the Zenit's place on the shelf to put the camera back. The pictures are
+kept in your browser.
+
 **On iPad / touch screens:** the stick (bottom left) walks (push it all the way to run); drag anywhere
 to look; ⤒ jumps or clambers onto a roof, and rings the bell on the bike; ↩︎ (under the season's name) does what Esc does;
-P parks the bike. Buttons appear when they apply: *Higher* / *Lower* in the tree, *Kick the trunk*, *Roast chestnuts*,
+P parks the bike; 📷 raises the Zenit (under ↩︎ while sitting), and through it a tap takes the picture, ‹ › under the frame
+set the speed and the aperture, and on B a finger held down holds the shutter open. Buttons appear when they apply: *Higher* / *Lower* in the tree, *Kick the trunk*, *Roast chestnuts*,
 *Build a snowman*. Tap the window, the lamp, a book or anything on the table in my room.
 Tip: in Safari, *Share → Add to Home Screen* runs it full-screen.
 

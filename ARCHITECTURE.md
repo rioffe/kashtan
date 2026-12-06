@@ -1,18 +1,18 @@
 # Architecture
 
-How Kashtan is put together, as of November 2026.
+How Kashtan is put together, as of December 2026.
 
 Line numbers below are approximate and drift with every change. Each section of `index.html` opens with a banner comment
 (`/* ====== name ====== */` for the big ones, `/* ---------- name … */` for the parts inside them), so search for the banner.
 
 ## At a glance
 
-- **One page, no build step.** The whole game is `index.html`: about 12,500 lines and 1.7 MB, of which the first hundred are the
+- **One page, no build step.** The whole game is `index.html`: about 13,500 lines and 1.9 MB, of which the first hundred are the
   HTML and CSS of the overlay and the rest is a single `<script type="module">`.
 - **Three.js 0.160 from unpkg**, through an import map. The page also imports `mergeGeometries` / `mergeVertices` / `toCreasedNormals` from the addons,
   and fetches `GLTFLoader` and the meshopt decoder only when the room needs the figurine. Two `modulepreload` links (after the
   import map, which must come first) start fetching `three.module.js` and `BufferGeometryUtils.js` while the rest of the page is
-  still downloading. Otherwise the fetch would wait for the whole inline script, which is most of the page's 1.7 MB.
+  still downloading. Otherwise the fetch would wait for the whole inline script, which is most of the page's 1.9 MB.
 - **Everything is made in code at load time.** Geometry is built vertex by vertex, every texture is painted on a canvas, and all
   sound is synthesised with the Web Audio API. The one binary asset is `models/bather.glb` (the porcelain figurine on the table).
   Besides that, the only download is the Google Fonts stylesheet, until a game of chess is started on Dad's board.
@@ -23,7 +23,9 @@ Line numbers below are approximate and drift with every change. Each section of 
   fetched from a CDN; the single-threaded build needs no `SharedArrayBuffer`, and so no cross-origin isolation headers, which
   GitHub Pages cannot send. It talks UCI over `postMessage`.
 - **Deterministic.** One seeded random stream builds the same world on every load.
-- **No server and no saved game.** The only thing kept between visits is the language, in `localStorage['kashtan-lang']`.
+- **No server and no saved game.** What is kept between visits, all in the browser: the language
+  (`localStorage['kashtan-lang']`), my Zenit's state (`localStorage['kashtan-zenit']`: the roll in it, the rolls at the lab and
+  printed, the dials), and the pictures taken with it (IndexedDB `kashtan-photos`). See [My Zenit and the album](#my-zenit-and-the-album).
 - **Hosting.** It is published as static files on GitHub Pages (https://rioffe.github.io/kashtan/). Locally, serve the folder
   (`python3 -m http.server 8765`), because a browser won't fetch the `.glb` for a page opened as a file.
 
@@ -45,39 +47,40 @@ The script runs from top to bottom, and the sections below are in that order.
 
 | Line   | Banner                                    | What's there |
 |-----:|---------------------|--------------------------------------|
-| 1      | `<head>`, `<body>`                        | CSS; the import map; the DOM overlay (title card, HUD, caption, button bar, touch controls, fade) |
-| 118    | utilities                                 | seeded RNG (`rng`, `rnd`, `pick`, `mkRng`), math (`clamp`, `smooth`, `lerp`, `wrapA`, `yawTo`), noise (`vnoise`, `fbm`, `stainNoise`), `tex()`, `phoneSized`, `spent`, the window-light ranks (`rankAlpha`, `winLit`, `winShare`), canvas painters (`stains`, `reflect`) |
-| 214    | renderer                                  | `renderer`, `scene`, `camera`; the shared uniforms; the base material hooks (`snowify`, `swayify`, `bendify`) and several chained ones (`roofWear`, `wetRoof`, `leafGlow`, `leafWet`); chimneys |
-| 421    | textures                                  | shared canvas textures: grass, dirt, bark, the blossom candles, `dotTex` (the soft dot every particle uses), flame |
-| 657    | world layout                              | the coordinates and dimensions everything else reads; the region tests (`inHome`, `onStreet`, `synWalk`, `inChurch`); the street lamps (`LAMP`, `lampLit`) |
-| 785    | lights & sky                              | hemisphere light, `sun` plus the far shadow map (`sunFar`) and its `ShaderChunk` patch; sky dome; stars |
-| 839    | ground & road                             | the ground, the lane, verges |
-| 994    | the building                              | the apartment house, its entrances and windows, the entrance lamp; then paths and overgrowth |
-| 1405   | my room                                   | the room behind the third-floor window: furniture, books, desk lamp, calculator, Easter cactus, figurine, Salvo Ferrari, Dad's chess set; desk views; picking |
-| 2836   | the chestnut tree                         | branch growth, leaves, blossom candles, husks, leaf litter, the climbing perches (`PERCH`) |
-| 3205   | the road: garages                         | the garage row |
-| 3281   | gardens                                   | plots, sheds, orchard, the leafy bushes (`LEAFY`), fruit trees, beds and crops, the rowan, the workshops |
-| 4482   | what you can stand on                     | `surf()`, `bedY()`, `catSurf()`, ladders |
-| 4519   | Virginia creeper … snowmen                | the creeper, lying snow, flowers (`FLORA`), peonies and dahlias (`BORDER`), bulbs, snowmen |
-| 5705   | the old city                              | the Art Nouveau facade sheet (`AN`), houses assembled from it, balconies, `buildBlock` over the grid; the back lots |
-| 7260   | St. Gertrude's                            | the church, its square and lindens, `CHURCH_CLOCK` |
-| 7872   | the Great Choral Synagogue                | the synagogue, its yard, railing and lindens |
-| 8613   | smoke from the chimneys                   | `CHSMOKE` |
-| 8666   | weather                                   | clouds, rain, puddles, `updateWeather` |
-| 8792   | icicles                                   | |
-| 8833   | particles & creatures                     | `class Fall`, snowfall, fireflies, falling leaves, chestnuts, birds, the fire; fallen leaves and `LEAFCOV` |
-| 9386   | the neighbourhood cat                     | `cat`, `POSES`, `catEpisode`, `catRoute`, `updateCat` |
-| 10008  | my Orlyonok                               | the bicycle, `BIKE` |
-| 10623  | Hanukkah                                  | `HK`: the menorah, its candles and flames, the latkes, the dreidel and the kopecks, made on the first three taps on the sill in December; `hkTap`, `hkCatIn`, `hkFeedAt`, `hkHold`, `hkUpdate`; `roomWin`, `hkView`: my window seen through from the yard |
-| 11268  | New Year trees in the windows             | `XMAS`, `xmasTrees`, `xmasAt`: the holiday film's trees in four windows, mid-December to mid-January |
-| 11358  | season & time                             | `S`, `TOD`, the sun over Rīga, `SP()`, colour keys, `WEATHERS`, `updateEnv`, `updateSeasonal` |
-| 11518  | camera & controls                         | `mode`, input handlers, `setMode`, `goBack`, climbing, jumping, the tall house's roof |
-| 11712  | interactions                              | `shake` (kick the trunk), `roast` |
-| 11734  | audio                                     | `sfx` |
-| 11890  | UI / languages                            | `I18N`, `tr`, `caption`, the button bar, HUD, `syncButtons`, `syncCtx` |
-| 12120  | touch                                     | the stick and buttons |
-| 12138  | begin                                     | the Begin button |
-| 12147  | main loop                                 | `walkStep`, the shaders compiled ahead (`compileFor`, `inSight`, `WARM`, `warmShaders`), `freeCanvases`, `frame()`, the URL debug harness, start-up |
+| 1      | `<head>`, `<body>`                        | CSS; the import map; the DOM overlay (title card, HUD, caption, button bar, touch controls, the chess and Zenit cards, the Zenit's finder, the album, fade) |
+| 263    | utilities                                 | seeded RNG (`rng`, `rnd`, `pick`, `mkRng`), math (`clamp`, `smooth`, `lerp`, `wrapA`, `yawTo`), noise (`vnoise`, `fbm`, `stainNoise`), `tex()`, `phoneSized`, `spent`, the window-light ranks (`rankAlpha`, `winLit`, `winShare`), canvas painters (`stains`, `reflect`) |
+| 359    | renderer                                  | `renderer`, `scene`, `camera`; the shared uniforms; the base material hooks (`snowify`, `swayify`, `bendify`) and several chained ones (`roofWear`, `wetRoof`, `leafGlow`, `leafWet`); chimneys |
+| 566    | textures                                  | shared canvas textures: grass, dirt, bark, the blossom candles, `dotTex` (the soft dot every particle uses), flame |
+| 802    | world layout                              | the coordinates and dimensions everything else reads; the region tests (`inHome`, `onStreet`, `synWalk`, `inChurch`); the street lamps (`LAMP`, `lampLit`) |
+| 930    | lights & sky                              | hemisphere light, `sun` plus the far shadow map (`sunFar`) and its `ShaderChunk` patch; sky dome; stars |
+| 984    | ground & road                             | the ground, the lane, verges |
+| 1139   | the building                              | the apartment house, its entrances and windows, the entrance lamp; then paths and overgrowth |
+| 1550   | my room                                   | the room behind the third-floor window: furniture, books, desk lamp, calculator, Easter cactus, figurine, Salvo Ferrari, Dad's chess set; desk views; picking |
+| 3136   | the chestnut tree                         | branch growth, leaves, blossom candles, husks, leaf litter, the climbing perches (`PERCH`) |
+| 3505   | the road: garages                         | the garage row |
+| 3581   | gardens                                   | plots, sheds, orchard, the leafy bushes (`LEAFY`), fruit trees, beds and crops, the rowan, the workshops |
+| 4782   | what you can stand on                     | `surf()`, `bedY()`, `catSurf()`, ladders |
+| 4819   | Virginia creeper … snowmen                | the creeper, lying snow, flowers (`FLORA`), peonies and dahlias (`BORDER`), bulbs, snowmen |
+| 6005   | the old city                              | the Art Nouveau facade sheet (`AN`), houses assembled from it, balconies, `buildBlock` over the grid; the back lots |
+| 7560   | St. Gertrude's                            | the church, its square and lindens, `CHURCH_CLOCK` |
+| 8172   | the Great Choral Synagogue                | the synagogue, its yard, railing and lindens |
+| 8913   | smoke from the chimneys                   | `CHSMOKE` |
+| 8966   | weather                                   | clouds, rain, puddles, `updateWeather` |
+| 9092   | icicles                                   | |
+| 9133   | particles & creatures                     | `class Fall`, snowfall, fireflies, falling leaves, chestnuts, birds, the fire; fallen leaves and `LEAFCOV` |
+| 9686   | the neighbourhood cat                     | `cat`, `POSES`, `catEpisode`, `catRoute`, `updateCat` |
+| 10308  | my Orlyonok                               | the bicycle, `BIKE` |
+| 11009  | Hanukkah                                  | `HK`: the menorah, its candles and flames, the latkes, the dreidel and the kopecks, made on the first three taps on the sill in December; `hkTap`, `hkCatIn`, `hkFeedAt`, `hkHold`, `hkUpdate`; `roomWin`, `hkView`: my window seen through from the yard |
+| 11697  | New Year trees in the windows             | `XMAS`, `xmasTrees`, `xmasAt`: the holiday film's trees in four windows, mid-December to mid-January |
+| 11787  | season & time                             | `S`, `TOD`, the sun over Rīga, `SP()`, colour keys, `WEATHERS`, `updateEnv`, `updateSeasonal` |
+| 11947  | camera & controls                         | `mode`, input handlers, `setMode`, `goBack`, climbing, jumping, the tall house's roof |
+| 12147  | interactions                              | `shake` (kick the trunk), `roast` |
+| 12169  | audio                                     | `sfx` |
+| 12336  | UI / languages                            | `I18N`, `tr`, `caption`, the button bar, HUD, `syncButtons`, `syncCtx` |
+| 12663  | touch                                     | the stick and buttons |
+| 12681  | my Zenit                                  | `FILMS`; the darkroom, `develop` (run in a worker by `DARKROOM`); `PHOTOS` (IndexedDB); `photoCaption`, `photoSettings`; `ZENIT`: carrying it, the finder, the dials and the exposure, the depth pass, `capture`, the lab; `ALBUM` |
+| 13134  | begin                                     | the Begin button |
+| 13143  | main loop                                 | `walkStep`, the shaders compiled ahead (`compileFor`, `inSight`, `WARM`, `warmShaders`), `freeCanvases`, `frame()`, the URL debug harness, start-up |
 
 ## Lifecycle
 
@@ -87,7 +90,7 @@ Nearly all of the script is top-level code that builds something and adds it to 
 pipeline and no asynchronous world building, so by the last line of the script the whole town exists. Source order is
 execution order, and that matters for the random stream (see [The seeded world](#the-seeded-world)).
 
-Function declarations are hoisted, which is why a hook like `shaderChain` (defined around line 4239) can be used by `winLit`
+Function declarations are hoisted, which is why a hook like `shaderChain` (defined around line 5009) can be used by `winLit`
 near the top of the file.
 
 The last lines call `setLang(LANG)`, `updateNutHUD()` and `syncButtons()`, then start the loop with `frame()`. While the title
@@ -149,7 +152,9 @@ trip into my room went from compiling 112 shaders in one frame (1.5 s with the p
 3. Computes `sp = SP(S)`, then calls `updateSeasonal(sp)` (which does nothing unless `S` has moved), `updateEnv(sp)` (sun, sky,
    fog, lights and the shared uniforms), `updateSeasonHUD()` and `updateCandles(t)`.
 4. Moves the camera for the current mode (see [The player](#the-player)).
-5. Keeps the sky dome and stars centred on the camera, and shows the room only when the camera is in it or close by.
+5. Keeps the sky dome and stars centred on the camera, and shows the room only when the camera is in it or close by. Then
+   `hkView()`, and `ZENIT.update(dt)`: the finder's narrower view as the camera comes up or down, the dials, and the rolls at
+   the lab.
 6. Runs the tree shake; spawns falling leaves, chestnuts and petals; updates the particle systems; runs the per-frame LOD (sets
    `lodU.eye` and calls each `lod()`); advances chess playback, the bike, falling petals and chimney smoke.
 7. Runs the weather (`updateWeather`), picks random weather while drifting, and moves the snowfall around the camera.
@@ -157,7 +162,9 @@ trip into my room went from compiling 112 shaders in one frame (1.5 s with the p
    snowmen, the window sashes, and the lit window as seen from outside.
 9. Updates the fire and its sparks.
 10. Calls `syncCtx()` for the context buttons, applies any debug overrides, and sets the leaf-glow uniforms.
-11. Calls `CHESS.reflect()`, which renders the pieces into a small render target for the board's lacquer, and
+11. Calls `ZENIT.capture()`, which draws a picture taken this frame and reads it back (see
+    [Taking a picture](#taking-a-picture)); returns here if the album is open, since nothing behind it shows. Then calls
+    `CHESS.reflect()`, which renders the pieces into a small render target for the board's lacquer, and
     `HK.refl.draw()`, which renders the cat, the cactus, the latkes and the conkers for my window's glass at Hanukkah, then
     `renderer.render(scene, camera)` (but not until the first frame's shaders are ready; see [The first frame](#the-first-frame)).
 12. Calls `warmShaders()`, which compiles the next shader ahead of time (see [Shaders compiled ahead](#shaders-compiled-ahead)).
@@ -216,7 +223,8 @@ flowchart TD
 - `WebGLRenderer` with antialiasing, ACES filmic tone mapping and PCF soft shadows. The pixel ratio is capped at 2, or 1.5 on
   touch screens.
 - One `PerspectiveCamera`: 62°, near 0.1, far 2500, Euler order `YXZ`. The player's view is `cam.yaw` / `cam.pitch`. At the desk
-  the camera instead orbits a target (`desk.views[…]`).
+  the camera instead orbits a target (`desk.views[…]`), except while the Zenit is up: then it stays where it is and turns by
+  `desk.look`. Through the Zenit's finder the field of view narrows to the lens's (see [Carrying it](#carrying-it)).
 - `FogExp2`, its colour and density following the sky, snow, night and rain.
 - The sky is an 1800 m sphere with a gradient shader (horizon to zenith by the sun's elevation, a sun disc and glow, the moon)
   that follows the camera, plus two `Points` star fields.
@@ -414,12 +422,14 @@ the camera stays where it was put. Some state lives inside a mode:
 - **In `walk`:** `BIKE.riding`; `body.roof`, set while on the tall house's roof; `body.mantle`, set while clambering onto
   something; `body.vy`, while jumping or falling.
 - **In `window`:** `desk.on`, set while sitting at the table or on the sofa; `desk.f`, the object being looked at; `winOpen`, the
-  sash.
+  sash; `desk.look`, the eye's own yaw and pitch while sitting with the Zenit up.
+
+The Zenit at the eye (`ZENIT.up`) is not a mode: it comes up over any of them where `canUp()` allows it.
 - **In `climb`:** `perch`, an index into `PERCH`, and the offset along the branch on perches that have one.
 
 `setMode(m)` makes the transitions. Short moves tween the camera (`goTo`, eased over about two seconds), and moves between
 distant places fade to black and jump (`fadeThen` calling `place`). `goBack()` is the one "back" action, bound to Esc, G and
-the touch screen's back button. It unwinds the innermost state first: the chess position, then the desk view, then standing up,
+the touch screen's back button. It unwinds the innermost state first: the Zenit down from the eye, the chess position, then the desk view, then standing up,
 getting off the bike, coming down from the roof, and finally back to walking.
 
 ```mermaid
@@ -472,9 +482,13 @@ through `catSurf`, which is `surf` plus, on the ground, the soil of the garden b
 ### Input
 
 - **Keyboard.** `keys` is the set of held key codes, read every frame for movement. The `keydown` handler maps one-shot keys to
-  actions. Alt + a letter feeds the cat secret.
+  actions. Alt + a letter feeds the cat secret. Z raises and lowers the Zenit; through its finder Space and Enter are the release (held, on B; the
+  `keyup` shuts it), `,` `.` turn the speed and `-` `=` the aperture. While the album is open, `ALBUM.key` takes every key.
 - **Pointer.** Dragging turns `cam.yaw` / `cam.pitch`, or orbits the view at the desk, where the wheel zooms. Two fingers on a
-  touch screen walk forward.
+  touch screen walk forward. Through the Zenit's finder a drag turns more slowly, by as much as the view is narrower
+  (`ZENIT.lookK`), and sitting it turns `desk.look`. The finder's own listeners are on `window` in the capture phase, so they
+  see the pointer before anything else does: a click on the canvas is the release or the wind-on lever and goes no further
+  (it never picks a chess piece), B's press opens the shutter and its release shuts it, and the wheel turns the dials.
 - **Touch.** The stick (`stick.x`, `stick.y`, `stick.m`) is read alongside the keys. The jump, park and back buttons call the same
   functions as the keys.
 - **Picking.** In the room, a `Raycaster` tests a short list of objects: books, lamp parts, window parts, calculator parts, and
@@ -554,7 +568,8 @@ Call it after changing the mode, season, time, weather or language.
   The figurine is a glTF loaded after the
   room is built. Each object on the table has a camera preset in `desk.views[k]`, with its orbit limits. The Zenit-3M on the
   bookshelf (`desk.views.zenit`) is built in millimetres and scaled down; its `dmax` keeps the orbit out of the books round its gap
-  (`ZEN`), and its metal mirrors an environment of its own, set through `desk.envM` by `CHESS.lod`.
+  (`ZEN`), and its metal mirrors an environment of its own, set through `desk.envM` by `CHESS.lod`. Taken off the shelf it is
+  `ZENIT`'s (see [My Zenit and the album](#my-zenit-and-the-album)); the album it stands on opens `ALBUM`.
   The books on the shelf are cloth-bound hardbacks (rounded spine, boards proud of the page block, headbands, foil bands, some
   with a label) and a few paperbacks, all in two merged meshes, cloth and pages. Their sizes and colours still come from the world's
   `rng`; their styles from a sequence of their own. A book leans only into a real gap (never the Zenit's), turned about its bottom
@@ -626,6 +641,112 @@ Call it after changing the mode, season, time, weather or language.
   lets its canvases go (`freeCanvases`) and shows it only in the season. The films that draw their own trees (holiday,
   Hanukkah, the cat) are set after mid-January (`S` 0.42–0.45), so the two sets never meet.
 
+## My Zenit and the album
+
+Everything to do with the camera is in *my Zenit*, after the touch controls: `FILMS`; the darkroom, `develop`, run in a worker by
+`DARKROOM`; the store, `PHOTOS`; what is written under a print, `photoCaption` and `photoSettings`; the camera, `ZENIT`; and the
+album, `ALBUM`.
+
+```mermaid
+flowchart TD
+    SHELF["the shelf: its card (load a roll, Take it, Rewind)"] --> CARRY["carried: n/36 at the top"]
+    CARRY -- "Z, or the camera button" --> UP["at the eye: the finder, the dials"]
+    UP -- "click or Space (B: held)" --> CAP["capture(): drawn into the canvas and read back; the depth pass"]
+    CAP --> DEV["develop(), in a worker"] --> DB["PHOTOS (IndexedDB)"]
+    CARRY -- "the 36th frame, or Rewind" --> LAB["st.rolls: at the lab, developed at night, printed by morning"]
+    LAB & DB --> ALB["ALBUM"]
+```
+
+### Carrying it
+
+The Zenit-3M stands on the bookshelf (`desk.zen`, built with the room). Looking at it (`desk.f === 'zenit'`), the card `#zcard`
+loads a roll (`load`), takes the camera (`take`: the shelf's model hidden, `Z.carried` set), rewinds a roll before its end
+(`rewind`), or opens the album. A click on its place on the shelf while it is carried puts it back (`putBack`). `ZENIT.st()` is
+the state kept in `localStorage['kashtan-zenit']`: the roll in the camera (`{ id, film, n }`), the rolls taken out of it
+(`rolls`, each `{ id, film, n, stage, t }`), and the dials (`set`).
+
+`canUp()` says whether it can come to the eye: carried, not on the bike, the album shut, no tween or fade running, in any mode
+(though not while clambering onto something). `raise()` and `lower()` toggle `body.finder`, which hides the bar and the other
+controls and shows `#finder`: a 3:2 frame (`rect()`, as large as fits with room for the caption and the dials), the dark of the
+eyepiece round it, the info line (`#finfo`) and the dials (`#fset`). Over 0.3 s `ZENIT.update` narrows `camera.fov` to
+`fovFor()`, the angle at which the frame shows just what the Industar-50 sees on a 36 × 24 frame (27° high), and scales
+`lodU.d` by the zoom, so the near meshes are drawn as far as they now look. Sitting (`desk.on`), the camera stops orbiting its
+target: `raise` reads the eye's direction into `desk.look`, a drag turns that, and `lower` puts `desk.ct` along the last look,
+so the eye eases back to the view's target.
+
+### Settings and exposure
+
+The dials are the Zenit-3M's speeds (`SPEEDS`: B, 1/30 to 1/500) and the Industar-50's stops (`STOPS`: f/3.5 to f/16). With
+`st.set.auto` they follow `TABLE`, the exposure table on the film's box, read from `sceneEV(Z.lp)`. `sceneEV(place)` is the
+light as a meter would have read it, in EV at ISO 100 (the Zenit-3M had no meter): by day from the weather and the snow; by
+night our dark yard, a lit street or the fire; in my room the larger of the window's light and the lamp's (or the candles').
+Below about EV 10 the table has nothing, and it gives 1/30 at f/3.5. While the camera is up, two things are refreshed every
+0.3 s: `Z.lp`, whose light it is (`lightOf(describe())`: a thing in my room, such as the chessboard, by the room's light even
+with the window behind it), and `Z.br`, whether the camera is rested on something (`braced()`).
+
+A picture's error in stops is `sceneEV − ISO − log2(N² / t)`, plus a little noise (more by the table). It is softened (`se`:
+far under, the film still catches a little; over, the negative's latitude, then pale) and added to `base(place)`, how much
+brighter a rightly exposed print is than the game's own picture of the moment. The sum is the exposure the picture is drawn at,
+through `renderer.toneMappingExposure`, so nothing is compiled for it. The darkroom's printer then makes up most of an
+under-exposure and some of an over-exposure (`gain`), and the grain coarsens the more it was under.
+
+B is held: the canvas's `pointerdown` (or Space's `keydown`) opens it (`openB`), and letting go shuts it (`closeB`, at least
+0.05 s and at most 30 s). The picture is drawn at the close, as one frame, so what moves while it is open is not blurred. Not
+braced, a shutter open longer than a hand can hold still is smeared along `shakePath`: about 60 px of drift for a second open,
+a straight line for a short smear and a wandering one for a long one.
+
+`braced()` is true in every mode but walking; walking, it is true on a roof, near the chestnut's trunk or the rowan's, and where
+any of eight probes 0.75 m round the eye finds a place you can't walk (`walkable`, the walking's own bounds) or a surface
+(`surf`) more than 0.9 m above your feet.
+
+### Taking a picture
+
+A click through the finder sets `Z.pending`, and `ZENIT.capture()` draws the picture in that same frame, before the main render:
+
+1. The camera is set to the lens (`FOV`, aspect 1.5), the pixel ratio raised on small screens (so a print is up to 1800 px
+   wide), the viewport set to a 3:2 corner of the canvas, and the scene drawn there at the exposure above, the chess lacquer's
+   and the window glass's passes first.
+2. The corner is copied out of the canvas into a 2D canvas (`drawImage`) before the page shows the canvas. It is not drawn into
+   a render target: in three.js 0.160 a render target without the screen's tone mapping and colour space gets shader variants
+   of its own, and the first picture would compile every material in view.
+3. The depth pass (`depthMap`) draws the scene again, at half size, into `DEP.rt`, a render target dressed as the screen.
+   `isXRRenderTarget` and the screen's colour space make three.js choose the screen's own programs. Its buffers match the
+   canvas's (as many samples, RGBA8 colour, depth with stencil as `UnsignedInt248Type`), because ANGLE on Metal builds a
+   pipeline for each program and each set of attachment formats: with other formats the first picture rebuilt every pipeline
+   in view and stopped the game for 3.4 s on a cold cache, against 57 ms now. A small `ShaderMaterial`, compiled when the
+   camera comes up, copies the depth texture into `DEP.rt2` packed into RGB bytes; that is read back, decoded into metres and
+   stretched to full size. The shadow maps are not redrawn for it. `dropDepth()` lets it all go when the camera comes down.
+4. `focusOf` picks where the lens was focused: the 30th percentile of the depth in the middle of the frame (the nearer of what
+   is there), no nearer than 0.65 m, and infinity beyond 600 m.
+5. The camera and the viewport are put back, and the frame is drawn as usual.
+
+`develop(px, w, h, P)` prints it. It is a self-contained function, so `DARKROOM` runs its source in a worker made from a Blob
+(or, where a worker can't be made, on the main thread a moment later). In order: the depth of field (`P.dof`), the shake
+(`P.shake`), halation; then for each pixel the lens's softness and darkening towards the corners, the printer's gain, the
+first frame's light-struck edge (`P.fog`), the film's curve and the paper (Svema Foto-64 black and white on a warm, contrasty
+paper; ORWO NC 19 colour, less saturated, its shadows towards cyan) and the grain; and last the dust and, now and then, a hair.
+The depth of field is the thin lens's circle of confusion for 50 mm on a 36 mm-wide frame,
+`K = 2500 / (N (s − 50)) · (w / 36) / 2` px per unit of `(d − s) / d`, capped at 40 px on an 1800 px print, worked out in
+layers at a half and a quarter of the size with box blurs: the far field drawn only from what is behind (so a sharp thing in
+front doesn't bleed into the blur round it), the near field laid over everything round it with soft edges.
+
+The finished picture goes to `PHOTOS.put` as a JPEG, with a 720 px copy for the album's pages (`thumb`) and `meta`:
+`describe()`'s place and subject (the biggest thing in the frame, the nearer its middle the better), the date and the time,
+`ev` and `err`, and `set` (the speed, the aperture, by the table or not, B, braced, the focus distance).
+
+### The lab and the album
+
+At the 36th frame, or on Rewind, the roll goes into `st.rolls` at the `'lab'` stage. `lab()` moves it to `'dev'` at night by
+the game's clock (21:30 to 4:00), with a caption, and to `'printed'` by day from 5:00, with another. A roll left at the lab
+more than eight hours of real time is printed when the page next opens. `PHOTOS` is IndexedDB `kashtan-photos`, store `frames`,
+keyed `roll:n`; where it can't be opened (a private window), and until a frame is safely in, frames are kept in memory.
+
+`ALBUM` is a book in the DOM (`#album`): leatherette boards, black card leaves turned with CSS transforms, prints in corner
+slits (deckled for black and white), each captioned in hand by `photoCaption` in the language of the moment. A click shows a
+print large (`#lb`) with its settings line (`photoSettings`, its f-numbers with a decimal comma in Russian and Latvian), Save
+(the full JPEG) and Take it out, which asks first, then deletes the frame from IndexedDB, revokes its object URLs and lays the
+leaves out again round the gap. While the album is open, `frame()` skips the main render.
+
 ## Audio
 
 All sound is in `sfx`, a closure module created when you press Begin. Nothing is sampled: every sound is built from oscillators,
@@ -647,7 +768,8 @@ filtered noise and gain envelopes.
 - **The wind.** The gusts that sway the plants (`windU`) are set by the audio tick. Until Begin, the wind holds at its starting
   value.
 - **One-shots.** The game calls `thump`, `step(kind)`, `crunch`, `pop`, `pick`, `meow`, `creak`, `click`, `tick`, `tock`,
-  `bell`, `flutter` and `thunk`.
+  `bell`, `flutter` and `thunk`; the Zenit `shutter`, `load` and `rewind`, and `tick` for a click of its dials; the album
+  `page`.
 
 ## UI and languages
 
@@ -659,7 +781,10 @@ The DOM overlay is in the HTML at the top of the file:
 - `#caption`
 - `#ui`, which holds the context buttons (`#ctx`), the bar (`#bar`, with groups for season, time, weather, view and options) and
   the hint line (`#hint`)
-- the touch controls (`#stick`, `#jumpBtn`, `#parkBtn`, `#backBtn`)
+- the touch controls (`#stick`, `#jumpBtn`, `#parkBtn`, `#backBtn`, and `#zenBtn`, which raises the Zenit)
+- the cards: `#chess` (a game on Dad's board) and `#zcard` (my Zenit on the shelf)
+- `#zen` (the Zenit's frame counter, top right), and `#finder`: the 3:2 frame, its info line `#finfo` and the dials `#fset`
+- `#album`, the album, with `#lb` for a print looked at large
 - `#fade`
 - `#lampdbg`
 
@@ -671,6 +796,11 @@ To add a line, write it in English where it is used, then add the same English s
 translations. If the key is missing, the line shows in English in all three languages.
 
 The language comes from `?lang=`, then `localStorage`, then `navigator.language`, and otherwise defaults to English.
+
+The body's classes say what is on screen, and the CSS lays the overlay out from them: `touch`, `finder` (the Zenit at the eye:
+the bar, the pills, the cards and the stick hidden, the caption above the frame), `album`, and `sit` (sitting: on a touch screen
+the camera button (`#zenBtn`) goes under the back button, clear of the cards). Phone layouts are checked at several sizes, upright and on their side, for
+anything drawn over anything else.
 
 ## Devices and memory
 
@@ -687,6 +817,10 @@ An iPhone once ran out of memory loading the page (commit `0795c05`). The fixes 
 
 Hanukkah's things are built only when the sill is first set for it, and then hold about 17 MB of geometry; on phones their
 canvases are smaller (coin faces 256², the dreidel's sides 256 wide).
+
+The Zenit's depth pass holds two render targets and a readback buffer only while the camera is up (`dropDepth` on lowering).
+A picture is at most 1800 px wide, its canvases shrunk to 1×1 once encoded, and the album revokes its object URLs when it
+shuts or a print is taken out.
 
 So don't hold on to canvases or vertex arrays after building, and try changes on a phone, or at least with `?phone`.
 
@@ -706,20 +840,29 @@ states.
 | `m=window`, `m=climb`, `m=lie` | switch to that mode shortly after start |
 | `cam=x,y,z,yaw,pitch` | lock the camera to a fixed view; yaw = atan2(−dx, −dz), pitch = atan2(dy, horizontal distance) |
 | `noui` | hide the overlay |
-| `desk=seat`, `desk=chess`, `desk=<object>` | sit at the table, looking at that object (after `m=window`) |
+| `desk=seat`, `desk=chess`, `desk=<object>` | sit at the table, looking at that object (after `m=window`); `desk=zenit` stands at the shelf by the Zenit's card |
+| `zenit=svema`, `zenit=orwo` | the Zenit carried, a roll of that film loaded |
 | `window.__k.CHESS` | the chess set from the console: `GM` (the game: `cj`, `side`, `lv`, `on`, `over`), `G` (the board: `at`, `tracks`, `queue`), `move('e2e4')`, `play(dt)` to run its clock by hand |
 | `lang=en`, `lang=ru`, `lang=lv`, `phone`, `touch` | language and device class (these work without `s`) |
 | `lamps`, `lampb=<k>` | the street-lamp panel, and a brightness multiplier |
 | `cactus=<age>`, `wo=1`, `lamp=0` | the cactus's age in seasons, window open, desk lamp off |
 | `*at`, `*log` and others (`catat`, `bushat`, `flowat`, `gladat`, `bulblog`, `catlog`, `bikeride`, `talltap`, `chessct`, …) | place the camera at a given plant or the cat, fast-forward a system, or log its numbers; see the block at the end of *main loop* |
 
-**Console.** `window.__k` exposes `S`, `TOD`, `setMode`, `setSeason`, `setTime` and `camera`. Several `window.__*` overrides are
+**Console.** `window.__k` exposes `S`, `TOD`, `setMode`, `setSeason`, `setTime` and `camera`, and the Zenit (`ZENIT`: `raise`,
+`lower`, `press`, `dial(k, d)`, `cur()`, `sceneEV(place)`, `braced()`, `st()`, `rolls()`) and the store (`PHOTOS.roll(id)`). Several `window.__*` overrides are
 read every frame: `__camLock`, `__wk` (wind), `__wt` (shader clock), `__glowk`, `__catFreeze`, `__fallHold`, `__studio`.
 
 **Headless screenshots.** Headless Chrome with software GL works:
 `--headless=new --use-angle=swiftshader --enable-unsafe-swiftshader --virtual-time-budget=25000 --screenshot=out.png`, with a
 separate `--user-data-dir` for each parallel run. Serve the page from a port other than the one you play on. Rendering on the CPU
 is slow (the street-lamp shader can take minutes a frame), so run it in the background and wait for the PNG.
+
+Headless Chrome on the real GPU is far quicker and shows what a player's machine does: `--headless=new --use-angle=metal
+--enable-gpu --ignore-gpu-blocklist` on a Mac (ANGLE's Metal backend, the same family as Safari's), driven by Puppeteer. Wrap
+`WebGL2RenderingContext.prototype.createProgram` and `requestAnimationFrame` in `evaluateOnNewDocument` to count the shaders
+compiled and time the frames. To see what a first visit costs on Metal, start with an empty shader cache: a fresh
+`--user-data-dir`, and every fragment shader's text changed a little (a dead `discard` with a number of the run's own), so
+nothing already built is reused.
 
 ## Things to keep true
 
@@ -737,6 +880,13 @@ is slow (the street-lamp shader can take minutes a frame), so run it in the back
 - **Put what stands in my window's niche in `roomWin`, not `room`.** It is the part of the room drawn from the yard while the
   menorah is in.
 - **Keep the ground's layers in their order** (see *What lies on the ground*): a new one gets its own height and its own fixed steps of depth.
+- **Draw extra passes with the screen's programs and buffers.** A render target with its own tone mapping or colour space
+  gets its own shader variants (the first use compiles every material in view); one with buffers of other formats than the
+  canvas's makes Metal build every pipeline again. The Zenit draws its picture into the canvas itself and reads it back, and
+  its depth pass uses a target dressed as the screen (`isXRRenderTarget`, the screen's colour space, its sample count, RGBA8
+  and depth with stencil). Check with the shader count before and after, and on Metal with a cold cache.
+- **Keep the finder's input in the capture phase on `window`,** so a click through it is never also a click on the room's
+  things or a chess move.
 - **Keep the number of lights the same in every view.** Every lit material's shader is compiled for the lights in view, and a
   light inside a group that is hidden and shown (the room, say) changes that count whenever the group appears or disappears.
   The calculator's glow used to live inside the room, and the first trip to my window recompiled every lit material in sight.
