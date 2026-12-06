@@ -10,7 +10,7 @@
 <title>Kashtan</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400&family=Inter:wght@400;500&family=Marck+Script&display=swap" rel="stylesheet">
 <style>
   :root{
     --ink:#f4efe6; --ink-dim:rgba(244,239,230,.62); --glass:rgba(18,20,26,.42);
@@ -47,8 +47,9 @@
   #lampdbg.on{display:block} #lampdbg .r{display:flex;justify-content:space-between;align-items:baseline;gap:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-dim)}
   #lampdbg b{font-size:22px;font-weight:600;letter-spacing:0;text-transform:none;color:inherit;font-variant-numeric:tabular-nums;cursor:pointer}
   #lampdbg input{width:100%;margin:6px 0 4px;accent-color:#e8b864} #lampdbg .n{color:var(--ink-dim);font-variant-numeric:tabular-nums}
-  #nuts{position:fixed;right:16px;top:14px;z-index:10;font-size:15px;background:var(--glass);backdrop-filter:blur(10px);
-    -webkit-backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:999px;padding:6px 14px;display:none}
+  #pills{position:fixed;right:16px;top:14px;z-index:10;display:flex;flex-direction:row-reverse;gap:8px}   /* (the conkers in my pockets; my Zenit, when I have it with me) */
+  #nuts,#zen{font-size:15px;background:var(--glass);backdrop-filter:blur(10px);
+    -webkit-backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:999px;padding:6px 14px;display:none;white-space:nowrap;font-variant-numeric:tabular-nums}
   #caption{position:fixed;left:50%;bottom:150px;transform:translateX(-50%);width:min(760px,calc(100% - 32px));text-align:center;
     font-family:var(--serif);font-style:italic;font-size:clamp(20px,3.2vw,28px);line-height:1.35;z-index:10;pointer-events:none;
     opacity:0;transition:opacity 1.4s ease;text-shadow:0 2px 14px rgba(0,0,0,.75),0 0 2px rgba(0,0,0,.6)}
@@ -96,6 +97,81 @@
   #chess button.play:hover{filter:brightness(1.08);background:var(--accent)}
   #chess button.fig{font:400 30px/1 'Apple Symbols','Segoe UI Symbol','DejaVu Sans',serif;padding:4px 10px}
   @media (max-width:420px){ #chess{width:min(250px,calc(100% - 32px));top:calc(68px + env(safe-area-inset-top))} }   /* (clear of the month under the season's name) */
+  /* my Zenit: its button on a touch screen (over the jump button), the finder, and the card by it on the shelf */
+  #zenBtn{position:fixed;z-index:11;display:none;right:calc(42px + env(safe-area-inset-right));bottom:calc(var(--ctl-b,170px) + 124px + env(safe-area-inset-bottom));width:64px;height:64px;padding:0;
+    border-radius:50%;background:var(--glass);border:1px solid var(--line);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);color:var(--ink);font:400 26px/1 var(--sans);cursor:pointer;touch-action:none}
+  body.touch #zenBtn.on{display:block}
+  #zenBtn.up{background:rgba(255,248,235,.85)}
+  #finder{position:fixed;inset:0;z-index:9;pointer-events:none;opacity:0;transition:opacity .22s ease}
+  #finder.on{opacity:1}
+  #finder .fr{position:absolute;left:50%;top:50%;width:var(--fw);height:var(--fh);transform:translate(-50%,-50%);border-radius:3px;background:rgba(0,0,0,.06) var(--gg);
+    box-shadow:0 0 0 200vmax rgba(3,3,4,.975),inset 0 0 calc(var(--fh) * .16) rgba(0,0,0,.5)}   /* (the ground glass: its grain, darker towards the edges; all round it, the dark of the eyepiece) */
+  #finder .mi{position:absolute;inset:0;border-radius:3px;background:#020203;opacity:0;transition:opacity .04s}
+  #finder.up .mi{opacity:1}   /* (the mirror up: nothing to see until the film is wound on) */
+  #finder .info{position:absolute;left:50%;top:calc(50% + var(--fh) / 2 + 14px);transform:translateX(-50%);font:500 11px var(--sans);letter-spacing:.22em;text-transform:uppercase;color:rgba(244,239,230,.5);white-space:nowrap}
+  body.finder #bar,body.finder #ctx,body.finder #hudtop,body.finder #pills,body.finder #chess,body.finder #stick,body.finder #jumpBtn,body.finder #parkBtn,body.album #ui,body.album #hudtop,body.album #pills,body.album #caption,body.album #stick,body.album #jumpBtn,body.album #parkBtn,body.album #zenBtn,body.album #backBtn{visibility:hidden}
+  body.finder #caption{bottom:auto;top:calc(6px + env(safe-area-inset-top));width:min(760px,calc(100% - 32px));font-size:clamp(15px,2.2vw,21px)}   /* (over the frame, not across it) */
+  body.finder #zenBtn{bottom:calc(64px + env(safe-area-inset-bottom))}   /* (clear of the frame) */
+  #zcard{position:fixed;right:calc(16px + env(safe-area-inset-right));top:calc(56px + env(safe-area-inset-top));z-index:11;display:none;width:262px;padding:12px 14px 14px;border-radius:16px;
+    background:var(--glass);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid var(--line);font-size:12.5px;text-shadow:0 1px 6px rgba(0,0,0,.5)}
+  #zcard.on{display:block}
+  #zcard .t{font-family:var(--serif);font-style:italic;font-size:21px;line-height:1.2;color:var(--accent);margin-bottom:6px}
+  #zcard .st{font-family:var(--serif);font-size:18px;line-height:1.3;margin:6px 0 2px}
+  #zcard .n{font-size:11.5px;color:var(--ink-dim);margin-top:4px}
+  #zcard .l{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--ink-dim);margin:10px 0 2px}
+  #zcard .film{display:flex;align-items:center;gap:8px;margin-top:4px} #zcard .film .n{margin:0}
+  #zcard .film button.p{background:rgba(255,248,235,.12);min-width:118px;text-align:left}
+  #zcard .grp{justify-content:flex-start;margin-top:12px}
+  #zcard button.play{font:500 12.5px var(--sans);letter-spacing:.2em;text-transform:uppercase;color:#1a1408;background:var(--accent);padding:9px 22px}
+  #zcard button.play:hover{filter:brightness(1.08);background:var(--accent)}
+  @media (max-width:420px){ #zcard{width:min(262px,calc(100% - 32px));top:calc(68px + env(safe-area-inset-top))} }
+  /* the album, open over the game: two pages of black card, the prints tucked into slits by their corners, what I wrote under them in white
+     pencil; a leaf turned as a book's is. 1em on a page is a centimetre of it (--cm) */
+  #album{position:fixed;inset:0;z-index:25;display:none;flex-direction:column;align-items:center;justify-content:center;gap:16px;
+    background:radial-gradient(ellipse at 50% 46%,rgba(40,31,22,.9),rgba(7,6,5,.97) 72%);touch-action:none;user-select:none;-webkit-user-select:none}
+  #album.on{display:flex}
+  #album .bk{position:relative;width:calc(var(--cm) * 34);height:calc(var(--cm) * 23.5);font-size:var(--cm);perspective:calc(var(--cm) * 140);transition:transform .9s cubic-bezier(.45,.1,.25,1)}
+  #album .bk.shut{transform:translateX(-25%)}
+  #album .lf{position:absolute;left:50%;top:0;width:50%;height:100%;transform-origin:0 50%;transform-style:preserve-3d;transition:transform .9s cubic-bezier(.45,.1,.25,1)}
+  #album .lf.tn{transform:rotateY(-180deg)}
+  #album .fc,#album .base{position:absolute;inset:0;overflow:hidden;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:0 .12em .12em 0}
+  #album .base{left:50%;width:50%}
+  #album .fc.b{transform:rotateY(180deg);border-radius:.12em 0 0 .12em}
+  #album .pg{background:linear-gradient(90deg,rgba(0,0,0,.55),rgba(0,0,0,.12) 5%,rgba(0,0,0,0) 12%),var(--card) #1d1c1a;box-shadow:inset 0 0 .5em rgba(0,0,0,.4)}
+  #album .fc.b.pg{background:linear-gradient(270deg,rgba(0,0,0,.55),rgba(0,0,0,.12) 5%,rgba(0,0,0,0) 12%),var(--card) #1d1c1a}
+  #album .ep,#album .fc.b.ep{background:linear-gradient(90deg,rgba(60,40,20,.35),rgba(0,0,0,0) 10%),var(--ep) #d9cdb2}
+  #album .fc.b.ep{background:linear-gradient(270deg,rgba(60,40,20,.35),rgba(0,0,0,0) 10%),var(--ep) #d9cdb2}
+  #album .cv{background:var(--lea) #4f1916;box-shadow:inset 0 0 0 .35em rgba(0,0,0,.18),inset .9em 0 1.2em -.6em rgba(0,0,0,.6);cursor:pointer}
+  #album .cvf{position:absolute;inset:1.4em 1.3em 1.4em 1.9em;border:.07em solid rgba(214,174,92,.75);box-shadow:0 0 0 .25em rgba(0,0,0,.08),inset 0 0 0 .25em rgba(0,0,0,.08),inset 0 0 0 .32em rgba(214,174,92,.5);display:flex;align-items:center;justify-content:center}
+  #album .cvt{font:600 1.05em var(--serif);letter-spacing:.32em;padding-left:.32em;color:#d8b462;text-shadow:0 .04em 0 rgba(0,0,0,.55),0 -.02em 0 rgba(255,230,160,.35)}
+  #album .ttl{position:absolute;left:0;right:0;top:8.5em;text-align:center;font-family:'Marck Script',cursive;font-size:1.25em;color:rgba(238,233,222,.86);transform:rotate(-2deg)}
+  #album .ttl .s{font-size:.62em;margin-top:.6em;color:rgba(238,233,222,.62)}
+  #album .nt{position:absolute;left:2.2em;right:2.2em;top:9em;text-align:center;font-family:'Marck Script',cursive;font-size:.72em;line-height:1.5;color:rgba(238,233,222,.62)}
+  #album .hd{position:absolute;left:0;right:0;top:.55em;text-align:center;font-family:'Marck Script',cursive;font-size:.5em;color:rgba(238,233,222,.55);white-space:nowrap}
+  #album .sl{position:absolute;left:2em;width:13em}
+  #album .pw,#lb .pw{position:relative;filter:drop-shadow(0 .03em .1em rgba(0,0,0,.75))}
+  #album .pr{width:13em;height:9em;padding:.5em;background:#f2eee4;cursor:zoom-in}
+  #album .pr img{display:block;width:12em;height:8em;background:#3a3834}
+  #album .pr.c,#lb .pr.c{background:#f6f4ef;border-radius:.1em}
+  #album .sk{position:absolute;width:1.45em;height:1.45em;pointer-events:none}   /* (the slits a print's corners go into: the card over them, its cut edge catching the light) */
+  #album .sk.tl{left:-.08em;top:-.08em;background:linear-gradient(135deg,#1d1c1a 0 calc(50% - .05em),rgba(255,255,255,.2) calc(50% - .05em) 50%,transparent 50%)}
+  #album .sk.tr{right:-.08em;top:-.08em;background:linear-gradient(225deg,#1d1c1a 0 calc(50% - .05em),rgba(255,255,255,.2) calc(50% - .05em) 50%,transparent 50%)}
+  #album .sk.br{right:-.08em;bottom:-.08em;background:linear-gradient(315deg,#1d1c1a 0 calc(50% - .05em),rgba(255,255,255,.14) calc(50% - .05em) 50%,transparent 50%)}
+  #album .sk.bl{left:-.08em;bottom:-.08em;background:linear-gradient(45deg,#1d1c1a 0 calc(50% - .05em),rgba(255,255,255,.14) calc(50% - .05em) 50%,transparent 50%)}
+  #album .cp{font-family:'Marck Script',cursive;font-size:.6em;line-height:1.3;color:rgba(238,233,222,.84);margin-top:.5em;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #album .nv{position:absolute;top:50%;transform:translateY(-50%);width:48px;height:72px;font:300 44px/1 var(--serif);color:var(--ink-dim);background:transparent;border:0;cursor:pointer}
+  #album .nv:hover{color:var(--ink)} #album .nv:disabled{opacity:0;pointer-events:none}
+  #album .nv.l{left:max(8px,env(safe-area-inset-left))} #album .nv.r{right:max(8px,env(safe-area-inset-right))}
+  #album .x,#lb .x{position:absolute;right:calc(14px + env(safe-area-inset-right));top:calc(12px + env(safe-area-inset-top));font-size:22px;line-height:1;padding:8px 13px}
+  #album .hint{font-size:12px;color:var(--ink-dim);text-align:center;padding:0 16px;max-width:760px}
+  #lb{position:fixed;inset:0;z-index:26;display:none;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:rgba(6,5,4,.95);user-select:none;-webkit-user-select:none}
+  #lb.on{display:flex}
+  #lb .pr{padding:min(2.4vw,3.4vh);background:#f2eee4}
+  #lb img{display:block;width:min(84vw,calc((100vh - 190px) * 1.5));aspect-ratio:3/2;height:auto;background:#3a3834}
+  #lb .cp{font-family:var(--serif);font-style:italic;font-size:clamp(18px,2.6vw,24px);text-align:center;padding:0 16px}
+  #lb .bar{display:flex;gap:6px}
+  #lb .bar button.p{background:var(--glass);border-color:var(--line);font-size:13px;padding:8px 16px}
+  #lb .bar button.p:disabled{opacity:.3}
 </style>
 <script type="importmap">
 {"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js","three/addons/":"https://unpkg.com/three@0.160.0/examples/jsm/","chess.js":"https://unpkg.com/chess.js@1.4.0/dist/esm/chess.js"}}
@@ -116,9 +192,13 @@
   <div id="langs"><button data-l="en">English</button><button data-l="ru">Русский</button><button data-l="lv">Latviešu</button></div>
 </div></div>
 <div id="hudtop"><div class="t" id="seasonT">Весна</div><div class="s" id="seasonS">May · Rīga 1984</div></div>
-<div id="nuts">🌰 <span id="nutc">0</span><span id="roastc"></span></div>
+<div id="pills"><div id="nuts">🌰 <span id="nutc">0</span><span id="roastc"></span></div><div id="zen"></div></div>
+<div id="finder"><div class="fr"><div class="mi"></div></div><div class="info" id="finfo"></div></div>
 <div id="caption"></div>
 <div id="chess"></div>
+<div id="zcard"></div>
+<div id="album"><button class="p x" id="alx" aria-label="Close">×</button><button class="nv l" id="alp" aria-label="Back">‹</button><div class="bk" id="albk"></div><button class="nv r" id="aln" aria-label="On">›</button><div class="hint" id="alh"></div></div>
+<div id="lb"><button class="p x" id="lbx" aria-label="Close">×</button><div class="pw"><div class="pr"><img id="lbi" alt=""></div></div><div class="cp" id="lbc"></div><div class="bar" id="lbb"></div></div>
 <div id="lampdbg" title="[ and ] to dim and brighten; click the number to reset"><div class="r"><span>Street lamps</span><b id="lampv">1.00×</b></div><input id="lampr" type="range" min="0" max="4" step="0.05" value="1"><div class="n" id="lampn"></div></div>
 <div id="ui" class="hidden">
   <div id="ctx"></div>
@@ -131,7 +211,7 @@
   </div>
   <div id="hint"></div>
 </div>
-<div id="stick"><div id="knob"></div></div><button id="jumpBtn" aria-label="Jump">⤒</button><button id="parkBtn" aria-label="Park the bike">P</button><button id="backBtn" aria-label="Back">↩︎</button>
+<div id="stick"><div id="knob"></div></div><button id="jumpBtn" aria-label="Jump">⤒</button><button id="parkBtn" aria-label="Park the bike">P</button><button id="backBtn" aria-label="Back">↩︎</button><button id="zenBtn" aria-label="Zenit">📷</button>
 <div id="fade"></div>
 
 <script type="module">
@@ -1440,19 +1520,19 @@ function deskView(k){ desk.f = k; const v = desk.views[k || 'seat']; desk.yaw = 
 function sitDesk(on, k = null){ if (on === desk.on || mode !== 'window') return; desk.on = on; desk.snap = false; const was = desk.home; desk.home = on ? k : null;   // (k: 'chess' to sit on the sofa by the chessboard)
   if (on){ desk.stand = { p: camera.position.clone(), yaw: cam.yaw, pitch: cam.pitch }; desk.cp.copy(camera.position); const fw = new THREE.Vector3(); camera.getWorldDirection(fw); desk.ct.copy(camera.position).addScaledVector(fw, 0.8); deskView(k); camera.near = 0.03; camera.updateProjectionMatrix();
     if (k === 'chess' && CHESS.seat()) caption(TOUCH ? 'The game, as I left it. Drag to look around it; ↩︎ to get up.' : 'The game, as I left it. Drag to look around it; Esc to get up.', 6); else
-    caption(k === 'chess' ? (TOUCH ? 'Dad’s chess set, the pieces set up for a game. Drag to look around it; ↩︎ to get up.' : 'Dad’s chess set, the pieces set up for a game. Drag to look around it; Esc to get up.') : k === 'zenit' ? (TOUCH ? 'My Zenit-3M, on the shelf among the books. Drag to look it over; tap it again to take a picture; ↩︎ to step back.' : 'My Zenit-3M, on the shelf among the books. Drag to look it over; click it again to take a picture; Esc to step back.') : pick(TOUCH ? ['I sat down at my table. Tap anything on it to look closer; ↩︎ to get up.', 'My table: the notebook, the calculator, the book, the bather. Tap to look closer; ↩︎ to get up.'] : ['I sat down at my table. Click anything on it to look closer; Esc to get up.', 'My table: the notebook, the calculator, the book, the bather. Click to look closer; Esc to get up.']), 6); }
+    caption(k === 'chess' ? (TOUCH ? 'Dad’s chess set, the pieces set up for a game. Drag to look around it; ↩︎ to get up.' : 'Dad’s chess set, the pieces set up for a game. Drag to look around it; Esc to get up.') : k === 'zenit' ? (TOUCH ? 'My Zenit-3M, on the shelf, on my photo album. Drag to look it over; tap it again to take it with me; ↩︎ to step back.' : 'My Zenit-3M, on the shelf, on my photo album. Drag to look it over; click it again to take it with me; Esc to step back.') : pick(TOUCH ? ['I sat down at my table. Tap anything on it to look closer; ↩︎ to get up.', 'My table: the notebook, the calculator, the book, the bather. Tap to look closer; ↩︎ to get up.'] : ['I sat down at my table. Click anything on it to look closer; Esc to get up.', 'My table: the notebook, the calculator, the book, the bather. Click to look closer; Esc to get up.']), 6); }
   else { desk.f = null; camera.near = 0.1; camera.updateProjectionMatrix(); const v = desk.views.seat;
     if (was === 'chess'){ const t = desk.views.chess.t; camera.position.set(t.x + 1.0, WIN_POS.y, t.z + 0.2); cam.yaw = Math.PI / 2 + 0.15; cam.pitch = -0.55; }   // standing up from the sofa
     else if (was === 'zenit'){ const t = desk.views.zenit.t; camera.position.set(HOME.x + 0.42, WIN_POS.y, t.z + 0.28); cam.yaw = yawTo(camera.position, t); cam.pitch = -0.5; }   // a step back from the shelf
     else if ((was === 'hkMen' || was === 'hkPlate') && desk.stand){ camera.position.copy(desk.stand.p); cam.yaw = desk.stand.yaw; cam.pitch = desk.stand.pitch; }   // back from the sill, to where I stood
     else { camera.position.set(HOME.x + 0.45, WIN_POS.y, v.t.z + 0.1); cam.yaw = Math.PI / 2 + 0.2; cam.pitch = -0.35; } } }
 function deskClick(b){ const k = b && b.userData.desk;
-  if (k){ if (desk.f === k){ if (k === 'book') window.open(POST_URL, '_blank', 'noopener'); else if (k === 'calc') toggleCalc(); else if (k === 'chess') CHESS.tap(desk.hit); else if (k === 'car') window.open(RACE_URL, '_blank', 'noopener'); else if (k === 'zenit') fireZenit(); } else { desk.home = deskHome(k) ? k : deskHome(desk.home) ? null : desk.home; deskView(k); if (k === 'car') caption(TOUCH ? 'My Formula 1: the Ferrari of 1984, built from Salvo bricks. Tap it again to race downhill.' : 'My Formula 1: the Ferrari of 1984, built from Salvo bricks. Click it again to race downhill.', 6); } return; }
+  if (k === 'album'){ ALBUM.open(); return; }   // (the album opens wherever I am: see ALBUM)
+  if (k){ if (desk.f === k){ if (k === 'book') window.open(POST_URL, '_blank', 'noopener'); else if (k === 'calc') toggleCalc(); else if (k === 'chess') CHESS.tap(desk.hit); else if (k === 'car') window.open(RACE_URL, '_blank', 'noopener'); else if (k === 'zenit') ZENIT.take(); } else { desk.home = deskHome(k) ? k : deskHome(desk.home) ? null : desk.home; deskView(k); if (k === 'car') caption(TOUCH ? 'My Formula 1: the Ferrari of 1984, built from Salvo bricks. Tap it again to race downhill.' : 'My Formula 1: the Ferrari of 1984, built from Salvo bricks. Click it again to race downhill.', 6); } return; }
   if (b && b.userData.lamp){ toggleLamp(); return; } if (b && b.userData.win){ toggleWindow(); return; }
   if (desk.f === 'chess' && !b){ CHESS.tap(null); return; }   // (a click beside the board puts down the piece picked up)
   if (desk.f && desk.f !== desk.home) deskView(desk.home); }
 function toggleCalc(){ calc.on = !calc.on; sfx.click(); calc.update && calc.update(); }
-function fireZenit(){ sfx.shutter(); caption(pick(['Clack! The mirror went up and stayed there, until I wound the film on.', 'Clack! Another frame of the yard, on Svema film.', 'Clack! The Zenit’s mirror slapped up, and the finder went dark.']), 4); }
 var roomLight, CHESS, CACTUS, CHURCH_CLOCK;   // (CACTUS: the Easter cactus on the sill, living its year: see CACTUS.update; CHURCH_CLOCK sets St. Gertrude's clocks' hands to the hour)
 {
   const wallpaper = tex(128, 128, (g, w, h) => {
@@ -2216,6 +2296,45 @@ var roomLight, CHESS, CACTUS, CHURCH_CLOCK;   // (CACTUS: the Easter cactus on t
   }
   // (end of the books)
 
+  /* ---------- my photo album, lying in the Zenit's gap with the camera standing on it: 23 × 17 cm, 2.6 cm thick, its boards in a dark red
+     leatherette, ФОТОАЛЬБОМ stamped in gold on the front inside a gold frame, the spine rounded and to the room with two gold bands at either
+     end, the black card pages and the tissues between them showing at the edges. A click opens it (see ALBUM) ---------- */
+  const ALB = { L: 0.23, W: 0.17, T: 0.026 };   // (L along the shelf, W into it, T thick: the camera stands that much higher)
+  {
+    const SH = shelvesY[ZEN.s], bt = 0.0028, sq = 0.003, R = ALB.T / 2, g = new THREE.Group(); g.position.set(x1 - 0.272 + ALB.W / 2, SH, ZEN.z); room.add(g);
+    const grain = (g2, w, h, seed, n) => { const r = mkRng(seed); g2.fillStyle = '#4c1815'; g2.fillRect(0, 0, w, h);
+      for (let i = 0; i < n; i++){ g2.fillStyle = r() < 0.55 ? `rgba(0,0,0,${0.1 + r() * 0.2})` : `rgba(160,80,66,${0.05 + r() * 0.1})`; g2.beginPath(); g2.arc(r() * w, r() * h, 0.6 + r() * 1.5, 0, TAU); g2.fill(); } };
+    // the front: its grain, and the gold, a little sunk into it. The same drawing once more (srgb off) as how rough and how metal it is:
+    // green the roughness, blue the metal (three.js's channels)
+    const CW = 1024, CH = Math.round(CW * ALB.W / ALB.L), GOLD = '#caa24c';
+    const stamp = (g2, w, h, col, dx = 0) => { g2.save(); g2.translate(dx, dx); g2.strokeStyle = g2.fillStyle = col;
+      g2.lineWidth = 6; g2.strokeRect(48, 48, w - 96, h - 96); g2.lineWidth = 2.5; g2.strokeRect(64, 64, w - 128, h - 128);
+      for (const [x, y] of [[64, 64], [w - 64, 64], [64, h - 64], [w - 64, h - 64]]){ g2.save(); g2.translate(x, y); g2.rotate(Math.PI / 4); g2.fillRect(-7, -7, 14, 14); g2.restore(); }
+      const s = 'ФОТОАЛЬБОМ', fs = Math.round(h * 0.1), sp = fs * 0.32; g2.font = `600 ${fs}px Georgia, 'Times New Roman', serif`; g2.textBaseline = 'middle'; g2.textAlign = 'left';
+      const ws = [...s].map(c => g2.measureText(c).width), tw = ws.reduce((a, b) => a + b, 0) + sp * (s.length - 1); let x = (w - tw) / 2;
+      [...s].forEach((c, i) => { g2.fillText(c, x, h * 0.47); x += ws[i] + sp; });
+      g2.fillRect(w / 2 - 130, h * 0.6, 260, 3); g2.save(); g2.translate(w / 2, h * 0.6 + 1.5); g2.rotate(Math.PI / 4); g2.fillRect(-8, -8, 16, 16); g2.restore(); g2.restore(); };
+    const coverT = tex(CW, CH, (g2, w, h) => { grain(g2, w, h, 1977, 9000); stamp(g2, w, h, 'rgba(0,0,0,.4)', 2); stamp(g2, w, h, GOLD); });
+    const coverMR = tex(CW, CH, (g2, w, h) => { g2.fillStyle = 'rgb(0,190,0)'; g2.fillRect(0, 0, w, h); stamp(g2, w, h, 'rgb(0,96,255)'); }, { srgb: false });
+    for (const t of [coverT, coverMR]) t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping;
+    // the spine: its grain along it, and the gold bands near either end (along v, the cylinder's height, laid along the shelf)
+    const bands = (g2, w, h, col) => { g2.fillStyle = col; for (const v of [0.06, 0.085, 0.915, 0.94]) g2.fillRect(0, v * h - 2, w, 4); };
+    const spineT = tex(64, 512, (g2, w, h) => { grain(g2, w, h, 1978, 700); bands(g2, w, h, GOLD); }), spineMR = tex(64, 512, (g2, w, h) => { g2.fillStyle = 'rgb(0,190,0)'; g2.fillRect(0, 0, w, h); bands(g2, w, h, 'rgb(0,96,255)'); }, { srgb: false });
+    const leaT = tex(256, 256, (g2, w, h) => grain(g2, w, h, 1979, 1400)); leaT.repeat.set(2, 2);
+    const edgeT = tex(16, 256, (g2, w, h) => { g2.fillStyle = '#1f1e1c'; g2.fillRect(0, 0, w, h); for (let y = 3; y < h; y += 8.6){ g2.fillStyle = 'rgba(214,206,188,.7)'; g2.fillRect(0, y, w, 1.7); } });   // (black card, a tissue, black card…)
+    const leaM = new THREE.MeshStandardMaterial({ map: leaT, roughness: 0.74 }), hide = new THREE.MeshBasicMaterial({ visible: false });
+    const coverM = new THREE.MeshStandardMaterial({ map: coverT, roughnessMap: coverMR, metalnessMap: coverMR, roughness: 1, metalness: 1 });
+    const spineM = new THREE.MeshStandardMaterial({ map: spineT, roughnessMap: spineMR, metalnessMap: spineMR, roughness: 1, metalness: 1 });
+    const box = (w, h, d, x, y, z, m) => { const me = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); me.position.set(x, y, z); g.add(me); return me; };
+    box(ALB.W - 0.002, bt, ALB.L, 0.001, bt / 2, 0, leaM);                                            // the back board
+    box(ALB.W - 0.002, bt, ALB.L, 0.001, ALB.T - bt / 2, 0, [leaM, leaM, hide, leaM, leaM, leaM]);    // the front board (its face drawn on its own, below)
+    const face = new THREE.Mesh(new THREE.PlaneGeometry(ALB.L, ALB.W - 0.002).rotateX(-Math.PI / 2).rotateY(-Math.PI / 2), coverM); face.position.set(0.001, ALB.T, 0); g.add(face);   // (read from the room: along the shelf, its top away from me)
+    box(ALB.W - 0.004 - sq, ALB.T - 2 * bt, ALB.L - 2 * sq, -sq / 2 + 0.002, ALB.T / 2, 0, new THREE.MeshStandardMaterial({ map: edgeT, roughness: 0.9 }));   // the pages
+    const sp = new THREE.Mesh(new THREE.CylinderGeometry(R, R, ALB.L, 14, 1, true, Math.PI, Math.PI).rotateX(Math.PI / 2), spineM); sp.position.set(-ALB.W / 2 + R * 0.4, ALB.T / 2, 0); g.add(sp);
+    desk.envM = [...(desk.envM || []), [coverM, 0.6], [spineM, 0.6]];   // (the gold catches the room's light, as the books' foil does)
+    const hit = new THREE.Mesh(new THREE.BoxGeometry(ALB.W + 0.01, ALB.T + 0.004, ALB.L), new THREE.MeshBasicMaterial({ visible: false })); hit.position.set(-0.004, ALB.T / 2, 0); hit.userData.desk = 'album'; g.add(hit); desk.pick.push(hit);
+  }
+
   /* ---------- my Zenit-3M, on the bookshelf among the books: the camera I had as a boy, made at Krasnogorsk in 1968, one of those sold at
      home ("Зенит 3м" in script on the prism's face, "СДЕЛАНО В СССР" on its back), with its Industar-50. As on every Zenit since the Zorki it
      grew out of, the lens is off the middle and the mirror box stands out from the body; satin chrome on top, black enamel and leatherette
@@ -2448,8 +2567,8 @@ var roomLight, CHESS, CACTUS, CHURCH_CLOCK;   // (CACTUS: the Easter cactus on t
     // the apertures, round the bevel of the aperture ring, along the bottom
     band(21.55, 18.32, 17.35, 19.52, Math.PI, 1, 2048, 72, strip(['16', '11', '8', '5,6', '4', '3,5'].map((s, i) => [s, 0.42 + i * 0.032]), 40));
 
-    // it stands on the shelf in the gap left for it, turned a little towards the window
-    zen.scale.setScalar(0.001); zen.rotation.y = -Math.PI / 2 + 0.3; zen.position.set(x1 - 0.15, shelvesY[ZEN.s], ZEN.z); room.add(zen); zen.updateMatrixWorld(true);
+    // it stands on the shelf in the gap left for it, on my photo album, turned a little towards the window
+    zen.scale.setScalar(0.001); zen.rotation.y = -Math.PI / 2 + 0.3; zen.position.set(x1 - 0.15, shelvesY[ZEN.s] + ALB.T, ZEN.z); room.add(zen); zen.updateMatrixWorld(true); desk.zen = zen;   // (hidden while I have it with me: see ZENIT)
     const hit = new THREE.Mesh(new THREE.BoxGeometry(140, 92, 80).translate(0, 46, 37), new THREE.MeshBasicMaterial({ visible: false })); hit.userData.desk = 'zenit'; zen.add(hit); desk.pick.push(hit);
     const t = zen.localToWorld(new V3(6, 44, 34)), SH = shelvesY[ZEN.s], SH2 = shelvesY[ZEN.s + 1] - 0.02;
     desk.views.zenit = { t, yaw: -Math.PI / 2 + 0.62, pitch: 0.38, d: 0.3, y0: -Math.PI / 2 - 0.95, y1: -Math.PI / 2 + 0.95, p0: 0.02, p1: 1.2, d0: 0.14, d1: 0.6,
@@ -2961,11 +3080,14 @@ var roomLight, CHESS, CACTUS, CHURCH_CLOCK;   // (CACTUS: the Easter cactus on t
     if (b && (b.userData.lamp || b.userData.win || b.userData.calc || b.userData.desk || b.userData.chair || b.userData.hk)){ hovered = b; return; }
     if (b){ glow(b, true); caption(b.userData.title + tr(' — click to open'), 3); } };
   renderer.domElement.addEventListener('pointerdown', e => { down = { x: e.clientX, y: e.clientY }; });
-  renderer.domElement.addEventListener('pointermove', e => { if (mode !== 'window' || pointers.size){ if (mode !== 'window') setHover(null); return; } setHover(pickBook(e)); });
+  renderer.domElement.addEventListener('pointermove', e => { if (mode !== 'window' || pointers.size || ZENIT.up){ if (mode !== 'window' || ZENIT.up) setHover(null); return; } setHover(pickBook(e)); });
   renderer.domElement.addEventListener('pointerup', e => { if (mode !== 'window' || !down || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 6) return;
     const b = pickBook(e); if (b && b.userData.hk){ hkClick(b); return; }   // (Hanukkah's things, sitting or standing)
     if (desk.on){ deskClick(b); return; }
-    if (b && b.userData.chair){ sitDesk(true); return; } if (b && (b.userData.desk === 'chess' || b.userData.desk === 'zenit')){ sitDesk(true, b.userData.desk); return; }
+    if (b && b.userData.chair){ sitDesk(true); return; }
+    if (b && b.userData.desk === 'zenit' && ZENIT.carried){ ZENIT.putBack(); return; }   // (its place on the shelf, while I have it: back it goes)
+    if (b && b.userData.desk === 'album'){ ALBUM.open(); return; }
+    if (b && (b.userData.desk === 'chess' || b.userData.desk === 'zenit')){ sitDesk(true, b.userData.desk); return; }
     if (b){ if (b.userData.lamp) toggleLamp(); else if (b.userData.calc) toggleCalc(); else if (b.userData.win) toggleWindow(); else if (b.userData.desk === 'car') window.open(RACE_URL, '_blank', 'noopener'); else window.open(POST_URL, '_blank', 'noopener'); } });
 }
 
@@ -11792,13 +11914,14 @@ renderer.domElement.addEventListener('pointermove', e => { if (!drag || !pointer
   if (pointers.size > 1) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.x = e.clientX; drag.y = e.clientY;
   if (tween || mode === 'intro') return;
   if (desk.on){ const v = desk.views[desk.f || 'seat']; desk.yaw = clamp(desk.yaw - dx * 0.006, v.y0 ?? v.yaw - v.yr, v.y1 ?? v.yaw + v.yr);   /* (a view may set its own limits) */ desk.pitch = clamp(desk.pitch + dy * 0.005, v.p0, v.p1); return; }
-  cam.yaw -= dx * 0.0042; cam.pitch = clamp(cam.pitch - dy * 0.0042, -1.45, 1.45); });
+  const lk = 0.0042 * ZENIT.lookK; cam.yaw -= dx * lk; cam.pitch = clamp(cam.pitch - dy * lk, -1.45, 1.45); });   // (through the Zenit's finder, slower: as much as the view is narrower)
 renderer.domElement.addEventListener('wheel', e => { if (!desk.on) return; e.preventDefault(); const v = desk.views[desk.f || 'seat']; desk.d = clamp(desk.d * Math.exp(e.deltaY * 0.0012), v.d0, v.d1); }, { passive: false });
 const endPtr = e => { pointers.delete(e.pointerId); if (!pointers.size) drag = null; };
 renderer.domElement.addEventListener('pointerup', endPtr); renderer.domElement.addEventListener('pointercancel', endPtr);
 // back out of wherever I am, a step at a time (off the bike, down from the tree, up from the desk, away from the window): Esc or G on a
 // keyboard, ↩︎ on a touch screen; by the chessboard Esc (and ↩︎) first sets the pieces back
 function goBack(chess = true){ if (!started || fadeEl.style.opacity === '1') return;   // (not twice over while the screen fades)
+  if (ZENIT.up){ ZENIT.lower(); return; }   // (the camera down from my eye first)
   if (desk.on){ if (chess && desk.f === 'chess' && CHESS.reset()) return;
     if (desk.f && desk.f !== desk.home) deskView(desk.home); else sitDesk(false); return; }
   if (BIKE.riding){ BIKE.dismount(); return; }   // (off the bike, and back to the door with it)
@@ -11806,6 +11929,7 @@ function goBack(chess = true){ if (!started || fadeEl.style.opacity === '1') ret
   setMode('walk'); }
 addEventListener('keydown', e => {
   if (!started) return;
+  if (ALBUM.on){ ALBUM.key(e); return; }   // (the album open: its pages, and Esc to shut it)
   if (e.altKey && /^Key[A-Z]$/.test(e.code)){ e.preventDefault(); catSecret(e.code.slice(3).toLowerCase()); return; }   // the secret: hold Option/Alt and type K-I-S (or C-A-T)
   keys.add(e.code);
   const k = e.code;
@@ -11816,6 +11940,8 @@ addEventListener('keydown', e => {
   if (k === 'KeyC') setMode('climb');
   if (k === 'KeyX' && mode === 'window'){ sitDesk(!desk.on); return; }
   if (k === 'Escape' || k === 'KeyG'){ goBack(k === 'Escape'); return; }
+  if (k === 'KeyZ'){ ZENIT.toggle(); return; }   // (my Zenit up to my eye, and down)
+  if (ZENIT.up && (k === 'Space' || k === 'Enter')){ e.preventDefault(); ZENIT.press(); return; }   // (through the finder: the release, then the wind-on lever)
   if (k === 'KeyE'){ if (mode === 'climb') climb(1); else if (mode === 'walk' && distTree() < 5) setMode('climb'); }
   if (k === 'KeyQ' && mode === 'climb') climb(-1);
   if (mode === 'climb' && (k === 'KeyW' || k === 'ArrowUp')) climb(1);
@@ -12149,6 +12275,12 @@ const sfx = (() => {
     tock(v = 1){ if (ctx){ noiseHit(ctx.currentTime, 'bandpass', 2600, 0.09 * v, 0.018); tone(ctx.currentTime, 1150, 700, 0.035 * v, 0.045, 'sine'); tone(ctx.currentTime, 260, 170, 0.05 * v, 0.07, 'sine'); } },   // a lacquered piece set down on a lacquered board
     click(){ if (ctx){ noiseHit(ctx.currentTime, 'bandpass', 3500, 0.12, 0.015); tone(ctx.currentTime, 1800, 900, 0.03, 0.03, 'square'); } },
     shutter(){ if (ctx){ const t = ctx.currentTime; noiseHit(t, 'bandpass', 1300, 0.2, 0.035); tone(t, 210, 80, 0.12, 0.09); noiseHit(t + 0.012, 'bandpass', 3800, 0.09, 0.02); noiseHit(t + 0.05, 'bandpass', 2600, 0.08, 0.025); tone(t + 0.05, 900, 500, 0.02, 0.03, 'square'); } },   // a Zenit's release: the mirror's slap, the curtains' clack
+    wind(){ if (ctx){ const t = ctx.currentTime; for (let i = 0; i < 12; i++) noiseHit(t + i * 0.024 + Math.random() * 0.004, 'bandpass', 2800 + Math.random() * 1200, 0.045, 0.012);
+      noiseHit(t + 0.3, 'bandpass', 1500, 0.08, 0.03); tone(t + 0.3, 320, 170, 0.045, 0.05); noiseHit(t + 0.36, 'bandpass', 2400, 0.04, 0.02); } },   // the wind-on lever's ratchet, the shutter cocked, the mirror back down
+    rewind(){ if (ctx){ let t = ctx.currentTime; for (let i = 0; i < 40; i++){ noiseHit(t, 'bandpass', 2200 + Math.random() * 900, 0.026, 0.012); t += 0.03 + Math.random() * 0.012 + (i % 6 === 5 ? 0.05 : 0); }
+      noiseHit(t + 0.05, 'lowpass', 1400, 0.05, 0.09); } },   // the rewind knob turned round and round, and the film's end slipping off the spool
+    load(){ if (ctx){ const t = ctx.currentTime; noiseHit(t, 'bandpass', 2600, 0.05, 0.02); noiseHit(t + 0.22, 'lowpass', 900, 0.1, 0.05); tone(t + 0.22, 190, 95, 0.05, 0.06); } },   // a cassette in, the back shut
+    page(){ if (ctx){ const t = ctx.currentTime; noiseHit(t, 'bandpass', 1700, 0.03, 0.28); noiseHit(t + 0.12, 'highpass', 3800, 0.015, 0.16); } },   // a page of the album turned
     flutter(){ if (ctx) for (let i = 0; i < 14; i++) noiseHit(ctx.currentTime + i * 0.03 + Math.random() * 0.2, 'bandpass', 600 + Math.random() * 500, 0.06, 0.05); },
     strike(){ if (ctx){ const t = ctx.currentTime; noiseHit(t, 'bandpass', 3400, 0.1, 0.04); noiseHit(t + 0.03, 'bandpass', 2600, 0.08, 0.05); noiseHit(t + 0.07, 'bandpass', 900, 0.12, 0.4); } },   // a match struck on its box, and catching
     spin(){ if (ctx){ const t = ctx.currentTime; for (let i = 0; i < 26; i++) noiseHit(t + i * 0.11 + i * i * 0.0012, 'bandpass', 1500 + Math.random() * 600, 0.03 * (1 - i / 30), 0.03); } },   // a wooden dreidel's point running on the table, slowing
@@ -12212,11 +12344,72 @@ const I18N = {   // English → [Russian, Latvian]
   'I would sit here for hours, and the tree would sit there with me.': ['Я мог сидеть здесь часами, и дерево было там, со мной.', 'Es te varēju sēdēt stundām, un koks bija tur, kopā ar mani.'],
   'Dad’s chess set, the pieces set up for a game. Drag to look around it; Esc to get up.': ['Папины шахматы: фигуры расставлены для партии. Тяни, чтобы осмотреться; Esc — встать.', 'Tēta šahs: figūras saliktas spēlei. Velc, lai paskatītos apkārt; Esc — piecelties.'],
   'Dad’s chess set, the pieces set up for a game. Drag to look around it; ↩︎ to get up.': ['Папины шахматы: фигуры расставлены для партии. Тяни, чтобы осмотреться; ↩︎ — встать.', 'Tēta šahs: figūras saliktas spēlei. Velc, lai paskatītos apkārt; ↩︎ — piecelties.'],
-  'My Zenit-3M, on the shelf among the books. Drag to look it over; click it again to take a picture; Esc to step back.': ['Мой «Зенит-3М» на полке среди книг. Тяни, чтобы рассмотреть; кликни ещё раз — сделать снимок; Esc — отойти.', 'Mans Zenit-3M plauktā starp grāmatām. Velc, lai to apskatītu; noklikšķini vēlreiz, lai uzņemtu bildi; Esc — atkāpties.'],
-  'My Zenit-3M, on the shelf among the books. Drag to look it over; tap it again to take a picture; ↩︎ to step back.': ['Мой «Зенит-3М» на полке среди книг. Тяни, чтобы рассмотреть; коснись ещё раз — сделать снимок; ↩︎ — отойти.', 'Mans Zenit-3M plauktā starp grāmatām. Velc, lai to apskatītu; pieskaries vēlreiz, lai uzņemtu bildi; ↩︎ — atkāpties.'],
-  'Clack! The mirror went up and stayed there, until I wound the film on.': ['Щёлк! Зеркало поднялось и осталось наверху, пока я не перевёл плёнку.', 'Klikš! Spogulis pacēlās un palika augšā, līdz es pārtinu filmiņu.'],
-  'Clack! Another frame of the yard, on Svema film.': ['Щёлк! Ещё один кадр двора на плёнке «Свема».', 'Klikš! Vēl viens pagalma kadrs uz Svema filmiņas.'],
-  'Clack! The Zenit’s mirror slapped up, and the finder went dark.': ['Щёлк! Зеркало «Зенита» хлопнуло вверх, и видоискатель потемнел.', 'Klikš! Zenit spogulis uzsitās augšā, un skatu meklētājs kļuva tumšs.'],
+  'My Zenit-3M, on the shelf, on my photo album. Drag to look it over; click it again to take it with me; Esc to step back.': ['Мой «Зенит-3М» на полке, на моём фотоальбоме. Тяни, чтобы рассмотреть; кликни ещё раз — взять с собой; Esc — отойти.', 'Mans Zenit-3M plauktā, uz mana fotoalbuma. Velc, lai to apskatītu; noklikšķini vēlreiz, lai paņemtu to līdzi; Esc — atkāpties.'],
+  'My Zenit-3M, on the shelf, on my photo album. Drag to look it over; tap it again to take it with me; ↩︎ to step back.': ['Мой «Зенит-3М» на полке, на моём фотоальбоме. Тяни, чтобы рассмотреть; коснись ещё раз — взять с собой; ↩︎ — отойти.', 'Mans Zenit-3M plauktā, uz mana fotoalbuma. Velc, lai to apskatītu; pieskaries vēlreiz, lai paņemtu to līdzi; ↩︎ — atkāpties.'],
+  ' · Z raises my Zenit': [' · Z — поднести «Зенит» к глазу', ' · Z — pielikt Zenit pie acs'],
+  ' · 📷 raises my Zenit': [' · 📷 — поднести «Зенит» к глазу', ' · 📷 — pielikt Zenit pie acs'],
+  'Click or Space to take the picture, and again to wind the film on · drag to aim · Z or Esc to lower the camera': ['Клик или пробел — снимок, ещё раз — перевести плёнку · тяни, чтобы навести · Z или Esc — опустить фотоаппарат', 'Klikšķis vai atstarpe — uzņēmums, vēlreiz — pārtīt filmiņu · velc, lai notēmētu · Z vai Esc — nolaist fotoaparātu'],
+  'Tap to take the picture, and again to wind the film on · drag to aim · ↩︎ to lower the camera': ['Коснись — снимок, ещё раз — перевести плёнку · тяни, чтобы навести · ↩︎ — опустить фотоаппарат', 'Pieskaries — uzņēmums, vēlreiz — pārtīt filmiņu · velc, lai notēmētu · ↩︎ — nolaist fotoaparātu'],
+  'Through the Zenit’s finder. Click (or Space) to take the picture, and again to wind the film on.': ['В видоискатель «Зенита». Клик (или пробел) — снимок, ещё раз — перевести плёнку.', 'Caur Zenit skatu meklētāju. Klikšķis (vai atstarpe) — uzņēmums, vēlreiz — pārtīt filmiņu.'],
+  'Through the Zenit’s finder. Tap to take the picture, and again to wind the film on.': ['В видоискатель «Зенита». Коснись — снимок, ещё раз — перевести плёнку.', 'Caur Zenit skatu meklētāju. Pieskaries — uzņēmums, vēlreiz — pārtīt filmiņu.'],
+  'Svema Foto-64': ['Свема Фото-64', 'Svema Foto-64'],
+  'no film': ['без плёнки', 'bez filmiņas'],
+  'Not on the bike: I would stop and get off first.': ['Не на велосипеде: сначала я бы остановился и слез.', 'Ne uz riteņa: vispirms es apstātos un nokāptu.'],
+  'My Zenit was at home, on the bookshelf in my room.': ['Мой «Зенит» был дома, на книжной полке в моей комнате.', 'Mans Zenit bija mājās, grāmatplauktā manā istabā.'],
+  'Clack! But there was no film in it: the rolls were at home, by my album.': ['Щёлк! Но плёнки в нём не было: плёнки лежали дома, у альбома.', 'Klikš! Bet filmiņas tajā nebija: filmiņas bija mājās, pie mana albuma.'],
+  'Clack, onto nothing: I had not loaded a film.': ['Щёлк — впустую: я не зарядил плёнку.', 'Klikš — tukšā: es nebiju ielādējis filmiņu.'],
+  'The lever stopped: the end of the roll. I wound the film back into its cassette; tonight Dad and I would develop it.': ['Курок упёрся: плёнка кончилась. Я перемотал её обратно в кассету; сегодня ночью мы с папой её проявим.', 'Svira apstājās: filmiņa beigusies. Es to attinu atpakaļ kasetē; šonakt mēs ar tēti to attīstīsim.'],
+  'I hung my Zenit round my neck. Z puts it to my eye.': ['Я повесил «Зенит» на шею. Z — поднести его к глазу.', 'Es uzkāru Zenit kaklā. Z — pielikt to pie acs.'],
+  'I hung my Zenit round my neck. The 📷 button puts it to my eye.': ['Я повесил «Зенит» на шею. Кнопка 📷 — поднести его к глазу.', 'Es uzkāru Zenit kaklā. Poga 📷 — pielikt to pie acs.'],
+  'I put my Zenit back on the shelf, on the album.': ['Я поставил «Зенит» обратно на полку, на альбом.', 'Es noliku Zenit atpakaļ plauktā, uz albuma.'],
+  'A roll of black and white, thirty-six frames: ': ['Чёрно-белая плёнка, тридцать шесть кадров: ', 'Melnbalta filmiņa, trīsdesmit seši kadri: '],
+  'A roll of colour, thirty-six frames: ': ['Цветная плёнка, тридцать шесть кадров: ', 'Krāsaina filmiņa, trīsdesmit seši kadri: '],
+  'I wound the film back into its cassette; tonight Dad and I would develop it.': ['Я перемотал плёнку обратно в кассету; сегодня ночью мы с папой её проявим.', 'Es attinu filmiņu atpakaļ kasetē; šonakt mēs ar tēti to attīstīsim.'],
+  'My Zenit-3M': ['Мой «Зенит-3М»', 'Mans Zenit-3M'],
+  'of': ['из', 'no'],
+  'black and white': ['чёрно-белая', 'melnbalta'],
+  'colour': ['цветная', 'krāsaina'],
+  'No film in it.': ['Плёнки в нём нет.', 'Tajā nav filmiņas.'],
+  'Load a roll': ['Зарядить плёнку', 'Ielādēt filmiņu'],
+  'A roll waits to be developed tonight.': ['Одна плёнка ждёт проявки сегодня ночью.', 'Viena filmiņa gaida attīstīšanu šonakt.'],
+  'Rolls waiting to be developed tonight: ': ['Плёнок ждёт проявки сегодня ночью: ', 'Filmiņas, kas gaida attīstīšanu šonakt: '],
+  'Take it': ['Взять', 'Paņemt'],
+  'Rewind': ['Перемотать', 'Attīt'],
+  'The album': ['Альбом', 'Albums'],
+  'In the morning the prints had dried, and I put them in my album, on the shelf under the Zenit.': ['Наутро отпечатки высохли, и я вставил их в альбом — он на полке, под «Зенитом».', 'No rīta fotogrāfijas bija izžuvušas, un es tās ieliku albumā — tas ir plauktā zem Zenit.'],
+  'That night Dad and I developed the film in the bathroom, under the red lamp, and printed it.': ['Ночью мы с папой проявили плёнку в ванной, при красном фонаре, и напечатали снимки.', 'Naktī mēs ar tēti vannasistabā sarkanās lampas gaismā attīstījām filmiņu un nokopējām fotogrāfijas.'],
+  'That night Dad and I developed the colour film, its tank warming in the bath, and printed it.': ['Ночью мы с папой проявили цветную плёнку — бачок грелся в ванне — и напечатали снимки.', 'Naktī mēs ar tēti attīstījām krāsaino filmiņu — tvertne sildījās vannā — un nokopējām fotogrāfijas.'],
+  'Our chestnut': ['Наш каштан', 'Mūsu kastanis'],
+  'The cat': ['Кот', 'Kaķis'],
+  'The rowan': ['Рябина', 'Pīlādzis'],
+  'Our house': ['Наш дом', 'Mūsu māja'],
+  'St. Gertrude’s': ['Церковь Святой Гертруды', 'Ģertrūdes baznīca'],
+  'The synagogue': ['Синагога', 'Sinagoga'],
+  'Our snowman': ['Наш снеговик', 'Mūsu sniegavīrs'],
+  'My Orlyonok': ['Мой «Орлёнок»', 'Mans «Orļonoks»'],
+  'Roasting chestnuts': ['Печём каштаны', 'Cepam kastaņus'],
+  'Dad’s chess set': ['Папины шахматы', 'Tēta šahs'],
+  'The bather': ['Купальщица', 'Peldētāja'],
+  'The menorah': ['Менора', 'Menora'],
+  'The wooden house': ['Деревянный дом', 'Koka māja'],
+  'My room': ['Моя комната', 'Mana istaba'],
+  'From my window': ['Из моего окна', 'No mana loga'],
+  'Up in the chestnut': ['На каштане', 'Kastaņa zaros'],
+  'Under the chestnut': ['Под каштаном', 'Zem kastaņa'],
+  'From the roof': ['С крыши', 'No jumta'],
+  'Our yard': ['Наш двор', 'Mūsu pagalms'],
+  'Stabu iela': ['Улица Стабу', 'Stabu iela'],
+  'Rīga': ['Рига', 'Rīga'],
+  'at night': ['ночью', 'naktī'],
+  'at dawn': ['на рассвете', 'rītausmā'],
+  'at dusk': ['в сумерках', 'krēslā'],
+  'My photographs': ['Мои фотографии', 'Manas fotogrāfijas'],
+  'Rīga, 1984': ['Рига, 1984', 'Rīga, 1984'],
+  'Empty for now. The prints from a roll go in here the morning after it is developed.': ['Пока пусто. Отпечатки с плёнки лягут сюда наутро после проявки.', 'Pagaidām tukšs. Filmiņas fotogrāfijas te nonāks nākamajā rītā pēc attīstīšanas.'],
+  'Roll': ['Плёнка', 'Filmiņa'],
+  '← → (or click a page) to turn the pages · click a print to look at it · Esc to close the album': ['← → (или клик по странице) — листать · клик по снимку — рассмотреть · Esc — закрыть альбом', '← → (vai klikšķis uz lapas) — šķirstīt · klikšķis uz fotogrāfijas — aplūkot · Esc — aizvērt albumu'],
+  'Swipe, or tap a page’s edge, to turn it · tap a print to look at it · × to close the album': ['Смахни или коснись края страницы — листать · коснись снимка — рассмотреть · × — закрыть альбом', 'Pavelc vai pieskaries lapas malai — šķirstīt · pieskaries fotogrāfijai — aplūkot · × — aizvērt albumu'],
+  'Save': ['Сохранить', 'Saglabāt'],
   'Reykjavík, 1972: Fischer – Spassky, the sixth game. ↩︎ sets the pieces back.': ['Рейкьявик, 1972: Фишер — Спасский, шестая партия. ↩︎ — расставить фигуры заново.', 'Reikjavīka, 1972: Fišers — Spaskis, sestā partija. ↩︎ — salikt figūras atpakaļ.'],
   'I sat down at my table. Tap anything on it to look closer; ↩︎ to get up.': ['Я сел за свой стол. Коснись любой вещи, чтобы рассмотреть; ↩︎ — встать.', 'Es apsēdos pie sava galda. Pieskaries jebkurai lietai, lai to aplūkotu tuvāk; ↩︎ — piecelties.'],
   'My table: the notebook, the calculator, the book, the bather. Tap to look closer; ↩︎ to get up.': ['Мой стол: тетрадь, калькулятор, книга, купальщица. Коснись, чтобы рассмотреть; ↩︎ — встать.', 'Mans galds: burtnīca, kalkulators, grāmata, peldētāja. Pieskaries, lai aplūkotu tuvāk; ↩︎ — piecelties.'],
@@ -12373,8 +12566,10 @@ function syncButtons(){
   const hints = TOUCH ? { walk: 'Stick to walk (push it all the way to run) · drag to look · ⤒ to jump, or clamber onto a roof',
     window: 'Stick to move · drag to look · tap the window to open it, the lamp to switch it, a book to open it', climb: 'Higher / Lower to climb · stick to shuffle along the branch · drag to look', lie: 'Drag to look around · ↩︎ to get up' } : { walk: 'WASD / arrows to walk · drag to look · Shift run · Space jump, or clamber onto the roofs · E at the trunk to climb · F shake the tree · B snowman (in winter)',
     window: 'Drag to look · WASD to move · click the window (F) to open it · the lamp (O) to switch it · the chair (X) to sit at the table', climb: 'W / S or E / Q to climb up and down · A / D to shuffle along the branch · drag to look · F to shake', lie: 'Drag to look around · Esc to get up' };
-  $('hint').textContent = tr(BIKE.riding ? (TOUCH ? 'Stick up to pedal, down to brake, sideways to steer · ⤒ rings the bell · P parks it here · drag to look · ↩︎ to get off at the door' : 'W to pedal · S to brake · A / D to steer · drag to look round · Space rings the bell · P to park it here · Esc to get off at the door') : body.roof && mode === 'walk' ? (TOUCH ? 'Stick to walk · drag to look · ⤒ to jump · ↩︎ to go back down' : 'WASD / arrows to walk · drag to look · Space to jump · Esc to go back down') : hints[mode] || '');
-  $('stick').classList.toggle('on', mode === 'walk' || mode === 'window' || mode === 'climb'); $('jumpBtn').classList.toggle('on', mode === 'walk'); $('parkBtn').classList.toggle('on', BIKE.riding); $('backBtn').classList.toggle('on', started && (BIKE.riding || mode !== 'walk' || !!body.roof));
+  $('hint').textContent = tr(BIKE.riding ? (TOUCH ? 'Stick up to pedal, down to brake, sideways to steer · ⤒ rings the bell · P parks it here · drag to look · ↩︎ to get off at the door' : 'W to pedal · S to brake · A / D to steer · drag to look round · Space rings the bell · P to park it here · Esc to get off at the door') : body.roof && mode === 'walk' ? (TOUCH ? 'Stick to walk · drag to look · ⤒ to jump · ↩︎ to go back down' : 'WASD / arrows to walk · drag to look · Space to jump · Esc to go back down') : hints[mode] || '')
+    + (ZENIT.carried && !BIKE.riding ? tr(TOUCH ? ' · 📷 raises my Zenit' : ' · Z raises my Zenit') : '');   // (my Zenit with me: how to look through it)
+  if (ZENIT.up) $('hint').textContent = tr(TOUCH ? 'Tap to take the picture, and again to wind the film on · drag to aim · ↩︎ to lower the camera' : 'Click or Space to take the picture, and again to wind the film on · drag to aim · Z or Esc to lower the camera');
+  $('stick').classList.toggle('on', mode === 'walk' || mode === 'window' || mode === 'climb'); $('jumpBtn').classList.toggle('on', mode === 'walk'); $('parkBtn').classList.toggle('on', BIKE.riding); $('backBtn').classList.toggle('on', started && (BIKE.riding || mode !== 'walk' || !!body.roof || ZENIT.up));
   placeSticks();
 }
 let ctxState = '';
@@ -12416,6 +12611,307 @@ const stick = { x: 0, y: 0, m: 0, id: null };
   for (const ev of ['gesturestart', 'gesturechange', 'dblclick']) document.addEventListener(ev, e => e.preventDefault(), { passive: false });
   document.addEventListener('touchmove', e => { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });
 }
+
+/* ============================== my Zenit: the pictures I take, their films, the darkroom, and the album ============================== */
+/* The Zenit-3M comes off its shelf and goes with me; Z (or the camera button) puts it to my eye. Through the finder the view narrows to what
+   the Industar-50 sees on a frame of 35 mm film (50 mm on 36 × 24: 27° high), the dark of the eyepiece round it; a click (or Space) fires
+   it: the mirror slaps up and stays up, the finder black, until the film is wound on (another click). The frame is drawn in that frame of the
+   game a second time, through the lens, into a 3:2 corner of the canvas itself (not into a render target: in three.js r160 that wants every
+   material's shader again, without its tone mapping, the stall of the room's first sight all over again), at the exposure I guessed (the
+   Zenit has no meter: toneMappingExposure, a uniform, so nothing is compiled for it), read back before the page shows it, and developed off
+   the main thread on the film in it: Svema Foto-64, black and white, or ORWO NC 19, colour. 36 frames to a roll; at its end it is wound back
+   into its cassette, developed that night (in the bathroom, under the red lamp) and printed, and in the morning, by the game's clock, the
+   prints are in the album the camera stands on. The frames are kept in IndexedDB as they are taken (each with a smaller copy for the album's
+   pages, and where and what it was of); the rolls, and the one in the camera, in localStorage */
+const FILMS = { svema: { name: 'Svema Foto-64', bw: true }, orwo: { name: 'ORWO NC 19', bw: false } };
+// the darkroom: a frame (px: the picture as drawn, sRGB, RGBA) developed on its film and printed, in place. P: bw; gain (the printer making
+// up for what was under-exposed); grain; shake ([pixels, angle]: my hand, on a slow shutter); seed; dust (specks on the negative: white on the
+// print); hair; fog (the first frame's edge, struck by the light as the film was loaded). On its own: it runs in a worker
+function develop(px, w, h, P){
+  let s = P.seed | 0; const rnd = () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  const N = w * h, LIN = new Float32Array(256), TSL = new Float32Array(16385);
+  for (let i = 0; i < 256; i++){ const c = i / 255; LIN[i] = c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; }
+  for (let i = 0; i <= 16384; i++){ const v = i / 16384; TSL[i] = v <= 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - 0.055; }
+  const shoulder = v => v > 0.8 ? 0.8 + 0.2 * Math.tanh((v - 0.8) * 5) : v, TS = v => v <= 0 ? 0 : TSL[Math.min(16384, (shoulder(v) * 16384) | 0)];
+  let R = new Float32Array(N), G = new Float32Array(N), B = new Float32Array(N);
+  for (let i = 0; i < N; i++){ R[i] = LIN[px[i * 4]]; G[i] = LIN[px[i * 4 + 1]]; B[i] = LIN[px[i * 4 + 2]]; }
+  // my hand, on a slow shutter: the picture smeared a few pixels one way
+  if (P.shake[0] >= 0.75){ const L = P.shake[0], n = Math.ceil(L) + 1, ox = new Int32Array(n), oy = new Int32Array(n), R2 = new Float32Array(N), G2 = new Float32Array(N), B2 = new Float32Array(N);
+    for (let k = 0; k < n; k++){ const f = (k / (n - 1) - 0.5) * L; ox[k] = Math.round(Math.cos(P.shake[1]) * f); oy[k] = Math.round(Math.sin(P.shake[1]) * f); }
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++){ let r = 0, g = 0, b = 0;
+      for (let k = 0; k < n; k++){ const j = Math.min(h - 1, Math.max(0, y + oy[k])) * w + Math.min(w - 1, Math.max(0, x + ox[k])); r += R[j]; g += G[j]; b += B[j]; }
+      const i = y * w + x; R2[i] = r / n; G2[i] = g / n; B2[i] = b / n; }
+    R = R2; G = G2; B = B2; }
+  // halation: what is bright (a lamp, a lit window, the sun on snow) spreads a soft glow round it; worked out at a quarter of the size
+  const qw = Math.ceil(w / 4) + 1, qh = Math.ceil(h / 4) + 1, Q = new Float32Array(qw * qh);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++){ const i = y * w + x, l = 0.3 * R[i] + 0.59 * G[i] + 0.11 * B[i]; if (l > 0.72) Q[(y >> 2) * qw + (x >> 2)] += (l - 0.72) / 16; }
+  const box = (A, W, H, r) => { const T = new Float32Array(A.length), k = 1 / (2 * r + 1);   // (a box blur across, then down)
+    for (let y = 0; y < H; y++){ let a = 0; for (let x = -r; x <= r; x++) a += A[y * W + Math.min(W - 1, Math.max(0, x))];
+      for (let x = 0; x < W; x++){ T[y * W + x] = a * k; a += A[y * W + Math.min(W - 1, x + r + 1)] - A[y * W + Math.max(0, x - r)]; } }
+    for (let x = 0; x < W; x++){ let a = 0; for (let y = -r; y <= r; y++) a += T[Math.min(H - 1, Math.max(0, y)) * W + x];
+      for (let y = 0; y < H; y++){ A[y * W + x] = a * k; a += T[Math.min(H - 1, y + r + 1) * W + x] - T[Math.max(0, y - r) * W + x]; } } };
+  box(Q, qw, qh, 3); box(Q, qw, qh, 3);
+  // the grain: clumps two pixels across, and finer
+  const gw = (w >> 1) + 1, GN = new Float32Array(gw * ((h >> 1) + 1)); for (let i = 0; i < GN.length; i++) GN[i] = rnd() + rnd() + rnd() - 1.5;
+  const cx = w / 2, cy = h / 2, rr = 1 / (cx * cx + cy * cy), tr = P.bw ? 1 : 1, tg = P.bw ? 1 : 0.6, tb = P.bw ? 1 : 0.42;   // (colour film's halation red: its antihalation layer let some through)
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++){ const i = y * w + x, nx = x - cx, ny = y - cy, r2 = (nx * nx + ny * ny) * rr;
+    let r = R[i], g = G[i], b = B[i];
+    const soft = 0.55 * r2 * r2;   // (the Industar-50 softer towards the corners)
+    if (soft > 0.02 && x > 0 && y > 0 && x < w - 1 && y < h - 1){ const a = i - w, c = i + w;
+      r += ((R[a - 1] + R[a] + R[a + 1] + R[i - 1] + R[i + 1] + R[c - 1] + R[c] + R[c + 1] + r) / 9 - r) * soft;
+      g += ((G[a - 1] + G[a] + G[a + 1] + G[i - 1] + G[i + 1] + G[c - 1] + G[c] + G[c + 1] + g) / 9 - g) * soft;
+      b += ((B[a - 1] + B[a] + B[a + 1] + B[i - 1] + B[i + 1] + B[c - 1] + B[c] + B[c + 1] + b) / 9 - b) * soft; }
+    const qx = Math.min(qw - 1.001, Math.max(0, (x + 0.5) / 4 - 0.5)), qy = Math.min(qh - 1.001, Math.max(0, (y + 0.5) / 4 - 0.5)), x0 = qx | 0, y0 = qy | 0, fx = qx - x0, fy = qy - y0, j = y0 * qw + x0;
+    const hq = 1.6 * ((Q[j] * (1 - fx) + Q[j + 1] * fx) * (1 - fy) + (Q[j + qw] * (1 - fx) + Q[j + qw + 1] * fx) * fy); r += hq * tr; g += hq * tg; b += hq * tb;
+    const k = (1 - 0.3 * r2 - 0.12 * r2 * r2) * P.gain; r *= k; g *= k; b *= k;   // (the lens darker to the corners; the printer's exposure)
+    if (P.fog){ const f = P.fog * Math.max(0, 1 - x / (w * 0.3)) ** 2 * (0.75 + 0.25 * Math.sin(y / h * 7 + P.seed));   // (the first frame's edge, light-struck: dark on a black and white print, orange on a colour one)
+      if (P.bw){ r *= 1 - 0.8 * f; g *= 1 - 0.8 * f; b *= 1 - 0.8 * f; } else { r += 1.4 * f; g += 0.45 * f; b += 0.06 * f; } }
+    const n = GN[(y >> 1) * gw + (x >> 1)] * 0.7 + (rnd() - 0.5) * 0.9, o = i * 4;
+    if (P.bw){ let v = TS(0.25 * r + 0.62 * g + 0.13 * b);
+      v += (v * v * (3 - 2 * v) - v) * 0.45;   // (printed on a contrasty paper)
+      v += n * P.grain * (0.3 + 2.6 * v * (1 - v)); v = 0.025 + 0.95 * v;   // (its grain, most in the greys; the glossy paper's black and white)
+      px[o] = v * 255; px[o + 1] = (v * 0.99 + 0.004) * 255; px[o + 2] = (v * 0.962 + 0.01) * 255; }   // (a warm-toned paper)
+    else { let cr = TS(r * 1.02), cg = TS(g), cb = TS(b * 0.9); const l = 0.3 * cr + 0.59 * cg + 0.11 * cb, sh = (1 - l) ** 3;
+      cr = l + (cr - l) * 0.84 - 0.012 * sh; cg = l + (cg - l) * 0.84 + 0.014 * sh; cb = l + (cb - l) * 0.84 + 0.02 * sh;   // (less saturated; the shadows towards cyan)
+      cr += (cr * cr * (3 - 2 * cr) - cr) * 0.22; cg += (cg * cg * (3 - 2 * cg) - cg) * 0.22; cb += (cb * cb * (3 - 2 * cb) - cb) * 0.22;
+      const gn = n * P.grain * (0.3 + 2.6 * l * (1 - l)), gc = P.grain * 0.5;
+      px[o] = (0.04 + 0.95 * (cr + gn + (rnd() - 0.5) * gc)) * 255; px[o + 1] = (0.035 + 0.95 * (cg + gn + (rnd() - 0.5) * gc)) * 255; px[o + 2] = (0.03 + 0.93 * (cb + gn + (rnd() - 0.5) * gc)) * 255; }   // (the paper's black not quite black, its white a little warm)
+    px[o + 3] = 255; }
+  // dust on the negative, white on the print; now and then a hair
+  const spot = (x, y, rad, a) => { for (let yy = Math.floor(y - rad - 1); yy <= y + rad + 1; yy++) for (let xx = Math.floor(x - rad - 1); xx <= x + rad + 1; xx++){
+    if (xx < 0 || yy < 0 || xx >= w || yy >= h) continue; const k = a * Math.min(1, Math.max(0, rad + 0.5 - Math.hypot(xx - x, yy - y))); if (k <= 0) continue;
+    const j = (yy * w + xx) * 4; for (let c = 0; c < 3; c++) px[j + c] += (245 - px[j + c]) * k; } };
+  for (let i = 0; i < P.dust; i++) spot(rnd() * w, rnd() * h, 0.6 + rnd() * 1.6, 0.6 + rnd() * 0.35);
+  if (P.hair){ let x = rnd() * w, y = rnd() * h, a = rnd() * 6.3; for (let t = 0, L = 40 + rnd() * 120; t < L; t += 0.5){ a += (rnd() - 0.5) * 0.08; x += Math.cos(a) * 0.5; y += Math.sin(a) * 0.5; spot(x, y, 0.45, 0.3); } }
+  return px; }
+const DARKROOM = (() => { let wk = null, n = 0; const wait = new Map();
+  try { wk = new Worker(URL.createObjectURL(new Blob([`const develop = ${develop};\nonmessage = e => { const { id, px, w, h, P } = e.data, out = develop(px, w, h, P); postMessage({ id, px: out }, [out.buffer]); };`], { type: 'text/javascript' })));
+    wk.onmessage = e => { const f = wait.get(e.data.id); wait.delete(e.data.id); if (f) f(e.data.px); };
+    wk.onerror = () => { wk = null; for (const f of wait.values()) f(null); wait.clear(); }; } catch (e) { wk = null; }
+  return (px, w, h, P) => new Promise(res => { if (!wk){ setTimeout(() => res(develop(px, w, h, P)), 0); return; } const id = ++n; wait.set(id, res); wk.postMessage({ id, px, w, h, P }, [px.buffer]); }); })();
+// the frames, kept in IndexedDB as they are taken: the picture, a smaller one for the album's pages, and where and what it was of. Where it
+// cannot be opened (a private window), and until each is safely in, they are kept in memory
+const PHOTOS = (() => { const mem = new Map(); let dbp = null, asked = false;
+  const open = () => dbp ??= new Promise((res, rej) => { const r = indexedDB.open('kashtan-photos', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('frames', { keyPath: 'id' }).createIndex('roll', 'roll');
+    r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }).catch(() => null);
+  const run = (rw, fn) => open().then(db => db && new Promise((res, rej) => { const t = db.transaction('frames', rw), q = fn(t.objectStore('frames')); t.oncomplete = () => res(q.result); t.onerror = t.onabort = () => rej(t.error); }));
+  return {
+    put(f){ mem.set(f.id, f); if (!asked){ asked = true; navigator.storage?.persist?.().catch(() => {}); }   // (asked once to keep them: Safari otherwise lets a site's storage go after a week unvisited)
+      return run('readwrite', s => s.put(f)).then(db => { if (db !== null) mem.delete(f.id); }).catch(() => {}); },
+    async roll(id){ let got = []; try { got = (await run('readonly', s => s.index('roll').getAll(id))) || []; } catch (e) {}
+      const have = new Set(got.map(f => f.id)); for (const f of mem.values()) if (f.roll === id && !have.has(f.id)) got.push(f); return got.sort((a, b) => a.n - b.n); } }; })();
+// what I wrote under a print, in the language of the moment: what it is of (or where I stood), when, the month
+const SUBJ = { tree: 'Our chestnut', cat: 'The cat', rowan: 'The rowan', house: 'Our house', church: 'St. Gertrude’s', syn: 'The synagogue', snowman: 'Our snowman', bike: 'My Orlyonok',
+  fire: 'Roasting chestnuts', chess: 'Dad’s chess set', fig: 'The bather', menorah: 'The menorah', wood: 'The wooden house',
+  room: 'My room', window: 'From my window', climb: 'Up in the chestnut', lie: 'Under the chestnut', roof: 'From the roof', yard: 'Our yard', stabu: 'Stabu iela', town: 'Rīga' };
+function photoCaption(m){ if (!m) return ''; let k = m.subj || m.place;
+  if ((m.place === 'climb' || m.place === 'lie') && (!m.subj || m.subj === 'tree')) k = m.place;
+  else if (m.place === 'window' && (!m.subj || ['tree', 'rowan', 'house', 'church', 'syn', 'wood'].includes(m.subj))) k = 'window';
+  const when = m.night > 0.6 ? 'at night' : m.day < 0.45 ? (m.tod < 0.5 ? 'at dawn' : 'at dusk') : '', mo = m.mo;
+  const date = LANG === 'ru' ? `${MONTHS.ru[mo].toLowerCase()} 1984` : LANG === 'lv' ? `1984. gada ${MONTHS.lv[mo].toLowerCase()}` : `${MONTH[mo]} 1984`;
+  return tr(SUBJ[k] || SUBJ.town) + (when ? ', ' + tr(when) : '') + ' · ' + date; }
+
+const ZENIT = (() => {
+  const KEY = 'kashtan-zenit', FRAMES = 36, FOV = 2 * Math.atan(12 / 50) * 180 / Math.PI, TH = Math.tan(FOV * Math.PI / 360);   // (the Industar-50 on a 36 × 24 frame: 27° high)
+  let st = { seq: 1, roll: null, rolls: [] };   // (roll: the one in the camera; rolls: those wound back, at the lab ('lab', then 'dev' in the night) or 'printed')
+  try { const v = JSON.parse(localStorage.getItem(KEY) || 'null'); if (v && Array.isArray(v.rolls)) st = v; } catch (e) {}
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} };
+  for (const r of st.rolls) if (r.stage !== 'printed' && Date.now() - r.t > 8 * 3600e3){ r.stage = 'printed'; r.pt = Date.now(); }   // (left at the lab hours ago, when the page was shut: a night has gone by since)
+  const Z = { carried: false, up: false, mirror: false, busy: false, k: 0, fov0: 62, lod: null, pending: null, key: '', labT: 0, cu: null, lang: '', told: false };
+  const el = $('finder'), V = new V3(), F = new V3();
+  // the frame in the finder: 3:2, as large as fits; the eye's field of view such that it shows just what the lens does
+  const rect = () => { const h = Math.min(innerHeight * 0.76, innerHeight - 130, innerWidth * 0.9 / 1.5); return { w: h * 1.5, h }; };   // (room above for the caption, below for the count and the hint)
+  const fovFor = () => 2 * Math.atan(TH * innerHeight / rect().h) * 180 / Math.PI;
+  const layout = () => { const r = rect(); el.style.setProperty('--fw', r.w + 'px'); el.style.setProperty('--fh', r.h + 'px'); };
+  addEventListener('resize', layout); layout();
+  { const c = document.createElement('canvas'), g = c.getContext('2d'), im = g.createImageData(96, 96); c.width = c.height = 96;   // (the ground glass's grain)
+    for (let i = 0; i < 96 * 96; i++){ const v = Math.random() * 255 | 0; im.data[i * 4] = im.data[i * 4 + 1] = im.data[i * 4 + 2] = v; im.data[i * 4 + 3] = 20; } g.putImageData(im, 0, 0); el.style.setProperty('--gg', `url(${c.toDataURL()})`); }
+  const canUp = () => started && Z.carried && !BIKE.riding && !tween && !ALBUM.on && fadeEl.style.opacity !== '1' && (mode === 'walk' && !body.mantle || mode === 'window' && !desk.on || mode === 'climb' || mode === 'lie');
+  const hud = () => { const r = st.roll, z = $('zen'); z.style.display = Z.carried ? 'block' : 'none'; z.textContent = '📷 ' + (r ? `${r.n}/${FRAMES}` : tr('no film'));
+    $('finfo').textContent = r ? `${tr(FILMS[r.film].name)} · ${Math.min(FRAMES, r.n + 1)}` : tr('no film');   // (the counter: the frame to be taken next)
+    const b = $('zenBtn'); b.classList.toggle('on', Z.carried && (Z.up || canUp())); b.classList.toggle('up', Z.up); };
+  const raise = () => { if (Z.up) return;
+    if (!canUp()){ if (Z.carried && BIKE.riding) caption('Not on the bike: I would stop and get off first.', 3); else if (!Z.carried && started) caption('My Zenit was at home, on the bookshelf in my room.', 3.5); return; }
+    if (Z.k === 0){ Z.fov0 = camera.fov; Z.lod = { d: lodU.d.value, s: lodU.small.value }; }
+    Z.up = true; el.classList.add('on'); el.classList.toggle('up', Z.mirror); document.body.classList.add('finder'); sfx.click(); hud(); syncButtons();
+    if (!Z.told){ Z.told = true; caption(TOUCH ? 'Through the Zenit’s finder. Tap to take the picture, and again to wind the film on.' : 'Through the Zenit’s finder. Click (or Space) to take the picture, and again to wind the film on.', 5); } };
+  const lower = () => { if (!Z.up) return; Z.up = false; el.classList.remove('on'); document.body.classList.remove('finder'); hud(); syncButtons(); };
+  // the release: the mirror up and the picture taken (drawn this frame: see capture); with the mirror up already, the lever instead
+  const press = () => { if (!Z.up || Z.k < 0.9 || Z.busy) return;
+    if (Z.mirror){ wind(); return; }
+    sfx.shutter(); Z.mirror = true; el.classList.add('up'); const r = st.roll;
+    if (!r){ caption(pick(['Clack! But there was no film in it: the rolls were at home, by my album.', 'Clack, onto nothing: I had not loaded a film.']), 4); return; }
+    if (r.n >= FRAMES) return;
+    r.n++; save(); Z.pending = { roll: r.id, n: r.n, film: r.film }; hud(); };
+  const wind = () => { const r = st.roll; Z.busy = true;
+    const down = ms => setTimeout(() => { Z.mirror = false; Z.busy = false; el.classList.remove('up'); hud(); }, ms);
+    if (r && r.n >= FRAMES){ sfx.rewind(); finish(); caption('The lever stopped: the end of the roll. I wound the film back into its cassette; tonight Dad and I would develop it.', 6); down(1500); return; }
+    sfx.wind(); down(320); };
+  const finish = () => { const r = st.roll; if (!r) return; st.roll = null; if (r.n > 0) st.rolls.push({ id: r.id, film: r.film, n: r.n, stage: 'lab', t: Date.now() }); save(); Z.key = ''; hud(); };
+  // off the shelf, and back on it; a roll loaded there, or one wound back before its end
+  const take = () => { if (Z.carried) return; Z.carried = true; desk.zen.visible = false; sfx.click(); sitDesk(false); hud(); syncButtons();
+    caption(TOUCH ? 'I hung my Zenit round my neck. The 📷 button puts it to my eye.' : 'I hung my Zenit round my neck. Z puts it to my eye.', 6); };
+  const putBack = () => { if (!Z.carried) return; lower(); Z.carried = false; desk.zen.visible = true; sfx.click(); hud(); syncButtons(); caption('I put my Zenit back on the shelf, on the album.', 4); };
+  const load = f => { if (st.roll) return; st.roll = { id: st.seq++, film: f, n: 0 }; save(); sfx.load(); Z.key = ''; hud();
+    caption(tr(FILMS[f].bw ? 'A roll of black and white, thirty-six frames: ' : 'A roll of colour, thirty-six frames: ') + tr(FILMS[f].name) + '.', 4); };
+  const rewind = () => { if (!st.roll || !st.roll.n) return; sfx.rewind(); finish(); caption('I wound the film back into its cassette; tonight Dad and I would develop it.', 5); };
+  // the card by it on the shelf: the film in it and how far through, a roll to load, those waiting for the night; Take it, Rewind, the album
+  const card = () => { const vis = started && mode === 'window' && desk.on && desk.f === 'zenit' && !Z.carried, r = st.roll, lab = st.rolls.filter(x => x.stage !== 'printed').length;
+    const key = [vis, r && r.film, r && r.n, lab, LANG].join(); if (key === Z.key) return; Z.key = key;
+    const c = $('zcard'); c.classList.toggle('on', vis); if (!vis) return; c.innerHTML = '';
+    const div = (cls, text, parent = c) => { const d = document.createElement('div'); d.className = cls; if (text) d.textContent = text; parent.appendChild(d); return d; };
+    div('t', tr('My Zenit-3M'));
+    if (r){ div('st', `${tr(FILMS[r.film].name)} · ${r.n} ${tr('of')} ${FRAMES}`); div('n', tr(FILMS[r.film].bw ? 'black and white' : 'colour')); }
+    else { div('st', tr('No film in it.')); div('l', tr('Load a roll'));
+      for (const f of ['svema', 'orwo']){ const row = div('film'); row.id = 'zc-' + f; btn(row.id, FILMS[f].name, () => load(f)); div('n', tr(FILMS[f].bw ? 'black and white' : 'colour'), row); } }
+    if (lab) div('n', lab === 1 ? tr('A roll waits to be developed tonight.') : tr('Rolls waiting to be developed tonight: ') + lab);
+    const g = div('grp'); g.id = 'zc-b'; btn('zc-b', 'Take it', take).classList.add('play'); if (r && r.n) btn('zc-b', 'Rewind', rewind); btn('zc-b', 'The album', () => ALBUM.open()); };
+  // the rolls at the lab: developed and printed in the night (by the clock, from half past nine: in May and June the sky over Riga never
+  // gets properly dark), in the album in the morning (from five, once it is light)
+  const lab = (dt) => { if (!started || (Z.labT -= dt) > 0) return; Z.labT = 0.5; let dev = null, done = null; const hr = TOD * 24;
+    for (const r of st.rolls){ if (r.stage === 'lab' && (hr >= 21.5 || hr < 4)){ r.stage = 'dev'; dev = r; } else if (r.stage === 'dev' && hr >= 5 && hr < 21 && env.day > 0.3){ r.stage = 'printed'; r.pt = Date.now(); done = r; } }
+    if (!dev && !done) return; save(); Z.key = '';
+    if (done) caption('In the morning the prints had dried, and I put them in my album, on the shelf under the Zenit.', 6);
+    else caption(FILMS[dev.film].bw ? 'That night Dad and I developed the film in the bathroom, under the red lamp, and printed it.' : 'That night Dad and I developed the colour film, its tank warming in the bath, and printed it.', 7); };
+  const update = (dt) => { const cu = canUp(); if (Z.up && !cu) lower(); if (cu !== Z.cu || LANG !== Z.lang){ Z.cu = cu; Z.lang = LANG; hud(); }
+    if (Z.up || Z.k > 0){ Z.k = Z.up ? Math.min(1, Z.k + dt / 0.3) : Math.max(0, Z.k - dt / 0.25);   // (the eye's view narrowing to the lens's as the camera comes up, and back)
+      const f = Z.k > 0 ? lerp(Z.fov0, fovFor(), smooth(Z.k)) : Z.fov0; if (Math.abs(f - camera.fov) > 1e-4){ camera.fov = f; camera.updateProjectionMatrix(); }
+      const zoom = Math.tan(Z.fov0 * Math.PI / 360) / Math.tan(f * Math.PI / 360); lodU.d.value = Z.lod.d * zoom; lodU.small.value = Z.lod.s * zoom; }   // (what is near enough to be drawn in full: as far as it looks)
+    card(); lab(dt); };
+  // where I was, and what the picture is of: the biggest thing in the frame (and nearer its middle the better), the cat, a snowman, my bike first
+  const describe = () => { const p = camera.position, b = desk.box; camera.getWorldDirection(F);
+    const inRoom = mode === 'window' || (p.x > b[0] - 0.05 && p.x < b[1] + 0.05 && p.y > b[2] && p.y < b[3] && p.z > b[4] && p.z < BZ);
+    const place = inRoom ? (F.z > 0.55 ? 'window' : 'room') : mode === 'climb' ? 'climb' : mode === 'lie' ? 'lie' : body.roof ? 'roof' : inHome(p.x, p.z) ? 'yard' : p.z > STABU_FRONT - 1 && p.z < STABU_FAR + 1 ? 'stabu' : 'town';
+    const L = [['tree', TREE.x, 9, TREE.z, 9, 1], ['rowan', ROWAN.x, 3.4, ROWAN.z, 3.2, 1], ['house', 0, 5.2, BZ - 6, 13, 0.8], ['church', CHURCH_SQ.cx, 22, CHURCH_SQ.cz, 26, 1], ['syn', SYN.cx, 9, SYN.cz, 18, 1],
+      ['wood', (WOOD.x0 + WOOD.x1) / 2, 3.5, (WOOD.zb + WOOD.zf) / 2, 9, 0.9]];
+    if (cat.state !== 'hidden' && cat.root.visible){ const c = cat.root.position; L.push(['cat', c.x, c.y + 0.15, c.z, 0.3, 2.4]); }
+    for (const sm of SNOWMEN){ const c = sm.g.position; L.push(['snowman', c.x, c.y + 0.8, c.z, 0.8, 1.6]); }
+    if (!BIKE.riding){ const c = BIKE.root.position; L.push(['bike', c.x, c.y + 0.5, c.z, 0.9, 1.4]); }
+    if (fire.lit) L.push(['fire', FIRE.x, 0.3, FIRE.z, 0.7, 1.6]);
+    if (room.visible){ const c = CHESS.ctr; L.push(['chess', c.x, c.y, c.z, 0.3, 1.3]); if (desk.views.fig){ const f = desk.views.fig.t; L.push(['fig', f.x, f.y, f.z, 0.1, 1.5]); } if (HK.on){ const m = desk.views.hkMen.t; L.push(['menorah', m.x, m.y, m.z, 0.25, 1.6]); } }
+    let subj = null, best = 0;
+    for (const [k, x, y, z, r, w] of L){ V.set(x, y, z); const d = V.distanceTo(p); if (V.clone().sub(p).dot(F) <= 0) continue; V.project(camera); if (Math.abs(V.x) > 1.05 || Math.abs(V.y) > 1.05) continue;
+      const s = r / Math.max(0.3, d) / TH, sc = Math.min(s, 1.2) * (1 - 0.3 * (V.x * V.x + V.y * V.y)) * w; if (s > 0.1 && sc > best){ best = sc; subj = k; } }
+    return { place, subj, mo: Math.floor(S * 3 + 0.5) % 12, S: +S.toFixed(3), tod: +TOD.toFixed(3), day: +env.day.toFixed(2), night: +env.night.toFixed(2), weather, at: Date.now(),
+      p: [p.x, p.y, p.z].map(v => +v.toFixed(2)), yaw: +cam.yaw.toFixed(3), pitch: +cam.pitch.toFixed(3) }; };
+  // how I set it: by the table on the film's box, in the sun about right; at dusk, at night, in my room, a stop or two short (the slowest
+  // speed I dared hold, the lens wide open), and never quite the same twice
+  const exposure = m => clamp((m.place === 'room' ? -0.4 - (1 - env.day) * (deskLamp.on ? 0.9 : 1.7) : -0.9 * (1 - env.day) - 0.4 * env.night) + (Math.random() - 0.5) * 0.6, -2.8, 0.45);
+  // the picture, drawn through the lens into the canvas's lower left 3:2 (on a small screen at a higher pixel ratio, for a print worth having),
+  // copied out before the page shows the canvas, and the frame drawn as ever over it; then to the darkroom, and kept
+  const capture = () => { const P = Z.pending; if (!P) return; Z.pending = null;
+    const sz = renderer.getSize(new THREE.Vector2()), pr = renderer.getPixelRatio(), cv = renderer.domElement;
+    const pw = Math.floor(Math.min(sz.x, sz.y * 1.5)), ph = Math.floor(pw / 1.5), pr2 = pw * pr < 1500 ? Math.min(3, 1800 / pw) : pr;
+    const fov = camera.fov, asp = camera.aspect, ex = renderer.toneMappingExposure;
+    camera.fov = FOV; camera.aspect = 1.5; camera.updateProjectionMatrix(); camera.updateMatrixWorld();
+    const meta = describe(), ev = exposure(meta); meta.ev = +ev.toFixed(2);
+    if (pr2 !== pr) renderer.setPixelRatio(pr2);
+    renderer.setViewport(0, 0, pw, ph); renderer.toneMappingExposure = 2 ** ev;
+    CHESS.reflect(); if (HK.refl) HK.refl.draw(); renderer.render(scene, camera);
+    const bw = Math.floor(pw * pr2), bh = Math.floor(ph * pr2), ow = Math.min(1800, bw), oh = Math.round(ow / 1.5);
+    const c = document.createElement('canvas'); c.width = ow; c.height = oh; const g = c.getContext('2d', { willReadFrequently: true }); g.imageSmoothingQuality = 'high';
+    g.drawImage(cv, 0, cv.height - bh, bw, bh, 0, 0, ow, oh);
+    renderer.toneMappingExposure = ex; camera.fov = fov; camera.aspect = asp; camera.updateProjectionMatrix(); if (pr2 !== pr) renderer.setPixelRatio(pr); renderer.setViewport(0, 0, sz.x, sz.y);
+    const img = g.getImageData(0, 0, ow, oh); c.width = c.height = 1;
+    const bwf = FILMS[P.film].bw, under = Math.max(0, -ev - 0.3);
+    const prm = { bw: bwf, gain: 2 ** (-0.62 * Math.min(0, ev)), grain: (bwf ? 0.03 : 0.036) * (1 + 0.6 * under), shake: ev < -0.9 ? [(-ev - 0.9) * 2.2 * ow / 1800, Math.random() * Math.PI] : [0, 0],
+      seed: Math.random() * 4294967296 | 0, dust: Math.random() * 4 | 0, hair: Math.random() < 0.08, fog: P.n === 1 && Math.random() < 0.6 ? 0.4 + Math.random() * 0.6 : 0 };
+    DARKROOM(img.data, ow, oh, prm).then(px => { if (!px) return;
+      const c2 = document.createElement('canvas'); c2.width = ow; c2.height = oh; c2.getContext('2d').putImageData(new ImageData(px, ow, oh), 0, 0);
+      const t = document.createElement('canvas'), tw = Math.min(ow, 720), th = Math.round(tw / 1.5); t.width = tw; t.height = th; const tg = t.getContext('2d'); tg.imageSmoothingQuality = 'high'; tg.drawImage(c2, 0, 0, tw, th);
+      const blob = (cc, q) => new Promise(res => cc.toBlob(res, 'image/jpeg', q));
+      return Promise.all([blob(c2, 0.86), blob(t, 0.84)]).then(([jpeg, thumb]) => { c2.width = c2.height = t.width = t.height = 1;
+        return PHOTOS.put({ id: P.roll + ':' + P.n, roll: P.roll, n: P.n, film: P.film, w: ow, h: oh, jpeg, thumb, meta }); }); }); };
+  // a click on the canvas through the finder is the release (or the lever), and nothing else: caught before the rest see it
+  { let d = null;
+    addEventListener('pointerdown', e => { d = e.target === renderer.domElement ? { x: e.clientX, y: e.clientY, id: e.pointerId } : null; }, true);
+    addEventListener('pointerup', e => { if (!d || e.pointerId !== d.id) return; const moved = Math.hypot(e.clientX - d.x, e.clientY - d.y) > 6; d = null;
+      if (!Z.up || moved || pointers.size > 1) return; endPtr(e); e.stopImmediatePropagation(); press(); }, true);
+    $('zenBtn').addEventListener('pointerdown', e => { e.preventDefault(); toggle(); }); }
+  const toggle = () => { if (Z.up) lower(); else raise(); };
+  if (new URLSearchParams(location.search).has('zenit')){ const f = new URLSearchParams(location.search).get('zenit'); setTimeout(() => { if (!st.roll && FILMS[f]) load(f); Z.carried = true; desk.zen.visible = false; hud(); syncButtons(); }, 500); }   // debug: ?zenit=svema (or orwo): with me, a roll in it
+  return { take, putBack, toggle, raise, lower, press, update, capture, load, rewind, st: () => st, rolls: () => st.rolls,
+    get up(){ return Z.up; }, get carried(){ return Z.carried; }, get lookK(){ return Z.k > 0 ? camera.fov / Z.fov0 : 1; }, Z }; })();
+
+/* the album, open over the game: the cover, the title page, then the prints two to a page, each roll from a new page with its film written
+   over it, the newest roll opened at if it has come since I last looked. A print clicked is looked at full size, and can be saved */
+const ALBUM = (() => {
+  const el = $('album'), bk = $('albk'), lb = $('lb'); let on = false, at = 0, leaves = [], frames = [], urls = new Map(), lbi = -1, gen = 0;
+  // the boards' leatherette, the black card, the endpapers: small pictures, tiled
+  const pat = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const u = `url(${c.toDataURL()})`; c.width = c.height = 1; return u; };
+  const noise = (g, w, h, n, cols, r0, r1, rr) => { for (let i = 0; i < n; i++){ g.fillStyle = cols[i % cols.length]; g.beginPath(); g.arc(rr() * w, rr() * h, r0 + rr() * (r1 - r0), 0, TAU); g.fill(); } };
+  { const r = mkRng(1984);
+    el.style.setProperty('--card', pat(160, 160, (g, w, h) => { noise(g, w, h, 900, ['rgba(255,255,255,.035)', 'rgba(0,0,0,.18)'], 0.4, 1.1, r);
+      for (let i = 0; i < 60; i++){ g.strokeStyle = 'rgba(255,255,255,.03)'; g.lineWidth = 0.6; const x = r() * w, y = r() * h, a = r() * TAU; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * 9, y + Math.sin(a) * 9); g.stroke(); } }));   // (its fibres)
+    el.style.setProperty('--lea', pat(128, 128, (g, w, h) => noise(g, w, h, 1500, ['rgba(0,0,0,.2)', 'rgba(170,80,66,.1)'], 0.5, 1.5, r)));
+    el.style.setProperty('--ep', pat(48, 48, (g, w, h) => { g.strokeStyle = 'rgba(120,92,56,.16)'; g.lineWidth = 1; for (let i = -48; i < 96; i += 8){ g.beginPath(); g.moveTo(i, 0); g.lineTo(i + 48, 48); g.stroke(); } noise(g, w, h, 200, ['rgba(90,60,30,.06)'], 0.4, 1, r); })); }
+  // the scalloped edge black and white prints of the time were cut with: a polygon round a 13 × 9 cm print, 0.5 mm deep
+  { const P = [], A = 0.05, sx = 13, sy = 9, side = (x0, y0, x1, y1, n, nx, ny) => { for (let i = 0; i < n * 4; i++){ const t = i / (n * 4), o = A * (0.5 - 0.5 * Math.cos(t * n * TAU)); P.push([x0 + (x1 - x0) * t + nx * o, y0 + (y1 - y0) * t + ny * o]); } };
+    side(0, 0, sx, 0, 40, 0, 1); side(sx, 0, sx, sy, 28, -1, 0); side(sx, sy, 0, sy, 40, 0, -1); side(0, sy, 0, 0, 28, 1, 0);
+    const st_ = document.createElement('style'); st_.textContent = `#album .pr.bw,#lb .pr.bw{clip-path:polygon(${P.map(([x, y]) => `${(x / sx * 100).toFixed(2)}% ${(y / sy * 100).toFixed(2)}%`).join(',')})}`; document.head.appendChild(st_); }
+  const size = () => { const W = innerWidth * 0.96 - (innerWidth > 720 ? 130 : 0), H = innerHeight - 120; el.style.setProperty('--cm', Math.max(6, Math.min(W / 34, H / 23.5)) + 'px'); };
+  addEventListener('resize', () => { if (on) size(); });
+  const hsh = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return (h >>> 0) / 4294967296; };
+  const face = (pg, back) => { const d = document.createElement('div'); d.className = 'fc ' + (back ? 'b ' : 'f ') + (pg.cover ? 'cv' : pg.ep ? 'pg ep' : 'pg');
+    if (pg.cover){ d.innerHTML = '<div class="cvf"><div class="cvt">ФОТОАЛЬБОМ</div></div>'; return d; }
+    const div = (cls, text) => { const e = document.createElement('div'); e.className = cls; if (text) e.textContent = text; d.appendChild(e); return e; };
+    if (pg.title){ const t = div('ttl', tr('My photographs')), s = document.createElement('div'); s.className = 's'; s.textContent = tr('Rīga, 1984'); t.appendChild(s); return d; }
+    if (pg.empty) div('nt', tr('Empty for now. The prints from a roll go in here the morning after it is developed.'));
+    if (pg.head) div('hd', `${tr('Roll')} ${pg.head.rollNo} · ${tr(FILMS[pg.head.film].name)}`);
+    (pg.items || []).forEach((f, j) => { const s = document.createElement('div'), h1 = hsh(f.id), h2 = hsh(f.id + '.'), h3 = hsh(f.id + ':'); s.className = 'sl'; s.style.top = (j ? 12.3 : 1.6) + 'em';
+      s.innerHTML = `<div class="pw" style="transform:translate(${((h2 - 0.5) * 0.5).toFixed(2)}em,${((h3 - 0.5) * 0.3).toFixed(2)}em) rotate(${((h1 - 0.5) * 2.4).toFixed(2)}deg)"><div class="pr ${FILMS[f.film].bw ? 'bw' : 'c'}" data-i="${f.i}"><img alt=""></div><i class="sk tl"></i><i class="sk tr"></i><i class="sk br"></i><i class="sk bl"></i></div><div class="cp"></div>`;
+      s.querySelector('.cp').textContent = photoCaption(f.meta); d.appendChild(s); });
+    return d; };
+  const build = async () => { const my = ++gen, rolls = ZENIT.rolls().filter(r => r.stage === 'printed').sort((a, b) => a.id - b.id), out = [];
+    for (const [ri, r] of rolls.entries()){ const fs = await PHOTOS.roll(r.id); fs.forEach((f, i) => { f.first = i === 0; f.rollNo = ri + 1; }); out.push(...fs); }
+    if (my !== gen || !on) return false; frames = out; frames.forEach((f, i) => f.i = i);
+    const pages = [{ title: true }]; let cur = null;
+    for (const f of frames){ if (f.first || !cur || cur.items.length === 2){ cur = { items: [], head: f.first ? f : null }; pages.push(cur); } cur.items.push(f); f.pi = pages.length - 1; }
+    if (pages.length === 1) pages.push({ empty: true }); if (pages.length % 2) pages.push({});
+    bk.innerHTML = ''; leaves = []; const base = document.createElement('div'); base.className = 'base pg ep'; bk.appendChild(base);
+    const mk = (a, b) => { const lf = document.createElement('div'); lf.className = 'lf'; lf.append(face(a, false), face(b, true)); bk.appendChild(lf); leaves.push(lf); };
+    mk({ cover: true }, { ep: true }); for (let i = 0; i < pages.length; i += 2) mk(pages[i], pages[i + 1]);
+    return true; };
+  // the leaves: those turned on the left, the last turned on top; the rest on the right, the next on top; a leaf turning above them all
+  const rest = () => leaves.forEach((lf, j) => { if (!lf._t){ lf.classList.toggle('tn', j < at); lf.style.zIndex = j < at ? j + 1 : leaves.length - j + 1; } });
+  const turn = (j, tn) => { const lf = leaves[j]; clearTimeout(lf._t); lf.style.zIndex = 1000 + (tn ? j : leaves.length - j); lf.classList.toggle('tn', tn);
+    lf._t = setTimeout(() => { lf._t = 0; lf.style.zIndex = tn ? j + 1 : leaves.length - j + 1; }, 950); };
+  const nav = () => { bk.classList.toggle('shut', at === 0); $('alp').disabled = at === 0; $('aln').disabled = at >= leaves.length; show_(); };
+  const show_ = () => { for (let j = Math.max(0, at - 2); j <= Math.min(leaves.length - 1, at + 1); j++) for (const img of leaves[j].querySelectorAll('img')){   // (the prints near the open pages, their pictures fetched)
+      if (img.src) continue; const f = frames[+img.parentNode.dataset.i], k = f.id + 't'; if (!urls.has(k)) urls.set(k, URL.createObjectURL(f.thumb)); img.src = urls.get(k); } };
+  let goT = 0;
+  const go = to => { to = clamp(to, 0, leaves.length); clearTimeout(goT); const n = Math.abs(to - at);
+    const step = () => { if (at === to) return; if (to > at){ turn(at, true); at++; } else { at--; turn(at, false); } sfx.page(); nav(); if (at !== to) goT = setTimeout(step, Math.max(45, 130 - n * 6)); }; step(); };
+  const open = async () => { if (on || !started) return; on = true; ZENIT.lower(); el.classList.add('on'); document.body.classList.add('album'); size(); at = 0; bk.innerHTML = '';
+    $('alh').textContent = tr(TOUCH ? 'Swipe, or tap a page’s edge, to turn it · tap a print to look at it · × to close the album' : '← → (or click a page) to turn the pages · click a print to look at it · Esc to close the album');
+    if (!await build()) return; rest(); nav(); sfx.page();
+    let seen = 0; try { seen = +(localStorage.getItem('kashtan-album-seen') || 0); } catch (e) {}
+    const newest = frames.length ? frames[frames.length - 1].roll : 0, first = frames.find(f => f.roll === newest), pi = newest > seen && first ? first.pi : 0, L = 1 + (pi >> 1);
+    try { localStorage.setItem('kashtan-album-seen', newest); } catch (e) {}
+    setTimeout(() => { if (on) go(pi % 2 ? L + 1 : L); }, 450); };   // (a page on a leaf's front shows when that leaf is next to turn; on its back, once it has turned)
+  const close = () => { if (!on) return; if (lb.classList.contains('on')){ closeLb(); return; } on = false; gen++; clearTimeout(goT); el.classList.remove('on'); document.body.classList.remove('album'); bk.innerHTML = ''; leaves = []; frames = [];
+    for (const u of urls.values()) URL.revokeObjectURL(u); urls.clear(); sfx.page(); };
+  // a print, full size
+  const show = i => { if (i < 0 || i >= frames.length) return; lbi = i; const f = frames[i], k = f.id + 'f'; if (!urls.has(k)) urls.set(k, URL.createObjectURL(f.jpeg));
+    $('lbi').src = urls.get(k); $('lbc').textContent = photoCaption(f.meta); lb.querySelector('.pr').className = 'pr ' + (FILMS[f.film].bw ? 'bw' : 'c'); lb.classList.add('on');
+    const b = $('lbb'); b.innerHTML = ''; btn('lbb', '‹', () => show(lbi - 1)).disabled = lbi <= 0; btn('lbb', 'Save', saveLb); btn('lbb', '›', () => show(lbi + 1)).disabled = lbi >= frames.length - 1; };
+  const closeLb = () => { lb.classList.remove('on'); $('lbi').removeAttribute('src'); };
+  const saveLb = () => { const f = frames[lbi], a = document.createElement('a'); a.href = urls.get(f.id + 'f'); a.download = `kashtan-1984-roll${f.rollNo}-${String(f.n).padStart(2, '0')}.jpg`; document.body.appendChild(a); a.click(); a.remove(); };
+  const key = e => { const k = e.code; if (k === 'Escape' || k === 'KeyG'){ e.preventDefault(); close(); return; }
+    if (lb.classList.contains('on')){ if (k === 'ArrowLeft') show(lbi - 1); else if (k === 'ArrowRight') show(lbi + 1); return; }
+    if (k === 'ArrowLeft' || k === 'KeyA') go(at - 1); else if (k === 'ArrowRight' || k === 'KeyD' || k === 'Space'){ e.preventDefault(); go(at + 1); } };
+  // a click on a print looks at it; on a page, turns it (the right one on, the left one back); a swipe turns it too
+  { let pd = null;
+    el.addEventListener('pointerdown', e => { pd = { x: e.clientX, y: e.clientY }; });
+    el.addEventListener('pointerup', e => { if (!pd) return; const dx = e.clientX - pd.x, dy = e.clientY - pd.y; pd = null;
+      if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)){ go(at + (dx < 0 ? 1 : -1)); return; } if (Math.hypot(dx, dy) > 8) return;
+      const pr = e.target.closest('.pr'); if (pr){ show(+pr.dataset.i); return; }
+      if (e.target.closest('#albk')){ const r = bk.getBoundingClientRect(); go(at + (e.clientX > r.left + r.width / 2 ? 1 : -1)); } });
+    $('alx').onclick = close; $('alp').onclick = () => go(at - 1); $('aln').onclick = () => go(at + 1); $('lbx').onclick = closeLb;
+    lb.addEventListener('click', e => { if (e.target === lb) closeLb(); }); }
+  if (new URLSearchParams(location.search).has('album')) setTimeout(function t(){ if (!started) return setTimeout(t, 300); open(); }, 800);   // debug: ?album opens it
+  return { open, close, key, go, get on(){ return on; }, get at(){ return at; }, show }; })();
 
 /* ============================== begin ============================== */
 $('begin').onclick = () => {
@@ -12561,6 +13057,7 @@ function frame(){
   sky.position.copy(camera.position); stars.forEach(s => s.position.copy(camera.position));
   room.visible = mode === 'window' || (Math.abs(camera.position.z - BZ) < 6 && camera.position.y > 6 && Math.abs(camera.position.x - HOME.x) < 8);
   hkView();   // (with the menorah in, my window seen through from the yard: see Hanukkah)
+  ZENIT.update(dt);   // (my Zenit at my eye or not, the finder's narrower view; the rolls at the lab)
 
   // tree shake
   if (shakeT > 0){ shakeT -= dt; const k = Math.max(0, shakeT) / 1.6; treeG.rotation.z = Math.sin(t * 18) * 0.006 * k; treeG.rotation.x = Math.cos(t * 15) * 0.004 * k; windU.value = Math.max(windU.value, 2.5 * k); }
@@ -12648,6 +13145,8 @@ function frame(){
     scene.background = new THREE.Color('#77756f'); scene.fog.density = 0; }   // debug: ?studio=1
   if (window.__camLock){ const [c, y, p] = typeof window.__camLock === 'function' ? window.__camLock() : window.__camLock; camera.position.copy(c); camera.rotation.set(p, y, 0); camera.updateMatrixWorld(); }   // (debug: a fixed view)
   if (firstUp !== true){ if (!firstUp){ firstUp = Promise.race([compileFor(inSight()), new Promise(r => setTimeout(r, 5000))]).then(() => { firstUp = true; }); canvasesFreed = true; freeCanvases(); } return; }   // (the first frame: see the shaders, compiled ahead)
+  ZENIT.capture();   // (a picture taken this frame: drawn first, through the lens, and read back)
+  if (ALBUM.on) return;   // (the album open over it all: nothing to draw behind it)
   CHESS.reflect(); if (HK.refl) HK.refl.draw(); renderer.render(scene, camera);   // (the pieces in the chessboard's lacquer first, and the sill's things in my window's glass)
   warmShaders();
 }
@@ -12767,7 +13266,7 @@ function frame(){
 document.querySelectorAll('#langs button').forEach(b => b.onclick = () => setLang(b.dataset.l));
 $('hudtop').addEventListener('pointerdown', () => { const n = performance.now(); catTapN = n - catTapT < 450 ? catTapN + 1 : 1; catTapT = n; if (catTapN >= 3 && started){ catTapN = 0; summonCat(); } });   // the secret on a touch screen: triple-tap the season name
 setLang(LANG); updateNutHUD(); syncButtons(); frame();
-window.__k = { get S(){ return S; }, set S(v){ S = v; }, get TOD(){ return TOD; }, set TOD(v){ TOD = v; }, setMode, setSeason, setTime, camera, get CHESS(){ return CHESS; }, get BIKE(){ return BIKE; } };
+window.__k = { get S(){ return S; }, set S(v){ S = v; }, get TOD(){ return TOD; }, set TOD(v){ TOD = v; }, setMode, setSeason, setTime, camera, get CHESS(){ return CHESS; }, get BIKE(){ return BIKE; }, ZENIT, ALBUM, PHOTOS, get desk(){ return desk; } };
 </script>
 </body>
 </html>
