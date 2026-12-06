@@ -37,3 +37,16 @@ export async function openGame(page, plan, { quiet = false } = {}){
   await page.waitForFunction(() => window.__T && window.__T.started, { timeout: 600000, polling: 500 });
   await new Promise(r => setTimeout(r, 6000));
 }
+
+// the virtual clock (render.mjs, photo-prints.mjs): performance.now and requestAnimationFrame belong to us once __vtOn() is called
+export const SHIM = `(() => {
+  const rNow = performance.now.bind(performance), rRAF = window.requestAnimationFrame.bind(window);
+  let virt = false, base = 0, vt = 0, q = [];
+  const waiting = new Set();
+  performance.now = () => virt ? base + vt : rNow();
+  // (each real request runs at most once: those still waiting when the virtual clock takes over are handed to it, so the first step
+  // draws a frame instead of waiting on the browser's own clock, and does not run twice if that fires after all)
+  window.requestAnimationFrame = cb => { if (virt){ q.push(cb); return q.length; } const once = t => { if (waiting.delete(once)) cb(t); }; waiting.add(once); return rRAF(once); };
+  window.__vtOn = () => { base = rNow(); vt = 0; virt = true; q.push(...waiting); };
+  window.__step = ms => { vt += ms; const c = q; q = []; const t = base + vt; for (const f of c) f(t); };
+})();`;

@@ -25,6 +25,7 @@ current ones. The music is generative, so it's never quite the same twice.
 | A Year on the Orlyonok, 1080p, 100 s | `python3 make_bike.py`, `--lang ru` or `--lang lv` for the words in Russian or Latvian (see [A Year on the Orlyonok](#a-year-on-the-orlyonok)) |
 | My Room, 1080p, 111 s | `python3 make_room.py`, `--lang ru` or `--lang lv` likewise (see [My Room](#my-room)) |
 | The Four Seasons, 1080p, 120 s | `python3 make_seasons.py`, `--lang ru` or `--lang lv` likewise (see [The Four Seasons](#the-four-seasons)) |
+| Watch the Birdie!, 1080p, 116 s | `python3 make_photo.py`, `--lang ru` or `--lang lv` likewise (see [Watch the Birdie!](#watch-the-birdie)) |
 | Symphony "Kashtan", 20 min: the music; its film, 1080p | `python3 make_symphony.py --movement all`, or `--movement 1` to `6` for one movement; `python3 make_symphony.py --video` for the film (see [The symphony](#the-symphony)) |
 
 ## What you need
@@ -635,6 +636,52 @@ season's name comes up as it begins.
   pictures, the words and the game's sound from the last render in the work folder, so trying the other player takes
   a minute, not ten.
 
+## Watch the Birdie!
+
+```sh
+python3 make_photo.py                 # -> kashtan-photo-en-1920x1080-landscape-116s.mp4
+python3 make_photo.py --lang ru       # the words in Russian (lv: Latvian); the game's own words, in the finder and the album, too
+python3 make_photo.py --stills        # look at its shots first (work/photo/stills/)
+python3 make_photo.py --music-only    # just the music -> work/photo/music.wav
+python3 make_photo.py --synth fluidsynth      # the same music through FluidSynth -> ...-116s-fluidsynth.mp4
+python3 make_photo.py --reprint       # take the film's pictures again
+```
+
+*Сейчас вылетит птичка! / Tūlīt izlidos putniņš!* The joys of photography in Kashtan, one October day with my Zenit, from
+the shelf in the morning to the album the morning after. At the open window the finder comes up on the chestnut, by the
+table, and the shutter goes; the print. Under the tree, the same picture on Svema black and white and on ORWO colour,
+side by side. The cat on the garage roof gets up and goes just as the shutter does: its print is its tail ("The cat would
+not wait"). I kick the trunk and the birds burst out of the crown, at the lens. At Dad's chessboard, wide open at 1/30,
+then the ring clicked to f/11 and the speed to B, held half a second: the two prints, how much of the board each has
+sharp. Three prints that did not come out, pale, dark and shaken, to a muted trumpet. At dusk on Stabu the dials go down
+to B; under the street lamps B held in my hands, the lamps drawn in loops; at my window B rested on the sill, held four
+seconds, the music holding its breath; lying in the grass by the fire, on ORWO. That night Dad and I make my room a
+darkroom: a blanket over the window, the red lamp, the enlarger's light on the paper, the picture coming up in the tray,
+the prints pegged on a line to dry. The morning after, the album: it opens, its leaves turn, and the birds, large.
+
+- **Every picture it shows is taken in the game, with the game's own Zenit.** `photo-prints.mjs` runs before the
+  pictures: for each entry in `PRINTS` (in `photo-shots.js`) it plays the shot it is taken in on the virtual clock, frame
+  by frame as `render.mjs` will, up to the moment the shutter goes in it, and releases it there. So each print is what the
+  finder showed at that moment, with the game's exposure, depth of field, shake and darkroom: the chessboard's two really
+  differ in depth of field, the hand-held B really is smeared. The three that did not come out, and the colour copy of
+  the tree, have views of their own. The prints are kept in `work/photo/prints/` (the full JPEG, the album's copy and
+  what the game knows of each, for the captions) and taken again only when their entry or their shot's code changes, or
+  with `--reprint`. Math.random is seeded for each, so the grain and the dust come out the same every time.
+- **The finder, its dials, the prints and the album are the game's own DOM**, so those shots are captured from the page
+  rather than the canvas (`dom: true` in a shot: see [ARCHITECTURE.md](ARCHITECTURE.md)). The finder is driven from the
+  shot's timeline (the mirror, the counter, B's seconds, a dial clicked to each setting, the game's own shutter, lever
+  and dial sounds); the prints are dealt over it on the album's own card; the album is the game's, filled with the
+  film's prints and its leaves turned by the shot.
+- **The darkroom is the film's own**, built in my room for the night and taken away after: the plaid blanket over the
+  window, the enlarger on the table with its beam and the negative's picture on the easel, three trays (the print in
+  the developer a shader that brings the picture up out of the white, the darks first), the tongs, and the drying line
+  across the room with six prints on it; the lamp and the room's light red. Nothing in the game is changed for it.
+- **The music** is original, a foxtrot in F (4/4 at 120 a minute, a bar 2 s) for clarinet, piano, plucked bass, brushes
+  and xylophone, with a muted trumpet, vibraphone and strings, accordion, flute and a bird. Every shutter falls on a
+  beat, with a stab and a rest after it. At night it goes into D minor on the vibraphone, and stops on the sill while
+  B is held. The darkroom is a tango, ending chan-chan. The album has the tune again, with the flute running up the
+  scale as each leaf turns. `--synth fluidsynth` plays the same notes through the MuseScore General SoundFont.
+
 ## The symphony
 
 ```sh
@@ -679,10 +726,10 @@ movements bar by bar, the motifs and the orchestra.
 |---|---|
 | `make_trailer.py` | The driver. It holds the edit (`EDIT`: the shots in order, each one's natural length, the caption over it, and whether it belongs to the extended cut only) and the drop order (`DROP`). It plans the cut and writes `work/plan.json`. Then it serves the copy of the game, runs the three scripts below, and puts the trailer together with ffmpeg: 0.6 s crossfades (slower where `TIMING` says), the captions faded in and out, a fade from and to black, and the sound compressed and normalized to −16 LUFS. |
 | `shots.js` | The shots. Each one sets the world up (season, time of day, weather, the fire, a snowman, the cat…) and gives the camera for each moment of the shot. It runs inside the game's page. |
-| `render.mjs` | The pictures. It steps the game one frame at a time on a virtual clock and pipes each frame to ffmpeg as a JPEG; ffmpeg scales it down into `work/clips/<shot>.mp4`, encoded near-losslessly. A frame that comes back wholly black is drawn again. |
+| `render.mjs` | The pictures. It steps the game one frame at a time on a virtual clock and pipes each frame to ffmpeg as a JPEG; ffmpeg scales it down into `work/clips/<shot>.mp4`, encoded near-losslessly. A frame that comes back wholly black is drawn again. A shot marked `dom: true` is captured from the page instead, so the game's own overlays (Watch the Birdie!'s finder, prints and album) are in it. |
 | `audio.mjs` | The sound. It plays the same shots through in real time and records the game's audio output into `work/audio.webm`. |
 | `cards.mjs` | The captions and the title card, as transparent PNGs in `work/cards/`. The wording lives here. |
-| `lib.mjs` | Shared helpers: finds puppeteer and Chrome, opens the game. |
+| `lib.mjs` | Shared helpers: finds puppeteer and Chrome, opens the game, and the virtual clock's shim (`SHIM`) that `render.mjs` and `photo-prints.mjs` put in the page. |
 | `make_holiday.py` | The holiday promo's driver: its edit in bars (`EDIT`), its end card (`CARDS`), its language (`--lang`). It plans the cut and runs the same scripts, plus `music.mjs`, then mixes the game's sound under the music. |
 | `holiday-shots.js` | The holiday promo's shots: the snowmen, the ride, the bike posed along it, the rider's face, the trees in the windows. Loaded after `shots.js`, whose helpers it uses. |
 | `music.mjs` | The holiday promo's music, Jingle Bells, synthesized offline into `work/holiday/music.wav`. |
@@ -710,6 +757,10 @@ movements bar by bar, the motifs and the orchestra.
 | `make_seasons.py` | The Four Seasons' driver: its segments of Vivaldi, each an excerpt of a movement with the shots on its bar lines and its words (`SEGMENTS`); it downloads the scores and the SoundFont into `work/`, and has FluidSynth play the music (`fluid_music`). |
 | `seasons-shots.js` | Its shots: the chestnut from the same place each season (`treeCam`), the yard, the gardens and the town in each, the year turning back to May. Loaded after `shots.js`. |
 | `seasons-music.mjs` | Its music played in Chrome instead (`--synth web`): the excerpts' notes through the SoundFont's samples, into `work/seasons/music-web.wav`. |
+| `make_photo.py` | Watch the Birdie!'s driver: its tempo, its edit in bars and its words (`FILM`), the FluidSynth band (`FLUID`); it runs `photo-prints.mjs` before the pictures. |
+| `photo-shots.js` | Its shots: the finder over the game (`phFinder`), the prints dealt (`phDeal`), the darkroom (`phDark`), the album (`phAlbum`, `phLeaves`), the cameras (`PSHOTS`), and the prints it shows (`PRINTS`, `PHOTO_TAKE`). Loaded after `cat-shots.js`. |
+| `photo-prints.mjs` | Takes the film's prints in the game, with the game's own Zenit, at the moment each shot's shutter goes, into `work/photo/prints/`; keeps those whose entry hasn't changed. |
+| `photo-music.mjs` | Its music: a foxtrot for a small band, into `work/photo/music.wav`; with `--midi`, the same notes into `work/photo/midi-events.json` for FluidSynth (`--synth fluidsynth`). |
 | `make_symphony.py` | The symphony's driver: `--movement 1` to `5`, or `all` for the whole; each part's General MIDI instrument, level and place (`PARTS`), the silences between the movements (`GAP`); FluidSynth plays it. With `--video`, its film: each movement's shots on its bar lines (`EDIT`), the words (`FILM_CARDS`), drawn a film at a time (`SHOT_FILES`). |
 | `symphony-music.mjs` | The symphony's score, a function for each movement, into `work/symphony/mvtN.json`: each note's part, time, length, pitch and velocity. |
 | `sf2.mjs` | Reads a SoundFont (SF2, or SF3 with its samples Ogg-compressed): a General MIDI instrument's zones and samples. |

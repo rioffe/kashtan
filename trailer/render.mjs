@@ -3,26 +3,15 @@
 //   node render.mjs render WORK    every shot of the plan -> WORK/clips/<shot>.mp4
 //   node render.mjs stills WORK    first, middle and last frame of each shot -> WORK/stills/
 // (make_trailer.py runs it; WORK/plan.json says what to draw, how big and on which port the game is served)
+// A shot marked dom (photo-shots.js) is taken off the page as it is shown, the game's own overlays over the canvas (the Zenit's finder, a
+// print, the album): a screenshot of each frame, at the same size and scaled down alike.
 import fs from 'fs';
 import path from 'path';
 import { spawn } from 'child_process';
-import { HERE, loadPlan, loadPuppeteer, launch, openGame } from './lib.mjs';
+import { HERE, loadPlan, loadPuppeteer, launch, openGame, SHIM } from './lib.mjs';
 
 const [, , MODE = 'render', WORK = path.join(HERE, 'work')] = process.argv;
 const plan = loadPlan(WORK), { width: W, height: H, fps: FPS, supersample: SS } = plan;
-
-// the virtual clock: performance.now and requestAnimationFrame belong to us once __vtOn() is called
-const SHIM = `(() => {
-  const rNow = performance.now.bind(performance), rRAF = window.requestAnimationFrame.bind(window);
-  let virt = false, base = 0, vt = 0, q = [];
-  const waiting = new Set();
-  performance.now = () => virt ? base + vt : rNow();
-  // (each real request runs at most once: those still waiting when the virtual clock takes over are handed to it, so the first step
-  // draws a frame instead of waiting on the browser's own clock, and does not run twice if that fires after all)
-  window.requestAnimationFrame = cb => { if (virt){ q.push(cb); return q.length; } const once = t => { if (waiting.delete(once)) cb(t); }; waiting.add(once); return rRAF(once); };
-  window.__vtOn = () => { base = rNow(); vt = 0; virt = true; q.push(...waiting); };
-  window.__step = ms => { vt += ms; const c = q; q = []; const t = base + vt; for (const f of c) f(t); };
-})();`;
 
 const puppeteer = await loadPuppeteer();
 const browser = await launch(puppeteer, WORK, 'render', { width: W, height: H });
@@ -42,6 +31,7 @@ console.log(`game up in ${((Date.now() - t0) / 1000).toFixed(1)} s; drawing at $
 
 const names = await page.evaluate(() => SHOTS.map(s => s.name));
 const warmOf = await page.evaluate(() => Object.fromEntries(SHOTS.map(s => [s.name, s.warm ?? 45])));   // (warm-up frames before a shot, counted at 30 fps)
+const domOf = await page.evaluate(() => Object.fromEntries(SHOTS.map(s => [s.name, !!s.dom])));
 const ms = 1000 / FPS;
 // a frame, as JPEG; drawn again if it comes back black (once in a while the first frame after the game loads does; no shot is ever black)
 const grab = (u, f) => page.evaluate((u, f, ms, q) => { const cv = document.querySelector('canvas'), probe = document.createElement('canvas'); probe.width = 32; probe.height = 18;
@@ -50,6 +40,9 @@ const grab = (u, f) => page.evaluate((u, f, ms, q) => { const cv = document.quer
     const px = g.getImageData(0, 0, 32, 18).data; let sum = 0; for (let i = 0; i < px.length; i += 4) sum += px[i] + px[i + 1] + px[i + 2];
     if (sum > 32 * 18 * 6 || tries >= 3) return cv.toDataURL('image/jpeg', q).slice(23); } }, u, f, ms, plan.jpegq ?? 0.94);
 const step = (u, f) => page.evaluate((u, f, ms) => { __setU(u, f); __step(ms); }, u, f, ms);
+// a frame of a dom shot: drawn, then the page as it is shown (a JPEG at the same quality)
+const grabDom = async (u, f) => { await step(u, f); return Buffer.from(await page.screenshot({ type: 'jpeg', quality: Math.round((plan.jpegq ?? 0.94) * 100), optimizeForSpeed: true })); };
+const frameOf = async (name, u, f) => domOf[name] ? grabDom(u, f) : Buffer.from(await grab(u, f), 'base64');
 const out = path.join(WORK, MODE === 'render' ? 'clips' : 'stills'); fs.mkdirSync(out, { recursive: true });
 
 for (const [k, s] of plan.shots.entries()){
@@ -66,8 +59,8 @@ for (const [k, s] of plan.shots.entries()){
   }
   const picks = { 0: 'a', [Math.floor((frames - 1) / 2)]: 'b', [frames - 1]: 'c' };
   for (let f = 0; f < frames; f++){ const u = Math.min(1, (frames > 1 ? f / (frames - 1) : 0) / (s.move || 1));   // (the camera done moving at s.move: it holds)
-    if (MODE === 'render') await put(Buffer.from(await grab(u, f), 'base64'));
-    else if (picks[f]) fs.writeFileSync(path.join(out, `${String(k).padStart(2, '0')}-${s.name}-${picks[f]}.jpg`), Buffer.from(await grab(u, f), 'base64'));
+    if (MODE === 'render') await put(await frameOf(s.name, u, f));
+    else if (picks[f]) fs.writeFileSync(path.join(out, `${String(k).padStart(2, '0')}-${s.name}-${picks[f]}.jpg`), await frameOf(s.name, u, f));
     else await step(u, f); }
   if (ff){ ff.stdin.end(); await new Promise(r => ff.on('close', r)); }
   await page.evaluate(() => SHOT_END());

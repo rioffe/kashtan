@@ -163,6 +163,26 @@ export const ROOMW = {
       shelf: 'Mans Zenit-3M plauktā starp grāmatām.', chess: 'Tēta šahs: figūras saliktas spēlei.',
       winter: 'No mana loga trešajā stāvā<br>koks bija visa pasaule.' } } };
 function roomw(){ return ROOMW[plan.lang] || ROOMW.en; }
+// Watch the Birdie! (make_photo.py): its title over my Zenit on the shelf; the film's own lines and the game's own (the Zenit's, about B
+// and about the shake; the album's in the morning); the game's own title at the end. A line over the finder goes above its frame, as the
+// game's captions do
+export const PHOTOW = {
+  en: { name: 'Kashtan', others: 'Каштан · Kastaņa', title: 'Watch the Birdie!',
+    lines: { cat: 'The cat would not wait.', bad: 'Not every frame came out.', dark: 'That night Dad and I made my room a darkroom.',
+      b: 'On B the shutter stays open for as long as I hold the release down.<br>In my hands it would shake; rested on something, it would not.',
+      shake: 'That long, and held in my hands: it would come out shaken.',
+      morning: 'In the morning the prints had dried, and I put them in my album,<br>on the shelf under the Zenit.' } },
+  ru: { name: 'Каштан', others: 'Kashtan · Kastaņa', title: 'Сейчас вылетит птичка!',
+    lines: { cat: 'Кот ждать не стал.', bad: 'Не каждый кадр получился.', dark: 'В ту ночь мы с папой превратили мою комнату<br>в фотолабораторию.',
+      b: 'На «B» затвор открыт, пока я держу спуск.<br>В руках снимок смажется; с упора — нет.',
+      shake: 'Так долго, да ещё с рук: смажется.',
+      morning: 'Наутро отпечатки высохли, и я вставил их в альбом —<br>он на полке, под «Зенитом».' } },
+  lv: { name: 'Kastaņa', others: 'Kashtan · Каштан', title: 'Tūlīt izlidos putniņš!',
+    lines: { cat: 'Kaķis negaidīja.', bad: 'Ne katrs kadrs izdevās.', dark: 'Tajā naktī mēs ar tēti pārvērtām manu istabu<br>par fotolaboratoriju.',
+      b: 'Uz «B» slēdzis ir atvērts, kamēr turu nospiestu slēdža pogu.<br>Rokās uzņēmums izplūdīs; ar atbalstu — nē.',
+      shake: 'Tik ilgi, turklāt no rokām: izplūdīs.',
+      morning: 'No rīta fotogrāfijas bija izžuvušas, un es tās ieliku albumā —<br>tas ir plauktā zem Zenit.' } } };
+function photow(){ return PHOTOW[plan.lang] || PHOTOW.en; }
 // The Four Seasons (make_seasons.py): its title over the chestnut in flower, each season's name as it begins, the game's own title at the end
 export const SEASONSW = {
   en: { name: 'Kashtan', others: 'Каштан · Kastaņa', title: 'The Four Seasons', credit: 'Music: Antonio Vivaldi, The Four Seasons · from the Mutopia Project’s editions, CC BY-SA 3.0', seasons: { spring: 'Spring', summer: 'Summer', autumn: 'Autumn', winter: 'Winter' } },
@@ -225,6 +245,12 @@ export const CARDS = {
   // (a shade under each: they lie over white paper, the white sill, the leaves)
   ...Object.fromEntries(Object.entries(roomw().labels).map(([k, t]) => ['room-l-' + k, `<div class="lowshade"></div><div class="lbl"><span>${t}</span></div>`])),
   ...Object.fromEntries(Object.entries(roomw().lines).map(([k, t]) => ['room-' + k, '<div class="lowshade"></div>' + cap(t)])),
+  // Watch the Birdie! (make_photo.py): the title over my Zenit on the shelf; the lines over the finder above its frame, the others low; the
+  // game's own title at the end
+  'photo-title': `<div class="ctitle"><h2>${photow().title}</h2></div>`,
+  ...Object.fromEntries(['cat', 'b', 'shake'].map(k => ['photo-' + k, `<div class="cap top">${photow().lines[k]}</div>`])),
+  ...Object.fromEntries(['bad', 'dark', 'morning'].map(k => ['photo-' + k, '<div class="lowshade"></div>' + cap(photow().lines[k])])),
+  'photo-end': `<div class="shade"></div><div class="end"><div class="ru">${photow().others}</div><h1>${photow().name}</h1><div class="sub">Engelsa iela 78 · Rīga · 1984</div><div class="url">rioffe.github.io/kashtan</div></div>`,
   'room-end': `<div class="shade"></div><div class="end"><div class="ru">${roomw().others}</div><h1>${roomw().name}</h1><div class="sub">Engelsa iela 78 · Rīga · 1984</div><div class="url">rioffe.github.io/kashtan</div></div>`,
   // The Four Seasons (make_seasons.py): the title over the chestnut in flower, each season's name, the game's own title at the end
   'fs-title': `<div class="ctitle"><h2>${seasonsw().title}</h2></div>`,
@@ -244,6 +270,7 @@ const CSS_WIDE = `
   .cap{position:absolute;left:50%;bottom:118px;transform:translateX(-50%);width:min(1500px,calc(100% - 120px));text-align:center;font-family:'Cormorant Garamond',Georgia,serif;
     font-style:italic;font-size:46px;line-height:1.32;text-shadow:0 2px 18px rgba(0,0,0,.85),0 0 3px rgba(0,0,0,.7)}
   .cap.long{font-size:40px;line-height:1.3}
+  .cap.top{top:24px;bottom:auto;font-size:38px;line-height:1.3}
   .sub{font-family:Inter,system-ui,sans-serif;font-style:normal;font-size:19px;letter-spacing:.32em;text-transform:uppercase;color:rgba(244,239,230,.82);margin-bottom:18px}
   .shade{position:absolute;inset:0;background:linear-gradient(to bottom,rgba(8,9,12,0) 30%,rgba(8,9,12,.42) 55%,rgba(8,9,12,.78) 100%)}
   .lowshade{position:absolute;inset:0;background:linear-gradient(to bottom,rgba(8,9,12,0) 52%,rgba(8,9,12,.3) 68%,rgba(8,9,12,.5) 100%)}
@@ -284,6 +311,7 @@ const CSS_TALL = `
   .cap{position:absolute;left:150px;right:150px;bottom:27vh;text-align:center;text-wrap:balance;font-family:'Cormorant Garamond',Georgia,serif;
     font-style:italic;font-size:60px;line-height:1.24;text-shadow:0 2px 22px rgba(0,0,0,.9),0 0 4px rgba(0,0,0,.75)}
   .cap.long{font-size:44px;line-height:1.26}
+  .cap.top{top:11vh;bottom:auto;font-size:50px}
   .sub{font-family:Inter,system-ui,sans-serif;font-style:normal;font-size:22px;letter-spacing:.28em;text-transform:uppercase;color:rgba(244,239,230,.85);margin-bottom:22px;text-wrap:balance}
   .shade{position:absolute;inset:0;background:linear-gradient(to bottom,rgba(8,9,12,0) 28%,rgba(8,9,12,.45) 48%,rgba(8,9,12,.8) 72%,rgba(8,9,12,.86) 100%)}
   .lowshade{position:absolute;inset:0;background:linear-gradient(to bottom,rgba(8,9,12,0) 52%,rgba(8,9,12,.3) 68%,rgba(8,9,12,.5) 100%)}

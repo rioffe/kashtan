@@ -45,6 +45,8 @@ the three Node scripts share:
 - **`launch()`:** starts Chrome with Metal ANGLE, the GPU blocklist ignored and autoplay allowed. `CHROME=…`
   overrides which Chrome.
 - **`openGame()`:** opens the game, waits for it to start, then lets it settle for 6 s.
+- **`SHIM`:** the virtual clock (below), injected before any page script by `render.mjs` and by Watch the Birdie!'s
+  `photo-prints.mjs`, which has to play its shots exactly as `render.mjs` will.
 
 ## The contract: `work/plan.json`
 
@@ -192,6 +194,36 @@ shot depends on them.
 `stills` mode runs the same loop but keeps only frames `0`, the middle and the last, as JPEGs in `work/stills/`. The
 driver then tiles them into contact sheets.
 
+### DOM shots
+
+The canvas has only the 3D scene. A shot that shows the game's own HTML over it, such as Watch the Birdie!'s finder and
+dials, the prints dealt over the finder, or the album, sets `dom: true`. Its frames are taken with `page.screenshot` as
+JPEG (at the plan's quality, `optimizeForSpeed`) after the same `__step`, so the page is composited with the canvas
+under it. The shot must undo `noui`'s rule that hides everything but the canvas, and show only what belongs in the
+picture. Transitions and animations must be off, because they run on the browser's clock, not the virtual one. The shot
+sets every changing style itself, from `u`. Screenshots are slower than reading the canvas: at 1080p drawn
+at 2×, a DOM shot took about 95 ms a frame, and a canvas shot about 50. The black-frame probe doesn't apply to them.
+
+## The film's own pictures: `photo-prints.mjs`
+
+Watch the Birdie! shows the prints the game's Zenit makes. `photo-prints.mjs` makes them before the pictures stage, in
+its own Chrome at 1920×1080 and device scale 2, so the game draws them at 1800 px as on a large screen. For each
+entry in `PRINTS` (in `photo-shots.js`), `PHOTO_TAKE` does this:
+
+1. It begins the shot the print is taken in, as `render.mjs` would, with the cut's own timing from `plan.every`. Or,
+   for a print with no shot, it runs the entry's own setup and view.
+2. It steps the shot frame by frame up to the shutter's moment.
+3. It seeds `Math.random`, deletes any earlier frame with the same key from the game's store, and sets the game's
+   `ZENIT.Z.pending` with the entry's film, frame and settings, so the game's `capture()` draws the picture in the next
+   frame and its darkroom worker prints it.
+4. It waits for the frame to appear in `PHOTOS` and reads it back.
+
+Each print goes into `work/photo/prints/` as `<id>.jpg`, `<id>-t.jpg` (the album's copy) and `<id>.json` (the game's
+`meta`, for the captions). The json has a key: the entry and its shot's code. If the key hasn't changed, the print is
+kept on the next run. The shots then fetch the prints from `site/prints`, a link to that folder. The album shot gives
+the game's `PHOTOS` the same frames and opens the game's own album, so its captions are the game's own, in the film's
+language.
+
 ## The sound: `audio.mjs`
 
 The game's music is generative. It schedules notes on the Web Audio clock from a 100 ms `setInterval` and can't be
@@ -333,6 +365,10 @@ bottom (a spire, a gable) stays in. A tall frame at the 16:9 lens would be tunne
 | My Room: its shots, in bars, and its words | `FILM` in `make_room.py`; `ROOMW` in `cards.mjs` |
 | the room, its treasures, the seasons, the cameras | `room()`, `RM`, `RSHOTS` in `room-shots.js` |
 | its music | `room-music.mjs` |
+| Watch the Birdie!: its shots, in bars, its words, its FluidSynth band | `FILM`, `FLUID` in `make_photo.py`; `PHOTOW` in `cards.mjs` |
+| the prints it shows: which shot and moment, the film, the settings | `PRINTS` in `photo-shots.js`; `photo-prints.mjs` |
+| the finder's timeline, the prints dealt, the darkroom, the album's leaves, the cameras | `phFinder`, `phDeal`, `phDark`, `phLeaves`, `PSHOTS` in `photo-shots.js` |
+| its music | `photo-music.mjs` (and `--midi`, for `make_photo.py --synth fluidsynth`) |
 | The Four Seasons: its excerpts of Vivaldi, the shots on their bar lines, and its words | `SEGMENTS` in `make_seasons.py`; `SEASONSW` in `cards.mjs` |
 | the seasons, the tree's one frame, the cameras | `FS`, `treeCam`, `FSHOTS` in `seasons-shots.js` |
 | its music: the scores' notes through a SoundFont's samples | `fluid_music` and `FLUID` (each part's channel, instrument, level and place) in `make_seasons.py`, played by FluidSynth; or, with `--synth web`, `seasons-music.mjs` (`PARTS`) and `sf2.mjs`; `smf.py` |
