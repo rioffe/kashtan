@@ -79,6 +79,22 @@
   button.p.on{background:rgba(255,248,235,.9);color:#141210}
   #hint{font-size:12px;color:var(--ink-dim);text-align:center;text-shadow:0 1px 6px rgba(0,0,0,.6);transition:opacity 1s}
   @media (max-width:640px){ #caption{bottom:210px} button.p{padding:6px 9px;font-size:12px} #bar{gap:4px 8px} }
+  /* a phone upright: no room between the stick and the jump button, so the caption goes above them (just above the bar when neither is
+     there), the whole width; my Zenit's button beside the jump button */
+  @media (max-width:640px){ body.touch #caption{width:calc(100% - 32px);bottom:calc(var(--ctl-b,170px) + 8px + env(safe-area-inset-bottom))}
+    body.touch:is(:has(#stick.on),:has(#jumpBtn.on),:has(#zenBtn.on)) #caption{bottom:calc(var(--ctl-b,170px) + 150px + env(safe-area-inset-bottom))} }
+  @media (max-width:640px),(max-height:500px){ body.touch #zenBtn{right:calc(134px + env(safe-area-inset-right));bottom:calc(var(--ctl-b,170px) + 34px + env(safe-area-inset-bottom))} }
+  /* a phone on its side, the screen low: the bar's buttons smaller (so the stick and the buttons over it keep clear of the season's name
+     and the pills), the Zenit's button beside the jump button (above it, it would cover the pills), the caption just above the bar, between
+     the stick and the buttons and a size smaller; sitting by a card (the Zenit's, the chessboard's), between ↩︎ and the card */
+  @media (max-height:500px){ #ui{gap:4px;padding-bottom:calc(8px + env(safe-area-inset-bottom))} #bar{padding:4px 8px;gap:2px 8px;border-radius:14px}
+    button.p{padding:5px 9px;font-size:12px} #hint{font-size:11px}
+    #stick{width:116px;height:116px} #knob{width:50px;height:50px;margin:-25px} #jumpBtn{width:76px;height:76px;font-size:27px;bottom:calc(var(--ctl-b,170px) + 20px + env(safe-area-inset-bottom))}
+    body.touch #zenBtn,#parkBtn{width:58px;height:58px;font-size:24px;right:calc(124px + env(safe-area-inset-right));bottom:calc(var(--ctl-b,170px) + 29px + env(safe-area-inset-bottom))} }
+  @media (min-width:641px){ body.touch #caption{bottom:calc(var(--ctl-b,170px) - 8px + env(safe-area-inset-bottom))} }
+  @media (max-height:500px) and (min-width:641px){ body.touch #caption{font-size:clamp(17px,2.6vw,22px)}
+    body.touch:not(.finder):has(#zenBtn.on) #caption{width:min(640px,calc(100% - 400px))}
+    body.touch:is(:has(#zcard.on),:has(#chess.on)) #caption{left:calc(84px + env(safe-area-inset-left));transform:none;width:calc(100% - 374px - env(safe-area-inset-left) - env(safe-area-inset-right))} }   /* (clear of ↩︎ on the left too) */
   /* the card by the chessboard: a side, a level, Play; in a game, whose move it is */
   #chess{position:fixed;right:calc(16px + env(safe-area-inset-right));top:calc(56px + env(safe-area-inset-top));z-index:11;display:none;width:250px;padding:12px 14px 14px;border-radius:16px;
     background:var(--glass);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid var(--line);font-size:12.5px;text-shadow:0 1px 6px rgba(0,0,0,.5)}
@@ -110,8 +126,8 @@
   #finder.up .mi{opacity:1}   /* (the mirror up: nothing to see until the film is wound on) */
   #finder .info{position:absolute;left:50%;top:calc(50% + var(--fh) / 2 + 14px);transform:translateX(-50%);font:500 11px var(--sans);letter-spacing:.22em;text-transform:uppercase;color:rgba(244,239,230,.5);white-space:nowrap}
   body.finder #bar,body.finder #ctx,body.finder #hudtop,body.finder #pills,body.finder #chess,body.finder #stick,body.finder #jumpBtn,body.finder #parkBtn,body.album #ui,body.album #hudtop,body.album #pills,body.album #caption,body.album #stick,body.album #jumpBtn,body.album #parkBtn,body.album #zenBtn,body.album #backBtn{visibility:hidden}
-  body.finder #caption{bottom:auto;top:calc(6px + env(safe-area-inset-top));width:min(760px,calc(100% - 32px));font-size:clamp(15px,2.2vw,21px)}   /* (over the frame, not across it) */
-  body.finder #zenBtn{bottom:calc(64px + env(safe-area-inset-bottom))}   /* (clear of the frame) */
+  body.finder #caption{bottom:auto;top:calc(6px + env(safe-area-inset-top));width:min(760px,calc(100% - 168px));font-size:clamp(15px,2.2vw,21px)}   /* (over the frame, not across it) */
+  body.finder #zenBtn{right:calc(42px + env(safe-area-inset-right));bottom:calc(64px + env(safe-area-inset-bottom))}   /* (clear of the frame) */
   #zcard{position:fixed;right:calc(16px + env(safe-area-inset-right));top:calc(56px + env(safe-area-inset-top));z-index:11;display:none;width:262px;padding:12px 14px 14px;border-radius:16px;
     background:var(--glass);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid var(--line);font-size:12.5px;text-shadow:0 1px 6px rgba(0,0,0,.5)}
   #zcard.on{display:block}
@@ -172,6 +188,11 @@
   #lb .bar{display:flex;gap:6px}
   #lb .bar button.p{background:var(--glass);border-color:var(--line);font-size:13px;padding:8px 16px}
   #lb .bar button.p:disabled{opacity:.3}
+  #lb .bar{flex-wrap:wrap;justify-content:center;padding:0 12px}
+  #lb .bar button.p.del{background:rgba(150,46,34,.85);border-color:rgba(255,190,170,.25);color:#fff4ee}
+  #lb .bar button.p.del:hover{background:rgba(176,56,42,.95)}
+  #album .bk.snap .lf,#album .bk.snap{transition:none}
+  body:has(#lb.on) #alh{visibility:hidden}   /* (the album's hint, not through the print looked at) */
 </style>
 <script type="importmap">
 {"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js","three/addons/":"https://unpkg.com/three@0.160.0/examples/jsm/","chess.js":"https://unpkg.com/chess.js@1.4.0/dist/esm/chess.js"}}
@@ -1517,7 +1538,7 @@ const WIN_PARTS = [], winOpen = { v: 0, target: 0, sashes: [], outSashes: [] };
 function toggleWindow(){ winOpen.target = winOpen.target ? 0 : 1; sfx.creak(); if (winOpen.target) caption(pick(['The window swung out over the yard, and the tree came in with the air.', 'Open window: the smell of rain and chestnut leaves.', 'Cold air, and every sound of the yard at once.']), 4); }
 function toggleLamp(){ deskLamp.on = !deskLamp.on; sfx.click(); }
 function deskView(k){ desk.f = k; const v = desk.views[k || 'seat']; desk.yaw = v.yaw; desk.pitch = v.pitch; desk.d = v.d * (v.wide && camera.aspect < 1 ? Math.min(1.6, camera.aspect ** -0.5) : 1); }   // (wide: on a phone held upright, from further off, so it still fits across)
-function sitDesk(on, k = null){ if (on === desk.on || mode !== 'window') return; desk.on = on; desk.snap = false; const was = desk.home; desk.home = on ? k : null;   // (k: 'chess' to sit on the sofa by the chessboard)
+function sitDesk(on, k = null){ if (on === desk.on || mode !== 'window') return; desk.on = on; desk.snap = false; const was = desk.home; desk.home = on ? k : null; queueMicrotask(syncButtons);   // (k: 'chess' to sit on the sofa by the chessboard)
   if (on){ desk.stand = { p: camera.position.clone(), yaw: cam.yaw, pitch: cam.pitch }; desk.cp.copy(camera.position); const fw = new THREE.Vector3(); camera.getWorldDirection(fw); desk.ct.copy(camera.position).addScaledVector(fw, 0.8); deskView(k); camera.near = 0.03; camera.updateProjectionMatrix();
     if (k === 'chess' && CHESS.seat()) caption(TOUCH ? 'The game, as I left it. Drag to look around it; ↩︎ to get up.' : 'The game, as I left it. Drag to look around it; Esc to get up.', 6); else
     caption(k === 'chess' ? (TOUCH ? 'Dad’s chess set, the pieces set up for a game. Drag to look around it; ↩︎ to get up.' : 'Dad’s chess set, the pieces set up for a game. Drag to look around it; Esc to get up.') : k === 'zenit' ? (TOUCH ? 'My Zenit-3M, on the shelf, on my photo album. Drag to look it over; tap it again to take it with me; ↩︎ to step back.' : 'My Zenit-3M, on the shelf, on my photo album. Drag to look it over; click it again to take it with me; Esc to step back.') : pick(TOUCH ? ['I sat down at my table. Tap anything on it to look closer; ↩︎ to get up.', 'My table: the notebook, the calculator, the book, the bather. Tap to look closer; ↩︎ to get up.'] : ['I sat down at my table. Click anything on it to look closer; Esc to get up.', 'My table: the notebook, the calculator, the book, the bather. Click to look closer; Esc to get up.']), 6); }
@@ -12410,6 +12431,12 @@ const I18N = {   // English → [Russian, Latvian]
   '← → (or click a page) to turn the pages · click a print to look at it · Esc to close the album': ['← → (или клик по странице) — листать · клик по снимку — рассмотреть · Esc — закрыть альбом', '← → (vai klikšķis uz lapas) — šķirstīt · klikšķis uz fotogrāfijas — aplūkot · Esc — aizvērt albumu'],
   'Swipe, or tap a page’s edge, to turn it · tap a print to look at it · × to close the album': ['Смахни или коснись края страницы — листать · коснись снимка — рассмотреть · × — закрыть альбом', 'Pavelc vai pieskaries lapas malai — šķirstīt · pieskaries fotogrāfijai — aplūkot · × — aizvērt albumu'],
   'Save': ['Сохранить', 'Saglabāt'],
+  'Take it out': ['Вынуть', 'Izņemt'],
+  'Drag to look around · tap a thing to look at it · ↩︎ to step back': ['Тяни, чтобы осмотреться · коснись вещи — рассмотреть её · ↩︎ — отойти', 'Velc, lai paskatītos apkārt · pieskaries lietai, lai to aplūkotu · ↩︎ — atkāpties'],
+  'Drag to look around · click a thing to look at it · Esc to step back': ['Тяни, чтобы осмотреться · кликни по вещи — рассмотреть её · Esc — отойти', 'Velc, lai paskatītos apkārt · noklikšķini uz lietas, lai to aplūkotu · Esc — atkāpties'],
+  'Take this print out of the album and throw it away?': ['Вынуть этот снимок из альбома и выбросить?', 'Izņemt šo fotogrāfiju no albuma un izmest?'],
+  'Throw it away': ['Выбросить', 'Izmest'],
+  'Keep it': ['Оставить', 'Paturēt'],
   'Reykjavík, 1972: Fischer – Spassky, the sixth game. ↩︎ sets the pieces back.': ['Рейкьявик, 1972: Фишер — Спасский, шестая партия. ↩︎ — расставить фигуры заново.', 'Reikjavīka, 1972: Fišers — Spaskis, sestā partija. ↩︎ — salikt figūras atpakaļ.'],
   'I sat down at my table. Tap anything on it to look closer; ↩︎ to get up.': ['Я сел за свой стол. Коснись любой вещи, чтобы рассмотреть; ↩︎ — встать.', 'Es apsēdos pie sava galda. Pieskaries jebkurai lietai, lai to aplūkotu tuvāk; ↩︎ — piecelties.'],
   'My table: the notebook, the calculator, the book, the bather. Tap to look closer; ↩︎ to get up.': ['Мой стол: тетрадь, калькулятор, книга, купальщица. Коснись, чтобы рассмотреть; ↩︎ — встать.', 'Mans galds: burtnīca, kalkulators, grāmata, peldētāja. Pieskaries, lai aplūkotu tuvāk; ↩︎ — piecelties.'],
@@ -12568,8 +12595,9 @@ function syncButtons(){
     window: 'Drag to look · WASD to move · click the window (F) to open it · the lamp (O) to switch it · the chair (X) to sit at the table', climb: 'W / S or E / Q to climb up and down · A / D to shuffle along the branch · drag to look · F to shake', lie: 'Drag to look around · Esc to get up' };
   $('hint').textContent = tr(BIKE.riding ? (TOUCH ? 'Stick up to pedal, down to brake, sideways to steer · ⤒ rings the bell · P parks it here · drag to look · ↩︎ to get off at the door' : 'W to pedal · S to brake · A / D to steer · drag to look round · Space rings the bell · P to park it here · Esc to get off at the door') : body.roof && mode === 'walk' ? (TOUCH ? 'Stick to walk · drag to look · ⤒ to jump · ↩︎ to go back down' : 'WASD / arrows to walk · drag to look · Space to jump · Esc to go back down') : hints[mode] || '')
     + (ZENIT.carried && !BIKE.riding ? tr(TOUCH ? ' · 📷 raises my Zenit' : ' · Z raises my Zenit') : '');   // (my Zenit with me: how to look through it)
+  if (mode === 'window' && desk.on) $('hint').textContent = tr(TOUCH ? 'Drag to look around · tap a thing to look at it · ↩︎ to step back' : 'Drag to look around · click a thing to look at it · Esc to step back');   // (sitting at the table, by the board, at the shelf: nothing to walk with)
   if (ZENIT.up) $('hint').textContent = tr(TOUCH ? 'Tap to take the picture, and again to wind the film on · drag to aim · ↩︎ to lower the camera' : 'Click or Space to take the picture, and again to wind the film on · drag to aim · Z or Esc to lower the camera');
-  $('stick').classList.toggle('on', mode === 'walk' || mode === 'window' || mode === 'climb'); $('jumpBtn').classList.toggle('on', mode === 'walk'); $('parkBtn').classList.toggle('on', BIKE.riding); $('backBtn').classList.toggle('on', started && (BIKE.riding || mode !== 'walk' || !!body.roof || ZENIT.up));
+  $('stick').classList.toggle('on', mode === 'walk' || mode === 'window' && !desk.on || mode === 'climb'); $('jumpBtn').classList.toggle('on', mode === 'walk'); $('parkBtn').classList.toggle('on', BIKE.riding); $('backBtn').classList.toggle('on', started && (BIKE.riding || mode !== 'walk' || !!body.roof || ZENIT.up));
   placeSticks();
 }
 let ctxState = '';
@@ -12699,6 +12727,7 @@ const PHOTOS = (() => { const mem = new Map(); let dbp = null, asked = false;
   return {
     put(f){ mem.set(f.id, f); if (!asked){ asked = true; navigator.storage?.persist?.().catch(() => {}); }   // (asked once to keep them: Safari otherwise lets a site's storage go after a week unvisited)
       return run('readwrite', s => s.put(f)).then(db => { if (db !== null) mem.delete(f.id); }).catch(() => {}); },
+    del(id){ mem.delete(id); return run('readwrite', s => s.delete(id)).catch(() => {}); },
     async roll(id){ let got = []; try { got = (await run('readonly', s => s.index('roll').getAll(id))) || []; } catch (e) {}
       const have = new Set(got.map(f => f.id)); for (const f of mem.values()) if (f.roll === id && !have.has(f.id)) got.push(f); return got.sort((a, b) => a.n - b.n); } }; })();
 // what I wrote under a print, in the language of the moment: what it is of (or where I stood), when, the month
@@ -12887,19 +12916,33 @@ const ALBUM = (() => {
     $('alh').textContent = tr(TOUCH ? 'Swipe, or tap a page’s edge, to turn it · tap a print to look at it · × to close the album' : '← → (or click a page) to turn the pages · click a print to look at it · Esc to close the album');
     if (!await build()) return; rest(); nav(); sfx.page();
     let seen = 0; try { seen = +(localStorage.getItem('kashtan-album-seen') || 0); } catch (e) {}
-    const newest = frames.length ? frames[frames.length - 1].roll : 0, first = frames.find(f => f.roll === newest), pi = newest > seen && first ? first.pi : 0, L = 1 + (pi >> 1);
+    const newest = frames.length ? frames[frames.length - 1].roll : 0, first = frames.find(f => f.roll === newest), pi = newest > seen && first ? first.pi : 0;
     try { localStorage.setItem('kashtan-album-seen', newest); } catch (e) {}
-    setTimeout(() => { if (on) go(pi % 2 ? L + 1 : L); }, 450); };   // (a page on a leaf's front shows when that leaf is next to turn; on its back, once it has turned)
+    setTimeout(() => { if (on) go(pageOf(pi)); }, 450); };
   const close = () => { if (!on) return; if (lb.classList.contains('on')){ closeLb(); return; } on = false; gen++; clearTimeout(goT); el.classList.remove('on'); document.body.classList.remove('album'); bk.innerHTML = ''; leaves = []; frames = [];
     for (const u of urls.values()) URL.revokeObjectURL(u); urls.clear(); sfx.page(); };
   // a print, full size
-  const show = i => { if (i < 0 || i >= frames.length) return; lbi = i; const f = frames[i], k = f.id + 'f'; if (!urls.has(k)) urls.set(k, URL.createObjectURL(f.jpeg));
-    $('lbi').src = urls.get(k); $('lbc').textContent = photoCaption(f.meta); lb.querySelector('.pr').className = 'pr ' + (FILMS[f.film].bw ? 'bw' : 'c'); lb.classList.add('on');
-    const b = $('lbb'); b.innerHTML = ''; btn('lbb', '‹', () => show(lbi - 1)).disabled = lbi <= 0; btn('lbb', 'Save', saveLb); btn('lbb', '›', () => show(lbi + 1)).disabled = lbi >= frames.length - 1; };
-  const closeLb = () => { lb.classList.remove('on'); $('lbi').removeAttribute('src'); };
+  let asking = false, busy = false;
+  const show = i => { if (busy || i < 0 || i >= frames.length) return; lbi = i; const f = frames[i], k = f.id + 'f'; if (!urls.has(k)) urls.set(k, URL.createObjectURL(f.jpeg));
+    $('lbi').src = urls.get(k); lb.querySelector('.pr').className = 'pr ' + (FILMS[f.film].bw ? 'bw' : 'c'); lb.classList.add('on'); bar(); };
+  const bar = () => { asking = false; $('lbc').textContent = photoCaption(frames[lbi].meta); $('lbb').innerHTML = '';
+    btn('lbb', '‹', () => show(lbi - 1)).disabled = lbi <= 0; btn('lbb', 'Save', saveLb); btn('lbb', 'Take it out', ask); btn('lbb', '›', () => show(lbi + 1)).disabled = lbi >= frames.length - 1; };
+  // taking a print out: asked first (there is no putting it back), then gone from the album and from the browser; the next print in its place
+  const ask = () => { if (lbi < 0 || busy) return; asking = true; $('lbc').textContent = tr('Take this print out of the album and throw it away?'); $('lbb').innerHTML = '';
+    btn('lbb', 'Throw it away', remove).classList.add('del'); btn('lbb', 'Keep it', bar); };
+  const remove = async () => { const f = frames[lbi], i = lbi; if (!f || busy) return; busy = true; asking = false; $('lbb').innerHTML = '';
+    try { await PHOTOS.del(f.id); for (const k of [f.id + 't', f.id + 'f']) if (urls.has(k)){ URL.revokeObjectURL(urls.get(k)); urls.delete(k); }
+      sfx.page(); clearTimeout(goT); if (!await build()) return;
+      const j = Math.min(i, frames.length - 1); bk.classList.add('snap'); at = j < 0 ? 1 : pageOf(frames[j].pi); rest(); nav(); void bk.offsetWidth; bk.classList.remove('snap');   // (the leaves straight to where they were, not turned again)
+      busy = false; if (j < 0) closeLb(); else show(j); }
+    finally { busy = false; } };
+  const pageOf = pi => 1 + (pi >> 1) + (pi % 2);   // (the leaves turned for a page to show: a page on a leaf's front shows when that leaf is next to turn; on its back, once it has turned)
+  const closeLb = () => { asking = false; lb.classList.remove('on'); $('lbi').removeAttribute('src'); };
   const saveLb = () => { const f = frames[lbi], a = document.createElement('a'); a.href = urls.get(f.id + 'f'); a.download = `kashtan-1984-roll${f.rollNo}-${String(f.n).padStart(2, '0')}.jpg`; document.body.appendChild(a); a.click(); a.remove(); };
-  const key = e => { const k = e.code; if (k === 'Escape' || k === 'KeyG'){ e.preventDefault(); close(); return; }
-    if (lb.classList.contains('on')){ if (k === 'ArrowLeft') show(lbi - 1); else if (k === 'ArrowRight') show(lbi + 1); return; }
+  const key = e => { const k = e.code;
+    if (asking){ e.preventDefault(); if (k === 'Enter' || k === 'NumpadEnter') remove(); else if (k === 'Escape' || k === 'KeyG' || k === 'Delete' || k === 'Backspace') bar(); return; }   // (asked whether to throw it away)
+    if (k === 'Escape' || k === 'KeyG'){ e.preventDefault(); close(); return; }
+    if (lb.classList.contains('on')){ if (k === 'ArrowLeft') show(lbi - 1); else if (k === 'ArrowRight') show(lbi + 1); else if (k === 'Delete' || k === 'Backspace'){ e.preventDefault(); ask(); } return; }
     if (k === 'ArrowLeft' || k === 'KeyA') go(at - 1); else if (k === 'ArrowRight' || k === 'KeyD' || k === 'Space'){ e.preventDefault(); go(at + 1); } };
   // a click on a print looks at it; on a page, turns it (the right one on, the left one back); a swipe turns it too
   { let pd = null;
