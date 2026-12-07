@@ -212,7 +212,13 @@ async function phAlbum(){ const all = ROLLS.flatMap(r => r.ids); await phPrints(
   try { localStorage.setItem('kashtan-album-seen', '99'); } catch (e) {}   // (opened at its cover, not at the newest roll)
   await T.ALBUM.open();
   // every print's picture in at once (the game fetches only those near the open pages)
-  for (const pr of document.querySelectorAll('#albk .pr[data-i]')){ const im = pr.querySelector('img'); im.src = `prints/${PH.order[+pr.dataset.i]}-t.jpg`; await im.decode().catch(() => {}); } }
+  for (const pr of document.querySelectorAll('#albk .pr[data-i]')){ const im = pr.querySelector('img'); im.src = `prints/${PH.order[+pr.dataset.i]}-t.jpg`; await im.decode().catch(() => {}); }
+  // the game turns to the title page 450 ms after the album opens, and 950 ms later puts the cover it turned under the other leaves: on its
+  // own timers, in real time, not on the film's clock, so the second could go off between a frame's leaves being set and its screenshot (the
+  // cover gone for that frame, the title leaf alone in its place). Both done before the shot begins: the cover's _t is 0 once the second has
+  // gone off, about 1.4 s after the prints are in
+  const lf0 = document.querySelector('#albk .lf');
+  for (let w = 0; w < 100 && lf0 && lf0._t !== 0; w++) await new Promise(r => setTimeout(r, 50)); }
 // the leaves at time t: the turns in order, [leaf, from, to, dir]: a leaf turned over (dir 1, the default) or back (-1) between the two
 // times; the book moving to the middle as the cover opens
 function phLeaves(t, turns){ const lf = [...document.querySelectorAll('#albk .lf')], bk = phEl('albk'), n = lf.length, p = new Array(n).fill(0);

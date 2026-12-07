@@ -174,8 +174,11 @@ however long it took to draw: 5 ms or 500 ms gives the same motion. When the vir
 the browser was about to draw is handed to the queue. Otherwise the first step after loading drew nothing and the
 first frame came out black.
 
-The game's timers (`setTimeout`, captions, fades) still run on real time, but `noui` hides their DOM output and no
-shot depends on them.
+The game's timers (`setTimeout`, captions, fades) still run on real time. In the trailer, `noui` hides their DOM
+output and no shot depends on them. *Watch the Birdie!*'s shots taken off the page show the game's own overlays,
+so any game timer that changes one must be over before the shot begins. Otherwise it goes off between a frame's step
+and its screenshot, and that one frame shows it. The album turns its cover 450 ms after it opens and puts the cover
+under the other leaves 950 ms later, so in one render the cover vanished for a frame. `phAlbum` now waits for both.
 
 ### Per shot
 
@@ -325,6 +328,12 @@ bottom (a spire, a gable) stays in. A tall frame at the 16:9 lens would be tunne
   masters, supersampled 2× (10320×4320), were cropped that way. The driver caps the supersampling to fit
   (5160×2160 is drawn at 1.72×, 8875×3715), and `render.mjs` refuses to start if the buffer is smaller than the
   canvas. A blank test canvas got the full size, so test with the game's own.
+- **Chrome's tile memory has to be raised for a big frame taken off the page.** A page's layers get 512 MB of tiles
+  (1 GB on a 4K-wide screen). At 8875×3715 each of *Watch the Birdie!*'s full-screen overlays (the finder's surround,
+  a print, the album) needs about 132 MB, and past the budget some tiles were never drawn. The screenshot showed the
+  game's canvas through them, in strips and blocks. In a render of the first four shots, dozens of the 1440 frames
+  had them. `launch` passes `--force-gpu-mem-available-mb=4096`, and the same four shots came out without one. At
+  1920×1080 (3840×2160) a layer is 33 MB, so those renders never had them.
 
 ## Where to change what
 

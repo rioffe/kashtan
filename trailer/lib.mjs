@@ -23,9 +23,12 @@ export async function loadPuppeteer(){
 // Chrome itself (its GPU: Metal on a Mac); CHROME=/path/to/chrome to use another
 export const CHROME = process.env.CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 
+// (--force-gpu-mem-available-mb: the page's tiles may take 4 GB rather than Chrome's 512 MB, or 1 GB on a 4K screen. A frame taken off the
+// page at 5160x2160 is drawn at 8875x3715, and each of the film's full-screen overlays (the finder's surround, a print, the album) is then
+// 132 MB of tiles: past the budget some were never drawn, and the screenshot showed the game's canvas through them, in strips)
 export async function launch(puppeteer, work, tag, { width, height }){
   return puppeteer.launch({ executablePath: CHROME, headless: 'new', protocolTimeout: 900000,
-    args: ['--use-angle=metal', '--ignore-gpu-blocklist', `--window-size=${width},${height}`,
+    args: ['--use-angle=metal', '--ignore-gpu-blocklist', `--window-size=${width},${height}`, '--force-gpu-mem-available-mb=4096',
       '--user-data-dir=' + path.join(work, 'chrome-' + tag), '--autoplay-policy=no-user-gesture-required'] });
 }
 
