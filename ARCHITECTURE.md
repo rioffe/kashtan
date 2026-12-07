@@ -56,31 +56,31 @@ The script runs from top to bottom, and the sections below are in that order.
 | 984    | ground & road                             | the ground, the lane, verges |
 | 1139   | the building                              | the apartment house, its entrances and windows, the entrance lamp; then paths and overgrowth |
 | 1550   | my room                                   | the room behind the third-floor window: furniture, books, desk lamp, calculator, Easter cactus, figurine, Salvo Ferrari, Dad's chess set; desk views; picking |
-| 3136   | the chestnut tree                         | branch growth, leaves, blossom candles, husks, leaf litter, the climbing perches (`PERCH`) |
-| 3505   | the road: garages                         | the garage row |
-| 3581   | gardens                                   | plots, sheds, orchard, the leafy bushes (`LEAFY`), fruit trees, beds and crops, the rowan, the workshops |
-| 4782   | what you can stand on                     | `surf()`, `bedY()`, `catSurf()`, ladders |
-| 4819   | Virginia creeper … snowmen                | the creeper, lying snow, flowers (`FLORA`), peonies and dahlias (`BORDER`), bulbs, snowmen |
-| 6005   | the old city                              | the Art Nouveau facade sheet (`AN`), houses assembled from it, balconies, `buildBlock` over the grid; the back lots |
-| 7560   | St. Gertrude's                            | the church, its square and lindens, `CHURCH_CLOCK` |
-| 8172   | the Great Choral Synagogue                | the synagogue, its yard, railing and lindens |
-| 8913   | smoke from the chimneys                   | `CHSMOKE` |
-| 8966   | weather                                   | clouds, rain, puddles, `updateWeather` |
-| 9092   | icicles                                   | |
-| 9133   | particles & creatures                     | `class Fall`, snowfall, fireflies, falling leaves, chestnuts, birds, the fire; fallen leaves and `LEAFCOV` |
-| 9686   | the neighbourhood cat                     | `cat`, `POSES`, `catEpisode`, `catRoute`, `updateCat` |
-| 10308  | my Orlyonok                               | the bicycle, `BIKE` |
-| 11009  | Hanukkah                                  | `HK`: the menorah, its candles and flames, the latkes, the dreidel and the kopecks, made on the first three taps on the sill in December; `hkTap`, `hkCatIn`, `hkFeedAt`, `hkHold`, `hkUpdate`; `roomWin`, `hkView`: my window seen through from the yard |
-| 11697  | New Year trees in the windows             | `XMAS`, `xmasTrees`, `xmasAt`: the holiday film's trees in four windows, mid-December to mid-January |
-| 11787  | season & time                             | `S`, `TOD`, the sun over Rīga, `SP()`, colour keys, `WEATHERS`, `updateEnv`, `updateSeasonal` |
-| 11947  | camera & controls                         | `mode`, input handlers, `setMode`, `goBack`, climbing, jumping, the tall house's roof |
-| 12148  | interactions                              | `shake` (kick the trunk), `roast` |
-| 12170  | audio                                     | `sfx` |
-| 12337  | UI / languages                            | `I18N`, `tr`, `caption`, the button bar, HUD, `syncButtons`, `syncCtx` |
-| 12667  | touch                                     | the stick and buttons |
-| 12685  | my Zenit                                  | `FILMS`; the darkroom, `develop` (run in a worker by `DARKROOM`); `PHOTOS` (IndexedDB); `photoCaption`, `photoSettings`; `ZENIT`: carrying it, the finder, the dials and the exposure, the depth pass, `capture`, the lab; `ALBUM` |
-| 13179  | begin                                     | the Begin button |
-| 13188  | main loop                                 | `walkStep`, the shaders compiled ahead (`compileFor`, `inSight`, `WARM`, `warmShaders`), `freeCanvases`, `frame()`, the URL debug harness, start-up |
+| 3139   | the chestnut tree                         | branch growth, leaves, blossom candles, husks, leaf litter, the climbing perches (`PERCH`) |
+| 3508   | the road: garages                         | the garage row |
+| 3584   | gardens                                   | plots, sheds, orchard, the leafy bushes (`LEAFY`), fruit trees, beds and crops, the rowan, the workshops |
+| 4785   | what you can stand on                     | `surf()`, `bedY()`, `catSurf()`, ladders |
+| 4822   | Virginia creeper … snowmen                | the creeper, lying snow, flowers (`FLORA`), peonies and dahlias (`BORDER`), bulbs, snowmen |
+| 6008   | the old city                              | the Art Nouveau facade sheet (`AN`), houses assembled from it, balconies, `buildBlock` over the grid; the back lots |
+| 7563   | St. Gertrude's                            | the church, its square and lindens, `CHURCH_CLOCK` |
+| 8175   | the Great Choral Synagogue                | the synagogue, its yard, railing and lindens |
+| 8916   | smoke from the chimneys                   | `CHSMOKE` |
+| 8969   | weather                                   | clouds, rain, puddles, `updateWeather` |
+| 9095   | icicles                                   | |
+| 9136   | particles & creatures                     | `class Fall`, snowfall, fireflies, falling leaves, chestnuts, birds, the fire; fallen leaves and `LEAFCOV` |
+| 9689   | the neighbourhood cat                     | `cat`, `POSES`, `catEpisode`, `catRoute`, `updateCat` |
+| 10311  | my Orlyonok                               | the bicycle, `BIKE` |
+| 11012  | Hanukkah                                  | `HK`: the menorah, its candles and flames, the latkes, the dreidel and the kopecks, made on the first three taps on the sill in December; `hkTap`, `hkCatIn`, `hkFeedAt`, `hkHold`, `hkUpdate`; `roomWin`, `hkView`: my window seen through from the yard |
+| 11700  | New Year trees in the windows             | `XMAS`, `xmasTrees`, `xmasAt`: the holiday film's trees in four windows, mid-December to mid-January |
+| 11790  | season & time                             | `S`, `TOD`, the sun over Rīga, `SP()`, colour keys, `WEATHERS`, `updateEnv`, `updateSeasonal` |
+| 11950  | camera & controls                         | `mode`, input handlers, `setMode`, `goBack`, climbing, jumping, the tall house's roof |
+| 12151  | interactions                              | `shake` (kick the trunk), `roast` |
+| 12173  | audio                                     | `sfx` |
+| 12340  | UI / languages                            | `I18N`, `tr`, `caption`, the button bar, HUD, `syncButtons`, `syncCtx` |
+| 12670  | touch                                     | the stick and buttons |
+| 12688  | my Zenit                                  | `FILMS`; the darkroom, `develop` (run in a worker by `DARKROOM`); `PHOTOS` (IndexedDB); `photoCaption`, `photoSettings`; `ZENIT`: carrying it, the finder, the dials and the exposure, the depth pass, `capture`, the lab; `ALBUM` |
+| 13182  | begin                                     | the Begin button |
+| 13191  | main loop                                 | `walkStep`, the shaders compiled ahead (`compileFor`, `inSight`, `WARM`, `warmShaders`), `freeCanvases`, `frame()`, the URL debug harness, start-up |
 
 ## Lifecycle
 
@@ -90,7 +90,7 @@ Nearly all of the script is top-level code that builds something and adds it to 
 pipeline and no asynchronous world building, so by the last line of the script the whole town exists. Source order is
 execution order, and that matters for the random stream (see [The seeded world](#the-seeded-world)).
 
-Function declarations are hoisted, which is why a hook like `shaderChain` (defined around line 5009) can be used by `winLit`
+Function declarations are hoisted, which is why a hook like `shaderChain` (defined around line 5012) can be used by `winLit`
 near the top of the file.
 
 The last lines call `setLang(LANG)`, `updateNutHUD()` and `syncButtons()`, then start the loop with `frame()`. While the title

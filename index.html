@@ -2339,8 +2339,9 @@ var roomLight, CHESS, CACTUS, CHURCH_CLOCK;   // (CACTUS: the Easter cactus on t
   // (end of the books)
 
   /* ---------- my photo album, lying in the Zenit's gap with the camera standing on it: 23 × 17 cm, 2.6 cm thick, its boards in a dark red
-     leatherette, ФОТОАЛЬБОМ stamped in gold on the front inside a gold frame, the spine rounded and to the room with two gold bands at either
-     end, the black card pages and the tissues between them showing at the edges. A click opens it (see ALBUM) ---------- */
+     leatherette, ФОТОАЛЬБОМ stamped in gold across the front inside a gold frame (an upright book, the title read with the spine on its left,
+     as when it is opened), the spine rounded and to the room with two gold bands at either end, the black card pages and the tissues between
+     them showing at the edges. A click opens it (see ALBUM) ---------- */
   const ALB = { L: 0.23, W: 0.17, T: 0.026 };   // (L along the shelf, W into it, T thick: the camera stands that much higher)
   {
     const SH = shelvesY[ZEN.s], bt = 0.0028, sq = 0.003, R = ALB.T / 2, g = new THREE.Group(); g.position.set(x1 - 0.272 + ALB.W / 2, SH, ZEN.z); room.add(g);
@@ -2352,10 +2353,12 @@ var roomLight, CHESS, CACTUS, CHURCH_CLOCK;   // (CACTUS: the Easter cactus on t
     const stamp = (g2, w, h, col, dx = 0) => { g2.save(); g2.translate(dx, dx); g2.strokeStyle = g2.fillStyle = col;
       g2.lineWidth = 6; g2.strokeRect(48, 48, w - 96, h - 96); g2.lineWidth = 2.5; g2.strokeRect(64, 64, w - 128, h - 128);
       for (const [x, y] of [[64, 64], [w - 64, 64], [64, h - 64], [w - 64, h - 64]]){ g2.save(); g2.translate(x, y); g2.rotate(Math.PI / 4); g2.fillRect(-7, -7, 14, 14); g2.restore(); }
-      const s = 'ФОТОАЛЬБОМ', fs = Math.round(h * 0.1), sp = fs * 0.32; g2.font = `600 ${fs}px Georgia, 'Times New Roman', serif`; g2.textBaseline = 'middle'; g2.textAlign = 'left';
-      const ws = [...s].map(c => g2.measureText(c).width), tw = ws.reduce((a, b) => a + b, 0) + sp * (s.length - 1); let x = (w - tw) / 2;
-      [...s].forEach((c, i) => { g2.fillText(c, x, h * 0.47); x += ws[i] + sp; });
-      g2.fillRect(w / 2 - 130, h * 0.6, 260, 3); g2.save(); g2.translate(w / 2, h * 0.6 + 1.5); g2.rotate(Math.PI / 4); g2.fillRect(-8, -8, 16, 16); g2.restore(); g2.restore(); };
+      // the title across the cover, its width (h here), not along it: the spine is the long edge, to the room, so the cover's top is to my left
+      g2.translate(w / 2, h / 2); g2.rotate(-Math.PI / 2);
+      const s = 'ФОТОАЛЬБОМ', fs = Math.round(h * 0.068), sp = fs * 0.32; g2.font = `600 ${fs}px Georgia, 'Times New Roman', serif`; g2.textBaseline = 'middle'; g2.textAlign = 'left';
+      const ws = [...s].map(c => g2.measureText(c).width), tw = ws.reduce((a, b) => a + b, 0) + sp * (s.length - 1); let x = -tw / 2;
+      [...s].forEach((c, i) => { g2.fillText(c, x, -w * 0.03); x += ws[i] + sp; });
+      g2.fillRect(-90, w * 0.06, 180, 3); g2.save(); g2.translate(0, w * 0.06 + 1.5); g2.rotate(Math.PI / 4); g2.fillRect(-7, -7, 14, 14); g2.restore(); g2.restore(); };
     const coverT = tex(CW, CH, (g2, w, h) => { grain(g2, w, h, 1977, 9000); stamp(g2, w, h, 'rgba(0,0,0,.4)', 2); stamp(g2, w, h, GOLD); });
     const coverMR = tex(CW, CH, (g2, w, h) => { g2.fillStyle = 'rgb(0,190,0)'; g2.fillRect(0, 0, w, h); stamp(g2, w, h, 'rgb(0,96,255)'); }, { srgb: false });
     for (const t of [coverT, coverMR]) t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping;
@@ -2370,7 +2373,7 @@ var roomLight, CHESS, CACTUS, CHURCH_CLOCK;   // (CACTUS: the Easter cactus on t
     const box = (w, h, d, x, y, z, m) => { const me = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); me.position.set(x, y, z); g.add(me); return me; };
     box(ALB.W - 0.002, bt, ALB.L, 0.001, bt / 2, 0, leaM);                                            // the back board
     box(ALB.W - 0.002, bt, ALB.L, 0.001, ALB.T - bt / 2, 0, [leaM, leaM, hide, leaM, leaM, leaM]);    // the front board (its face drawn on its own, below)
-    const face = new THREE.Mesh(new THREE.PlaneGeometry(ALB.L, ALB.W - 0.002).rotateX(-Math.PI / 2).rotateY(-Math.PI / 2), coverM); face.position.set(0.001, ALB.T, 0); g.add(face);   // (read from the room: along the shelf, its top away from me)
+    const face = new THREE.Mesh(new THREE.PlaneGeometry(ALB.L, ALB.W - 0.002).rotateX(-Math.PI / 2).rotateY(-Math.PI / 2), coverM); face.position.set(0.001, ALB.T, 0); g.add(face);   // (the texture along the shelf, its top away from me: the title across it)
     box(ALB.W - 0.004 - sq, ALB.T - 2 * bt, ALB.L - 2 * sq, -sq / 2 + 0.002, ALB.T / 2, 0, new THREE.MeshStandardMaterial({ map: edgeT, roughness: 0.9 }));   // the pages
     const sp = new THREE.Mesh(new THREE.CylinderGeometry(R, R, ALB.L, 14, 1, true, Math.PI, Math.PI).rotateX(Math.PI / 2), spineM); sp.position.set(-ALB.W / 2 + R * 0.4, ALB.T / 2, 0); g.add(sp);
     desk.envM = [...(desk.envM || []), [coverM, 0.6], [spineM, 0.6]];   // (the gold catches the room's light, as the books' foil does)
