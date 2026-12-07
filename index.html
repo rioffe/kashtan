@@ -125,8 +125,8 @@
   #finder .mi{position:absolute;inset:0;border-radius:3px;background:#020203;opacity:0;transition:opacity .04s}
   #finder.up .mi{opacity:1}   /* (the mirror up: nothing to see until the film is wound on) */
   #finder .info{position:absolute;left:50%;top:calc(50% + var(--fh) / 2 + 14px);transform:translateX(-50%);font:500 11px var(--sans);letter-spacing:.22em;text-transform:uppercase;color:rgba(244,239,230,.5);white-space:nowrap}
-  /* the speed and the aperture under the frame: by the table on the film's box (what it says, dimmed), or by hand; on a low screen, in a
-     column by the frame's lower left corner */
+  /* the speed, the aperture and the distance under the frame: by the table on the film's box and where the lens finds the middle (what
+     they say, dimmed), or by hand; on a low screen, in a column by the frame's lower left corner */
   #finder .set{position:absolute;left:50%;top:calc(50% + var(--fh) / 2 + 38px);transform:translateX(-50%);display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px 10px;width:max-content;max-width:calc(100vw - 16px);pointer-events:none;font:500 14px var(--sans);color:var(--ink);white-space:nowrap}
   #finder:not(.on) .set{visibility:hidden}
   #finder .dial,#finder .set .mode{pointer-events:auto}
@@ -235,7 +235,7 @@
 </div></div>
 <div id="hudtop"><div class="t" id="seasonT">Весна</div><div class="s" id="seasonS">May · Rīga 1984</div></div>
 <div id="pills"><div id="nuts">🌰 <span id="nutc">0</span><span id="roastc"></span></div><div id="zen"></div></div>
-<div id="finder"><div class="fr"><div class="mi"></div></div><div class="info" id="finfo"></div><div class="set" id="fset"><div class="dial" id="fdT"><button tabindex="-1" data-d="-1" aria-label="Slower">‹</button><span class="v" id="fvT"></span><button tabindex="-1" data-d="1" aria-label="Faster">›</button></div><div class="dial" id="fdN"><button tabindex="-1" data-d="-1" aria-label="Wider">‹</button><span class="v" id="fvN"></span><button tabindex="-1" data-d="1" aria-label="Narrower">›</button></div><button tabindex="-1" class="mode" id="fmode"></button></div></div>
+<div id="finder"><div class="fr"><div class="mi"></div></div><div class="info" id="finfo"></div><div class="set" id="fset"><div class="dial" id="fdT"><button tabindex="-1" data-d="-1" aria-label="Slower">‹</button><span class="v" id="fvT"></span><button tabindex="-1" data-d="1" aria-label="Faster">›</button></div><div class="dial" id="fdN"><button tabindex="-1" data-d="-1" aria-label="Wider">‹</button><span class="v" id="fvN"></span><button tabindex="-1" data-d="1" aria-label="Narrower">›</button></div><div class="dial" id="fdS"><button tabindex="-1" data-d="-1" aria-label="Nearer">‹</button><span class="v" id="fvS"></span><button tabindex="-1" data-d="1" aria-label="Further">›</button></div><button tabindex="-1" class="mode" id="fmode"></button></div></div>
 <div id="caption"></div>
 <div id="chess"></div>
 <div id="zcard"></div>
@@ -11986,6 +11986,7 @@ addEventListener('keydown', e => {
   if (k === 'KeyZ'){ ZENIT.toggle(); return; }   // (my Zenit up to my eye, and down)
   if (ZENIT.up && (k === 'Space' || k === 'Enter')){ e.preventDefault(); if (!e.repeat) ZENIT.press(); return; }   // (through the finder: the release, then the wind-on lever; on B, held)
   if (ZENIT.up && ['Comma', 'Period', 'Minus', 'Equal', 'NumpadSubtract', 'NumpadAdd'].includes(k)){ ZENIT.dial(k === 'Comma' || k === 'Period' ? 't' : 'N', k === 'Period' || k === 'Equal' || k === 'NumpadAdd' ? 1 : -1); return; }   // (< > the speed, - + the aperture)
+  if (ZENIT.up && (k === 'BracketLeft' || k === 'BracketRight')){ e.stopImmediatePropagation(); ZENIT.dial('s', (k === 'BracketRight' ? 1 : -1) * (e.shiftKey ? 4 : 1)); return; }   // ([ ] the distance, with Shift four steps at a time; the lamps' panel does not see them meanwhile)
   if (k === 'KeyE'){ if (mode === 'climb') climb(1); else if (mode === 'walk' && distTree() < 5) setMode('climb'); }
   if (k === 'KeyQ' && mode === 'climb') climb(-1);
   if (mode === 'climb' && (k === 'KeyW' || k === 'ArrowUp')) climb(1);
@@ -12454,14 +12455,17 @@ const I18N = {   // English → [Russian, Latvian]
   'Swipe, or tap a page’s edge, to turn it · tap a print to look at it · × to close the album': ['Смахни или коснись края страницы — листать · коснись снимка — рассмотреть · × — закрыть альбом', 'Pavelc vai pieskaries lapas malai — šķirstīt · pieskaries fotogrāfijai — aplūkot · × — aizvērt albumu'],
   'Save': ['Сохранить', 'Saglabāt'],
   'Take it out': ['Вынуть', 'Izņemt'],
-  'Click or Space to take the picture, and again to wind the film on · the wheel (or < >) sets the speed, Shift and the wheel (or - +) the aperture · drag to aim · Z or Esc to lower the camera': ['Клик или пробел — снимок, ещё раз — перевести плёнку · колесо (или < >) — выдержка, Shift с колесом (или - +) — диафрагма · тяни, чтобы навести · Z или Esc — опустить фотоаппарат', 'Klikšķis vai atstarpe — uzņēmums, vēlreiz — pārtīt filmiņu · ritenītis (vai < >) — slēdža ātrums, Shift ar ritenīti (vai - +) — diafragma · velc, lai notēmētu · Z vai Esc — nolaist fotoaparātu'],
-  'Hold the button (or Space) down for as long as the shutter should stay open, and click again to wind the film on · the wheel (or < >) sets the speed, Shift and the wheel (or - +) the aperture · Z or Esc to lower the camera': ['Держи кнопку (или пробел), пока затвор должен быть открыт, и кликни ещё раз, чтобы перевести плёнку · колесо (или < >) — выдержка, Shift с колесом (или - +) — диафрагма · Z или Esc — опустить фотоаппарат', 'Turi pogu (vai atstarpi), kamēr slēdzim jābūt atvērtam, un noklikšķini vēlreiz, lai pārtītu filmiņu · ritenītis (vai < >) — slēdža ātrums, Shift ar ritenīti (vai - +) — diafragma · Z vai Esc — nolaist fotoaparātu'],
-  'Tap to take the picture, and again to wind the film on · ‹ › set the speed and the aperture · drag to aim · ↩︎ to lower the camera': ['Коснись — снимок, ещё раз — перевести плёнку · ‹ › — выдержка и диафрагма · тяни, чтобы навести · ↩︎ — опустить фотоаппарат', 'Pieskaries — uzņēmums, vēlreiz — pārtīt filmiņu · ‹ › — slēdža ātrums un diafragma · velc, lai notēmētu · ↩︎ — nolaist fotoaparātu'],
-  'Hold a finger down for as long as the shutter should stay open, and tap again to wind the film on · ‹ › set the speed and the aperture · ↩︎ to lower the camera': ['Держи палец, пока затвор должен быть открыт, и коснись ещё раз, чтобы перевести плёнку · ‹ › — выдержка и диафрагма · ↩︎ — опустить фотоаппарат', 'Turi pirkstu, kamēr slēdzim jābūt atvērtam, un pieskaries vēlreiz, lai pārtītu filmiņu · ‹ › — slēdža ātrums un diafragma · ↩︎ — nolaist fotoaparātu'],
+  'Click or Space to take the picture, and again to wind the film on · the wheel (or < >) sets the speed, Shift and the wheel (or - +) the aperture, Alt and the wheel (or [ ]) the focus · drag to aim · Z or Esc to lower the camera': ['Клик или пробел — снимок, ещё раз — перевести плёнку · колесо (или < >) — выдержка, Shift с колесом (или - +) — диафрагма, Alt с колесом (или [ ]) — резкость · тяни, чтобы навести · Z или Esc — опустить фотоаппарат', 'Klikšķis vai atstarpe — uzņēmums, vēlreiz — pārtīt filmiņu · ritenītis (vai < >) — slēdža ātrums, Shift ar ritenīti (vai - +) — diafragma, Alt ar ritenīti (vai [ ]) — asums · velc, lai notēmētu · Z vai Esc — nolaist fotoaparātu'],
+  'Hold the button (or Space) down for as long as the shutter should stay open, and click again to wind the film on · the wheel (or < >) sets the speed, Shift and the wheel (or - +) the aperture, Alt and the wheel (or [ ]) the focus · Z or Esc to lower the camera': ['Держи кнопку (или пробел), пока затвор должен быть открыт, и кликни ещё раз, чтобы перевести плёнку · колесо (или < >) — выдержка, Shift с колесом (или - +) — диафрагма, Alt с колесом (или [ ]) — резкость · Z или Esc — опустить фотоаппарат', 'Turi pogu (vai atstarpi), kamēr slēdzim jābūt atvērtam, un noklikšķini vēlreiz, lai pārtītu filmiņu · ritenītis (vai < >) — slēdža ātrums, Shift ar ritenīti (vai - +) — diafragma, Alt ar ritenīti (vai [ ]) — asums · Z vai Esc — nolaist fotoaparātu'],
+  'Tap to take the picture, and again to wind the film on · ‹ › set the speed, the aperture and the focus · drag to aim · ↩︎ to lower the camera': ['Коснись — снимок, ещё раз — перевести плёнку · ‹ › — выдержка, диафрагма и резкость · тяни, чтобы навести · ↩︎ — опустить фотоаппарат', 'Pieskaries — uzņēmums, vēlreiz — pārtīt filmiņu · ‹ › — slēdža ātrums, diafragma un asums · velc, lai notēmētu · ↩︎ — nolaist fotoaparātu'],
+  'Hold a finger down for as long as the shutter should stay open, and tap again to wind the film on · ‹ › set the speed, the aperture and the focus · ↩︎ to lower the camera': ['Держи палец, пока затвор должен быть открыт, и коснись ещё раз, чтобы перевести плёнку · ‹ › — выдержка, диафрагма и резкость · ↩︎ — опустить фотоаппарат', 'Turi pirkstu, kamēr slēdzim jābūt atvērtam, un pieskaries vēlreiz, lai pārtītu filmiņu · ‹ › — slēdža ātrums, diafragma un asums · ↩︎ — nolaist fotoaparātu'],
   'by the table': ['по таблице', 'pēc tabulas'],
   'by hand': ['вручную', 'ar roku'],
   'braced': ['с упора', 'ar atbalstu'],
   ' s': [' с', ' s'],
+  ' m': [' м', ' m'],
+  'The distance is on the lens’s other ring: I turned it until what I was taking came up sharp on the ground glass.': ['Расстояние — на другом кольце объектива: я крутил его, пока то, что я снимал, не становилось резким на матовом стекле.', 'Attālums ir uz objektīva otra gredzena: es to griezu, līdz tas, ko fotografēju, uz matētā stikla kļuva ass.'],
+  'Out of focus, I thought: the ring was not at its distance. It would come out soft.': ['Не в фокусе, подумал я: кольцо стояло не на том расстоянии. Выйдет нерезким.', 'Nav asumā, es nodomāju: gredzens nebija pagriezts uz īsto attālumu. Iznāks neass.'],
   'The Zenit had no meter: the speed on the dial on top, the aperture on the ring of the lens, and the rest by eye.': ['Экспонометра у «Зенита» не было: выдержка — на диске сверху, диафрагма — на кольце объектива, остальное — на глаз.', 'Zenit nebija gaismas mērītāja: slēdža ātrums — uz ripas augšā, diafragma — uz objektīva gredzena, pārējais — uz aci.'],
   'On B the shutter stays open for as long as I hold the release down. In my hands it would shake; rested on something, it would not.': ['На «B» затвор открыт, пока я держу спуск. В руках снимок смажется; с упора — нет.', 'Uz «B» slēdzis ir atvērts, kamēr turu nospiestu slēdža pogu. Rokās uzņēmums izplūdīs; ar atbalstu — nē.'],
   'The table on the box stopped at dusk: for this, B, and something to rest the Zenit on.': ['Таблица на коробке кончалась сумерками: тут нужна «B» и упор.', 'Tabula uz kastītes beidzās ar krēslu: te vajag «B» un kaut ko, uz kā atbalstīt Zenit.'],
@@ -12632,8 +12636,8 @@ function syncButtons(){
   $('hint').textContent = tr(BIKE.riding ? (TOUCH ? 'Stick up to pedal, down to brake, sideways to steer · ⤒ rings the bell · P parks it here · drag to look · ↩︎ to get off at the door' : 'W to pedal · S to brake · A / D to steer · drag to look round · Space rings the bell · P to park it here · Esc to get off at the door') : body.roof && mode === 'walk' ? (TOUCH ? 'Stick to walk · drag to look · ⤒ to jump · ↩︎ to go back down' : 'WASD / arrows to walk · drag to look · Space to jump · Esc to go back down') : hints[mode] || '')
     + (ZENIT.carried && !BIKE.riding ? tr(TOUCH ? ' · 📷 raises my Zenit' : ' · Z raises my Zenit') : '');   // (my Zenit with me: how to look through it)
   if (mode === 'window' && desk.on) $('hint').textContent = tr(TOUCH ? 'Drag to look around · tap a thing to look at it · ↩︎ to step back' : 'Drag to look around · click a thing to look at it · Esc to step back') + (ZENIT.carried ? tr(TOUCH ? ' · 📷 raises my Zenit' : ' · Z raises my Zenit') : '');   // (sitting at the table, by the board, at the shelf: nothing to walk with)
-  if (ZENIT.up) $('hint').textContent = tr(ZENIT.isB ? (TOUCH ? 'Hold a finger down for as long as the shutter should stay open, and tap again to wind the film on · ‹ › set the speed and the aperture · ↩︎ to lower the camera' : 'Hold the button (or Space) down for as long as the shutter should stay open, and click again to wind the film on · the wheel (or < >) sets the speed, Shift and the wheel (or - +) the aperture · Z or Esc to lower the camera')
-    : TOUCH ? 'Tap to take the picture, and again to wind the film on · ‹ › set the speed and the aperture · drag to aim · ↩︎ to lower the camera' : 'Click or Space to take the picture, and again to wind the film on · the wheel (or < >) sets the speed, Shift and the wheel (or - +) the aperture · drag to aim · Z or Esc to lower the camera');
+  if (ZENIT.up) $('hint').textContent = tr(ZENIT.isB ? (TOUCH ? 'Hold a finger down for as long as the shutter should stay open, and tap again to wind the film on · ‹ › set the speed, the aperture and the focus · ↩︎ to lower the camera' : 'Hold the button (or Space) down for as long as the shutter should stay open, and click again to wind the film on · the wheel (or < >) sets the speed, Shift and the wheel (or - +) the aperture, Alt and the wheel (or [ ]) the focus · Z or Esc to lower the camera')
+    : TOUCH ? 'Tap to take the picture, and again to wind the film on · ‹ › set the speed, the aperture and the focus · drag to aim · ↩︎ to lower the camera' : 'Click or Space to take the picture, and again to wind the film on · the wheel (or < >) sets the speed, Shift and the wheel (or - +) the aperture, Alt and the wheel (or [ ]) the focus · drag to aim · Z or Esc to lower the camera');
   document.body.classList.toggle('sit', mode === 'window' && desk.on);   // (sitting: at the table, on the sofa by the board, at the shelf)
   $('stick').classList.toggle('on', mode === 'walk' || mode === 'window' && !desk.on || mode === 'climb'); $('jumpBtn').classList.toggle('on', mode === 'walk'); $('parkBtn').classList.toggle('on', BIKE.riding); $('backBtn').classList.toggle('on', started && (BIKE.riding || mode !== 'walk' || !!body.roof || ZENIT.up));
   placeSticks();
@@ -12813,8 +12817,10 @@ function photoCaption(m){ if (!m) return ''; let k = m.subj || m.place;
   return tr(SUBJ[k] || SUBJ.town) + (when ? ', ' + tr(when) : '') + ' · ' + date; }
 // and what it was taken at: the speed (on B, how long I held it), the aperture, and whether by the table
 const fNum = N => 'f/' + String(N).replace('.', LANG === 'en' ? '.' : ',');   // (in Russian and Latvian with a comma, as the Industar-50 has it: 3,5)
+const fDist = d => { if (d >= 1e3) return '∞'; const v = d < 1 ? d.toFixed(2) : d < 10 ? d.toFixed(1).replace(/\.0$/, '') : d.toFixed(0);   // (two figures, as read off the ring between its marks)
+  return v.replace('.', LANG === 'en' ? '.' : ',') + tr(' m'); };
 function photoSettings(m){ const z = m && m.set; if (!z) return ''; const dec = v => v.toFixed(v < 10 ? 1 : 0).replace('.', LANG === 'en' ? '.' : ',');
-  return (z.b ? `B, ${dec(z.t)}${tr(' s')}` : `1/${Math.round(1 / z.t)}`) + ` · ${fNum(z.N)}` + (z.auto ? ' · ' + tr('by the table') : z.braced && (z.b || z.t > 1 / 50) ? ' · ' + tr('braced') : ''); }
+  return (z.b ? `B, ${dec(z.t)}${tr(' s')}` : `1/${Math.round(1 / z.t)}`) + ` · ${fNum(z.N)}` + (!z.auto && z.ring != null ? ` · ${fDist(z.s)}` : '') + (z.auto ? ' · ' + tr('by the table') : z.braced && (z.b || z.t > 1 / 50) ? ' · ' + tr('braced') : ''); }
 
 const ZENIT = (() => {
   const KEY = 'kashtan-zenit', FRAMES = 36, FOV = 2 * Math.atan(12 / 50) * 180 / Math.PI, TH = Math.tan(FOV * Math.PI / 360);   // (the Industar-50 on a 36 × 24 frame: 27° high)
@@ -12822,10 +12828,14 @@ const ZENIT = (() => {
   try { const v = JSON.parse(localStorage.getItem(KEY) || 'null'); if (v && Array.isArray(v.rolls)) st = v; } catch (e) {}
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} };
   for (const r of st.rolls) if (r.stage !== 'printed' && Date.now() - r.t > 8 * 3600e3){ r.stage = 'printed'; r.pt = Date.now(); }   // (left at the lab hours ago, when the page was shut: a night has gone by since)
-  const Z = { carried: false, up: false, mirror: false, busy: false, k: 0, fov0: 62, lod: null, pending: null, key: '', labT: 0, cu: null, lang: '', told: false, lp: 'yard', bOpen: 0, bN: 8, br: false, setT: 0, said: {} };
+  const Z = { carried: false, up: false, mirror: false, busy: false, k: 0, fov0: 62, lod: null, pending: null, key: '', labT: 0, cu: null, lang: '', told: false, lp: 'yard', bOpen: 0, bN: 8, br: false, setT: 0, said: {}, fd: null, pvT: 0, pvDue: false, blur: 0, bri: 1, fl: '' };
   // the speed and the aperture: the Zenit-3M's dial (1/30 to 1/500, and B) and the Industar-50's ring (f/3.5 to f/16); by the table, or by hand
   const SPEEDS = ['B', 30, 60, 125, 250, 500], STOPS = [3.5, 4, 5.6, 8, 11, 16], ISO = Math.log2(100 / 64);   // (Svema Foto-64 and ORWO NC 19 both: ISO 64)
-  if (!st.set || !SPEEDS.includes(st.set.t) || !STOPS.includes(st.set.N)) st.set = { auto: true, t: 125, N: 8 };
+  // and the distance: the Industar-50's focusing ring, 0.65 m to infinity, in 24 steps even in 1/distance, so that wide open anything can
+  // be brought within the depth of field of one of them (up to 3 m the marks engraved on it are further apart than that)
+  const RN = 24, ringDist = i => i >= RN ? 1e4 : 0.65 / (1 - i / RN), ringOf = d => clamp(Math.round(RN * (1 - 0.65 / Math.max(0.65, d))), 0, RN);
+  if (!st.set || !SPEEDS.includes(st.set.t) || !STOPS.includes(st.set.N)) st.set = { auto: true, t: 125, N: 8, ring: 19 };
+  if (!Number.isInteger(st.set.ring) || st.set.ring < 0 || st.set.ring > RN) st.set.ring = 19;   // (kept from before there was a ring: 3.1 m)
   // the light, as a meter would have read it (EV at ISO 100; the Zenit had none): the sun, cloud or rain, snow on the ground, through the
   // dusk down to a lit street, our dark yard, by the fire; in my room the window's light, or the lamp's, or the candles'
   const sceneEV = pl => { const snow = SP(S).snow || 0, dayEV = weather === 'fair' ? 15 + 0.7 * snow : weather === 'cloudy' ? 13 + 0.5 * snow : 11.5 + 0.3 * snow;
@@ -12862,21 +12872,25 @@ const ZENIT = (() => {
   const info = () => { const r = st.roll, c = cur(); let t = r ? `${tr(FILMS[r.film].name)} · ${Math.min(FRAMES, r.n + 1)}` : tr('no film');   // (the counter: the frame to be taken next)
     if (Z.bOpen) t += ` · B ${dec((performance.now() - Z.bOpen) / 1000)}${tr(' s')}`; else if (Z.br && (c.t === 'B' || c.t === 30)) t += ' · ' + tr('braced');
     $('finfo').textContent = t; };
-  // the dials under the frame: what the table says, dimmed, or what I set; a turn of either is mine from then on
+  // the dials under the frame: what the table says and where the lens finds the middle, dimmed, or what I set; a turn of any is mine from then on
   const setUI = () => { const c = cur(); $('fvT').textContent = c.t === 'B' ? 'B' : '1/' + c.t; $('fvN').textContent = fNum(c.N); $('fset').classList.toggle('auto', st.set.auto);
+    $('fvS').textContent = st.set.auto ? (Z.fd == null ? '…' : fDist(ringDist(ringOf(Z.fd)))) : fDist(ringDist(st.set.ring));
     $('fmode').textContent = tr(st.set.auto ? 'by the table' : 'by hand'); info(); };
   const dial = (k, d) => { if (Z.bOpen) return; const wasB = cur().t === 'B';
-    if (st.set.auto){ const c = cur(); st.set = { auto: false, t: c.t, N: c.N }; say('man', 'The Zenit had no meter: the speed on the dial on top, the aperture on the ring of the lens, and the rest by eye.', 6); }
-    const A = k === 't' ? SPEEDS : STOPS, i = clamp(A.indexOf(st.set[k]) + d, 0, A.length - 1); st.set[k] = A[i]; save(); sfx.tick(); setUI();
+    if (st.set.auto){ handSet(); if (k !== 's') say('man', 'The Zenit had no meter: the speed on the dial on top, the aperture on the ring of the lens, and the rest by eye.', 6); }
+    if (k === 's'){ st.set.ring = clamp(st.set.ring + d, 0, RN); say('ring', 'The distance is on the lens’s other ring: I turned it until what I was taking came up sharp on the ground glass.', 6); }
+    else { const A = k === 't' ? SPEEDS : STOPS, i = clamp(A.indexOf(st.set[k]) + d, 0, A.length - 1); st.set[k] = A[i]; }
+    save(); sfx.tick(); setUI();
     if ((st.set.t === 'B') !== wasB) syncButtons();   // (the hint: on B, held down)
     if (st.set.t === 'B') say('b', 'On B the shutter stays open for as long as I hold the release down. In my hands it would shake; rested on something, it would not.', 7); };
-  const autoMode = () => { if (Z.bOpen) return; const wasB = cur().t === 'B'; if (st.set.auto){ const c = cur(); st.set = { auto: false, t: c.t, N: c.N }; } else st.set.auto = true;
+  const handSet = () => { const c = cur(); st.set = { auto: false, t: c.t, N: c.N, ring: Z.fd == null ? st.set.ring : ringOf(Z.fd) }; };   // (by hand from here: as the table and the lens had it)
+  const autoMode = () => { if (Z.bOpen) return; const wasB = cur().t === 'B'; if (st.set.auto) handSet(); else st.set.auto = true;
     save(); sfx.tick(); setUI(); if ((cur().t === 'B') !== wasB) syncButtons(); };
   const raise = () => { if (Z.up) return;
     if (!canUp()){ if (Z.carried && BIKE.riding) caption('Not on the bike: I would stop and get off first.', 3); else if (!Z.carried && started) caption('My Zenit was at home, on the bookshelf in my room.', 3.5); return; }
     if (Z.k === 0){ Z.fov0 = camera.fov; Z.lod = { d: lodU.d.value, s: lodU.small.value }; }
     if (desk.on){ camera.getWorldDirection(F); desk.look = { yaw: Math.atan2(-F.x, -F.z), pitch: Math.asin(clamp(F.y, -1, 1)) }; }   // (sitting: from here I turn my head to aim, see the camera's update)
-    depthMat(); Z.up = true; Z.br = braced(); Z.lp = lightOf(describe()); Z.setT = 0.3; el.classList.add('on'); el.classList.toggle('up', Z.mirror); document.body.classList.add('finder'); sfx.click(); setUI(); hud(); syncButtons();
+    depthMat(); Z.up = true; Z.br = braced(); Z.lp = lightOf(describe()); Z.setT = 0.3; Z.fd = null; Z.pvT = 0; el.classList.add('on'); el.classList.toggle('up', Z.mirror); document.body.classList.add('finder'); sfx.click(); setUI(); hud(); syncButtons();
     if (!Z.told){ Z.told = true; caption(TOUCH ? 'Through the Zenit’s finder. Tap to take the picture, and again to wind the film on.' : 'Through the Zenit’s finder. Click (or Space) to take the picture, and again to wind the film on.', 5); } };
   const lower = () => { if (!Z.up) return; closeB(); Z.up = false;
     if (desk.look){ desk.look = null; camera.getWorldDirection(F); const v = desk.views[desk.f || 'seat']; if (v) desk.ct.copy(camera.position).addScaledVector(F, Math.max(0.2, desk.cp.distanceTo(v.t))); }   // (and the eye swings back to what it was looking at)
@@ -12888,12 +12902,13 @@ const ZENIT = (() => {
     sfx.shutter(); Z.mirror = true; el.classList.add('up'); const r = st.roll;
     if (!r){ noFilm(); return; }
     if (r.n >= FRAMES) return;
-    r.n++; save(); Z.pending = { roll: r.id, n: r.n, film: r.film, t: 1 / c.t, N: c.N, auto: st.set.auto, braced: Z.br }; hud(); };
+    r.n++; save(); Z.pending = { roll: r.id, n: r.n, film: r.film, t: 1 / c.t, N: c.N, auto: st.set.auto, braced: Z.br, ...ringSet() }; hud(); };
+  const ringSet = () => st.set.auto ? {} : { s: ringDist(st.set.ring), ring: st.set.ring };   // (by hand, the distance the ring is at; by the table, the lens finds it)
   const noFilm = () => caption(pick(['Clack! But there was no film in it: the rolls were at home, by my album.', 'Clack, onto nothing: I had not loaded a film.']), 4);
   // B: the first curtain off as the release goes down, the second as it is let go (at most half a minute); the picture as it is then
   const openB = () => { if (!Z.up || Z.mirror || Z.busy || Z.bOpen) return; sfx.shutter(); Z.mirror = true; el.classList.add('up'); Z.bOpen = performance.now(); Z.bN = cur().N; info(); if (!st.roll) noFilm(); };
   const closeB = () => { if (!Z.bOpen) return; const t = clamp((performance.now() - Z.bOpen) / 1000, 0.05, 30), r = st.roll; Z.bOpen = 0; sfx.click();
-    if (r && r.n < FRAMES){ r.n++; save(); Z.pending = { roll: r.id, n: r.n, film: r.film, t, N: Z.bN, auto: false, braced: Z.br, b: true }; } hud(); };
+    if (r && r.n < FRAMES){ r.n++; save(); Z.pending = { roll: r.id, n: r.n, film: r.film, t, N: Z.bN, auto: false, braced: Z.br, b: true, ...ringSet() }; } hud(); };
   const wind = () => { const r = st.roll; Z.busy = true;
     const down = ms => setTimeout(() => { Z.mirror = false; Z.busy = false; el.classList.remove('up'); hud(); }, ms);
     if (r && r.n >= FRAMES){ sfx.rewind(); finish(); caption('The lever stopped: the end of the roll. I wound the film back into its cassette; tonight Dad and I would develop it.', 6); down(1500); return; }
@@ -12926,7 +12941,9 @@ const ZENIT = (() => {
     else caption(FILMS[dev.film].bw ? 'That night Dad and I developed the film in the bathroom, under the red lamp, and printed it.' : 'That night Dad and I developed the colour film, its tank warming in the bath, and printed it.', 7); };
   const update = (dt) => { const cu = canUp(); if (Z.up && !cu) lower(); if (cu !== Z.cu || LANG !== Z.lang){ Z.cu = cu; Z.lang = LANG; hud(); if (Z.up) setUI(); }
     if (Z.up){ if ((Z.setT -= dt) <= 0){ Z.setT = 0.3; Z.br = braced(); Z.lp = lightOf(describe()); setUI(); }   // (the table as the light changes; whether I am rested on something)
-      if (Z.bOpen){ info(); if (performance.now() - Z.bOpen > 30000) closeB(); } }
+      if (Z.bOpen){ info(); if (performance.now() - Z.bOpen > 30000) closeB(); }
+      if ((Z.pvT -= dt) <= 0 && !Z.mirror && !Z.bOpen){ Z.pvT = 0.25; Z.pvDue = true; } }   // (the middle's distance measured again: see capture)
+    glass(dt);
     if (Z.up || Z.k > 0){ Z.k = Z.up ? Math.min(1, Z.k + dt / 0.3) : Math.max(0, Z.k - dt / 0.25);   // (the eye's view narrowing to the lens's as the camera comes up, and back)
       const f = Z.k > 0 ? lerp(Z.fov0, fovFor(), smooth(Z.k)) : Z.fov0; if (Math.abs(f - camera.fov) > 1e-4){ camera.fov = f; camera.updateProjectionMatrix(); }
       const zoom = Math.tan(Z.fov0 * Math.PI / 360) / Math.tan(f * Math.PI / 360); lodU.d.value = Z.lod.d * zoom; lodU.small.value = Z.lod.s * zoom; }   // (what is near enough to be drawn in full: as far as it looks)
@@ -12957,33 +12974,59 @@ const ZENIT = (() => {
   // none; and its buffers as the screen's, multisampled, RGBA8 and depth with stencil, or Metal would build every shader's pipeline over
   // again for them, seconds on the first picture), and the depth read out through a small shader of its own, packed into bytes; in metres,
   // the sky far off
-  const DEP = {};
+  const DEP = { pic: {}, pv: {} };   // (the targets: the picture's, and the finder's own small one, the same formats)
   const depthMat = () => { if (DEP.mat) return; DEP.mat = new THREE.ShaderMaterial({ uniforms: { tD: { value: null }, near: { value: 0.1 }, far: { value: 1000 } }, depthTest: false, depthWrite: false,
         vertexShader: 'varying vec2 vUv;\nvoid main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
         fragmentShader: '#include <packing>\nuniform sampler2D tD; uniform float near; uniform float far; varying vec2 vUv;\nvoid main(){ float z = -perspectiveDepthToViewZ(texture2D(tD, vUv).x, near, far); float v = floor(clamp(z / far, 0.0, 1.0) * 16777215.0);\n  float r = floor(v / 65536.0); float g = floor((v - r * 65536.0) / 256.0); gl_FragColor = vec4(r, g, v - r * 65536.0 - g * 256.0, 255.0) / 255.0; }' });
       DEP.scene = new THREE.Scene(); const q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), DEP.mat); q.frustumCulled = false; DEP.scene.add(q); DEP.cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
     const t = new THREE.WebGLRenderTarget(1, 1, { depthBuffer: false }), was = renderer.getRenderTarget(); renderer.setRenderTarget(t); renderer.render(DEP.scene, DEP.cam); renderer.setRenderTarget(was); t.dispose(); };
-  const depthMap = (W, H) => { depthMat(); const w = Math.ceil(W / 2), h = Math.ceil(H / 2);   // (worked out at half the size: enough for how blurred, and a quarter of the memory)
-    if (!DEP.rt || DEP.rt.width !== w || DEP.rt.height !== h){ dropDepth();
+  const depthDraw = (W, H, o) => { depthMat(); const w = Math.ceil(W / 2), h = Math.ceil(H / 2);   // (worked out at half the size: enough for how blurred, and a quarter of the memory)
+    if (!o.rt || o.rt.width !== w || o.rt.height !== h){ dropT(o);
       const gl = renderer.getContext(), dt = new THREE.DepthTexture(w, h, THREE.UnsignedInt248Type); dt.format = THREE.DepthStencilFormat;
-      DEP.rt = new THREE.WebGLRenderTarget(w, h, { samples: gl.getParameter(gl.SAMPLES), stencilBuffer: true, depthTexture: dt }); DEP.rt.isXRRenderTarget = true;
-      const was = renderer.getRenderTarget(); renderer.setRenderTarget(DEP.rt); renderer.setRenderTarget(was); DEP.rt.texture.colorSpace = renderer.outputColorSpace;   // (set up as RGBA8, as the screen's is, and only then called sRGB)
-      DEP.rt2 = new THREE.WebGLRenderTarget(w, h, { depthBuffer: false }); DEP.buf = new Uint8Array(w * h * 4); }
-    const was = renderer.getRenderTarget(), au = renderer.shadowMap.autoUpdate; renderer.shadowMap.autoUpdate = false;   // (the shadows as they are: nothing to do with how far)
-    renderer.setRenderTarget(DEP.rt); renderer.render(scene, camera); renderer.shadowMap.autoUpdate = au;
-    const U = DEP.mat.uniforms; U.tD.value = DEP.rt.depthTexture; U.near.value = camera.near; U.far.value = camera.far;
-    renderer.setRenderTarget(DEP.rt2); renderer.render(DEP.scene, DEP.cam); renderer.readRenderTargetPixels(DEP.rt2, 0, 0, w, h, DEP.buf); renderer.setRenderTarget(was);
-    const d = new Float32Array(w * h), b = DEP.buf, far = camera.far, D = new Float32Array(W * H);
+      o.rt = new THREE.WebGLRenderTarget(w, h, { samples: gl.getParameter(gl.SAMPLES), stencilBuffer: true, depthTexture: dt }); o.rt.isXRRenderTarget = true;
+      const was = renderer.getRenderTarget(); renderer.setRenderTarget(o.rt); renderer.setRenderTarget(was); o.rt.texture.colorSpace = renderer.outputColorSpace;   // (set up as RGBA8, as the screen's is, and only then called sRGB)
+      o.rt2 = new THREE.WebGLRenderTarget(w, h, { depthBuffer: false }); o.buf = new Uint8Array(w * h * 4); }
+    const au = renderer.shadowMap.autoUpdate; renderer.shadowMap.autoUpdate = false;   // (the shadows as they are: nothing to do with how far)
+    renderer.setRenderTarget(o.rt); renderer.render(scene, camera); renderer.shadowMap.autoUpdate = au;
+    const U = DEP.mat.uniforms; U.tD.value = o.rt.depthTexture; U.near.value = camera.near; U.far.value = o.far = camera.far;
+    renderer.setRenderTarget(o.rt2); renderer.render(DEP.scene, DEP.cam); return [w, h]; };   // (left with the packed depth's target bound)
+  // the packed depth read back, in metres, stretched to W × H
+  const depthOf = (o, W, H) => { const w = Math.ceil(W / 2), h = Math.ceil(H / 2), d = new Float32Array(w * h), b = o.buf, far = o.far, D = new Float32Array(W * H);
     for (let y = 0; y < h; y++){ const row = (h - 1 - y) * w; for (let x = 0; x < w; x++){ const j = (row + x) * 4, v = (b[j] * 65536 + b[j + 1] * 256 + b[j + 2]) / 16777215; d[y * w + x] = v > 0.999 ? 1e4 : v * far; } }
     for (let y = 0; y < H; y++){ const row = (y >> 1) * w; for (let x = 0; x < W; x++) D[y * W + x] = d[row + (x >> 1)]; }
     return D; };
-  const dropDepth = () => { if (!DEP.rt) return; DEP.rt.depthTexture.dispose(); DEP.rt.dispose(); DEP.rt2.dispose(); DEP.rt = DEP.rt2 = DEP.buf = null; };   // (let go once the camera is down)
+  const depthMap = (W, H, o = DEP.pic) => { const was = renderer.getRenderTarget(), [w, h] = depthDraw(W, H, o);
+    renderer.readRenderTargetPixels(o.rt2, 0, 0, w, h, o.buf); renderer.setRenderTarget(was); return depthOf(o, W, H); };
+  const dropT = o => { const gl = renderer.getContext(); if (o.fence){ gl.deleteSync(o.fence); o.fence = null; } if (o.pbo){ gl.deleteBuffer(o.pbo); o.pbo = null; }
+    if (!o.rt) return; o.rt.depthTexture.dispose(); o.rt.dispose(); o.rt2.dispose(); o.rt = o.rt2 = o.buf = null; };
+  const dropDepth = () => { dropT(DEP.pic); dropT(DEP.pv); };   // (let go once the camera is down)
   // where I focused: on what is in the middle (the nearer of it rather), no nearer than the Industar-50 goes (0.65 m); far off, infinity
   const focusOf = (D, w, h) => { const a = []; for (let y = Math.floor(h * 0.4); y < h * 0.6; y += 2) for (let x = Math.floor(w * 0.43); x < w * 0.57; x += 2) a.push(D[y * w + x]);
     a.sort((p, q) => p - q); const s = a[Math.floor(a.length * 0.3)]; return s > 600 ? 1e4 : Math.max(0.65, s); };
+  // the ground glass: four times a second how far off what is in the middle is (the scene drawn through the lens at 48 × 32 into the
+  // finder's own target, as for a picture), and the finder as soft there as the ring and the aperture make it, the whole frame alike (a CSS
+  // blur on the canvas, by the circle on the film: a disc's spread is a quarter of its width); and darker as the lens is stopped down, for
+  // the Industar-50 has no automatic diaphragm (by a third of the stops: f/16 a stop and a half, not four and a half). The depth is not
+  // read back at once, which would hold the frame until the GPU had drawn it (3 to 4 ms of it, nearly all triangles: one frame in fifteen
+  // missed at 60 Hz), but copied into a buffer on the GPU and read a frame or two later, once its fence has passed
+  const coc = (d, s, N) => 2500 * Math.abs(d - s) / (N * d * (1000 * s - 50));   // (the circle on the film, mm: a thin lens of 50 mm at N, focused at s, a point at d, in metres)
+  const measure = () => { const o = DEP.pv; if (o.fence) return; const gl = renderer.getContext(), was = renderer.getRenderTarget(), fov = camera.fov, asp = camera.aspect;
+    camera.fov = FOV; camera.aspect = 1.5; camera.updateProjectionMatrix();
+    try { const [w, h] = depthDraw(96, 64, o);
+      if (!o.pbo){ o.pbo = gl.createBuffer(); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, o.pbo); gl.bufferData(gl.PIXEL_PACK_BUFFER, w * h * 4, gl.STREAM_READ); } else gl.bindBuffer(gl.PIXEL_PACK_BUFFER, o.pbo);
+      gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, 0); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null); o.fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush();
+    } catch (e) { gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null); }
+    renderer.setRenderTarget(was); camera.fov = fov; camera.aspect = asp; camera.updateProjectionMatrix(); };
+  const collect = () => { const o = DEP.pv, gl = renderer.getContext(); if (!o.fence || gl.getSyncParameter(o.fence, gl.SYNC_STATUS) !== gl.SIGNALED) return;
+    gl.deleteSync(o.fence); o.fence = null; gl.bindBuffer(gl.PIXEL_PACK_BUFFER, o.pbo); gl.getBufferSubData(gl.PIXEL_PACK_BUFFER, 0, o.buf); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
+    if (Z.up){ Z.fd = focusOf(depthOf(o, 96, 64), 96, 64); if (st.set.auto) setUI(); } };
+  const glass = dt => { if (!Z.up && !Z.fl) return; const N = cur().N, sg = Z.up && Z.fd != null && !st.set.auto ? coc(Z.fd, ringDist(st.set.ring), N) * rect().w / 36 / 4 : 0;
+    const tb = sg < 0.3 ? 0 : Math.min(sg, 12), tl = Z.up ? (N / 3.5) ** -0.7 : 1, k = Math.min(1, dt / 0.15); Z.blur += (tb - Z.blur) * k; Z.bri += (tl - Z.bri) * k;
+    const f = Z.blur < 0.05 && Z.bri > 0.995 ? '' : `blur(${Z.blur.toFixed(2)}px) brightness(${Z.bri.toFixed(3)})`;
+    if (f !== Z.fl){ Z.fl = f; renderer.domElement.style.filter = f; } };
   // the picture, drawn through the lens into the canvas's lower left 3:2 (on a small screen at a higher pixel ratio, for a print worth having),
   // copied out before the page shows the canvas, and the frame drawn as ever over it; then to the darkroom, and kept
-  const capture = () => { const P = Z.pending; if (!P) return; Z.pending = null;
+  const capture = () => { const P = Z.pending; if (!P){ collect(); if (Z.pvDue){ Z.pvDue = false; if (Z.up) measure(); } return; } Z.pending = null;   // (no picture this frame: the finder's measure, when it is due, and the last one's answer)
     const sz = renderer.getSize(new THREE.Vector2()), pr = renderer.getPixelRatio(), cv = renderer.domElement;
     const pw = Math.floor(Math.min(sz.x, sz.y * 1.5)), ph = Math.floor(pw / 1.5), pr2 = pw * pr < 1500 ? Math.min(3, 1800 / pw) : pr;
     const fov = camera.fov, asp = camera.aspect, ex = renderer.toneMappingExposure;
@@ -13000,7 +13043,8 @@ const ZENIT = (() => {
     renderer.toneMappingExposure = ex; if (pr2 !== pr) renderer.setPixelRatio(pr); renderer.setViewport(0, 0, sz.x, sz.y);
     let D = null; try { D = depthMap(ow, oh); } catch (e) { D = null; renderer.setRenderTarget(null); }   // (through the same lens, before it is put back; if it fails, a print sharp throughout)
     camera.fov = fov; camera.aspect = asp; camera.updateProjectionMatrix();
-    const fs = D ? focusOf(D, ow, oh) : 1e4; meta.set = { t: +P.t.toPrecision(3), N: P.N, auto: P.auto, b: !!P.b, braced: P.braced, s: +fs.toFixed(2) };
+    const fd = D ? focusOf(D, ow, oh) : 1e4, fs = P.s ?? fd;   // (where the middle was, and where the lens was focused: there, by the table; by hand, where the ring was)
+    meta.set = { t: +P.t.toPrecision(3), N: P.N, auto: P.auto, b: !!P.b, braced: P.braced, s: +fs.toFixed(2), d: +fd.toFixed(2), ...(P.ring != null ? { ring: P.ring } : {}) };
     const img = g.getImageData(0, 0, ow, oh); c.width = c.height = 1;
     const bwf = FILMS[P.film].bw, L = (P.braced ? 0 : 60 * P.t * (0.6 + 0.8 * Math.random())) * ow / 1800;   // (my hand: about 60 pixels a second of drift)
     const prm = { bw: bwf, gain: 2 ** (se < 0 ? -0.62 * Math.max(se, -4.5) : -0.45 * Math.min(se, 1.2)), grain: (bwf ? 0.03 : 0.036) * (1 + Math.min(1.5, 0.6 * Math.max(0, -se - 0.3))),   // (the printer making up most of it, a thin negative's grain the coarser)
@@ -13008,6 +13052,7 @@ const ZENIT = (() => {
       seed: Math.random() * 4294967296 | 0, dust: Math.random() * 4 | 0, hair: Math.random() < 0.08, fog: P.n === 1 && Math.random() < 0.6 ? 0.4 + Math.random() * 0.6 : 0 };
     if (P.auto){ if (err < -3) say('table', 'The table on the box stopped at dusk: for this, B, and something to rest the Zenit on.', 6); }   // (what I thought, taking it)
     else if (!P.braced && P.t >= 1 / 15) say('shake', 'That long, and held in my hands: it would come out shaken.');
+    else if (P.s != null && D && coc(fd, fs, P.N) * 50 > 2) say('focus', 'Out of focus, I thought: the ring was not at its distance. It would come out soft.');   // (over 2 px across in the middle of an 1800 px print)
     else if (err < -2.5) say('under', 'Too little light for that, I thought: it would come out dark.');
     else if (err > 2.5) say('over', 'Too much light for that, I thought: it would come out pale.');
     DARKROOM(img.data, ow, oh, prm).then(px => { if (!px) return;
@@ -13018,7 +13063,7 @@ const ZENIT = (() => {
         return PHOTOS.put({ id: P.roll + ':' + P.n, roll: P.roll, n: P.n, film: P.film, w: ow, h: oh, jpeg, thumb, meta }); }); }); };
   // a click on the canvas through the finder is the release (or the lever), and nothing else: caught before the rest see it
   // (on B the press opens it and the letting go shuts it, the view held still meanwhile). The wheel turns the speed dial, with Shift the
-  // aperture ring; the dials under the frame too
+  // aperture ring, with Alt the focusing ring; the dials under the frame too
   { let d = null, wacc = 0;
     addEventListener('pointerdown', e => { d = e.target === renderer.domElement ? { x: e.clientX, y: e.clientY, id: e.pointerId, b: false } : null;
       if (d && Z.up && !Z.mirror && !Z.busy && Z.k >= 0.9 && !pointers.size && cur().t === 'B'){ d.b = true; e.stopImmediatePropagation(); openB(); } }, true);
@@ -13029,14 +13074,14 @@ const ZENIT = (() => {
     addEventListener('keyup', e => { if ((e.code === 'Space' || e.code === 'Enter') && Z.bOpen) closeB(); });
     addEventListener('blur', () => closeB());
     addEventListener('wheel', e => { if (!Z.up || ALBUM.on) return; e.preventDefault(); wacc += (e.deltaY || e.deltaX) * (e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? 400 : 1);
-      if (Math.abs(wacc) < 40) return; const s = wacc < 0 ? 1 : -1; wacc = 0; dial(e.shiftKey ? 'N' : 't', s); }, { passive: false });
+      if (Math.abs(wacc) < 40) return; const s = wacc < 0 ? 1 : -1; wacc = 0; dial(e.altKey ? 's' : e.shiftKey ? 'N' : 't', s); }, { passive: false });
     $('fset').addEventListener('pointerdown', e => e.preventDefault());   // (no focus for them: Space is the release)
-    $('fset').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.id === 'fmode') autoMode(); else dial(b.parentNode.id === 'fdT' ? 't' : 'N', +b.dataset.d); });
+    $('fset').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.id === 'fmode') autoMode(); else dial(b.parentNode.id === 'fdT' ? 't' : b.parentNode.id === 'fdN' ? 'N' : 's', +b.dataset.d); });
     $('zenBtn').addEventListener('pointerdown', e => { e.preventDefault(); toggle(); }); }
   const toggle = () => { if (Z.up) lower(); else raise(); };
   if (new URLSearchParams(location.search).has('zenit')){ const f = new URLSearchParams(location.search).get('zenit'); setTimeout(() => { if (!st.roll && FILMS[f]) load(f); Z.carried = true; desk.zen.visible = false; hud(); syncButtons(); }, 500); }   // debug: ?zenit=svema (or orwo): with me, a roll in it
-  return { take, putBack, toggle, raise, lower, press, closeB, dial, update, capture, load, rewind, st: () => st, rolls: () => st.rolls, cur, sceneEV, braced,
-    get up(){ return Z.up; }, get carried(){ return Z.carried; }, get isB(){ return Z.up && cur().t === 'B'; }, get lookK(){ return Z.k > 0 ? camera.fov / Z.fov0 : 1; }, Z }; })();
+  return { take, putBack, toggle, raise, lower, press, closeB, dial, update, capture, load, rewind, st: () => st, rolls: () => st.rolls, cur, sceneEV, braced, ringDist, ringOf,
+    get up(){ return Z.up; }, get fd(){ return Z.fd; }, get carried(){ return Z.carried; }, get isB(){ return Z.up && cur().t === 'B'; }, get lookK(){ return Z.k > 0 ? camera.fov / Z.fov0 : 1; }, Z }; })();
 
 /* the album, open over the game: the cover, the title page, then the prints two to a page, each roll from a new page with its film written
    over it, the newest roll opened at if it has come since I last looked. A print clicked is looked at full size, and can be saved */

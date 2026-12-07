@@ -74,13 +74,13 @@ The script runs from top to bottom, and the sections below are in that order.
 | 11697  | New Year trees in the windows             | `XMAS`, `xmasTrees`, `xmasAt`: the holiday film's trees in four windows, mid-December to mid-January |
 | 11787  | season & time                             | `S`, `TOD`, the sun over Rīga, `SP()`, colour keys, `WEATHERS`, `updateEnv`, `updateSeasonal` |
 | 11947  | camera & controls                         | `mode`, input handlers, `setMode`, `goBack`, climbing, jumping, the tall house's roof |
-| 12147  | interactions                              | `shake` (kick the trunk), `roast` |
-| 12169  | audio                                     | `sfx` |
-| 12336  | UI / languages                            | `I18N`, `tr`, `caption`, the button bar, HUD, `syncButtons`, `syncCtx` |
-| 12663  | touch                                     | the stick and buttons |
-| 12681  | my Zenit                                  | `FILMS`; the darkroom, `develop` (run in a worker by `DARKROOM`); `PHOTOS` (IndexedDB); `photoCaption`, `photoSettings`; `ZENIT`: carrying it, the finder, the dials and the exposure, the depth pass, `capture`, the lab; `ALBUM` |
-| 13134  | begin                                     | the Begin button |
-| 13143  | main loop                                 | `walkStep`, the shaders compiled ahead (`compileFor`, `inSight`, `WARM`, `warmShaders`), `freeCanvases`, `frame()`, the URL debug harness, start-up |
+| 12148  | interactions                              | `shake` (kick the trunk), `roast` |
+| 12170  | audio                                     | `sfx` |
+| 12337  | UI / languages                            | `I18N`, `tr`, `caption`, the button bar, HUD, `syncButtons`, `syncCtx` |
+| 12667  | touch                                     | the stick and buttons |
+| 12685  | my Zenit                                  | `FILMS`; the darkroom, `develop` (run in a worker by `DARKROOM`); `PHOTOS` (IndexedDB); `photoCaption`, `photoSettings`; `ZENIT`: carrying it, the finder, the dials and the exposure, the depth pass, `capture`, the lab; `ALBUM` |
+| 13179  | begin                                     | the Begin button |
+| 13188  | main loop                                 | `walkStep`, the shaders compiled ahead (`compileFor`, `inSight`, `WARM`, `warmShaders`), `freeCanvases`, `frame()`, the URL debug harness, start-up |
 
 ## Lifecycle
 
@@ -153,8 +153,8 @@ trip into my room went from compiling 112 shaders in one frame (1.5 s with the p
    fog, lights and the shared uniforms), `updateSeasonHUD()` and `updateCandles(t)`.
 4. Moves the camera for the current mode (see [The player](#the-player)).
 5. Keeps the sky dome and stars centred on the camera, and shows the room only when the camera is in it or close by. Then
-   `hkView()`, and `ZENIT.update(dt)`: the finder's narrower view as the camera comes up or down, the dials, and the rolls at
-   the lab.
+   `hkView()`, and `ZENIT.update(dt)`: the finder's narrower view as the camera comes up or down, the dials, the ground glass's
+   blur and brightness (`glass`), and the rolls at the lab.
 6. Runs the tree shake; spawns falling leaves, chestnuts and petals; updates the particle systems; runs the per-frame LOD (sets
    `lodU.eye` and calls each `lod()`); advances chess playback, the bike, falling petals and chimney smoke.
 7. Runs the weather (`updateWeather`), picks random weather while drifting, and moves the snowfall around the camera.
@@ -163,7 +163,8 @@ trip into my room went from compiling 112 shaders in one frame (1.5 s with the p
 9. Updates the fire and its sparks.
 10. Calls `syncCtx()` for the context buttons, applies any debug overrides, and sets the leaf-glow uniforms.
 11. Calls `ZENIT.capture()`, which draws a picture taken this frame and reads it back (see
-    [Taking a picture](#taking-a-picture)); returns here if the album is open, since nothing behind it shows. Then calls
+    [Taking a picture](#taking-a-picture)), or else, with the camera up, takes the finder's last measure of the middle's
+    distance and starts the next one when it is due (see [The focusing ring and the ground glass](#the-focusing-ring-and-the-ground-glass)); returns here if the album is open, since nothing behind it shows. Then calls
     `CHESS.reflect()`, which renders the pieces into a small render target for the board's lacquer, and
     `HK.refl.draw()`, which renders the cat, the cactus, the latkes and the conkers for my window's glass at Hanukkah, then
     `renderer.render(scene, camera)` (but not until the first frame's shaders are ready; see [The first frame](#the-first-frame)).
@@ -483,12 +484,15 @@ through `catSurf`, which is `surf` plus, on the ground, the soil of the garden b
 
 - **Keyboard.** `keys` is the set of held key codes, read every frame for movement. The `keydown` handler maps one-shot keys to
   actions. Alt + a letter feeds the cat secret. Z raises and lowers the Zenit; through its finder Space and Enter are the release (held, on B; the
-  `keyup` shuts it), `,` `.` turn the speed and `-` `=` the aperture. While the album is open, `ALBUM.key` takes every key.
+  `keyup` shuts it), `,` `.` turn the speed, `-` `=` the aperture and `[` `]` the distance (four steps with Shift). The handler
+  stops `[` `]` there (`stopImmediatePropagation`), so the lamps' debug panel, whose listener comes after it, does not see them
+  while the camera is up. While the album is open, `ALBUM.key` takes every key.
 - **Pointer.** Dragging turns `cam.yaw` / `cam.pitch`, or orbits the view at the desk, where the wheel zooms. Two fingers on a
   touch screen walk forward. Through the Zenit's finder a drag turns more slowly, by as much as the view is narrower
   (`ZENIT.lookK`), and sitting it turns `desk.look`. The finder's own listeners are on `window` in the capture phase, so they
   see the pointer before anything else does: a click on the canvas is the release or the wind-on lever and goes no further
-  (it never picks a chess piece), B's press opens the shutter and its release shuts it, and the wheel turns the dials.
+  (it never picks a chess piece), B's press opens the shutter and its release shuts it, and the wheel turns the dials (the
+  speed; with Shift the aperture, with Alt the distance).
 - **Touch.** The stick (`stick.x`, `stick.y`, `stick.m`) is read alongside the keys. The jump, park and back buttons call the same
   functions as the keys.
 - **Picking.** In the room, a `Raycaster` tests a short list of objects: books, lamp parts, window parts, calculator parts, and
@@ -651,6 +655,7 @@ album, `ALBUM`.
 flowchart TD
     SHELF["the shelf: its card (load a roll, Take it, Rewind)"] --> CARRY["carried: n/36 at the top"]
     CARRY -- "Z, or the camera button" --> UP["at the eye: the finder, the dials"]
+    UP -- "every 0.25 s" --> PV["measure(): the middle's distance, read back a frame later"] --> GL["glass(): the canvas's blur and brightness"]
     UP -- "click or Space (B: held)" --> CAP["capture(): drawn into the canvas and read back; the depth pass"]
     CAP --> DEV["develop(), in a worker"] --> DB["PHOTOS (IndexedDB)"]
     CARRY -- "the 36th frame, or Rewind" --> LAB["st.rolls: at the lab, developed at night, printed by morning"]
@@ -676,13 +681,15 @@ so the eye eases back to the view's target.
 
 ### Settings and exposure
 
-The dials are the Zenit-3M's speeds (`SPEEDS`: B, 1/30 to 1/500) and the Industar-50's stops (`STOPS`: f/3.5 to f/16). With
-`st.set.auto` they follow `TABLE`, the exposure table on the film's box, read from `sceneEV(Z.lp)`. `sceneEV(place)` is the
+The dials are the Zenit-3M's speeds (`SPEEDS`: B, 1/30 to 1/500), the Industar-50's stops (`STOPS`: f/3.5 to f/16) and its
+focusing ring (`st.set.ring`, see the next section). With `st.set.auto` the first two follow `TABLE`, the exposure table on the film's box, read from `sceneEV(Z.lp)`. `sceneEV(place)` is the
 light as a meter would have read it, in EV at ISO 100 (the Zenit-3M had no meter): by day from the weather and the snow; by
 night our dark yard, a lit street or the fire; in my room the larger of the window's light and the lamp's (or the candles').
 Below about EV 10 the table has nothing, and it gives 1/30 at f/3.5. While the camera is up, two things are refreshed every
 0.3 s: `Z.lp`, whose light it is (`lightOf(describe())`: a thing in my room, such as the chessboard, by the room's light even
-with the window behind it), and `Z.br`, whether the camera is rested on something (`braced()`).
+with the window behind it), and `Z.br`, whether the camera is rested on something (`braced()`). Turning any dial while by the
+table goes over to by hand (`handSet`: the table's speed and aperture, the ring on the step nearest the middle's distance), and
+the pill puts all three back on the table.
 
 A picture's error in stops is `sceneEV − ISO − log2(N² / t)`, plus a little noise (more by the table). It is softened (`se`:
 far under, the film still catches a little; over, the negative's latitude, then pale) and added to `base(place)`, how much
@@ -699,6 +706,31 @@ a straight line for a short smear and a wandering one for a long one.
 any of eight probes 0.75 m round the eye finds a place you can't walk (`walkable`, the walking's own bounds) or a surface
 (`surf`) more than 0.9 m above your feet.
 
+### The focusing ring and the ground glass
+
+The ring turns in `RN` = 24 steps even in 1/distance, `ringDist(i) = 0.65 / (1 − i / 24)` metres, 24 being infinity (1e4):
+0.65, 0.68, 0.71 … 3.12, 3.9, 5.2, 7.8, 15.6 m, ∞. `ringOf(d)` is the step nearest a distance. Even steps in 1/distance because
+the depth of field is about even in it: wide open it spans 2Nc / f² ≈ 0.084 per metre (c = 0.03 mm), and a step is 0.064 per metre, so
+anything from 0.65 m to infinity is within half a step, and sharp, at one of them. The marks engraved on the shelf model's ring
+are further apart than the depth of field up to 3 m, so the ring does not stop at them. The dial shows two figures (`fDist`,
+with a decimal comma in Russian and Latvian). By the table it shows, dimmed, the step nearest the middle's distance; a picture
+by the table is focused on that distance itself, as before. A saved `st.set` without `ring` loads with 19 (3.12 m).
+
+The finder shows the focus. While the camera is up, with the mirror down and B shut, `update` marks a measure due every 0.25
+s, and `capture` (when there is no picture to take that frame) runs it: `measure()` draws the depth through the lens at 48 × 32
+into `DEP.pv`, the finder's own targets, with the same formats as the picture's (`depthDraw`), copies the packed bytes into a
+pixel-pack buffer (`o.pbo`) and sets a fence. A frame or two later, when the fence has signalled, `collect()` reads the buffer
+(`getBufferSubData`), decodes it (`depthOf`) and sets `Z.fd`, the middle's distance by `focusOf`. It is not read back at once:
+a plain `readPixels` held the frame until the GPU had drawn the pass, 3 to 4 ms of it nearly all triangles (7.8 million in the
+yard), and one frame in fifteen missed at 60 Hz. Read later, the frames with a measure in them took no longer than the others
+(p95 18.1 ms against 17.3 at 1920 × 1080). `glass(dt)` then sets the canvas's CSS filter: by hand, `blur(σ)` with σ a quarter
+of the circle the middle makes in the finder, `coc(Z.fd, ringDist(ring), N)` mm on the film times the frame's width over 36
+mm, nothing under 0.3 px and at most 12; and `brightness((N / 3.5)^−0.7)`, a third of the stops the lens is closed by (f/16
+about a stop and a half darker), since the Industar-50 has no automatic diaphragm. Both ease over 0.15 s, and the filter is
+taken off as the camera comes down. `#finder` is drawn over the canvas, so the frame and the dials stay sharp; the blur is
+one amount over the whole frame, telling whether the middle is sharp. A CSS filter changes only how the canvas is shown, so a
+picture drawn into it and read back is not blurred.
+
 ### Taking a picture
 
 A click through the finder sets `Z.pending`, and `ZENIT.capture()` draws the picture in that same frame, before the main render:
@@ -709,15 +741,18 @@ A click through the finder sets `Z.pending`, and `ZENIT.capture()` draws the pic
 2. The corner is copied out of the canvas into a 2D canvas (`drawImage`) before the page shows the canvas. It is not drawn into
    a render target: in three.js 0.160 a render target without the screen's tone mapping and colour space gets shader variants
    of its own, and the first picture would compile every material in view.
-3. The depth pass (`depthMap`) draws the scene again, at half size, into `DEP.rt`, a render target dressed as the screen.
+3. The depth pass (`depthMap`) draws the scene again, at half size, into `DEP.pic.rt`, a render target dressed as the screen.
    `isXRRenderTarget` and the screen's colour space make three.js choose the screen's own programs. Its buffers match the
    canvas's (as many samples, RGBA8 colour, depth with stencil as `UnsignedInt248Type`), because ANGLE on Metal builds a
    pipeline for each program and each set of attachment formats: with other formats the first picture rebuilt every pipeline
    in view and stopped the game for 3.4 s on a cold cache, against 57 ms now. A small `ShaderMaterial`, compiled when the
-   camera comes up, copies the depth texture into `DEP.rt2` packed into RGB bytes; that is read back, decoded into metres and
-   stretched to full size. The shadow maps are not redrawn for it. `dropDepth()` lets it all go when the camera comes down.
-4. `focusOf` picks where the lens was focused: the 30th percentile of the depth in the middle of the frame (the nearer of what
-   is there), no nearer than 0.65 m, and infinity beyond 600 m.
+   camera comes up, copies the depth texture into `DEP.pic.rt2` packed into RGB bytes; that is read back, decoded into metres
+   and stretched to full size. The shadow maps are not redrawn for it. `dropDepth()` lets it all go, the finder's targets with
+   it, when the camera comes down.
+4. `focusOf` finds where the middle is: the 30th percentile of the depth in the middle of the frame (the nearer of what is
+   there), no nearer than 0.65 m, and infinity beyond 600 m. By the table the lens is focused there; by hand at the ring's
+   distance (`P.s`, from `ringSet()`). The first time a picture by hand comes out with the middle's circle over 2 px across on an
+   1800 px print, a caption says it would come out soft.
 5. The camera and the viewport are put back, and the frame is drawn as usual.
 
 `develop(px, w, h, P)` prints it. It is a self-contained function, so `DARKROOM` runs its source in a worker made from a Blob
@@ -732,7 +767,8 @@ front doesn't bleed into the blur round it), the near field laid over everything
 
 The finished picture goes to `PHOTOS.put` as a JPEG, with a 720 px copy for the album's pages (`thumb`) and `meta`:
 `describe()`'s place and subject (the biggest thing in the frame, the nearer its middle the better), the date and the time,
-`ev` and `err`, and `set` (the speed, the aperture, by the table or not, B, braced, the focus distance).
+`ev` and `err`, and `set` (the speed, the aperture, by the table or not, B, braced, `s` the focus distance, `d` the middle's
+distance, and by hand `ring`). By hand, `photoSettings` adds the distance: "1/30 · f/3.5 · 0.82 m · braced".
 
 ### The lab and the album
 
@@ -784,6 +820,7 @@ The DOM overlay is in the HTML at the top of the file:
 - the touch controls (`#stick`, `#jumpBtn`, `#parkBtn`, `#backBtn`, and `#zenBtn`, which raises the Zenit)
 - the cards: `#chess` (a game on Dad's board) and `#zcard` (my Zenit on the shelf)
 - `#zen` (the Zenit's frame counter, top right), and `#finder`: the 3:2 frame, its info line `#finfo` and the dials `#fset`
+  (`#fdT` the speed, `#fdN` the aperture, `#fdS` the distance, `#fmode` the pill)
 - `#album`, the album, with `#lb` for a print looked at large
 - `#fade`
 - `#lampdbg`
@@ -884,7 +921,8 @@ nothing already built is reused.
   gets its own shader variants (the first use compiles every material in view); one with buffers of other formats than the
   canvas's makes Metal build every pipeline again. The Zenit draws its picture into the canvas itself and reads it back, and
   its depth pass uses a target dressed as the screen (`isXRRenderTarget`, the screen's colour space, its sample count, RGBA8
-  and depth with stencil). Check with the shader count before and after, and on Metal with a cold cache.
+  and depth with stencil). Check with the shader count before and after, and on Metal with a cold cache. A pass made every few
+  frames, as the finder's measure, is read back through a buffer and a fence a frame later, never with a plain `readPixels`.
 - **Keep the finder's input in the capture phase on `window`,** so a click through it is never also a click on the room's
   things or a chess move.
 - **Keep the number of lights the same in every view.** Every lit material's shader is compiled for the lights in view, and a

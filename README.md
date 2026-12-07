@@ -68,24 +68,29 @@ marked, and the king's square glows red in check. **Esc** gets up and leaves the
 thirty-six frames, then **Take it**: it goes with you, its frame count at the top of the screen. **Z** puts it to your eye wherever you
 are (walking, up the tree, lying in the grass, at my window, sitting at my table or by the chessboard; not on the bike), and
 **Z** or **Esc** lowers it. Click (or **Space**) to take the picture, and again to wind the film on; drag to aim. Under the
-frame are the shutter speed (**B**, 1/30 to 1/500) and the aperture (f/3.5 to f/16). They start *by the table* on the film's
-box, set for the weather and the hour; turn either to set them by hand: the **wheel** or **< >** for the speed, **Shift** and
-the wheel or **- +** for the aperture, and the pill beside them goes back to by the table. On **B** the shutter stays open for as
-long as you hold the button (or Space) down, for the night. A slow speed held in your hands comes out shaken; rest the camera on
-something (sit, lie down, stand by the chestnut's trunk, against a wall or the fence) and *braced* shows under the frame. Prints
-come out as many stops over or under as the settings were for the light, and the lens focuses on what is in the middle of the
-frame: wide open, close up, what is nearer and further goes soft. **Rewind** on the card winds a roll back before its end.
+frame are the shutter speed (**B**, 1/30 to 1/500), the aperture (f/3.5 to f/16) and the distance on the focusing ring (0.65 m
+to ∞). They start *by the table* on the film's box, set for the weather and the hour, the lens focused on what is in the middle
+of the frame; turn any of them to set all three by hand: the **wheel** or **< >** for the speed, **Shift** and the wheel or
+**- +** for the aperture, **Alt** and the wheel or **[ ]** for the distance (**Shift** with **[ ]** four steps at a time), and
+the pill beside them goes back to by the table. By hand the finder shows the focus as a ground glass does: what is in the middle
+sharp when the ring is at its distance, the frame softer the further off it is, and, the lens having no automatic diaphragm,
+a little darker as it is stopped down (focus wide open, then stop down). On **B** the shutter stays open for as long as you
+hold the button (or Space) down, for the night. A slow speed held in your hands comes out shaken; rest the camera on something
+(sit, lie down, stand by the chestnut's trunk, against a wall or the fence) and *braced* shows under the frame. Prints come out
+as many stops over or under as the settings were for the light, and as sharp as the lens makes them: focused on the board wide
+open, the near pieces and the far edge go soft; at f/11 with the ring at 7.8 m, everything from about 4 m to the sky is
+sharp. **Rewind** on the card winds a roll back before its end.
 
 **The album:** from half past nine at night by the game's clock Dad and I develop and print each finished roll, and from five
 in the morning the prints are in the album under the Zenit (click it, or **The album** on the card). **← / →** (or **A / D**)
-turn the leaves, or click a page; click a print to see it large, with what it was taken at, to **Save** it as a JPEG or
+turn the leaves, or click a page; click a print to see it large, with what it was taken at (and by hand, the distance), to **Save** it as a JPEG or
 **Take it out** of the album. **Esc** shuts it. Click the Zenit's place on the shelf to put the camera back. The pictures are
 kept in your browser.
 
 **On iPad / touch screens:** the stick (bottom left) walks (push it all the way to run); drag anywhere
 to look; ⤒ jumps or clambers onto a roof, and rings the bell on the bike; ↩︎ (under the season's name) does what Esc does;
 P parks the bike; 📷 raises the Zenit (under ↩︎ while sitting), and through it a tap takes the picture, ‹ › under the frame
-set the speed and the aperture, and on B a finger held down holds the shutter open. Buttons appear when they apply: *Higher* / *Lower* in the tree, *Kick the trunk*, *Roast chestnuts*,
+set the speed, the aperture and the distance, and on B a finger held down holds the shutter open. Buttons appear when they apply: *Higher* / *Lower* in the tree, *Kick the trunk*, *Roast chestnuts*,
 *Build a snowman*. Tap the window, the lamp, a book or anything on the table in my room.
 Tip: in Safari, *Share → Add to Home Screen* runs it full-screen.
 

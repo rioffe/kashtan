@@ -1,8 +1,9 @@
 # Proposal: a focus ring for my Zenit
 
-> - **Status:** proposal, 2026-12-06. There is **no `SPEC.md` version**: kashtan has no `SPEC.md`. This is a change to
->   `index.html`'s `ZENIT`, to the README's "My Zenit" section and to ARCHITECTURE.md's "My Zenit and the album" section,
->   to be built after the requester settles D-01, D-02, D-03 and D-04 below.
+> - **Status:** proposal, 2026-12-06; D-01, D-02, D-03 and D-04 confirmed the same day with the recommended options, and
+>   built (see *As built* below, before the appendix). There is **no `SPEC.md` version**: kashtan has no `SPEC.md`. This is a
+>   change to `index.html`'s `ZENIT`, to the README's "My Zenit" section and to ARCHITECTURE.md's "My Zenit and the album"
+>   section.
 > - **Applies to:** `index.html` at 9ee5ca7: `ZENIT`'s dials (`SPEEDS`, `STOPS`, `st.set`, `dial`, `autoMode`, `setUI`,
 >   `index.html:12827-12877`), the picture's focus (`focusOf`, `index.html:12982`; `meta.set.s`, `index.html:13003`), the
 >   depth pass (`DEP`, `depthMap`, `dropDepth`, `index.html:12960-12980`), the finder's markup and CSS (`#finder`,
@@ -184,7 +185,7 @@ Proposed rows, drafted for ARCHITECTURE.md (the design) and the README (how to u
 | **R-04** | While `ZENIT.up`, `[` MUST step the ring nearer and `]` further, and Alt + the wheel MUST step it a notch at a time; `lampDbg` MUST ignore `[` and `]` while `ZENIT.up` and behave as now otherwise. `#fdS`'s ‹ › MUST do the same by click and by touch, and on a low screen MUST stand in the column with the others. Source: §2 Part A, `index.html:12010`. |
 | **R-05** | By hand, `photoSettings` MUST end with ` · ` and the distance at two significant figures and `tr(' m')`, or `∞`, with a decimal comma in Russian and Latvian. Source: §2 Part B. |
 | **R-06** | The first by-hand picture whose middle's circle exceeds 2 px across on an 1800 px print MUST raise the caption *I hadn't turned the ring to where it was: it would come out soft.* once (`say('focus', …)`). Source: §2 Part B. |
-| **R-07** | While the camera is up, the mirror down, B not open and the album shut, the middle's distance MUST be measured every 0.25 s by a depth pass at 48 × 32 into `DEP.pv`, a target with `DEP.rt`'s formats, read by `focusOf`. `dropDepth` MUST dispose of it. Source: §1, Table 1. |
+| **R-07** | While the camera is up, the mirror down, B not open and the album shut, the middle's distance MUST be measured every 0.25 s by a depth pass at 48 × 32 into `DEP.pv`, a target with `DEP.rt`'s formats, read by `focusOf`. It MUST be read back through a pixel-pack buffer and a fence, a frame or more after it is drawn, never with a synchronous `readPixels` (as built: see *As built*). `dropDepth` MUST dispose of it. Source: §1, Table 1. |
 | **R-08** | While the camera is up, the canvas MUST carry `filter: blur(σ px)` with σ = c_px / 4 from §2 Part C, eased over 0.15 s, none under 0.3 px, at most 12 px. The filter MUST be removed when the camera comes down. Source: §2 Part C. |
 | **R-09** | If D-03 is confirmed, the same filter MUST carry `brightness(2^(−0.35 · 2 log2(N / 3.5)))`. Source: §2 Part D. |
 | **T-01** | A stored `st.set` without `ring` loads with `ring = 19`; ‹ at ring 0 and › at ring 24 do nothing; the dial reads "0.65 m", "3.1 m", "16 m", "∞" in English and "0,65 м" in Russian. |
@@ -248,6 +249,39 @@ Proposed rows, drafted for ARCHITECTURE.md (the design) and the README (how to u
 - **Phones are unmeasured.** T-04 and T-05 are recorded rather than asserted for that reason. If either comes back bad,
   the measurement runs less often (§3). Failing that, Part C is dropped and the fallback in §4 is taken, rather than
   shipping a finder that stutters.
+
+## As built
+
+Built in `index.html` on 2026-12-06 with D-01 to D-04 as recommended, and the README and ARCHITECTURE.md brought up to
+date. Where it differs from §2:
+
+- **The preview's depth is read back late, not at once.** As first built, with `readRenderTargetPixels`, the frames that
+  measured held until the GPU had drawn the pass. At 1920 × 1080 in the yard, p95 frame time went from 17.3 ms to 22.8 ms, one
+  frame in fifteen missed at 60 Hz, even on this Mac. Split up, the pass was about 1 ms of draw calls and 3–3.5 ms of GPU
+  time, nearly all triangles: 7.79 million in the yard, 7.72 million at the chestnut. Drawing only the middle of the frame
+  (`setViewOffset`) left 7.78 million and saved about 0.4 ms, so it was not that. The pass now copies its packed bytes into a
+  pixel-pack buffer and sets a fence; a frame or two later, when the fence has signalled, `getBufferSubData` reads them.
+  The prints keep the synchronous read.
+- **Shift with `[` `]` turns the ring four steps at a time**, so 0.65 m to ∞ is six presses rather than twenty-four.
+- **The first turn of the ring has a caption of its own:** *The distance is on the lens’s other ring: I turned it until
+  what I was taking came up sharp on the ground glass.* It takes the place of the no-meter caption when the ring is the
+  first dial turned.
+- **R-06's caption reads:** *Out of focus, I thought: the ring was not at its distance. It would come out soft.*, in the
+  voice of the under- and over-exposure ones.
+- **The film keeps its finder as it was.** *Watch the Birdie!* draws the game's finder itself, and its style hides the third
+  dial. Its prints set no ring, so they keep the automatic focus.
+
+The tests, in headless Chrome 158 on Metal, a fresh profile each run:
+
+| Test | Result |
+| --- | --- |
+| T-01 | A fresh state loads `{ auto: true, t: 125, N: 8, ring: 19 }`. A save from before the ring, `{ auto: false, t: 60, N: 5.6 }`, loads with `ring: 19` and the rest kept. `]` six times with Shift reaches ∞ and stops. The dial reads 0.82 m, 0.87 m, 5.2 m and ∞. Settings lines read "0,82 м" in Russian and "0,82 m" in Latvian. |
+| T-02 | From the p-chess eye at 1/30 and f/3.5, braced: the ring at 0.82 m (the middle at 0.80 m) gave a sharpness of 163.5 (the variance of the Laplacian over the middle), the ring at ∞ gave 16.2, and by the table 164.1. The ∞ print raised R-06's caption. |
+| T-03 | Cold profile: 144 programs before raising, 145 after the first measures. The one is the depth-packing shader, compiled on raising as before. The first 20 frames after raising stayed at or under 18.8 ms. |
+| T-04 *(recorded)* | This Mac, 1920 × 1080, the yard, 300 frames each: by the table, preview on, p95 18.1 ms, max 19.4; off, p95 17.3, max 18.2; by hand with a 9.3 px blur, preview on, p95 18.1, max 19.5. **A phone is still unmeasured.** |
+| T-05 *(recorded)* | This Mac: a 9.3 px CSS blur, p95 17.4 ms against 17.6 without. **Safari on an iPhone is still unmeasured.** |
+| T-06 | With the Zenit up, `]` turned the ring and the lamp panel stayed hidden; with it down, `]` showed the panel as before. |
+| T-07 | 390 × 844 and 844 × 390 on a touch screen, and 1280 × 720 and 1024 × 600, with the ring's caption showing and on B: the dials, the pill, the info line, the caption, the hint, the back button and the camera button overlap nothing. Upright the three dials share one row, the pill under them; on its side they stand in a column beside the frame. |
 
 ## Appendix: how the figures were measured
 
