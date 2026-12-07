@@ -32,12 +32,17 @@ export async function launch(puppeteer, work, tag, { width, height }){
       '--user-data-dir=' + path.join(work, 'chrome-' + tag), '--autoplay-policy=no-user-gesture-required'] });
 }
 
-// open the patched game, skip its title screen, and wait for it to settle (the bather, the shaders, the textures)
+// open the patched game, skip its title screen, and wait for it to settle (the bather, the shaders, the textures). The cat is the one
+// modelled in the game (?oldcat), as every film was made with, unless the plan asks for the new one (newCat: models/cat.glb, waited for)
 export async function openGame(page, plan, { quiet = false } = {}){
   page.on('pageerror', e => console.log('page error:', e.message));
   if (!quiet) page.on('console', m => { const t = m.text(); if (/error/i.test(t) && !/GPU stall/.test(t)) console.log('page:', t.slice(0, 300)); });
-  await page.goto(`http://127.0.0.1:${plan.port}/index.html?s=1.62&tod=0.36&noui${plan.lang ? '&lang=' + plan.lang : ''}`, { waitUntil: 'load', timeout: 600000 });
+  await page.goto(`http://127.0.0.1:${plan.port}/index.html?s=1.62&tod=0.36&noui${plan.lang ? '&lang=' + plan.lang : ''}${plan.newCat ? '' : '&oldcat'}`, { waitUntil: 'load', timeout: 600000 });
   await page.waitForFunction(() => window.__T && window.__T.started, { timeout: 600000, polling: 500 });
+  if (plan.newCat){
+    await page.waitForFunction(() => !window.__T.cat.loading, { timeout: 600000, polling: 250 });
+    if (!await page.evaluate(() => !!window.__T.cat.model)) throw new Error('--new-cat: the cat\'s model (models/cat.glb) did not load; make it with tools/cat_export.py (see its docstring)');
+  }
   await new Promise(r => setTimeout(r, 6000));
 }
 

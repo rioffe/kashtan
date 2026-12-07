@@ -68,6 +68,7 @@ The driver decides everything once and writes it down. The scripts read only thi
 | `music` | (holiday promo, A Life of a Cat, Happy Hanukkah!, Five Blocks Out, the landmarks, the yard's films, A Year on the Orlyonok, My Room, The Four Seasons) `bpm`, `bars`, `tail` and `out` (The Four Seasons: its `notes`, `sections`, `total` and `soundfont` instead) for `music.mjs`, `cat-music.mjs`, `hanukkah-music.mjs`, `arch-music.mjs`, `landmark-music.mjs`, `yard-music.mjs`, `bike-music.mjs`, `room-music.mjs` or `seasons-music.mjs` (and `beats` to a bar; `film`, for the landmarks and the yard's films) |
 | `shots[].bar0`, `.lead` | (holiday promo, A Year on the Orlyonok) the bar a shot starts on, and how many seconds before that bar its first frame is (half a dissolve) |
 | `lang` | (holiday promo) `en`, `ru` or `lv`: the end card's words (`HOLIDAY` in `cards.mjs`), and the game's language (`openGame` adds `&lang=` to its address) |
+| `newCat` | (A Life of a Cat, Happy Hanukkah!, with `--new-cat`) `true`: the game's new cat, the model in `models/cat.glb`; `openGame` waits for it to load and stops if it did not. Absent or `false`: the game is opened with `oldcat`, the cat modelled in `index.html`, as every film was made |
 
 The holiday promo (`make_holiday.py`) writes the same file with these extras. `SHOT_BEGIN(i, s)` gets the shot's
 plan entry as its second argument, so a shot cut to music knows where it falls in it. `assemble()` cuts instead of
@@ -89,8 +90,9 @@ read and assign them, so `T.S = 1.65` sets the game's own season, and `T.cat`, `
 `T.tallHouse()` work as they do in the game's own code. Nothing else in the game is changed. `models/` is a symlink
 to the real one.
 
-The game is opened with its debug switches `?s=1.62&tod=0.36&noui`. `s` skips the title screen and marks the game
-started (without starting its audio). `noui` hides every DOM overlay, leaving only the canvas.
+The game is opened with its debug switches `?s=1.62&tod=0.36&noui&oldcat`. `s` skips the title screen and marks the game
+started (without starting its audio). `noui` hides every DOM overlay, leaving only the canvas. `oldcat` puts in the cat
+modelled in `index.html`, which every film was made with; it is left off when the plan asks for the new cat (`newCat`).
 
 ### Three hooks in the game's frame loop
 
@@ -334,6 +336,15 @@ bottom (a spire, a gable) stays in. A tall frame at the 16:9 lens would be tunne
   game's canvas through them, in strips and blocks. In a render of the first four shots, dozens of the 1440 frames
   had them. `launch` passes `--force-gpu-mem-available-mb=4096`, and the same four shots came out without one. At
   1920×1080 (3840×2160) a layer is 33 MB, so those renders never had them.
+
+- **The new cat is played, not posed.** The old cat is parts the films set by hand (`cat.head`, `cat.F`, `cat.eyes`);
+  the new one is a skinned model whose clips the game plays (`cat.model`, `CM`). So with `--new-cat` the films ask the game
+  instead: what it looks at (`CM.lookP`, turned to at `CM.lookK`, at once on a cut with `CM.lookSnap`), and to sit calmly
+  (`CM.calm`: no washing a paw, its head down at it, which the look pulled up off the paw, twisted; and no yawning, its eyes
+  narrowed). What the game cannot do is done on the bones after its update, on the pose its clips give: the
+  paw at the dreidel (`hnIK`, a two-bone solve) and the lick (`hnLickNew`: the jaw, the tongue's three bones, the eyelids).
+  The game undoes it before the next frame's clips (see ARCHITECTURE.md, *Actors*, the cat), so a frame drawn twice
+  does not do it twice.
 
 ## Where to change what
 

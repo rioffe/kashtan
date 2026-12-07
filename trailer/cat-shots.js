@@ -3,16 +3,20 @@
 // its music (cat-music.mjs: a waltz at 90 a minute, so a bar is 2 s, 60 frames at 30 fps).
 // The cat is the game's own (its model, its gait, its poses, its routes over roofs, beds and the chestnut): each shot puts it somewhere and
 // queues what it does with the game's catGo / catPose / catRoute, and the shot drives it by the music's clock (updateCat with the game's
-// own update held), so the pictures and the sound pass see the same cat at the same moment.
+// own update held), so the pictures and the sound pass see the same cat at the same moment. Which cat: the one modelled in index.html
+// (?oldcat, as the films were made), or with --new-cat the model bought on Fab (models/cat.glb: T.cat.model, its clips played by T.CM),
+// whose clips the game chooses among by its own seeded draw (T.CM.s), set again for each shot so that a shot is the same alone or in the film.
 var CB = 2.0;   // a bar, in seconds
 var CAT = window.CAT || (window.CAT = {});
 var ct = u => u * CUR.dur - (CUR.lead || 0);   // seconds since the shot's own bar
+var catNew = () => !!T.cat.model;               // (the new cat: the model, not the one modelled in index.html)
 
 // the cat put down somewhere, in a pose, its queue empty; its noticing (the game's captions) already done
 function catStart(at, yaw, pose = 'sit', where = 'garden', prey = null){ const c = T.cat;
   c.q = []; c.state = 'on'; c.root.visible = true; c.where = where; c.root.position.copy(at); c.root.rotation.set(0, yaw, 0);
   c.cur = JSON.parse(JSON.stringify(T.POSES[pose])); c.cur.wk = pose === 'walk' ? 1 : 0; c.cur.sitT = pose === 'sit' ? 1 : 0;
-  c.mouse.visible = prey === 'mouse'; c.bird.visible = prey === 'bird'; c.seen = c.preySeen = c.treeSeen = true; c.meowT = 2; CAT.t = null; CAT.look = null; CAT.kicked = false; }
+  c.mouse.visible = prey === 'mouse'; c.bird.visible = prey === 'bird'; c.seen = c.preySeen = c.treeSeen = true; c.meowT = 2; CAT.t = null; CAT.look = null; CAT.kicked = false;
+  if (c.model) Object.assign(T.CM, { s: 0x2545F491, lookP: null, lookK: 0, lookSnap: false, calm: true }); }   // (the model: its draws from the start, looking where the game has it look; calm: sitting, it only looks about, never washing a paw with its head down)
 // what it does, queued with the game's own steps (its routes' little pauses drawn from a fixed seed, the same every run)
 function catPlan(fn){ const s0 = T.seed; T.seed = 19841984; fn(); T.seed = s0; }
 // the cat as it is at shot time t: the game's update run for the time since the last frame (the game's own call to it held)
@@ -20,8 +24,8 @@ function catAt(t){ const dt = CAT.t == null ? 0 : Math.max(0, Math.min(0.1, t - 
 // a point to look at that follows the cat smoothly (k: how quickly), dy above it
 function follow(t, k = 3, dy = 0.15){ const p = T.cat.root.position.clone(); p.y += dy; if (!CAT.look) CAT.look = p; else CAT.look.lerp(p, Math.min(1, k * (CAT.dtc || 1 / 30))); return CAT.look.clone(); }
 function lookAtCat(eye, t, k, dy){ return look(eye, follow(t, k, dy)); }
-// the head turned to look at a point (the game turns it to the camera only within 9 m)
-function catLooks(p, k = 1){ const c = T.cat, h = c.head; h.parent.updateMatrixWorld(true); const q = h.parent.worldToLocal(p.clone()).sub(h.position);
+// the head turned to look at a point (the game turns it to the camera only within 9 m); the model's by the game's own look, aimed there
+function catLooks(p, k = 1){ if (catNew()){ T.CM.lookP = p.clone(); T.CM.lookK = 3; return; } const c = T.cat, h = c.head; h.parent.updateMatrixWorld(true); const q = h.parent.worldToLocal(p.clone()).sub(h.position);
   h.rotation.y += (Math.max(-1.1, Math.min(1.1, Math.atan2(q.x, q.z))) - h.rotation.y) * k; h.rotation.x += (Math.max(-0.9, Math.min(1.2, -Math.atan2(q.y, Math.hypot(q.x, q.z)))) - h.rotation.x) * k; }
 var roofAt = (z, x = T.GAR_X - 0.1) => V(x, T.catSurf(x, z), z);   // (on the garage roofs: on the snow in winter, as the game's cat walks)
 // the easiest limb of the chestnut and the cat's way up it (as the game's own episode picks it), out to where the limb is some 6 m up
@@ -75,7 +79,7 @@ var CSHOTS = [
   // and looks up at me, its eyes catching the light. "…it came and sat under the window, looking up"
   { name: 'c-window', warm: 90, setup(){ world({ ...WINTER, tod: 0.79, fov: 17, weather: 'rain', mode: 'window', lamp: true }); near(0.05); T.winOpen.target = T.winOpen.v = 1;
       catPlan(() => { catStart(V(3.1, 0, -145.4), 1.9, 'walk', 'summoned'); T.catGo(V(5.75, 0, -146.1), 1.0); T.catPose('sit', 30); }); },
-    cam(u){ const t = ct(u); catAt(t); const eye = vmix(V(5.35, 8.8, -149.82), V(5.38, 8.76, -149.68), ease(u)); if (T.cat.cur.sitT > 0.3) catLooks(eye, Math.min(1, (T.cat.cur.sitT - 0.3) * 2));
+    cam(u){ const t = ct(u); catAt(t); const eye = vmix(V(5.35, 8.8, -149.82), V(5.38, 8.76, -149.68), ease(u)); if (catNew() ? T.CM.st === 'sit' && !/^Sit_start/.test(T.CM.cur ? T.CM.cur.n : '') : T.cat.cur.sitT > 0.3) catLooks(eye, catNew() ? 1 : Math.min(1, (T.cat.cur.sitT - 0.3) * 2));
       return look(eye, follow(t, 2, 0.05)); } },
   // WINTER, night, snowing, the garage roofs: it walks away along them, stops, looks back once, eyes shining, and goes on into the dark.
   // The end card

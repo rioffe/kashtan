@@ -9,6 +9,7 @@ over the garage roofs, the garden beds and the chestnut), to an original waltz, 
     python3 make_cat.py --synth fluidsynth --music-only  # the music through FluidSynth -> work/cat/music-fluidsynth.wav
     python3 make_cat.py --synth fluidsynth      # the same music through FluidSynth, in the film -> ...-65s-fluidsynth.mp4
     python3 make_cat.py --size 5160x2160 --fps 60 --best   # the 2.39:1 master, 10-bit HEVC
+    python3 make_cat.py --new-cat                # with the game's new cat (models/cat.glb) -> ...-65s-newcat.mp4
 
 It uses the trailer's machinery (make_trailer.py, render.mjs, audio.mjs, cards.mjs) and the holiday promo's helpers (holiday-shots.js),
 with its own shots (cat-shots.js) and its own music (cat-music.mjs). The edit is counted in bars of the waltz, so every cut falls on a
@@ -159,6 +160,7 @@ def main():
     ap.add_argument('--music-only', action='store_true', help='only make the music (work/cat/music.wav)')
     ap.add_argument('--synth', default='web', choices=['web', 'fluidsynth'], help="what plays the music: Chrome's Web Audio (cat-music.mjs), or FluidSynth through the SoundFont (the same composition as MIDI); fluidsynth goes in the name")
     ap.add_argument('--ambient', type=float, default=3.0, help="how loud the game's own sound is under the music (the meows, the thump of the kick, the birds, the wind)")
+    ap.add_argument('--new-cat', action='store_true', help="the game's new cat (models/cat.glb, the model bought on Fab and its clips) instead of the one modelled in index.html; newcat goes in the name")
     ap.add_argument('--out', help='output file (default: kashtan-cat-LANG-WxH-LAYOUT-Ns.mp4 here)')
     ap.add_argument('--work', default=os.path.join(HERE, 'work', 'cat'), help='folder for the intermediate files')
     ap.add_argument('--port', type=int, default=0, help='port to serve the game on (default: any free one)')
@@ -181,7 +183,7 @@ def main():
     plan, cards, total = plan_edit(a.fps, only)
     poster = mt.choose_poster(a, total, a.fps, mt.poster_time(plan, cards, total, a.fps))
     layout = 'scope' if w / h > 2.1 else 'landscape' if w > h else 'square' if w == h else 'portrait'
-    tag = '-fluidsynth' if a.synth == 'fluidsynth' else ''
+    tag = ('-fluidsynth' if a.synth == 'fluidsynth' else '') + ('-newcat' if a.new_cat else '')
     out = os.path.abspath(a.out or os.path.join(HERE, f'kashtan-cat-{a.lang}-{w}x{h}{mt.rate_tag(a.fps)}-{layout}-{round(total)}s{tag}.mp4'))
     work = os.path.abspath(a.work)
     print(f'{a.lang}: {w}x{h} {layout} at {a.fps} fps, drawn at {int(w * ss)}x{int(h * ss)}, {codec} CRF {crf}; {total:.1f} s, {len(plan)} shots, {BPM} a minute ({BAR:.3f} s a bar)')
@@ -190,7 +192,7 @@ def main():
     os.makedirs(work, exist_ok=True)
     music = os.path.join(work, 'music-fluidsynth.wav' if a.synth == 'fluidsynth' else 'music.wav')
     sf = fetch(SOUNDFONT, os.path.join(HERE, 'work', 'soundfont', 'MuseScore_General.sf3')) if a.synth == 'fluidsynth' else None
-    plan_json = {'lang': a.lang, 'width': w, 'height': h, 'fps': a.fps, 'supersample': ss, 'xf': 0, 'total': total, 'layout': layout, 'jpegq': 0.97 if a.best else 0.94,
+    plan_json = {'newCat': a.new_cat, 'lang': a.lang, 'width': w, 'height': h, 'fps': a.fps, 'supersample': ss, 'xf': 0, 'total': total, 'layout': layout, 'jpegq': 0.97 if a.best else 0.94,
                  'shots': plan, 'cards': cards, 'shotFiles': ['shots.js', 'holiday-shots.js', 'cat-shots.js'], 'gameMusic': False,
                  'music': {'bpm': BPM, 'beats': BEATS, 'bars': sum(e[1] for e in EDIT), 'tail': TAIL, 'out': music}}
     t0 = time.time()

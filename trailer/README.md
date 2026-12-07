@@ -279,6 +279,7 @@ python3 make_hanukkah.py --size 1080x1920       # for Instagram Reels: portrait,
 python3 make_hanukkah.py --size 720p --stills   # look at its shots first (work/hanukkah/stills/)
 python3 make_hanukkah.py --music-only           # just the music -> work/hanukkah/music.wav
 python3 make_hanukkah.py --synth fluidsynth     # the band through FluidSynth -> ...-57s-fluidsynth.mp4
+python3 make_hanukkah.py --new-cat              # with the game's new cat (models/cat.glb) -> ...-57s-newcat.mp4
 ```
 
 Eight nights of Hanukkah in our window, Rīga, December 1984, 57 s, 14 shots. Up across the yard to our window, dark among the
@@ -297,6 +298,16 @@ eight, gimel and the empty plate keep to the cat, the dreidel and the plate (`HN
 
 It uses the trailer's machinery and the holiday and cat films' helpers (`holiday-shots.js`, `cat-shots.js`), with its own
 shots (`hanukkah-shots.js`) and music (`hanukkah-music.mjs`). Its intermediate files go in `work/hanukkah/`.
+
+The cat is the one modelled in the game's code (`?oldcat`), as the film was made. With `--new-cat` it is the game's new cat,
+the model bought on Fab (`models/cat.glb`, which is not in the repository: `tools/cat_export.py` makes it from the pack), and
+the film waits for it to load. A sixth smaller than the old cat, it is drawn in to further on the first night (`hnCat1`), and lies
+a little higher on the limb on the fourth (`HN_EYESDY`), where its fore paws showed under the limb's snowy top seen from below.
+On the eighth night it sits where the game sits it, out on the sill's end in front of the
+wall, facing along it, with the plate and the dreidel in front of it (`hnSill`). It looks at the flames and into the lens
+by the game's own look (`CM.lookP`), bats the dreidel with its left forepaw on the old cat's timing (`hnBatNew`: the shoulder and
+elbow solved to put the paw where the keys say, as the pack's swipes are at head height), and licks its chops with its own jaw and
+tongue (`hnLickNew`).
 
 - **The menorah** is modelled like the synagogue, in millimetres: a Temple-menorah candelabrum in old brass, its arms
   swept round as half-ellipses, each with almond-blossom cups, knops and flowers; a baluster stem, an interlaced Magen
@@ -350,6 +361,7 @@ python3 make_cat.py --fps 60                    # 60 frames a second -> kashtan-
 python3 make_cat.py --size 720p --stills        # look at its shots first (work/cat/stills/)
 python3 make_cat.py --music-only                # just the music -> work/cat/music.wav
 python3 make_cat.py --synth fluidsynth         # the music through FluidSynth instead of Chrome's Web Audio -> ...-65s-fluidsynth.mp4
+python3 make_cat.py --new-cat                   # with the game's new cat (models/cat.glb) -> ...-65s-newcat.mp4
 ```
 
 A year in the life of our cat, spring to winter, 65 s, 9 shots. At dawn in May it comes along the garage roofs' edge
@@ -364,7 +376,8 @@ It uses the trailer's machinery and the holiday promo's helpers (`holiday-shots.
 timing), with its own shots (`cat-shots.js`) and music (`cat-music.mjs`). Its intermediate files go in `work/cat/`.
 
 - **The cat is the game's.** Its model, its gait, its poses and its routes over roofs, beds and the chestnut are the
-  game's own: each shot puts it somewhere and queues what it does with the game's `catGo`, `catPose` and `catRoute`
+  game's own (the cat modelled in its code, `?oldcat`; with `--new-cat`, the model in `models/cat.glb` and its clips,
+  sitting calmly while a shot has it look at something, `CM.calm`): each shot puts it somewhere and queues what it does with the game's `catGo`, `catPose` and `catRoute`
   (the routes' little pauses from a fixed seed). The shot then drives it by the music's clock, running `updateCat`
   itself with the game's own update held, so the pictures and the sound pass see the same cat at the same moment.
   Up the chestnut it takes the game's way (`catTreeRoute`, the easiest limb); the kick is the game's own (`shake`):

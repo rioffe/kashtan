@@ -2,7 +2,9 @@
 // nearer the light each night, until on the eighth it is inside. Run after shots.js, holiday-shots.js and cat-shots.js, whose helpers it
 // uses (world, look, V, vmix, ease, mix, near; CUR, xmasTrees, sdfMesh, ell_, cap_, smin_, smax_; catStart, catPlan, catAt, follow, catLooks).
 // The cut is counted in bars of its music (hanukkah-music.mjs: Maoz Tzur and Oy Chanukah at 144 a minute, so a bar is 5/3 s, 50 frames
-// at 30 fps), and each shot knows where it falls in it (CUR, from its plan entry).
+// at 30 fps), and each shot knows where it falls in it (CUR, from its plan entry). The cat is the one modelled in index.html, or with
+// --new-cat the model bought on Fab (T.cat.model; hnNew): its eyes, its look, its paw at the dreidel and its tongue each have a way of
+// their own for it, and on the eighth night it sits where the game sits it (hnSill).
 var HN = window.HN || (window.HN = {}); HN.LK = HN.LK || 0.0055;   // (LK: the light of one candle)
 var HNB = 240 / 144;                                         // a bar, in seconds
 var hnT = u => u * CUR.dur - (CUR.lead || 0);                // seconds since the shot's own bar
@@ -320,7 +322,7 @@ function tinSill(){ if (HN.tin) return HN.tin; const THREE = T.THREE, g = new TH
   return HN.tin = { g, snow, printed, y: x => y0 + 0.002 - 0.08 * 0.12 + HN.tinH(x, T.BZ + 0.08, false) }; }
 // the cat put somewhere, sitting (or lying), turned to face a point; held there (the game's own update still breathes it and blinks it)
 function catSit(at, face, pose = 'sit', where = 'roofs'){ const yaw = Math.atan2(face.x - at.x, face.z - at.z);
-  catPlan(() => { catStart(at, yaw, pose, where); T.catPose(pose, 600); }); }
+  catPlan(() => { catStart(at, yaw, pose, where); T.catPose(pose, T.cat.model ? 20 : 600); }); }   // (the model: held 20 s, which keeps it from dozing off)
 
 /* ---------------------------------------------------------------- the dreidel, the kopecks, the latkes
    A dreidel carved by hand from a block of beech, as the old ones were: a body 24 mm square and flat on top, its bottom rounded (each side a
@@ -531,8 +533,9 @@ function latkes(){ if (HN.lat) return HN.lat; const THREE = T.THREE, g = new THR
    The game's cat's eyes shine at night (their own light, as a cat's eyes give back a light); from across the yard they are a pair of points,
    kept a few pixels across, when it looks towards us */
 function hnEyes(){ if (HN.eyes) return HN.eyes; const THREE = T.THREE, sp = [0, 1].map(() => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: hnGlowTex(), color: '#c8f060', transparent: true, depthWrite: false, depthTest: true, blending: THREE.AdditiveBlending, opacity: 0, toneMapped: false })); s.renderOrder = 7; T.scene.add(s); return s; });
-  const W = new THREE.Vector3(), F = new THREE.Vector3();
-  sp[0].onBeforeRender = (r, sc, cam) => { const c = T.cat; for (let i = 0; i < 2; i++){ const e = c.eyes[i], s = sp[i]; e.getWorldPosition(W); c.head.getWorldDirection(F);
+  const W = new THREE.Vector3(), F = new THREE.Vector3(), Qh = new THREE.Quaternion();
+  sp[0].onBeforeRender = (r, sc, cam) => { const c = T.cat, M = c.model; for (let i = 0; i < 2; i++){ const e = M ? M.B[i ? 'eyeR' : 'eyeL'] : c.eyes[i], s = sp[i]; e.getWorldPosition(W);
+      if (M) F.copy(M.fwd).applyQuaternion(M.B.head.getWorldQuaternion(Qh)); else c.head.getWorldDirection(F);   // (the model's eyes are bones; its head looks along fwd)
       const to = cam.position.clone().sub(W), D = to.length(), facing = hnS(0.15, 0.6, F.dot(to.normalize())), px = 2 * Math.tan(cam.fov * Math.PI / 360) * D / r.getDrawingBufferSize(new THREE.Vector2()).y;
       s.position.copy(W).addScaledVector(to, 0.012); s.scale.setScalar(Math.max(0.025, 7 * px)); s.material.opacity = (HN.eyesOn ?? 0) * facing * c.root.visible; } };
   return HN.eyes = sp; }
@@ -583,13 +586,15 @@ var hnCatch = (t, t0) => hnS(t0, t0 + 0.35, t);
    (breathing, blinking, its ears and tail) and holds it facing as it was put: the game turns a sitting cat to face you when you are near, but
    here a cut must find it as the last shot left it. hnLook turns its head */
 function hnCat(p, q, pose = 'sit', where = 'tree'){ catSit(p, q, pose, where); T.cat.root.position.copy(p); CAT.yaw = T.cat.root.rotation.y; CAT.placed = true; }
-function hnSettle(){ const c = T.cat; window.__catFreeze = false; for (let k = 0; k < 45; k++){ T.updateCat(1 / 30, k / 30 - 2); c.root.rotation.y = CAT.yaw; } window.__catFreeze = true; c.head.rotation.z = 0; CAT.t = null; }
+function hnSettle(){ const c = T.cat, t0 = c.model ? -1.5 : -2; window.__catFreeze = false; for (let k = 0; k < 45; k++){ T.updateCat(1 / 30, k / 30 + t0); c.root.rotation.y = CAT.yaw; } window.__catFreeze = true; c.head.rotation.z = 0; CAT.t = null; }   // (the model's clock running on to the shot's, so its clips carry on into it)
 function hnAt(t){ catAt(t); T.cat.root.rotation.y = CAT.yaw; return T.cat.root.position; }
 // where it looks: keys [[t0, point or point(t)], ...], each looked at from its t0. The head turns to it as a cat's does, briskly and settling
 // (a spring a little short of critical damping), and holds there: the point stays put even as we move (a cat does not follow the lens round
 // like an owl). Its angles are worked out in the head's own Euler order (the nod, then the turn), within the game's limits; and the body
 // is skinned again after, so the neck goes with the head
 function hnLook(keys, t){ let p = null; for (const [t0, q] of keys) if (t >= t0) p = q; if (!p) return; if (typeof p === 'function') p = p(t);
+  if (hnNew()){ const M = T.CM, first = !CAT.gz; CAT.gz = CAT.gz || {}; M.lookP = p.clone(); M.lookK = 9;   // (the model: the game's own look, aimed here, turning briskly;
+    if (first){ M.lookSnap = true; window.__catFreeze = false; T.updateCat(0, CAT.t ?? t); window.__catFreeze = true; } return; }   //  at a cut, already turned: the frame drawn again with it)
   const c = T.cat, h = c.head; h.parent.updateMatrixWorld(true); const d = h.parent.worldToLocal(p.clone()).sub(h.position).normalize();
   const ax = hnC(Math.atan2(-d.y, d.z), c.cur.hx - 0.9, c.cur.hx + 0.5), ay = hnC(Math.asin(hnC(d.x, -1, 1)), -1.15, 1.15),   // (nodding down no further than the game lets it, or its nose goes into its fur)
     dt = CAT.dtc ?? 1 / 30, w = 11, z = 0.8;
@@ -597,19 +602,29 @@ function hnLook(keys, t){ let p = null; for (const [t0, q] of keys) if (t >= t0)
   const n = Math.min(240, Math.ceil(dt * 240)), h_ = dt / Math.max(1, n);   // (in steps of at most 1/240 s, so that it holds steady however far the clock jumps)
   for (let i = 0; i < n; i++){ G.vx += (w * w * (ax - G.x) - 2 * z * w * G.vx) * h_; G.x += G.vx * h_; G.vy += (w * w * (ay - G.y) - 2 * z * w * G.vy) * h_; G.y += G.vy * h_; }
   h.rotation.set(G.x, G.y, 0); hnReskin(t); }
-function hnReskin(t){ const st = T.cat.q[0], lie = st && st.pose === 'lie'; T.cat.skin(1 + Math.sin(t * (lie ? 1.3 : 2.2)) * 0.012); }
+function hnReskin(t){ if (hnNew()) return; const st = T.cat.q[0], lie = st && st.pose === 'lie'; T.cat.skin(1 + Math.sin(t * (lie ? 1.3 : 2.2)) * 0.012); }
 
 // the eighth night's sill: the plate (the latkes left on it), the cat by it, the dreidel between them, the conkers moved along; and the camera
 // that the eighth night's shot ends on and gimel's begins on, back far enough for all of the cat and the shamash's flame
 var HN_PLATE = [5.1, 8.115, -150.4], HN_CATP = [4.87, 8.115, -150.42], HN_DRP = [4.99, 8.115, -150.565];
+// the new cat sits where the game sits it: out on the part of the sill that stands proud of the wall, at its end, facing along it to the
+// plate and the candles (in the window's recess its back and its tail went into the frame and the wall); the plate before it, the
+// dreidel by its left forepaw, where the paw comes down (hnBatNew)
+var hnNew = () => !!T.cat.model;
+var HN_NEWSILL = { cat: [4.86, 8.115, -150.51], face: [6, 8.115, -150.51], plate: [5.09, 8.115, -150.51], dr: [4.885, 8.115, -150.57] };
+var hnSill = () => hnNew() ? { cat: V(...HN_NEWSILL.cat), face: V(...HN_NEWSILL.face), plate: HN_NEWSILL.plate, dr: HN_NEWSILL.dr }
+  : { cat: V(...HN_CATP), face: V(4.95, 8.3, -151.6), plate: HN_PLATE, dr: HN_DRP };
 var HN_LOOKM = V(5.4, 8.42, -150.45);   // (where the cat looks on the eighth night: aside, at the menorah's flames, not down at the dreidel, which it bats without looking)
 var HN_CAMG = { fov: 42, eye: V(5.1, 8.435, -151.3), at: V(5.08, 8.325, -150.45) };
-function hnSet8(left){ hnConkersAt(0.66, 0.08); const L = latkes(); L.g.visible = true; L.left(left); L.g.position.set(...HN_PLATE); L.g.rotation.y = 0.4; hnCat(V(...HN_CATP), V(4.95, 8.3, -151.6), 'sit', 'room'); }
+function hnSet8(left){ const S = hnSill(); hnConkersAt(0.66, 0.08); const L = latkes(); L.g.visible = true; L.left(left); L.g.position.set(...S.plate); L.g.rotation.y = 0.4; hnCat(S.cat, S.face, 'sit', 'room'); }
 // a phone's tall frame (1080x1920) sees far less across than 16:9 does: the shots whose two subjects sit side by side (the cat on the limb
 // and our window; the cat and the menorah on the sill) have a camera of their own for it (hnTall), aiming between the two (hnBetween) or
 // at the cat, the dreidel and the plate alone
 var hnTall = () => T.camera.aspect < 1;
 var HN_CAT1F = 5.9, HN_CAT1Y = 0.14;   // (night one: the lens drawn in to this, in degrees top to bottom, the cat then a third of the frame's height, tall or wide)
+// (the new cat, a sixth smaller, drawn in further to stand as high; the aim nearer the wall, which is up in this frame looking down)
+var HN_EYESDY = 0.03;
+var hnCat1 = () => hnNew() ? { f: 5.1, off: V(0, 0.14, 0.12) } : { f: HN_CAT1F, off: V(0, HN_CAT1Y, 0) };
 function hnBetween(e, a, b, w = 0.5){ const da = a.clone().sub(e).normalize(), db = b.clone().sub(e).normalize(); return e.clone().add(da.multiplyScalar(1 - w).add(db.multiplyScalar(w)).multiplyScalar(5)); }
 var HN_CAMT = { fov: 42, eye: V(4.94, 8.43, -151.47), at: V(4.96, 8.3, -150.45) };   // (night eight and gimel in a tall frame: the cat, the dreidel and the plate)
 var HSHOTS_HN = [
@@ -632,8 +647,8 @@ var HSHOTS_HN = [
     cam(u){ const t = hnT(u); setNight(1); hnAt(t); const e = vmix(V(5.37, 8.74, -150.08), V(5.39, 8.7, -150.0), ease(u)); hnLook([[-9, V(5.6, 1.2, -150)], [0.7, V(5.38, 8.72, -150.04)]], t);   // (looking at the wall ahead, then up at the window)   // (from between the double window's panes, looking down)
       // (then, once it has looked up, the lens drawn in on it, nine metres down, till it stands a third of the frame high: the shine let
       // go as its eyes come near, for the slits in them)
-      const z = ease(hnC((u - 0.3) / 0.62)); T.camera.fov = HN.fov0 * Math.pow(HN_CAT1F / HN.fov0, z); T.camera.updateProjectionMatrix(); HN.eyesOn = 1 - hnS(0.3, 0.8, z);
-      return look(e, follow(t, 2, 0.08).add(V(0, HN_CAT1Y * z, 0))); } },
+      const z = ease(hnC((u - 0.3) / 0.62)), C1 = hnCat1(); T.camera.fov = HN.fov0 * Math.pow(C1.f / HN.fov0, z); T.camera.updateProjectionMatrix(); HN.eyesOn = 1 - hnS(0.3, 0.8, z);
+      return look(e, follow(t, 2, 0.08).add(C1.off.clone().multiplyScalar(z))); } },
   // 3 · Two. The chestnut's fork, the cat sitting in it, two candles in our window across the yard
   { name: 'hn-two', setup(){ hnWorld({ fov: 34, tallFov: 56, night: 2 }); hnCat(hnOnLimb(1, 0.05), V(5.4, 8.9, -150), 'sit', 'roofs'); },   // ('roofs': sitting still where it is put, not turned to the bark as a climbing cat is)
     cam(u){ const t = hnT(u); hnAt(t); hnLook([[-9, V(5.4, 8.9, -150)]], t); const e = vmix(V(10.45, 9.25, -136.55), V(10.3, 9.22, -136.8), ease(u));
@@ -644,14 +659,16 @@ var HSHOTS_HN = [
       return look(e, hnTall() ? hnBetween(e, T.cat.root.position.clone().add(V(0, 0.1, 0)), V(5.4, 8.7, -150)) : V(5.9, 8.5, -148.5)); } },
   // 5 · Night four, inside, the desk lamp on: along the sill from the latkes past the menorah's four candles and the conkers to the cactus (the
   // plate and the conkers where they are on the eighth night)
-  { name: 'hn-sill4', setup(){ hnWorld({ fov: 40, night: 4, lamp: true, inside: true }); hnConkersAt(0.66, 0.08); const L = latkes(); L.g.visible = true; L.left(5); L.g.position.set(...HN_PLATE); L.g.rotation.y = 0.4; },
+  { name: 'hn-sill4', setup(){ hnWorld({ fov: 40, night: 4, lamp: true, inside: true }); hnConkersAt(0.66, 0.08); const L = latkes(); L.g.visible = true; L.left(5); L.g.position.set(...hnSill().plate); L.g.rotation.y = 0.4; },
     cam(u){ setNight(4); const k = ease(u), x = mix(5.04, 5.74, k); return look(V(x, 8.4, mix(-151.08, -151.18, k)), V(x + 0.08, 8.33, -150.45)); } },   // (near enough for the latkes, far enough for the menorah's flames)
   // 6 · Shin. On the desk, the dreidel among the kopecks: it spins, wobbles and falls on shin. Put one in
   { name: 'hn-dreidel', setup(){ hnWorld({ fov: 30, night: 4, lamp: true, inside: true }); kopecksAt(V(4.82, 7.95, -151.42), 5); dreidelSpin(V(4.9, 7.95, -151.36), 0.25, 2.05, 3, 0.95); },
     cam(u){ const t = hnT(u); setNight(4); dreidelAt(t); const k = ease(hnC((t - 1.6) / 1.4));
       return look(vmix(V(5.0, 8.07, -151.51), V(4.975, 8.125, -151.47), k), hnTall() ? vmix(V(4.89, 7.968, -151.37), V(4.922, 7.962, -151.346), k) : V(4.89, 7.968, -151.37)); } },   // (tall: on to the fallen dreidel, which lies out to one side)
   // 7 · Over the menorah and out through the glass: two green eyes from the limb. The band stops
-  { name: 'hn-eyes', setup(){ hnWorld({ fov: 11, night: 4, inside: true }); HN.eyesOn = 1; hnCat(hnOnLimb(4, 0.45), V(5.4, 8.6, -150.5), 'lie', 'tree'); },
+  // (the new cat, lower lying than the old, a little higher: seen along the limb from below, the limb's top before it shows as a white
+  // edge, and its fore paws showed under that edge, in its shadow on the limb)
+  { name: 'hn-eyes', setup(){ hnWorld({ fov: 11, night: 4, inside: true }); HN.eyesOn = 1; hnCat(hnOnLimb(4, 0.45).add(V(0, hnNew() ? HN_EYESDY : 0, 0)), V(5.4, 8.6, -150.5), 'lie', 'tree'); },
     cam(u){ const t = hnT(u); setNight(4); hnAt(t); const e = vmix(V(5.33, 8.62, -153.0), V(5.34, 8.62, -152.75), ease(u)), c = T.cat.root.position; hnLook([[-9, V(5.335, 8.62, -152.9)]], t); return look(e, V(c.x, c.y - mix(0.72, 0.62, ease(u)), c.z)); } },   // (from the back of the room: the flames low in the frame, the cat high)
   // 8 · Five. The limb's tip, the cat crouched to spring
   { name: 'hn-five', setup(){ hnWorld({ fov: 32, tallFov: 56, night: 5 }); HN.eyesOn = 1; hnCat(hnOnLimb(5, 0.75), V(5.4, 8.9, -150), 'sit', 'tree'); },
@@ -665,20 +682,20 @@ var HSHOTS_HN = [
     cam(u){ setNight(7); return look(vmix(V(6.55, 8.75, -146.9), V(6.3, 8.7, -147.5), ease(u)), V(5.25, 8.5, -150.1)); } },
   // 11 · Night eight, all the candles: down the sill past the cactus, the conkers and the menorah to the cat by the plate, one latke left on
   // it, the cat looking aside at the candles. It ends where the next shot begins (HN_CAMG)
-  { name: 'hn-eight', setup(){ hnWorld({ fov: HN_CAMG.fov, night: 8, inside: true }); hnSet8(1); dreidelSpin(V(...HN_DRP), 99, 2.05, 1, 1.75); },
+  { name: 'hn-eight', setup(){ hnWorld({ fov: HN_CAMG.fov, night: 8, inside: true }); hnSet8(1); dreidelSpin(V(...hnSill().dr), 99, 2.05, 1, 1.75); },
     cam(u){ const t = hnT(u); setNight(8); hnAt(t); dreidelAt(t); hnLook([[-9, HN_LOOKM]], t);
       const k = ease(u), G = hnTall() ? HN_CAMT : HN_CAMG; return look(vmix(V(5.95, 8.46, -151.32), G.eye, k), vmix(V(5.86, 8.31, -150.45), G.at, k)); } },
   // 12 · Gimel. The cat bats the dreidel: it spins, wobbles and falls on gimel
-  { name: 'hn-gimel', setup(){ hnWorld({ fov: HN_CAMG.fov, night: 8, inside: true }); hnSet8(1); dreidelSpin(V(...HN_DRP), 0.45, 2.05, 1, 1.75); },
+  { name: 'hn-gimel', setup(){ hnWorld({ fov: HN_CAMG.fov, night: 8, inside: true }); hnSet8(1); dreidelSpin(V(...hnSill().dr), 0.45, 2.05, 1, 1.75); },
     cam(u){ const t = hnT(u); setNight(8); hnAt(t); hnBat(t, 0.12); dreidelAt(t); hnLook([[-9, HN_LOOKM]], t);
       const G = hnTall() ? HN_CAMT : HN_CAMG; return look(vmix(G.eye, G.eye.clone().add(V(-0.01, -0.006, 0.035)), ease(u)), G.at); } },   // (only edging in: all of the cat and the menorah's flames stay in)
   // 13 · The plate empty, the dreidel on its side; the cat licking its chops
-  { name: 'hn-plate', setup(){ hnWorld({ fov: 42, night: 8, inside: true }); hnSet8(0); dreidelSpin(V(...HN_DRP), -9, 2.05, 1, 1.75); },
+  { name: 'hn-plate', setup(){ hnWorld({ fov: 42, night: 8, inside: true }); hnSet8(0); dreidelSpin(V(...hnSill().dr), -9, 2.05, 1, 1.75); },
     cam(u){ const t = hnT(u); setNight(8); hnAt(t); dreidelAt(t); hnLook([[-9, V(4.98, 8.43, -151.36)]], t); hnLick(t); const x = hnTall() ? -0.07 : 0; return look(vmix(V(4.98 + x, 8.43, -151.36), V(4.99 + x, 8.425, -151.31), ease(u)), V(5.07 + x, 8.335, -150.45)); } },   // (all of the cat, ears and all)
   // 14 · Out of the window and back across the yard: nine flames in ours among the New Year trees, the cat beside them, the snow falling on
   // the chestnut. In May the chestnut lights its candles; in December, we light ours. Happy Hanukkah!
-  { name: 'hn-end', warm: 60, setup(){ hnWorld({ fov: 32, night: 8 }); hnConkersAt(0.66, 0.08); const L = latkes(); L.g.visible = true; L.left(0); L.g.position.set(...HN_PLATE);
-      hnCat(V(...HN_CATP), V(5.4, 8.5, -148), 'sit', 'room'); },
+  { name: 'hn-end', warm: 60, setup(){ hnWorld({ fov: 32, night: 8 }); hnConkersAt(0.66, 0.08); const S = hnSill(), L = latkes(); L.g.visible = true; L.left(0); L.g.position.set(...S.plate);
+      hnCat(S.cat, hnNew() ? S.face : V(5.4, 8.5, -148), 'sit', 'room'); },
     cam(u){ const t = hnT(u); setNight(8); hnAt(t); hnLook([[-9, V(5.55, 8.85, -147.6)]], t); const k = ease(hnC(u * 1.1)); return look(vmix(V(5.55, 8.85, -147.6), V(9.5, 3.0, -122.5), k), vmix(V(5.35, 8.6, -150.2), V(6.8, 7.6, -146), k)); } },
 ];
 // the match: a flare at the shamash, then its small flame, carried to the first candle
@@ -690,20 +707,47 @@ function hnMatch(t){ const K = candles(); if (!HN.matchS){ const THREE = T.THREE
 // (t0 + 0.33, as dreidelSpin has it), and put down again. The strike's angles are those that bring the paw to the dreidel where it stands
 // (the shoulder 0.4 forward and 0.3 out, from its sitting stance)
 var HN_BAT = [[0, 0, 0, 0, 0], [0.18, -0.9, -0.12, 1.0, 0.5], [0.3, -0.4, -0.3, 0.1, 0.1], [0.36, -0.42, -0.36, 0.12, 0.1], [0.65, 0, 0, 0, 0]];   // (s; shoulder forward, out; elbow; wrist)
-function hnBat(t, t0){ const L = T.cat.F[0], s = t - t0; L.s.rotation.z = 0; if (s <= 0 || s >= 0.65) return; let i = 0; while (i < HN_BAT.length - 2 && s > HN_BAT[i + 1][0]) i++;
+function hnBat(t, t0){ if (hnNew()) return hnBatNew(t, t0); const L = T.cat.F[0], s = t - t0; L.s.rotation.z = 0; if (s <= 0 || s >= 0.65) return; let i = 0; while (i < HN_BAT.length - 2 && s > HN_BAT[i + 1][0]) i++;
   const [ta, ...A] = HN_BAT[i], [tb, ...B] = HN_BAT[i + 1], k = hnS(ta, tb, s), v = A.map((a, j) => mix(a, B[j], k));
   L.s.rotation.x += v[0]; L.s.rotation.z = v[1]; L.e.rotation.x += v[2]; L.w.rotation.x += v[3]; L.paw.rotation.x -= v[0] + v[2] + v[3]; }
+// the new cat's paw at the dreidel: its left foreleg (the shoulder and the elbow solved together, hnIK) takes the wrist up and out, in
+// through the dreidel's side and down again, on the old cat's timings. The pack's swipes are made standing, at a face's height: over a
+// sitting cat they go higher still, never down to the sill. Its keys: (s; forward, left, up), added to where the wrist rests in the sit
+var HN_BATN = [[0, 0, 0, 0], [0.18, 0.04, 0.05, 0.06], [0.3, 0.085, 0.058, -0.004], [0.36, 0.09, 0.028, 0], [0.65, 0, 0, 0]];
+function hnBatNew(t, t0){ const s = t - t0; if (s <= 0 || s >= 0.65) return; const B = T.cat.model.B, R = T.cat.root; let i = 0; while (i < HN_BATN.length - 2 && s > HN_BATN[i + 1][0]) i++;
+  const [ta, ...a] = HN_BATN[i], [tb, ...b] = HN_BATN[i + 1], k = hnS(ta, tb, s), d = a.map((x, j) => mix(x, b[j], k)), y = R.rotation.y;
+  R.updateMatrixWorld(true); hnIK(B.hip_fL, B.leg_fL, B.foot_fL, B.foot_fL.getWorldPosition(V()).addScaledVector(V(Math.sin(y), 0, Math.cos(y)), d[0]).addScaledVector(V(Math.cos(y), 0, -Math.sin(y)), d[1]).add(V(0, d[2], 0))); }
+// two bones (up, lo) bent and swung so that the end of the second (wr's root) comes to tgt: the elbow first, to the reach the law of
+// cosines asks, in the plane it bends in; then the whole about the shoulder onto the target. Each turn in the world (T.cmTurn)
+function hnIK(up, lo, wr, tgt){ const Q = T.THREE.Quaternion, A = up.getWorldPosition(V()), E = lo.getWorldPosition(V()), C = wr.getWorldPosition(V());
+  const l1 = A.distanceTo(E), l2 = E.distanceTo(C), d = hnC(A.distanceTo(tgt), Math.abs(l1 - l2) + 1e-4, l1 + l2 - 1e-4);
+  const ea = A.clone().sub(E), ec = C.clone().sub(E), n = ec.clone().cross(ea); if (n.lengthSq() < 1e-12) return;
+  T.cmTurn(lo, new Q().setFromAxisAngle(n.normalize(), ea.angleTo(ec) - Math.acos(hnC((l1 * l1 + l2 * l2 - d * d) / (2 * l1 * l2), -1, 1))));
+  T.cmTurn(up, new Q().setFromUnitVectors(wr.getWorldPosition(V()).sub(A).normalize(), tgt.clone().sub(A).normalize())); }
 // licking its chops, done with the latkes: the tongue out over the upper lip and away to the side, twice, the eyes half shut, the chin up a
 // little with each lick (licks: their start times; each 0.42 s)
 function hnTongue(){ if (HN.tongue) return HN.tongue; const THREE = T.THREE, g = new THREE.SphereGeometry(1, 20, 12).scale(0.0064, 0.0019, 0.0095).translate(0, 0, 0.0095), p = g.attributes.position;
   for (let i = 0; i < p.count; i++) p.setY(i, p.getY(i) + 18 * p.getZ(i) ** 2);   // (curling up towards its tip)
   g.computeVertexNormals(); const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: '#e7a0a8', roughness: 0.38 })); m.position.set(0, -0.0275, 0.036); m.visible = false; T.cat.head.add(m); return HN.tongue = m; }
-function hnLick(t, licks = [0.3, 1.0]){ const m = hnTongue(); let e = 0, s = 0, sd = 1;
+function hnLick(t, licks = [0.3, 1.0]){ if (hnNew()) return hnLickNew(t, licks); const m = hnTongue(); let e = 0, s = 0, sd = 1;
   licks.forEach((t0, i) => { const k = (t - t0) / 0.42; if (k > 0 && k < 1){ e = Math.sin(Math.PI * k); s = k; sd = i % 2 ? -1 : 1; } });
   m.visible = e > 0.02; m.scale.set(1, 1, 0.15 + 0.85 * e); m.rotation.set(mix(0.55, -0.55, s), sd * mix(0.55, -0.35, s), 0);   // (out and down from under the lip, then up and across it)
   const h = T.cat.head; h.rotation.x -= 0.07 * e; hnReskin(t); for (const ey of T.cat.eyes) ey.scale.y = Math.min(ey.scale.y, 1 - 0.5 * e); }
+// the new cat's own tongue (its bones: the jaw, mouth, and tongue_01..03 on it), the same licks: the jaw a little open, the tongue slid out
+// from under the upper lip, its tip curled up over it and swept across, the eyes half shut, the chin up a little. Done each frame on the
+// pose the clips give (catModelPost puts every bone back as they left it before anything is done by hand)
+function hnLickNew(t, licks){ const K = T.cat.model, B = K.B, R = T.cat.root, Q = T.THREE.Quaternion; let e = 0, s = 0, sd = 1;
+  licks.forEach((t0, i) => { const k = (t - t0) / 0.42; if (k > 0 && k < 1){ e = Math.sin(Math.PI * k); s = k; sd = i % 2 ? -1 : 1; } });
+  if (e < 0.002) return;
+  const ax = () => { const F = K.fwd.clone().applyQuaternion(B.head.getWorldQuaternion(new Q())), L = V(0, 1, 0).cross(F).normalize(); return { F, L, U: F.clone().cross(L).normalize() }; };
+  T.cmTurn(B.head, new Q().setFromAxisAngle(ax().L, -0.07 * e)); const { F, L, U } = ax();
+  T.cmTurn(B.mouth, new Q().setFromAxisAngle(L, 0.2 * e));
+  const t1 = B.tongue_01; t1.position.copy(t1.parent.worldToLocal(t1.getWorldPosition(V()).addScaledVector(F, 0.05 * e).addScaledVector(U, 0.004 * e))); t1.updateMatrixWorld(true);
+  T.cmTurn(t1, new Q().setFromAxisAngle(U, sd * mix(0.4, -0.4, s) * e)); T.cmTurn(B.tongue_02, new Q().setFromAxisAngle(L, mix(-0.25, -0.55, s) * e)); T.cmTurn(B.tongue_03, new Q().setFromAxisAngle(L, mix(-0.45, -0.85, s) * e));
+  for (const sn of ['L', 'R']) if (K.blink[sn]) B['eyelid' + sn].quaternion.slerp(B['eyelid' + sn].quaternion.clone().multiply(K.blink[sn]), 0.5 * e); }
 SHOTS = SHOTS.concat(HSHOTS_HN);
 window.SHOT_BEGIN = async (i, s) => { if (s) CUR = s; const sh = SHOTS[i]; xmasTrees(); window.__catFreeze = true; CAT.tPrev = null; CAT.placed = false; CAT.gz = null; if (HN.tongue) HN.tongue.visible = false;
+  if (hnNew()) Object.assign(T.CM, { lookP: null, lookK: 0, lookSnap: false });
   await sh.setup(); if (CAT.placed) hnSettle();
   window.__camLock = sh.cam ? () => { const tt = hnT(U.u); CAT.dtc = CAT.tPrev == null ? 1 / 30 : Math.max(0, tt - CAT.tPrev); CAT.tPrev = tt; return sh.cam(U.u, U.f); } : null; };
 window.SHOT_END = () => { T.keys.clear(); T.mode = 'free'; near(0.1); T.winOpen.target = T.winOpen.v = 0; hnHole(false); if (HN.matchS) HN.matchS.material.opacity = 0; };
