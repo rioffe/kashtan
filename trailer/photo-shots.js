@@ -159,7 +159,8 @@ async function phDark(){ if (PH.dk) return PH.dk; const TH = T.THREE, g = new TH
   box(0.16, 0.03, 0.16, black, E.x + 0.02, E.y + 0.605, E.z);
   for (let i = 0; i < 7; i++) box(i % 2 ? 0.094 : 0.104, 0.012, i % 2 ? 0.094 : 0.104, black, E.x + 0.02, E.y + 0.584 - i * 0.012, E.z);
   box(0.085, 0.01, 0.085, grey, E.x + 0.02, E.y + 0.5, E.z); cyl(0.022, 0.024, 0.04, black, E.x + 0.02, E.y + 0.476, E.z); cyl(0.025, 0.025, 0.005, chrome, E.x + 0.02, E.y + 0.454, E.z);
-  // its light: a cone from the lens down to the paper, and on the paper the negative's picture, dark for light (a 13 x 9 cm print)
+  // its light: a cone from the lens down to the paper, and on the paper the negative's picture, dark for light (a 13 x 9 cm print): the most
+  // light where the print will be darkest, the print's tone (as seen) turned over and given back as light
   const lens = new TH.Vector3(E.x + 0.02, E.y + 0.452, E.z), py = E.y + 0.031, hw = 0.06, hd = 0.045;
   const cone = new TH.BufferGeometry(), q = [[-hd, -hw], [hd, -hw], [hd, hw], [-hd, hw]], v = [];
   for (let i = 0; i < 4; i++){ const [a0, b0] = q[i], [a1, b1] = q[(i + 1) % 4]; v.push(lens.x, lens.y, lens.z, lens.x + a0, py, lens.z + b0, lens.x + a1, py, lens.z + b1); }
@@ -169,7 +170,7 @@ async function phDark(){ if (PH.dk) return PH.dk; const TH = T.THREE, g = new TH
   const negTex = phTex(phPaper('chestnut'));
   const neg = new TH.Mesh(new TH.PlaneGeometry(0.12, 0.08), new TH.ShaderMaterial({ uniforms: { map: { value: negTex }, k: { value: 0 } }, transparent: true, depthWrite: false, blending: TH.AdditiveBlending,
     vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-    fragmentShader: 'uniform sampler2D map; uniform float k; varying vec2 vUv; void main(){ vec2 uv = vec2(40.0 + vUv.x * 960.0, 40.0 + vUv.y * 640.0) / vec2(1040.0, 720.0); float L = dot(texture2D(map, uv).rgb, vec3(0.299, 0.587, 0.114)); gl_FragColor = vec4(vec3(1.0, 0.93, 0.82) * (0.08 + 0.92 * L) * k, 1.0); }' }));
+    fragmentShader: 'uniform sampler2D map; uniform float k; varying vec2 vUv; void main(){ vec2 uv = vec2(40.0 + vUv.x * 960.0, 40.0 + vUv.y * 640.0) / vec2(1040.0, 720.0); float L = dot(texture2D(map, uv).rgb, vec3(0.299, 0.587, 0.114)), n = pow(1.0 - pow(L, 1.0 / 2.2), 2.2); gl_FragColor = vec4(vec3(1.0, 0.93, 0.82) * (0.08 + 0.92 * n) * k, 1.0); }' }));
   neg.rotation.set(-Math.PI / 2, 0, Math.PI / 2); neg.position.set(lens.x, py + 0.001, lens.z); g.add(neg);
   // the trays: the developer (white), the stop bath (red), the fixer (grey), each 18 x 24 cm, along the front of the table; the liquid in each
   const trays = [['#ece8df', -151.62], ['#b8392b', -151.37], ['#7e8a93', -151.12]].map(([col, z]) => { const t = new TH.Group(); t.position.set(4.95, 7.95, z); g.add(t);
