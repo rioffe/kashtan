@@ -371,6 +371,7 @@ def main():
     ap.add_argument('--movement', choices=[str(n) for n in MOVEMENTS] + ['all'], help='which movement, or all: the whole symphony, one file (with --video: all if not given)')
     ap.add_argument('--video', action='store_true', help="the symphony's film: the films' shots on its bar lines, the symphony under them")
     ap.add_argument('--stills', action='store_true', help='with --video: only the first, middle and last frame of each shot, tiled')
+    ap.add_argument('--list-shots', action='store_true', help='list the shots, one movement at a time, and exit')
     ap.add_argument('--size', default='1920x1080', help='with --video: WIDTHxHEIGHT, or 720p, 1080p, 1440p, 4k')
     ap.add_argument('--fps', type=int, default=30, help='with --video: frames per second')
     ap.add_argument('--supersample', type=float, help='with --video: draw each frame this many times larger and scale it down (default 2 up to 1440p, 1 above)')
@@ -384,6 +385,14 @@ def main():
     ap.add_argument('--work', default=os.path.join(HERE, 'work', 'symphony'), help='folder for the intermediate files')
     ap.add_argument('--out', help='output file (default: kashtan-symphony-N-NAME-fluidsynth.wav, or for the film kashtan-symphony-WxH-LAYOUT-Ns.mp4, here)')
     a = ap.parse_args()
+    if a.list_shots:
+        which = [int(a.movement)] if a.movement and a.movement != 'all' else list(MOVEMENTS)
+        for n in which:
+            shots = EDIT[n]
+            print(f'movement {n} ({MOVEMENTS[n]}): {len(shots)} shots')
+            for name, bar0, xf in shots:
+                print(f'  {name:<12} bar {bar0:<4} ({"dissolve" if xf else "cut"})')
+        return
     if not a.video and not a.movement:
         ap.error('--movement is needed (or --video)')
     if hasattr(sys.stdout, 'reconfigure'):

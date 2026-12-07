@@ -219,6 +219,7 @@ def main():
     ap.add_argument('--best', action='store_true', help='highest quality: supersample 2 at any size, CRF 12 with x264 (CRF 14 with x265) preset slower and film tuning, 320 kbit/s audio (for a master; slow, and a big file)')
     ap.add_argument('--codec', choices=['h264', 'hevc'], help='h264 (plays everywhere) or hevc (10-bit, for frames larger than 4096x2304; default: h264, or hevc for frames too large for H.264 to play on most machines)')
     ap.add_argument('--shots', help='only these shots, comma-separated (cut together, without the end card)')
+    ap.add_argument('--list-shots', action='store_true', help="list this film\u2019s shots and exit")
     ap.add_argument('--stills', action='store_true', help='only the first, middle and last frame of each shot, tiled')
     ap.add_argument('--silent', action='store_true', help='no sound at all')
     mt.poster_args(ap)
@@ -230,6 +231,14 @@ def main():
     ap.add_argument('--port', type=int, default=0, help='port to serve the game on (default: any free one)')
     a = ap.parse_args()
     sys.stdout.reconfigure(line_buffering=True)
+
+    if a.list_shots:
+        plan, _, total = plan_edit(a.fps, a.film)
+        F = FILMS[a.film]
+        print(f'{a.film}: {len(plan)} shots, {total:.1f} s, {F["bpm"]} a minute')
+        for s in plan:
+            print(f'  {s["name"]:<12} {s["bars"]} bars  {s["dur"]:.2f} s  starts at {s["start"]:.2f} s  ({"dissolve" if s["xf"] else "cut"})')
+        return
 
     presets = {'720p': (1280, 720), '1080p': (1920, 1080), '1440p': (2560, 1440), '4k': (3840, 2160), '2160p': (3840, 2160)}
     try:

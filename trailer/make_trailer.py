@@ -309,6 +309,7 @@ def main():
                     'default: h264, or hevc for frames too large for H.264 to play on most machines)')
     ap.add_argument('--crf', type=int, default=16, help='x264 quality: lower is better and bigger (16 is near transparent, 20 is lighter)')
     ap.add_argument('--shots', help='only these shots, comma-separated, in the usual order (default: chosen to fit the duration)')
+    ap.add_argument('--list-shots', action='store_true', help="list this film\u2019s shots and exit")
     ap.add_argument('--silent', action='store_true', help='no soundtrack (skips the real-time sound pass)')
     poster_args(ap)
     ap.add_argument('--stills', action='store_true', help='only draw the first, middle and last frame of each shot, and tile them')
@@ -318,6 +319,13 @@ def main():
     a = ap.parse_args()
     if hasattr(sys.stdout, 'reconfigure'):
         sys.stdout.reconfigure(line_buffering=True)
+
+    if a.list_shots:
+        plan, _, total, k, dropped, skipped = plan_edit(a.duration, a.fps)
+        print(f'trailer: {len(plan)} shots, {total:.1f} s, each at {k:.2f}x its usual length')
+        for s in plan:
+            print(f'  {s["name"]:<12} {s["dur"]:.2f} s  starts at {s["start"]:.2f} s  ({"dissolve" if s["xf"] else "cut"})')
+        return
 
     presets = {'720p': (1280, 720), '1080p': (1920, 1080), '1440p': (2560, 1440), '4k': (3840, 2160), '2160p': (3840, 2160)}
     try:
