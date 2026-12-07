@@ -4803,8 +4803,9 @@ function bedY(x, z){
 // what the cat walks on: what you can stand on, or the beds' soil. On a roof in winter, the top of the snow lying on it (its blanket's
 // thickness as the season has it, less the few centimetres the paws sink in), not the roof under it: it walks on the snow, not through it
 const ROOF_SNOW = { tar: 0.16, tin: 0.2 };
-// on the ground: up and over the beds' soil, and on top of what is laid there (the paths, the lane's dirt, the ring round the chestnut), not in it
-const catGround = (x, z) => Math.max(bedY(x, z), layerTop(x, z));
+// on the ground: up and over the beds' soil, and on top of what is laid there (the paths, the lane's dirt, the ring round the chestnut), not in
+// it; out in the streets, up on the pavements (kerbY: the yard's layers in the yard, the pavement's top round every block), not through them
+const catGround = (x, z) => Math.max(bedY(x, z), kerbY(x, z));
 const catSurf = (x, z) => { const k = surfKind, h = surf(x, z), kind = surfKind; surfKind = k; return h > 0.001 ? h + Math.max(0, (ROOF_SNOW[kind] || 0) * smooth(snowU.value) - 0.03) : catGround(x, z); };
 const LADDERS = [];
 {
@@ -10156,7 +10157,8 @@ const cmLieLoop = () => { const s = CM.step, long = s && s.type === 'pose' && s.
   if (long && CM.side && cmR() < 0.6 && CM.cur && CM.cur.n.startsWith('Lie_side_loop')){ CM.sleep = true; return cmPlay('Lie_side_sleep_start', { f: 0.3, next: () => cmPlay('Lie_side_sleep', { loop: true, f: 0.2 }) }); }
   const L = (CM.side ? ['Lie_side_loop_1', 'Lie_side_loop_2'] : ['Lie_belly_loop_1', 'Lie_belly_loop_2', 'Lie_belly_loop_3']).filter(n => !(CM.calm && CM_YAWNS.includes(n)));
   return cmPlay(L[Math.floor(cmR() * L.length)], { f: 0.5, next: cmLieLoop }); };
-const cmIdle = () => cmPlay(cmR() < 0.5 ? 'Idle_1' : 'Idle_3', { f: 0.4, next: cmIdle });
+// (standing: Idle_1, or Idle_3, its two meows, but only in a pause long enough for them: not the moment's pause before a leap)
+const cmIdle = () => { const r = cmR(), s = CM.step, left = s && s.type === 'pose' ? s.dur : 0; return cmPlay(r < 0.5 || left < 4.3 ? 'Idle_1' : 'Idle_3', { f: 0.4, next: cmIdle }); };
 // into what the step asks (st), from what the body is doing: the clips between the two, and the step's going held until it is up
 function cmEnter(want, step){ const from = CM.st; CM.st = want; CM.hold = false;
   const stood = () => { CM.st = 'stood'; CM.hold = false; };   // (up on its feet: next frame on into what is wanted)
@@ -10217,7 +10219,9 @@ function catModelPost(dt, t, pose, moving, step){ const K = cat.model, A = K.A, 
   for (const k of CM.tracks){ const w = k.w / sum;
     if (k.n === 'loco'){ for (let i = 0; i < CAT_GAITS.length; i++){ const a = A[CAT_GAITS[i][0]], g = W.find(x => x[0] === i), wi = g ? g[1] * w : 0;
         if (wi > 0){ if (!a.isScheduled()) a.play(); a.time = CM.phase * K.dur(CAT_GAITS[i][0]); a.setEffectiveWeight(wi); } else if (a.isScheduled()) a.stop(); } }
-    else { if (!k.a.isScheduled()) k.a.play(); k.a.time = clamp(k.t % K.dur(k.n), 0, K.dur(k.n) - 1e-4); k.a.setEffectiveWeight(w); } }
+    // (a clip played once is held at its last frame while it fades under the next; only a loop wraps round. Wrapped, a clip ended exactly
+    // at its length showed its first frame as it faded: Sit_start's standing cat, flashed up for a quarter of a second as it sat down)
+    else { if (!k.a.isScheduled()) k.a.play(); const d = K.dur(k.n); k.a.time = clamp(k.end != null ? k.t : k.t % d, 0, d - 1e-4); k.a.setEffectiveWeight(w); } }
   K.mixer.update(0); for (const n in K.B){ const b = K.B[n], o = K.posed[n]; o.p.copy(b.position); o.q.copy(b.quaternion); } R.updateMatrixWorld(true);
   // the head turned to look at you when you are near and it is resting (most of the turn in the head, the rest in the neck); not while it
   // washes its face or a paw, or bats at something. CM.lookP, where something (a film) sets it, is looked at instead, from any distance, up as far as a
@@ -10392,17 +10396,27 @@ function summonCat(){
   if (body.roof){ caption('Kis-kis-kis… but six flights was too many even for the cat.', 4); return; }   // (it stays below, off the tall house's roof)
   let tgt;
   if (mode === 'window') tgt = new V3(HOME.x + 0.6, 0, BZ + 2.6);
-  else { tgt = new V3(cp.x + f.x * 2.0, 0, cp.z + f.z * 2.0); tgt.y = catSurf(tgt.x, tgt.z); if (Math.abs(tgt.y - body.feet) > 0.4){ tgt.set(cp.x, body.feet, cp.z).addScaledVector(f, 0.7); } }
+  else {   // a little in front of us, on what we stand on: on our level as the cat would stand there (on a roof, on its snow), up or down the
+    // slope of it; if that is off the edge, nearer, then beside or behind us, then where we stand. Always on something: never in the air
+    // over an eave, nor in the roof under the snow
+    const s0 = catSurf(cp.x, cp.z), me = Math.abs(s0 - body.feet) < 0.35 ? s0 : body.feet, side = (a, d) => new V3(f.x * Math.cos(a) - f.z * Math.sin(a), 0, f.x * Math.sin(a) + f.z * Math.cos(a)).multiplyScalar(d);
+    for (const o of [side(0, 2), side(0, 1.5), side(0, 1), side(0, 0.7), side(1.57, 1), side(-1.57, 1), side(3.14, 1), side(0, 0)]){
+      tgt = new V3(cp.x + o.x, 0, cp.z + o.z); tgt.y = catSurf(tgt.x, tgt.z);
+      if ([[0, 0], [0.25, 0], [-0.25, 0], [0, 0.25], [0, -0.25]].every(([dx, dz]) => Math.abs(catSurf(tgt.x + dx, tgt.z + dz) - me) < 0.5)) break; } }   // (room for it there: not on an eave's very edge)
   const fromTree = cat.state === 'on' && R.visible && cat.where === 'tree' && R.position.y > 0.6;
   let start = null;
   if (cat.state === 'on' && R.visible && R.position.distanceTo(tgt) < 25) start = R.position.clone();
   else for (const a of [2.6, -2.6, 2.0, -2.0, 3.14, 1.5, -1.5]){ const d = new V3(f.x * Math.cos(a) - f.z * Math.sin(a), 0, f.x * Math.sin(a) + f.z * Math.cos(a));
     const p_ = tgt.clone().addScaledVector(d, 7), m_ = tgt.clone().addScaledVector(d, 3.5); p_.y = catSurf(p_.x, p_.z);
     if (Math.abs(p_.y - tgt.y) < 0.5 && Math.abs(catSurf(m_.x, m_.z) - tgt.y) < 0.5){ start = p_; break; } }
-  if (!start) start = tgt.clone().add(new V3(0.8, 0, 0.8));
+  if (!start){ start = tgt.clone().add(new V3(0.8, 0, 0.8)); start.y = catSurf(start.x, start.z); }
   cat.q = []; cat.mouse.visible = cat.bird.visible = false; cat.where = 'summoned';
   R.position.copy(start); R.rotation.set(0, Math.atan2(tgt.x - start.x, tgt.z - start.z), 0); R.visible = true; cat.state = 'on';
-  const at = catRoute(start, tgt, 1.4, fromTree);
+  // (it comes to half a metre past the place and back to it, so it sits down facing us: not turning round on its haunches when it has sat)
+  const away = new V3(tgt.x - cp.x, 0, tgt.z - cp.z), tA = away.lengthSq() > 0.01 ? tgt.clone().addScaledVector(away.normalize(), 0.5) : tgt.clone(); tA.y = catSurf(tA.x, tA.z);
+  const turn = mode !== 'window' && tA.distanceTo(tgt) > 0.1 && Math.abs(tA.y - tgt.y) < 0.15;
+  let at = catRoute(start, turn ? tA : tgt, 1.4, fromTree);
+  if (turn && at.distanceTo(tA) < 0.3){ catGo(tgt.clone(), 0.8); at = tgt.clone(); }
   catPose('sit', rnd(25, 40)); catPose('lie', rnd(20, 40)); catPose('sit', rnd(3, 6));
   catRoute(at, fromTree ? new V3(17.5, 0, TREE.z + rnd(4, 18)) : start, 1.0);   // and off again the way it came (out of the tree, it just goes)
   cat.meowT = 0; cat.seen = true;
@@ -10478,10 +10492,12 @@ function updateCat(dt, t){
       step.b0 = catGround(step.from.x, step.from.z); step.b1 = catGround(step.p.x, step.p.z); step.g = !step.jump && !step.climb && !step.tree && step.from.y < 0.4 && step.p.y < 0.4; }
     const pace = step.jump || step.speed > 2 ? 1 : 0.75;      // an unhurried stroll, as in the film; running and leaping at full speed
     step.k = Math.min(1, step.k + step.speed * pace * dt / step.len);
-    R.position.lerpVectors(step.from, step.p, step.k);
+    const y0 = R.position.y; R.position.lerpVectors(step.from, step.p, step.k);
     let roll = 0;
     if (step.g){ const x = R.position.x, z = R.position.z, fx = Math.sin(R.rotation.y), fz = Math.cos(R.rotation.y);   // on the ground: up and over the beds' soil, tipping with it
-      R.position.y = lerp(Math.max(0, step.from.y - step.b0), Math.max(0, step.p.y - step.b1), step.k) + catGround(x, z);
+      // (and up or down a step, a kerb or a bed's edge, no steeper than 3 in 5: it climbs a kerb, not jumps it in a frame)
+      const gy = lerp(Math.max(0, step.from.y - step.b0), Math.max(0, step.p.y - step.b1), step.k) + catGround(x, z), lim = Math.max(0.5, step.speed * pace * 0.6) * dt;
+      R.position.y = y0 + clamp(gy - y0, -lim, lim);
       step.pitch = -Math.atan2(catGround(x + fx * 0.11, z + fz * 0.11) - catGround(x - fx * 0.15, z - fz * 0.15), 0.26);   // (fore paws to hind)
       roll = clamp(Math.atan2(catGround(x + fz * 0.06, z - fx * 0.06) - catGround(x - fz * 0.06, z + fx * 0.06), 0.12) * 0.7, -0.25, 0.25); }   // (it leans with the slope less than the slope: a cat keeps its back level)
     if (step.jump){ const f = step.from.y, d = step.p.y - f; R.position.y = f + d * (d < 0 ? step.k ** 1.8 : 1 - (1 - step.k) ** 1.8) + Math.sin(step.k * Math.PI) * (step.arc ?? 0.8); if (step.bulge) R.position.addScaledVector(step.bulge, Math.sin(step.k * Math.PI)); }   // (out round an overhang)
@@ -10490,7 +10506,10 @@ function updateCat(dt, t){
   } else {
     pose = step.pose; step.dur -= dt; if (!(cat.where === 'tree' && R.position.y > 1)) R.rotation.x += (0 - R.rotation.x) * Math.min(1, dt * 5); R.rotation.z += (0 - R.rotation.z) * Math.min(1, dt * 5);   // up a limb it keeps the limb's slope
     if (step.face){ const f = step.face; R.rotation.y += wrapA(Math.atan2(f.x - R.position.x, f.z - R.position.z) - R.rotation.y) * Math.min(1, dt * 2.5); }   // (turned to what it is at, the plate or along the sill, and kept so: it only looks round at you)
-    if (pose === 'sit' && !step.face && camera.position.distanceTo(R.position) < 7){ const yp = Math.atan2(camera.position.x - R.position.x, camera.position.z - R.position.z); R.rotation.y += wrapA(yp - R.rotation.y) * Math.min(1, dt * 2); }
+    // (sitting near you, it turns to face you; the model only once it has sat down, not as it sits or washes, and slowly: the whole of it
+    // turns, its haunches where they are)
+    const swivel = !cat.model ? 2 : CM.st === 'sit' && CM.cur && /^Sit_loop_[12]/.test(CM.cur.n) ? 0.8 : 0;
+    if (pose === 'sit' && !step.face && swivel && camera.position.distanceTo(R.position) < 7){ const yp = Math.atan2(camera.position.x - R.position.x, camera.position.z - R.position.z); R.rotation.y += wrapA(yp - R.rotation.y) * Math.min(1, dt * swivel); }
     if (step.dur <= 0) cat.q.shift();
   }
   if (cat.model){ if (R.visible) catModelPost(dt, t, pose, moving, step); }

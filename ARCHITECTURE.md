@@ -62,27 +62,27 @@ The script runs from top to bottom, and the sections below are in that order.
 | 3508   | the road: garages                         | the garage row |
 | 3584   | gardens                                   | plots, sheds, orchard, the leafy bushes (`LEAFY`), fruit trees, beds and crops, the rowan, the workshops |
 | 4785   | what you can stand on                     | `surf()`, `bedY()`, `catSurf()`, ladders |
-| 4822   | Virginia creeper … snowmen                | the creeper, lying snow, flowers (`FLORA`), peonies and dahlias (`BORDER`), bulbs, snowmen |
-| 6008   | the old city                              | the Art Nouveau facade sheet (`AN`), houses assembled from it, balconies, `buildBlock` over the grid; the back lots |
-| 7563   | St. Gertrude's                            | the church, its square and lindens, `CHURCH_CLOCK` |
-| 8175   | the Great Choral Synagogue                | the synagogue, its yard, railing and lindens |
-| 8916   | smoke from the chimneys                   | `CHSMOKE` |
-| 8969   | weather                                   | clouds, rain, puddles, `updateWeather` |
-| 9095   | icicles                                   | |
-| 9136   | particles & creatures                     | `class Fall`, snowfall, fireflies, falling leaves, chestnuts, birds, the fire; fallen leaves and `LEAFCOV` |
-| 9689   | the neighbourhood cat                     | `cat`; the cat modelled here (`catOldBuild`, built only for `?oldcat` or when the model does not load), the mouse and the sparrow; the model (`catModel`, `cmPlay`, `catModelPre`, `catModelPost`); `POSES`, `catEpisode`, `catRoute`, `updateCat`, `catOldBody` |
-| 10566  | my Orlyonok                               | the bicycle, `BIKE` |
-| 11267  | Hanukkah                                  | `HK`: the menorah, its candles and flames, the latkes, the dreidel and the kopecks, made on the first three taps on the sill in December; `hkTap`, `hkCatIn`, `hkFeedAt`, `hkHold`, `hkUpdate`; `roomWin`, `hkView`: my window seen through from the yard |
-| 11963  | New Year trees in the windows             | `XMAS`, `xmasTrees`, `xmasAt`: the holiday film's trees in four windows, mid-December to mid-January |
-| 12053  | season & time                             | `S`, `TOD`, the sun over Rīga, `SP()`, colour keys, `WEATHERS`, `updateEnv`, `updateSeasonal` |
-| 12213  | camera & controls                         | `mode`, input handlers, `setMode`, `goBack`, climbing, jumping, the tall house's roof |
-| 12414  | interactions                              | `shake` (kick the trunk), `roast` |
-| 12436  | audio                                     | `sfx` |
-| 12603  | UI / languages                            | `I18N`, `tr`, `caption`, the button bar, HUD, `syncButtons`, `syncCtx` |
-| 12933  | touch                                     | the stick and buttons |
-| 12951  | my Zenit                                  | `FILMS`; the darkroom, `develop` (run in a worker by `DARKROOM`); `PHOTOS` (IndexedDB); `photoCaption`, `photoSettings`; `ZENIT`: carrying it, the finder, the dials and the exposure, the depth pass, `capture`, the lab; `ALBUM` |
-| 13445  | begin                                     | the Begin button |
-| 13454  | main loop                                 | `walkStep`, the shaders compiled ahead (`compileFor`, `inSight`, `WARM`, `warmShaders`), `freeCanvases`, `frame()`, the URL debug harness, start-up |
+| 4823   | Virginia creeper … snowmen                | the creeper, lying snow, flowers (`FLORA`), peonies and dahlias (`BORDER`), bulbs, snowmen |
+| 6009   | the old city                              | the Art Nouveau facade sheet (`AN`), houses assembled from it, balconies, `buildBlock` over the grid; the back lots |
+| 7564   | St. Gertrude's                            | the church, its square and lindens, `CHURCH_CLOCK` |
+| 8176   | the Great Choral Synagogue                | the synagogue, its yard, railing and lindens |
+| 8917   | smoke from the chimneys                   | `CHSMOKE` |
+| 8970   | weather                                   | clouds, rain, puddles, `updateWeather` |
+| 9096   | icicles                                   | |
+| 9137   | particles & creatures                     | `class Fall`, snowfall, fireflies, falling leaves, chestnuts, birds, the fire; fallen leaves and `LEAFCOV` |
+| 9690   | the neighbourhood cat                     | `cat`; the cat modelled here (`catOldBuild`, built only for `?oldcat` or when the model does not load), the mouse and the sparrow; the model (`catModel`, `cmPlay`, `catModelPre`, `catModelPost`); `POSES`, `catEpisode`, `catRoute`, `updateCat`, `catOldBody` |
+| 10585  | my Orlyonok                               | the bicycle, `BIKE` |
+| 11286  | Hanukkah                                  | `HK`: the menorah, its candles and flames, the latkes, the dreidel and the kopecks, made on the first three taps on the sill in December; `hkTap`, `hkCatIn`, `hkFeedAt`, `hkHold`, `hkUpdate`; `roomWin`, `hkView`: my window seen through from the yard |
+| 11982  | New Year trees in the windows             | `XMAS`, `xmasTrees`, `xmasAt`: the holiday film's trees in four windows, mid-December to mid-January |
+| 12072  | season & time                             | `S`, `TOD`, the sun over Rīga, `SP()`, colour keys, `WEATHERS`, `updateEnv`, `updateSeasonal` |
+| 12232  | camera & controls                         | `mode`, input handlers, `setMode`, `goBack`, climbing, jumping, the tall house's roof |
+| 12433  | interactions                              | `shake` (kick the trunk), `roast` |
+| 12455  | audio                                     | `sfx` |
+| 12622  | UI / languages                            | `I18N`, `tr`, `caption`, the button bar, HUD, `syncButtons`, `syncCtx` |
+| 12952  | touch                                     | the stick and buttons |
+| 12970  | my Zenit                                  | `FILMS`; the darkroom, `develop` (run in a worker by `DARKROOM`); `PHOTOS` (IndexedDB); `photoCaption`, `photoSettings`; `ZENIT`: carrying it, the finder, the dials and the exposure, the depth pass, `capture`, the lab; `ALBUM` |
+| 13464  | begin                                     | the Begin button |
+| 13473  | main loop                                 | `walkStep`, the shaders compiled ahead (`compileFor`, `inSight`, `WARM`, `warmShaders`), `freeCanvases`, `frame()`, the URL debug harness, start-up |
 
 ## Lifecycle
 
@@ -480,7 +480,10 @@ stateDiagram-v2
 
 On the tall house's roof, `roofStep` takes over, using `roofTop` for the roof's profile and `roofFree` for its edges, chimneys and
 dormers. While riding, `BIKE.step` takes over, with its own steering, lean, braking and collisions. The cat walks the same world
-through `catSurf`, which is `surf` plus, on the ground, the soil of the garden beds and what is laid there (`catGround`: `bedY`, `layerTop`), and on a roof in winter the top of the snow lying on it.
+through `catSurf`, which is `surf` plus, on the ground, the soil of the garden beds and what is laid there, and the pavements in
+the streets (`catGround`: `bedY`, and `kerbY`, which is `layerTop` in our yard), and on a roof in winter the top of the snow lying
+on it. On the ground its height may change no faster than a slope of 3 in 5, so it climbs a kerb or a bed's edge over a stride
+rather than in one frame.
 
 ### Input
 
@@ -517,7 +520,10 @@ Call it after changing the mode, season, time, weather or language.
   it turns up (the garage roofs, the gardens, the tree) and fills `cat.q` with a queue of steps: `{ type: 'go', p, speed, jump |
   climb | tree }` and `{ type: 'pose', pose, dur }`. `updateCat` plays the steps one at a time, moving `cat.root`, and hides the cat
   again when the queue is empty. `catRoute` plans its paths, going round the trunk with `treeDetour`. `summonCat` is the secret,
-  and `catScare` runs when you kick the tree. Its first appearance waits for its model (`cat.loading`), and the URL debug
+  and `catScare` runs when you kick the tree. A call brings the cat to 2 m in front of you, or nearer, or beside or behind you,
+  wherever there is room for it (25 cm each way) at your level as the cat stands (on a roof, on its snow): always on something,
+  never past an eave in the air. It walks to half a metre past the place and back to it, so it sits down facing you. Sitting
+  near you, it turns to face you; the model only once it has sat down, and slowly. Its first appearance waits for its model (`cat.loading`), and the URL debug
   parameters for the cat wait for `cat.ready`.
   **The model** (`models/cat.glb`, "Cats - Simple" by Radik Bilalov, bought on Fab) is loaded at start-up, as the bather is, with
   GLTFLoader and the meshopt decoder. `tools/cat_export.py` made it from the pack's Blender file: the tuxedo coat repainted as
@@ -539,7 +545,8 @@ Call it after changing the mode, season, time, weather or language.
   the coat. Pink vertices elsewhere are bare too, and fur on skin facing down is short. With the cat near enough to fill a
   1920×1080 frame the shells take about 4 ms a frame on an M5 Max, as the old cat's do. They are hidden beyond 14 m.
   Its clips are played by hand: every action's time scale is 0, and `cmPlay` sets each one's time and
-  weight, crossfading and chaining them (`next`, `end`, `loop`) on its own clock. The queue's steps become clips in two
+  weight, crossfading and chaining them (`next`, `end`, `loop`) on its own clock. A clip played once is held at its last frame as it
+  fades under the next; only a loop wraps round (wrapped, `Sit_start` flashed its standing first frame as the cat sat down). The queue's steps become clips in two
   places. `catModelPre`, before the step moves the cat, turns the step into a state (`go`, `jump`, `sit`, `lie`, `stand`,
   `ready`, `eat`) and plays the clips that take it there. Out of a sit or a lie it plays the clip that gets it up, and holds
   the going still (`CM.hold`) until it stands. A long sit chains `Sit_loop` variants (the third washes the left forepaw), a long lie
@@ -550,7 +557,7 @@ Call it after changing the mode, season, time, weather or language.
   into the bark). `catModelPost`, after the move, advances the clips. The going is
   four gaits (`CAT_GAITS`: walk, trot, run, fast run) blended by speed on one phase, so the paws keep step through a change
   of gait. A leap draws `JumpFw_IP` through its frames 6 to 33 as the step's `k` goes from 0 to 1. A short pause before a
-  leap crouches for it. Then it turns the head to look at you (neck and head, clamped; not while it washes or bats), or at
+  leap crouches for it, standing in `Idle_1`; `Idle_3`'s meows play only in a pause long enough for all of them. Then it turns the head to look at you (neck and head, clamped; not while it washes or bats), or at
   `CM.lookP` where a film sets it, blinks, lights the eyes, and opens its mouth when it meows (`catMeow` sets `CM.meow`: the jaw
   open with the sound, as far as the pack's `Idle_3` opens it for its own two meows, which get the sound when you are near).
   All of that is done by hand on the pose the clips give, and
