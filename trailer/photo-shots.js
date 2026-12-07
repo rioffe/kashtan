@@ -30,7 +30,6 @@ function phCss(){ if (PH.css) return;
     #finder,#finder *,#album,#album *,#lb,#lb *{transition:none!important;animation:none!important}
     #finder .info{font-size:15px}
     #finder .set{transform:translateX(-50%) scale(1.3);transform-origin:50% 0}
-    #finder #fdS{display:none}   /* (the film was made before the Zenit had its focusing ring under the frame: its finder as it was) */
     #album{background:radial-gradient(ellipse at 50% 46%,#281f16,#070605 72%)!important}
     #album .hint,#album .nv,#album .x,#lb .x,#lb .bar{display:none!important}
     #lb{background:#060504!important}
@@ -59,7 +58,7 @@ async function phFonts(){ const t = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopq
 // everything of the film's own off: the finder down, the layer empty, the view's lens and detail as they were
 function phOff(){ const f = phEl('finder'); if (f){ f.classList.remove('on', 'up'); f.style.opacity = ''; }
   const o = phEl('pfilm'); if (o){ for (const e of o.querySelectorAll('.pc')) e.remove(); o.querySelector('.bg').style.opacity = 0; o.querySelector('.dim').style.opacity = 0; }
-  if (PH.lod){ T.lodU.d.value = PH.lod.d; T.lodU.small.value = PH.lod.s; PH.lod = null; } }
+  if (PH.lod){ T.lodU.d.value = PH.lod.d; T.lodU.small.value = PH.lod.s; PH.lod = null; } T.renderer.domElement.style.filter = ''; }
 
 // ---------------- the finder ----------------
 // the frame as the game lays it out (3:2, as large as fits with room for the caption above and the dials below) and the eye's field of view
@@ -67,14 +66,20 @@ function phOff(){ const f = phEl('finder'); if (f){ f.classList.remove('on', 'up
 var fRect = () => { const H = innerHeight, W = innerWidth, h = H <= 500 ? Math.min(H * 0.76, H - 130, (W - 300) / 1.5) : Math.min(H * 0.74, H - 240, W * 0.9 / 1.5); return { w: h * 1.5, h }; };
 var fFov = () => 2 * Math.atan(0.24 * innerHeight / fRect().h) * 180 / Math.PI;
 var dec1 = v => v.toFixed(1).replace('.', T.LANG === 'en' ? '.' : ',');
+// the circle a point at d makes on the film, mm, with the lens at N focused at s (in metres), as the game works it out
+var coc = (d, s, N) => 2500 * Math.abs(d - s) / (N * d * (1000 * s - 50));
 // the finder as it is at time t, from a shot's program: up and down (when the camera comes to the eye and leaves it), the dials as they
-// start, and what happens, in order: [time, what, value] (t or N: a dial turned to value; clack; wind; bopen, bclose: B held from one to
-// the other). Their sounds (the game's) as their moments pass
+// start (set: the speed, the aperture, by the table or not, and by hand the focusing ring's step), how far off what is in the middle is
+// (d: as the lens measured it for the shot's print), and what happens, in order: [time, what, value] (t, N or ring: a dial turned to value;
+// clack; wind; bopen, bclose: B held from one to the other). Their sounds (the game's) as their moments pass. As in the game, by the table
+// the distance dial shows where the lens finds the middle, dimmed; a turn of any dial goes over to by hand with the ring on that step. By
+// hand the view is as soft as the ring and the aperture make the middle, and darker as the lens is stopped down, the whole frame alike
+// (blur and brightness on the canvas, following a turn in 0.15 s)
 function phFinder(t, F){
-  const k = (F.up ? ease(ramp(t, F.up[0], F.up[1])) : 0) * (F.down ? 1 - ease(ramp(t, F.down[0], F.down[1])) : 1);
-  const s = { ...F.set }; let n = F.n, mirror = false, b = null;
+  const k = (F.up ? ease(ramp(t, F.up[0], F.up[1])) : 0) * (F.down ? 1 - ease(ramp(t, F.down[0], F.down[1])) : 1), Zn = T.ZENIT;
+  const s = { ...F.set }; let n = F.n, mirror = false, b = null, was = null, tc = 0;
   for (const [te, what, v] of F.ev){ if (t < te) break;
-    if (what === 't' || what === 'N'){ s[what] = v; s.auto = false; }
+    if (what === 't' || what === 'N' || what === 'ring'){ was = { ...s }; tc = te; if (s.auto) s.ring = Zn.ringOf(F.d); s[what] = v; s.auto = false; }
     else if (what === 'clack'){ mirror = true; n++; } else if (what === 'wind') mirror = false;
     else if (what === 'bopen'){ mirror = true; b = t - te; } else if (what === 'bclose'){ b = null; n++; } }
   if (F.up && t >= F.up[0] && once('up')) snd('click');
@@ -84,6 +89,11 @@ function phFinder(t, F){
   if (b != null) info += ` · B ${dec1(b)}${T.tr(' s')}`; else if (F.braced && (s.t === 'B' || s.t === 30)) info += ' · ' + T.tr('braced');
   phEl('finfo').textContent = info; phEl('fvT').textContent = s.t === 'B' ? 'B' : '1/' + s.t; phEl('fvN').textContent = T.fNum(s.N);
   phEl('fset').classList.toggle('auto', !!s.auto); phEl('fmode').textContent = T.tr(s.auto ? 'by the table' : 'by hand');
+  phEl('fvS').textContent = T.fDist(Zn.ringDist(s.auto ? Zn.ringOf(F.d) : s.ring));
+  const glass = q => { const g = q.auto ? 0 : coc(F.d, Zn.ringDist(q.ring), q.N) * fRect().w / 36 / 4; return [g < 0.3 ? 0 : Math.min(g, 12), (q.N / 3.5) ** -0.7]; };
+  const [b1, l1] = glass(s), [b0, l0] = was ? glass(was) : [b1, l1], e = was ? ease(ramp(t, tc, tc + 0.15)) : 1;
+  const bl = mix(b0, b1, e) * k, br = mix(1, mix(l0, l1, e), k), fl = bl < 0.05 && br > 0.995 ? '' : `blur(${bl.toFixed(2)}px) brightness(${br.toFixed(3)})`;
+  if (T.renderer.domElement.style.filter !== fl) T.renderer.domElement.style.filter = fl;
   // the eye's view narrowing to the lens's as the camera comes up (and the near things drawn in full as far as they now look)
   if (!PH.lod) PH.lod = { d: T.lodU.d.value, s: T.lodU.small.value };
   const f = mix(F.fov0 || T.camera.fov, fFov(), k); if (!F.fov0) F.fov0 = T.camera.fov;
@@ -230,25 +240,26 @@ function phLeaves(t, turns){ const lf = [...document.querySelectorAll('#albk .lf
 // ---------------- the pictures the film shows as prints ----------------
 // each taken by photo-prints.mjs: in a shot of the cut at `at` (seconds from its bar: the moment its shutter goes, or B is let go), or in a
 // view of its own (setup, cam). On roll 1 (Svema Foto-64, black and white) or roll 2 (ORWO NC 19, colour), frame n; the speed t (seconds),
-// the aperture N, by the table (auto) or not, B, braced
+// the aperture N, by the table (auto) or not, B, braced; by hand the focusing ring's step (the one nearest what is in the middle, as the
+// game sets it on going over to by hand: so the settings line under a print has its distance)
 var PRINTS = [
   { id: 'chestnut', shot: 'p-window', at: 3.0, roll: 1, n: 1, film: 'svema', t: 1 / 125, N: 11, auto: true, braced: true },
   { id: 'tree-bw', shot: 'p-tree', at: 1.5, roll: 1, n: 2, film: 'svema', t: 1 / 125, N: 11, auto: true, braced: false },
   { id: 'tree-c', shot: 'p-tree', at: 1.5, roll: 2, n: 1, film: 'orwo', t: 1 / 125, N: 11, auto: true, braced: false },
   { id: 'cat', shot: 'p-cat', at: 3.0, roll: 1, n: 3, film: 'svema', t: 1 / 125, N: 11, auto: true, braced: false },
   { id: 'birds', shot: 'p-kick', at: 2.0, roll: 1, n: 4, film: 'svema', t: 1 / 125, N: 11, auto: true, braced: false },
-  { id: 'chess-35', shot: 'p-chess', at: 1.0, roll: 1, n: 5, film: 'svema', t: 1 / 30, N: 3.5, auto: false, braced: true },
-  { id: 'chess-11', shot: 'p-chess', at: 4.0, roll: 1, n: 6, film: 'svema', t: 0.5, N: 11, auto: false, braced: true, b: true },
+  { id: 'chess-35', shot: 'p-chess', at: 1.0, roll: 1, n: 5, film: 'svema', t: 1 / 30, N: 3.5, auto: false, braced: true, ring: 5 },
+  { id: 'chess-11', shot: 'p-chess', at: 4.0, roll: 1, n: 6, film: 'svema', t: 0.5, N: 11, auto: false, braced: true, b: true, ring: 5 },
   // the three that did not come out: at noon wide open and slow (pale), at noon too fast and stopped right down (dark), at dusk on B in my hands (shaken)
-  { id: 'pale', roll: 1, n: 7, film: 'svema', t: 1 / 30, N: 3.5, auto: false, braced: false,
+  { id: 'pale', roll: 1, n: 7, film: 'svema', t: 1 / 30, N: 3.5, auto: false, braced: false, ring: 23,
     setup(){ world({ S: OCT, tod: 0.52, fov: 36 }); }, cam: () => look(V(-8.1, 1.62, -114), V(9, 5.5, -137)) },
-  { id: 'dark', roll: 1, n: 8, film: 'svema', t: 1 / 500, N: 11, auto: false, braced: false,
+  { id: 'dark', roll: 1, n: 8, film: 'svema', t: 1 / 500, N: 11, auto: false, braced: false, ring: 21,
     setup(){ world({ S: OCT, tod: 0.5, fov: 36 }); }, cam: () => look(V(-7.2, 1.62, -132.2), V(-14.7, 3.3, -131.15)) },
-  { id: 'shaken', roll: 1, n: 9, film: 'svema', t: 1.0, N: 8, auto: false, braced: false, b: true,
+  { id: 'shaken', roll: 1, n: 9, film: 'svema', t: 1.0, N: 8, auto: false, braced: false, b: true, ring: 23,
     setup(){ world({ S: OCT, tod: 0.76, fov: 36 }); }, cam: () => look(V(3.5, 1.62, -127.5), V(12, 5, -137)) },
-  { id: 'stabu', shot: 'p-hand', at: 2.5, roll: 1, n: 10, film: 'svema', t: 1.5, N: 3.5, auto: false, braced: false, b: true },
-  { id: 'yard', shot: 'p-sill', at: 6.0, roll: 1, n: 11, film: 'svema', t: 4, N: 3.5, auto: false, braced: true, b: true },
-  { id: 'fire', shot: 'p-fire', at: 2.0, roll: 2, n: 2, film: 'orwo', t: 1, N: 3.5, auto: false, braced: true, b: true },
+  { id: 'stabu', shot: 'p-hand', at: 2.5, roll: 1, n: 10, film: 'svema', t: 1.5, N: 3.5, auto: false, braced: false, b: true, ring: 24 },
+  { id: 'yard', shot: 'p-sill', at: 6.0, roll: 1, n: 11, film: 'svema', t: 4, N: 3.5, auto: false, braced: true, b: true, ring: 21 },
+  { id: 'fire', shot: 'p-fire', at: 2.0, roll: 2, n: 2, film: 'orwo', t: 1, N: 3.5, auto: false, braced: true, b: true, ring: 17 },
 ];
 // photo-prints.mjs: play the shot up to the print's moment on the virtual clock, set the release off, wait for the darkroom
 window.PHOTO_TAKE = async (id, s, fps) => { const P = PRINTS.find(p => p.id === id), ms = 1000 / fps; PH.taking = true;
@@ -260,7 +271,8 @@ window.PHOTO_TAKE = async (id, s, fps) => { const P = PRINTS.find(p => p.id === 
   const key = P.roll + ':' + P.n; await T.PHOTOS.del(key);
   let h = 2166136261; for (const ch of id) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);   // (the print's own seed)
   const rnd = Math.random; let a = h >>> 0; Math.random = () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-  T.ZENIT.Z.pending = { roll: P.roll, n: P.n, film: P.film, t: P.t, N: P.N, auto: !!P.auto, braced: !!P.braced, b: !!P.b };
+  T.ZENIT.Z.pending = { roll: P.roll, n: P.n, film: P.film, t: P.t, N: P.N, auto: !!P.auto, braced: !!P.braced, b: !!P.b,
+    ...(P.ring != null ? { s: T.ZENIT.ringDist(P.ring), ring: P.ring } : {}) };
   try { __step(ms); } finally { Math.random = rnd; }
   let fr = null; for (let k = 0; k < 600 && !fr; k++){ await new Promise(r => setTimeout(r, 100)); fr = (await T.PHOTOS.roll(P.roll)).find(x => x.id === key); }
   SHOT_END(); PH.taking = false; if (!fr) return null;
@@ -281,20 +293,20 @@ var PSHOTS = [
   // at the open window, the chestnut gold: the Zenit up, by the table; the shutter; the print
   { name: 'p-window', dom: true, setup: async () => { world({ S: OCT, tod: 0.45, fov: 55, mode: 'window', lamp: false }); near(0.01); T.winOpen.target = T.winOpen.v = 1;
       await phFonts(); await phPrints(['chestnut']);
-      PH.F = { film: 'svema', n: 1, set: { t: 125, N: 11, auto: true }, up: [0.9, 1.2], ev: [[3.0, 'clack'], [3.45, 'wind']] };
+      PH.F = { film: 'svema', n: 1, set: { t: 125, N: 11, auto: true }, d: 24.4, up: [0.9, 1.2], ev: [[3.0, 'clack'], [3.45, 'wind']] };
       PH.D = { dim: 3.9, prints: [{ id: 'chestnut', at: 4.0, x: 50, y: 45, w: 40, r: -2 }] }; },
     cam(u){ const t = pt(u); phFinder(t, PH.F); phDeal(t, PH.D); return aimAt(V(5.4, 8.9, -150.28), V(10.6, 10.2, -137), t); } },
 
   // ---------------- DAY ----------------
   // under the chestnut, looking up the trunk into the gold: the shutter; the print on Svema, then the same on ORWO beside it
   { name: 'p-tree', dom: true, warm: 60, setup: async () => { world({ S: OCT, tod: 0.5, fov: 50 }); near(0.05); await phFonts(); await phPrints(['tree-bw', 'tree-c']);
-      PH.F = { film: 'svema', n: 2, set: { t: 125, N: 11, auto: true }, up: [0.3, 0.6], ev: [[1.5, 'clack'], [1.9, 'wind']] };
+      PH.F = { film: 'svema', n: 2, set: { t: 125, N: 11, auto: true }, d: 8.96, up: [0.3, 0.6], ev: [[1.5, 'clack'], [1.9, 'wind']] };
       PH.D = { dim: 2.4, prints: [{ id: 'tree-bw', at: 2.5, x: 29, y: 44, w: 36, r: -3, film: true }, { id: 'tree-c', at: 3.5, x: 71, y: 44, w: 36, r: 2.5, film: true }] }; },
     cam(u){ const t = pt(u); phFinder(t, PH.F); phDeal(t, PH.D); return aimAt(V(6.4, 1.62, -129.6), V(12, 7.2, -137), t); } },
   // the cat sitting on the garage roof; it gets up and goes along the roof while I am still framing it; the shutter, late; the print: its tail
   { name: 'p-cat', dom: true, setup: async () => { world({ S: OCT, tod: 0.53, fov: 50 }); near(0.05); await phFonts(); await phPrints(['cat']); const E = -12.15;
       catPlan(() => { catStart(roofAt(-104.6, E), Math.PI / 2 + 0.25, 'sit', 'roofs'); T.catPose('sit', 1.7); T.catRoute(roofAt(-104.6, E), roofAt(-111, E), 1.0); T.catPose('sit', 30); });
-      PH.F = { film: 'svema', n: 3, set: { t: 125, N: 11, auto: true }, up: [0.25, 0.55], ev: [[3.0, 'clack'], [3.45, 'wind']] };
+      PH.F = { film: 'svema', n: 3, set: { t: 125, N: 11, auto: true }, d: 8.99, up: [0.25, 0.55], ev: [[3.0, 'clack'], [3.45, 'wind']] };
       PH.D = { dim: 3.9, prints: [{ id: 'cat', at: 4.0, x: 50, y: 47, w: 40, r: 2 }] }; },
     cam(u){ const t = pt(u); catAt(t); phFinder(t, PH.F); phDeal(t, PH.D); return aimAt(V(-9.9, 1.62, -104.05), V(-12.15, 2.62, -104.6), t); } },
   // I kick the trunk: the thump, the conkers and the leaves down, and the birds out of the crown all at once; the Zenit up as they go, the
@@ -304,7 +316,7 @@ var PSHOTS = [
       const tips = T.tree.tips.filter(q => q.p.y > 10.5).sort((a, b) => Math.atan2(a.p.x, a.p.z) - Math.atan2(b.p.x, b.p.z));
       T.BIRDS.forEach((b, i) => { const q = tips[Math.floor((i + 0.5) / T.BIRDS.length * tips.length)]; b.state = 'perch'; b.perch = true; b.timer = 999; b.vel.set(0, 0, 0); b.p.copy(q.p).add(T.TREE); b.g.position.copy(b.p); });
       PH.kicked = false;
-      PH.F = { film: 'svema', n: 4, set: { t: 125, N: 11, auto: true }, up: [1.25, 1.5], down: [3.7, 4.0], ev: [[2.0, 'clack'], [2.4, 'wind']] }; },
+      PH.F = { film: 'svema', n: 4, set: { t: 125, N: 11, auto: true }, d: 16.2, up: [1.25, 1.5], down: [3.7, 4.0], ev: [[2.0, 'clack'], [2.4, 'wind']] }; },
     cam(u){ const t = pt(u);
       if (t >= 0.5 && !PH.kicked){ PH.kicked = true; const m = T.mode; T.mode = 'climb'; T.shake(); T.mode = m;   // (shake() lets the trunk be kicked from up the tree too: no matter where I stand)
         // (and the birds all burst out of the crown at once, down towards me, each at a point a few metres in front of the lens and
@@ -317,11 +329,13 @@ var PSHOTS = [
           b.state = 'fly'; b.perch = false; b.timer = 8; b.tgt.copy(E).addScaledVector(dir, d); b.vel.set(0, 2, 0); }); }
       phFinder(t, PH.F); const eye = V(12.9, 1.6, -128.6).add(jolt(t, 0.5));
       return look(eye.add(sway(t)), vmix(V(12.3, 8.6, -137), V(12.6, 13.5, -133), ease(ramp(t, 1.0, 1.4)) * 0.6 + ease(ramp(t, 3.8, 6)) * 0.4)); } },
-  // sitting on the sofa by Dad's chessboard, close: wide open at 1/30, the shutter; the ring stopped down click by click to f/11, the
-  // speed to B, and held half a second; the two prints side by side, how much of the board each has sharp
+  // sitting on the sofa by Dad's chessboard, close: wide open at 1/30, the finder up soft, the focusing ring at 2.2 m; turned to the board
+  // four steps at a click (Shift and ]), 1.4 m, 1.04 m, 0.82 m, on the eighth notes, and the board coming up sharp; the shutter; the
+  // aperture stopped down click by click to f/11, the finder darkening, the speed to B, and held half a second; the two prints side by
+  // side, how much of the board each has sharp
   { name: 'p-chess', dom: true, setup: async () => { world({ S: OCT, tod: 0.5, fov: 50, mode: 'window', lamp: false }); near(0.01); T.CHESS.reset && T.CHESS.reset(); await phFonts(); await phPrints(['chess-35', 'chess-11']);
-      PH.F = { film: 'svema', n: 5, set: { t: 30, N: 3.5, auto: false }, braced: true, up: [0.2, 0.5],
-        ev: [[1.0, 'clack'], [1.4, 'wind'], [2.0, 'N', 4], [2.25, 'N', 5.6], [2.5, 'N', 8], [2.75, 'N', 11], [3.0, 't', 'B'], [3.5, 'bopen'], [4.0, 'bclose'], [4.45, 'wind']] };
+      PH.F = { film: 'svema', n: 5, set: { t: 30, N: 3.5, auto: false, ring: 17 }, d: 0.8, braced: true, up: [0, 0.2],
+        ev: [[0.25, 'ring', 13], [0.5, 'ring', 9], [0.75, 'ring', 5], [1.0, 'clack'], [1.4, 'wind'], [2.0, 'N', 4], [2.25, 'N', 5.6], [2.5, 'N', 8], [2.75, 'N', 11], [3.0, 't', 'B'], [3.5, 'bopen'], [4.0, 'bclose'], [4.45, 'wind']] };
       PH.D = { dim: 4.9, prints: [{ id: 'chess-35', at: 5.0, x: 29, y: 43, w: 36, r: -2.5, ex: true }, { id: 'chess-11', at: 5.6, x: 71, y: 43, w: 36, r: 2, ex: true }] }; },
     cam(u){ const t = pt(u); phFinder(t, PH.F); phDeal(t, PH.D); const c = T.desk.views.chess.t; return aimAt(V(c.x + 0.43, c.y + 0.16, c.z + 0.42), V(c.x - 0.03, c.y + 0.03, c.z - 0.03), t, 0.5); } },
   // three prints dealt onto the album's black card, one to a bar: pale, dark, shaken. The film's line
@@ -332,24 +346,24 @@ var PSHOTS = [
   // ---------------- NIGHT, ON B ----------------
   // dusk on Stabu, the street lamps coming on: the Zenit up, the speed turned down 125, 60, 30, B, and the lens opened up to f/3.5. The game's line
   { name: 'p-dusk', dom: true, setup: async () => { world({ S: OCT, tod: 0.775, fov: 52 }); near(0.05); await phFonts();
-      PH.F = { film: 'svema', n: 10, set: { t: 125, N: 11, auto: false }, up: [0.2, 0.5],
+      PH.F = { film: 'svema', n: 10, set: { t: 125, N: 11, auto: false, ring: 24 }, d: 158, up: [0.2, 0.5],
         ev: [[1.0, 't', 60], [1.5, 't', 30], [2.0, 't', 'B'], [2.5, 'N', 8], [2.75, 'N', 5.6], [3.0, 'N', 4], [3.25, 'N', 3.5]] }; },
     cam(u){ const t = pt(u); phFinder(t, PH.F); return aimAt(V(-13.5, 1.62, -36.4), V(20, 5.2, -37.6), t); } },
   // under the street lamps, B held a second and a half in my hands, the counter running; the print: the lamps drawn in loops. The game's line
   { name: 'p-hand', dom: true, setup: async () => { world({ S: OCT, tod: 0.9, fov: 52 }); near(0.05); await phFonts(); await phPrints(['stabu']);
-      PH.F = { film: 'svema', n: 10, set: { t: 'B', N: 3.5, auto: false }, up: [0.2, 0.5], ev: [[1.0, 'bopen'], [2.5, 'bclose'], [3.0, 'wind']] };
+      PH.F = { film: 'svema', n: 10, set: { t: 'B', N: 3.5, auto: false, ring: 24 }, d: 158, up: [0.2, 0.5], ev: [[1.0, 'bopen'], [2.5, 'bclose'], [3.0, 'wind']] };
       PH.D = { dim: 3.4, prints: [{ id: 'stabu', at: 3.5, x: 50, y: 46, w: 40, r: -1.5 }] }; },
     cam(u){ const t = pt(u); phFinder(t, PH.F); phDeal(t, PH.D); return aimAt(V(-14, 1.62, -36.6), V(20, 6.2, -37.6), t); } },
   // at my window at night, rested on the sill: B held four seconds (the music holds its breath), the counter running in the dark of the
   // finder; the print: the yard by night, sharp
   { name: 'p-sill', dom: true, setup: async () => { world({ S: OCT, tod: 0.9, fov: 55, mode: 'window', lamp: false }); near(0.01); T.winOpen.target = T.winOpen.v = 1; await phFonts(); await phPrints(['yard']);
-      PH.F = { film: 'svema', n: 11, set: { t: 'B', N: 3.5, auto: false }, braced: true, up: [0.4, 0.7], ev: [[2.0, 'bopen'], [6.0, 'bclose'], [6.5, 'wind']] };
+      PH.F = { film: 'svema', n: 11, set: { t: 'B', N: 3.5, auto: false, ring: 21 }, d: 4.87, braced: true, up: [0.4, 0.7], ev: [[2.0, 'bopen'], [6.0, 'bclose'], [6.5, 'wind']] };
       PH.D = { dim: 6.9, prints: [{ id: 'yard', at: 7.0, x: 50, y: 45, w: 42, r: 1.5, push: 0.03 }] }; },
     cam(u){ const t = pt(u); phFinder(t, PH.F); phDeal(t, PH.D); return look(V(5.38, 8.8, -150.3), V(11.5, 5.0, -128)); } },
   // lying in the grass by the fire, on ORWO: B, a second; the print in colour
   { name: 'p-fire', dom: true, warm: 90, setup: async () => { world({ S: OCT, tod: 0.885, fov: 50 }); near(0.03); await phFonts(); await phPrints(['fire']);
       const F = T.fire; T.nutsHeld = 12; F.on = F.lit = true; F.t = 20; F.flameK = 1; F.emberK = 1; F.roastT = 999; for (let i = 0; i < 200; i++) T.updateFire(1 / 30, i / 30, 0);
-      PH.F = { film: 'orwo', n: 2, set: { t: 'B', N: 3.5, auto: false }, braced: true, up: [0.2, 0.5], ev: [[1.0, 'bopen'], [2.0, 'bclose'], [2.5, 'wind']] };
+      PH.F = { film: 'orwo', n: 2, set: { t: 'B', N: 3.5, auto: false, ring: 17 }, d: 2.14, braced: true, up: [0.2, 0.5], ev: [[1.0, 'bopen'], [2.0, 'bclose'], [2.5, 'wind']] };
       PH.D = { dim: 2.9, prints: [{ id: 'fire', at: 3.0, x: 50, y: 46, w: 40, r: -2 }] }; },
     cam(u){ const t = pt(u); phFinder(t, PH.F); phDeal(t, PH.D); return look(V(6.72, 0.32, -127.55), V(7.85, 0.62, -129.55)); } },
 

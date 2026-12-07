@@ -36,7 +36,7 @@ FILM = {'bpm': 120, 'beats': 4, 'tail': 3.5, 'edit': [
     ('p-tree', 3, 0),       # DAY: under the chestnut, clack; the print on Svema, and the same on ORWO beside it
     ('p-cat', 3, 0),        #   the cat on the garage roof gets up and goes, clack; the print: its tail. The film's line
     ('p-kick', 3, 0),       #   I kick the trunk, the birds burst out of the crown, the finder up, clack (the print kept for the end)
-    ('p-chess', 4, 0),      #   Dad's chessboard from the sofa: wide open, clack; the ring to f/11, B, held; the two prints
+    ('p-chess', 4, 0),      #   Dad's chessboard from the sofa: wide open, the focusing ring turned to it, clack; f/11, B, held; the two prints
     ('p-bad', 3, 0),        #   three prints dealt: pale, dark, shaken. The film's line
     ('p-dusk', 3, 1.0),     # NIGHT: dusk on Stabu, the dials turned down to B, click by click. The game's line
     ('p-hand', 3, 0),       #   under the street lamps, B held in my hands; the print: the lamps in loops. The game's line

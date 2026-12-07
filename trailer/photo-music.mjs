@@ -5,8 +5,8 @@
 // first frame). Its parts begin where the film's do, and it hits what the film does: each shutter in photo-shots.js falls on a beat.
 //   morning    0-2   the piano alone, the tune high and soft
 //   day        3-18  the band, the clarinet's tune ("watch the bir-die"); at each shutter a stab and a rest. The cat's miaow down the
-//                    clarinet, the kick's thump and the birds up the xylophone and the flute, the aperture ring clicked up the
-//                    xylophone, the band holding its breath through the half second on B
+//                    clarinet, the kick's thump and the birds up the xylophone and the flute, the focusing ring's three clicks
+//                    and the aperture ring's up the xylophone, the band holding its breath through the half second on B
 //   bad       19-21  the band stops: a muted trumpet's wah, wah, wah, waaah, a print to each
 //   night     22-35  D minor: the vibraphone down the dials, the strings; the clarinet shaking while B is held in my hands; on the
 //                    sill nothing but a pulse while B is held four seconds; by the fire, F again, the clarinet low
@@ -197,6 +197,8 @@ async function synth({ bpm, beats, bars, tail, midi }){
   play([[76, 0.5], [77, 0.5], [79, 1], [70, 1],           // bar 13 (C7), after the shutter
     [77, 2], [0, 1], [72, 0.5], [74, 0.5],                 // bar 14 (F): the finder down
     [76, 1], [77, 1]], 13, 1, CL());                       // bar 15 (F): Dad's chessboard; the shutter on three (31.0 s)
+  // the focusing ring turned to the board, three clicks on the eighth notes, the xylophone quietly rising to the shutter
+  [69, 72, 74].forEach((m, i) => xylo(at(15, 0.5 + i * 0.5), m, 0.05));
   stab(at(15, 2), 'F', 0.8);
   // the aperture ring clicked to f/11 up the xylophone, the speed to B; held open half a second, the strings trembling; the prints
   [72, 74, 76, 77].forEach((m, i) => xylo(at(16, i * 0.5), m, 0.07)); xylo(at(16, 2), 84, 0.08); wood(at(16, 2), 0.04);

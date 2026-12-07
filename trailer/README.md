@@ -652,8 +652,8 @@ the shelf in the morning to the album the morning after. At the open window the 
 table, and the shutter goes; the print. Under the tree, the same picture on Svema black and white and on ORWO colour,
 side by side. The cat on the garage roof gets up and goes just as the shutter does: its print is its tail ("The cat would
 not wait"). I kick the trunk and the birds burst out of the crown, at the lens. At Dad's chessboard, wide open at 1/30,
-then the ring clicked to f/11 and the speed to B, held half a second: the two prints, how much of the board each has
-sharp. Three prints that did not come out, pale, dark and shaken, to a muted trumpet. At dusk on Stabu the dials go down
+the focusing ring turned until the board comes up sharp in the finder, then the aperture clicked to f/11 and the speed to
+B, held half a second: the two prints, how much of the board each has sharp. Three prints that did not come out, pale, dark and shaken, to a muted trumpet. At dusk on Stabu the dials go down
 to B; under the street lamps B held in my hands, the lamps drawn in loops; at my window B rested on the sill, held four
 seconds, the music holding its breath; lying in the grass by the fire, on ORWO. That night Dad and I make my room a
 darkroom: a blanket over the window, the red lamp, the enlarger's light on the paper, the picture coming up in the tray,
@@ -670,8 +670,10 @@ the prints pegged on a line to dry. The morning after, the album: it opens, its 
 - **The finder, its dials, the prints and the album are the game's own DOM**, so those shots are captured from the page
   rather than the canvas (`dom: true` in a shot: see [ARCHITECTURE.md](ARCHITECTURE.md)). The finder is driven from the
   shot's timeline (the mirror, the counter, B's seconds, a dial clicked to each setting, the game's own shutter, lever
-  and dial sounds); the prints are dealt over it on the album's own card; the album is the game's, filled with the
-  film's prints and its leaves turned by the shot.
+  and dial sounds). The distance shows as the game shows it: by the table where the lens finds the middle, dimmed, and by
+  hand where the focusing ring is, the finder as soft as it leaves the middle and darker as the lens is stopped down. The
+  prints are dealt over it on the album's own card; the album is the game's, filled with the film's prints and its
+  leaves turned by the shot.
 - **The darkroom is the film's own**, built in my room for the night and taken away after: the plaid blanket over the
   window, the enlarger on the table with its beam and the negative's picture on the easel, three trays (the print in
   the developer a shader that brings the picture up out of the white, the darks first), the tongs, and the drying line
