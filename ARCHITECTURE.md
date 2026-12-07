@@ -26,7 +26,9 @@ Line numbers below are approximate and drift with every change. Each section of 
 - **No server and no saved game.** What is kept between visits, all in the browser: the language
   (`localStorage['kashtan-lang']`), my Zenit's state (`localStorage['kashtan-zenit']`: the roll in it, the rolls at the lab and
   printed, the dials), and the pictures taken with it (IndexedDB `kashtan-photos`). See [My Zenit and the album](#my-zenit-and-the-album).
-- **Hosting.** It is published as static files on GitHub Pages (https://rioffe.github.io/kashtan/). Locally, serve the folder
+- **Hosting.** It is published as static files on GitHub Pages (https://rioffe.github.io/kashtan/), built by
+  `.github/workflows/pages.yml` on every push to `main`: the repository as Pages' own Jekyll build makes it, with the cat's
+  model, `models/cat.glb`, copied in from a private repository (see [Files](#files)). Locally, serve the folder
   (`python3 -m http.server 8765`), because a browser won't fetch the `.glb` for a page opened as a file.
 
 ## Files
@@ -35,7 +37,8 @@ Line numbers below are approximate and drift with every change. Each section of 
 |---------------------|-------------------------------------------------------------------------|
 | `index.html`        | the game                                                                |
 | `models/bather.glb` | the *Young bather* figurine (1.3 MB, meshopt-compressed, ~90k triangles) |
-| `models/cat.glb`    | the cat: "Cats - Simple" by Radik Bilalov, bought on Fab (1.7 MB, meshopt-compressed, 11,344 triangles, 50 bones, 44 clips); made from the pack by `tools/cat_export.py`. Neither the pack (`models/catsimple/`) nor, for now, `models/cat.glb` is in the repository (`.gitignore`); without the model the cat modelled in `index.html` walks |
+| `models/cat.glb`    | the cat: "Cats - Simple" by Radik Bilalov, bought on Fab (1.7 MB, meshopt-compressed, 11,344 triangles, 50 bones, 44 clips); made from the pack by `tools/cat_export.py`. Neither the pack (`models/catsimple/`) nor `models/cat.glb` is in the repository (`.gitignore`). The model is licensed to us under the Fab Standard License, which lets it be shared on its own only with collaborators, through a private repository (fab.com/eula, 5(a)), and has us restrict players from taking it out of the game (4(c)): so it is kept in the private `rioffe/kashtan-assets`, the site's deploy copies it in, and the licence is written into it (`asset.copyright`), at the top of `index.html` and in the README. Without the model (in a clone of this repository, or with `?oldcat`) the cat modelled in `index.html` walks |
+| `.github/workflows/pages.yml` | the site's deploy, on every push to `main` (or `gh workflow run pages.yml`): Pages' Jekyll build of the repository, with `models/cat.glb` copied in from `rioffe/kashtan-assets`, read with a deploy key (the secret `ASSETS_DEPLOY_KEY`). Without the secret, as in a fork, the site is built without the model |
 | `tools/cat_export.py` | Blender script: the pack's tuxedo coat repainted as ours, the clips the game plays, exported to glTF and pruned of the channels that never move; the glTF-Transform commands that compress it are in its docstring |
 | `stockfish/`        | the chess engine for a game on Dad's board: Stockfish.js 19.0.1, lite and single-threaded (28 KB of script, a 1.8 MB `.wasm`), GPLv3 (`Copying.txt`; where its source is, in its `README.md`) |
 | `tools/worldmap.py`  | packs Natural Earth's countries (public domain), as the world was in 1984, into `index.html`'s `WORLD` for the map on my wall |
@@ -50,39 +53,39 @@ The script runs from top to bottom, and the sections below are in that order.
 | Line   | Banner                                    | What's there |
 |-----:|---------------------|--------------------------------------|
 | 1      | `<head>`, `<body>`                        | CSS; the import map; the DOM overlay (title card, HUD, caption, button bar, touch controls, the chess and Zenit cards, the Zenit's finder, the album, fade) |
-| 263    | utilities                                 | seeded RNG (`rng`, `rnd`, `pick`, `mkRng`), math (`clamp`, `smooth`, `lerp`, `wrapA`, `yawTo`), noise (`vnoise`, `fbm`, `stainNoise`), `tex()`, `phoneSized`, `spent`, the window-light ranks (`rankAlpha`, `winLit`, `winShare`), canvas painters (`stains`, `reflect`) |
-| 359    | renderer                                  | `renderer`, `scene`, `camera`; the shared uniforms; the base material hooks (`snowify`, `swayify`, `bendify`) and several chained ones (`roofWear`, `wetRoof`, `leafGlow`, `leafWet`); chimneys |
-| 566    | textures                                  | shared canvas textures: grass, dirt, bark, the blossom candles, `dotTex` (the soft dot every particle uses), flame |
-| 802    | world layout                              | the coordinates and dimensions everything else reads; the region tests (`inHome`, `onStreet`, `synWalk`, `inChurch`); the street lamps (`LAMP`, `lampLit`) |
-| 930    | lights & sky                              | hemisphere light, `sun` plus the far shadow map (`sunFar`) and its `ShaderChunk` patch; sky dome; stars |
-| 984    | ground & road                             | the ground, the lane, verges |
-| 1139   | the building                              | the apartment house, its entrances and windows, the entrance lamp; then paths and overgrowth |
-| 1550   | my room                                   | the room behind the third-floor window: furniture, books, desk lamp, calculator, Easter cactus, figurine, Salvo Ferrari, Dad's chess set; desk views; picking |
-| 3139   | the chestnut tree                         | branch growth, leaves, blossom candles, husks, leaf litter, the climbing perches (`PERCH`) |
-| 3508   | the road: garages                         | the garage row |
-| 3584   | gardens                                   | plots, sheds, orchard, the leafy bushes (`LEAFY`), fruit trees, beds and crops, the rowan, the workshops |
-| 4785   | what you can stand on                     | `surf()`, `bedY()`, `catSurf()`, ladders |
-| 4823   | Virginia creeper … snowmen                | the creeper, lying snow, flowers (`FLORA`), peonies and dahlias (`BORDER`), bulbs, snowmen |
-| 6009   | the old city                              | the Art Nouveau facade sheet (`AN`), houses assembled from it, balconies, `buildBlock` over the grid; the back lots |
-| 7564   | St. Gertrude's                            | the church, its square and lindens, `CHURCH_CLOCK` |
-| 8176   | the Great Choral Synagogue                | the synagogue, its yard, railing and lindens |
-| 8917   | smoke from the chimneys                   | `CHSMOKE` |
-| 8970   | weather                                   | clouds, rain, puddles, `updateWeather` |
-| 9096   | icicles                                   | |
-| 9137   | particles & creatures                     | `class Fall`, snowfall, fireflies, falling leaves, chestnuts, birds, the fire; fallen leaves and `LEAFCOV` |
-| 9690   | the neighbourhood cat                     | `cat`; the cat modelled here (`catOldBuild`, built only for `?oldcat` or when the model does not load), the mouse and the sparrow; the model (`catModel`, `cmPlay`, `catModelPre`, `catModelPost`); `POSES`, `catEpisode`, `catRoute`, `updateCat`, `catOldBody` |
-| 10585  | my Orlyonok                               | the bicycle, `BIKE` |
-| 11286  | Hanukkah                                  | `HK`: the menorah, its candles and flames, the latkes, the dreidel and the kopecks, made on the first three taps on the sill in December; `hkTap`, `hkCatIn`, `hkFeedAt`, `hkHold`, `hkUpdate`; `roomWin`, `hkView`: my window seen through from the yard |
-| 11982  | New Year trees in the windows             | `XMAS`, `xmasTrees`, `xmasAt`: the holiday film's trees in four windows, mid-December to mid-January |
-| 12072  | season & time                             | `S`, `TOD`, the sun over Rīga, `SP()`, colour keys, `WEATHERS`, `updateEnv`, `updateSeasonal` |
-| 12232  | camera & controls                         | `mode`, input handlers, `setMode`, `goBack`, climbing, jumping, the tall house's roof |
-| 12433  | interactions                              | `shake` (kick the trunk), `roast` |
-| 12455  | audio                                     | `sfx` |
-| 12622  | UI / languages                            | `I18N`, `tr`, `caption`, the button bar, HUD, `syncButtons`, `syncCtx` |
-| 12952  | touch                                     | the stick and buttons |
-| 12970  | my Zenit                                  | `FILMS`; the darkroom, `develop` (run in a worker by `DARKROOM`); `PHOTOS` (IndexedDB); `photoCaption`, `photoSettings`; `ZENIT`: carrying it, the finder, the dials and the exposure, the depth pass, `capture`, the lab; `ALBUM` |
-| 13464  | begin                                     | the Begin button |
-| 13473  | main loop                                 | `walkStep`, the shaders compiled ahead (`compileFor`, `inSight`, `WARM`, `warmShaders`), `freeCanvases`, `frame()`, the URL debug harness, start-up |
+| 266    | utilities                                 | seeded RNG (`rng`, `rnd`, `pick`, `mkRng`), math (`clamp`, `smooth`, `lerp`, `wrapA`, `yawTo`), noise (`vnoise`, `fbm`, `stainNoise`), `tex()`, `phoneSized`, `spent`, the window-light ranks (`rankAlpha`, `winLit`, `winShare`), canvas painters (`stains`, `reflect`) |
+| 362    | renderer                                  | `renderer`, `scene`, `camera`; the shared uniforms; the base material hooks (`snowify`, `swayify`, `bendify`) and several chained ones (`roofWear`, `wetRoof`, `leafGlow`, `leafWet`); chimneys |
+| 569    | textures                                  | shared canvas textures: grass, dirt, bark, the blossom candles, `dotTex` (the soft dot every particle uses), flame |
+| 805    | world layout                              | the coordinates and dimensions everything else reads; the region tests (`inHome`, `onStreet`, `synWalk`, `inChurch`); the street lamps (`LAMP`, `lampLit`) |
+| 933    | lights & sky                              | hemisphere light, `sun` plus the far shadow map (`sunFar`) and its `ShaderChunk` patch; sky dome; stars |
+| 987    | ground & road                             | the ground, the lane, verges |
+| 1142   | the building                              | the apartment house, its entrances and windows, the entrance lamp; then paths and overgrowth |
+| 1553   | my room                                   | the room behind the third-floor window: furniture, books, desk lamp, calculator, Easter cactus, figurine, Salvo Ferrari, Dad's chess set; desk views; picking |
+| 3142   | the chestnut tree                         | branch growth, leaves, blossom candles, husks, leaf litter, the climbing perches (`PERCH`) |
+| 3511   | the road: garages                         | the garage row |
+| 3587   | gardens                                   | plots, sheds, orchard, the leafy bushes (`LEAFY`), fruit trees, beds and crops, the rowan, the workshops |
+| 4788   | what you can stand on                     | `surf()`, `bedY()`, `catSurf()`, ladders |
+| 4826   | Virginia creeper … snowmen                | the creeper, lying snow, flowers (`FLORA`), peonies and dahlias (`BORDER`), bulbs, snowmen |
+| 6012   | the old city                              | the Art Nouveau facade sheet (`AN`), houses assembled from it, balconies, `buildBlock` over the grid; the back lots |
+| 7567   | St. Gertrude's                            | the church, its square and lindens, `CHURCH_CLOCK` |
+| 8179   | the Great Choral Synagogue                | the synagogue, its yard, railing and lindens |
+| 8920   | smoke from the chimneys                   | `CHSMOKE` |
+| 8973   | weather                                   | clouds, rain, puddles, `updateWeather` |
+| 9099   | icicles                                   | |
+| 9140   | particles & creatures                     | `class Fall`, snowfall, fireflies, falling leaves, chestnuts, birds, the fire; fallen leaves and `LEAFCOV` |
+| 9693   | the neighbourhood cat                     | `cat`; the cat modelled here (`catOldBuild`, built only for `?oldcat` or when the model does not load), the mouse and the sparrow; the model (`catModel`, `cmPlay`, `catModelPre`, `catModelPost`); `POSES`, `catEpisode`, `catRoute`, `updateCat`, `catOldBody` |
+| 10589  | my Orlyonok                               | the bicycle, `BIKE` |
+| 11290  | Hanukkah                                  | `HK`: the menorah, its candles and flames, the latkes, the dreidel and the kopecks, made on the first three taps on the sill in December; `hkTap`, `hkCatIn`, `hkFeedAt`, `hkHold`, `hkUpdate`; `roomWin`, `hkView`: my window seen through from the yard |
+| 11986  | New Year trees in the windows             | `XMAS`, `xmasTrees`, `xmasAt`: the holiday film's trees in four windows, mid-December to mid-January |
+| 12076  | season & time                             | `S`, `TOD`, the sun over Rīga, `SP()`, colour keys, `WEATHERS`, `updateEnv`, `updateSeasonal` |
+| 12236  | camera & controls                         | `mode`, input handlers, `setMode`, `goBack`, climbing, jumping, the tall house's roof |
+| 12437  | interactions                              | `shake` (kick the trunk), `roast` |
+| 12459  | audio                                     | `sfx` |
+| 12626  | UI / languages                            | `I18N`, `tr`, `caption`, the button bar, HUD, `syncButtons`, `syncCtx` |
+| 12956  | touch                                     | the stick and buttons |
+| 12974  | my Zenit                                  | `FILMS`; the darkroom, `develop` (run in a worker by `DARKROOM`); `PHOTOS` (IndexedDB); `photoCaption`, `photoSettings`; `ZENIT`: carrying it, the finder, the dials and the exposure, the depth pass, `capture`, the lab; `ALBUM` |
+| 13468  | begin                                     | the Begin button |
+| 13477  | main loop                                 | `walkStep`, the shaders compiled ahead (`compileFor`, `inSight`, `WARM`, `warmShaders`), `freeCanvases`, `frame()`, the URL debug harness, start-up |
 
 ## Lifecycle
 
@@ -969,7 +972,9 @@ nothing already built is reused.
 - **Send every caption and button label through `I18N`**, with Russian and Latvian.
 - **Change dimensions in *world layout*.** That is where every other section reads them from.
 - **Release what you build.** Call `spent()` on geometry sources, keep no canvases, and remember the phone.
-- **Give the cat a new clip in `tools/cat_export.py`'s `CLIPS`,** make `models/cat.glb` again, and play it through `cmPlay`. The
+- **Give the cat a new clip in `tools/cat_export.py`'s `CLIPS`,** make `models/cat.glb` again, and play it through `cmPlay`.
+  To publish it, commit the new file to `rioffe/kashtan-assets` and run the deploy again (`gh workflow run pages.yml`): a push
+  there does not rebuild the site. The
   model's mixer never runs on its own clock: every action's time scale stays 0. Turn its bones by hand only after
   `K.mixer.update(0)` in `catModelPost` (or after `updateCat`, in a film); `posed` undoes it next frame.
 - **Put what stands in my window's niche in `roomWin`, not `room`.** It is the part of the room drawn from the yard while the

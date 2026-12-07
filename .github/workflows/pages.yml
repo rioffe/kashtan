@@ -1,0 +1,67 @@
+# The site, https://rioffe.github.io/kashtan/: the repository as GitHub Pages' own Jekyll build makes it, with the cat's model
+# copied in. models/cat.glb is licensed to us for use in the game only, and may be shared on its own only through a private
+# repository (the Fab Standard License, 5(a)), so it is kept in rioffe/kashtan-assets and read here with a read-only deploy key
+# (the secret ASSETS_DEPLOY_KEY). A push there does not rebuild the site: run this again (gh workflow run pages.yml).
+# Without the secret, as in a fork, the site is built without the model, and the cat modelled in index.html walks.
+name: Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# one deployment at a time; one in progress is let finish
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      HAS_ASSETS: ${{ secrets.ASSETS_DEPLOY_KEY != '' }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Checkout the private assets
+        if: env.HAS_ASSETS == 'true'
+        uses: actions/checkout@v4
+        with:
+          repository: rioffe/kashtan-assets
+          ssh-key: ${{ secrets.ASSETS_DEPLOY_KEY }}
+          persist-credentials: false
+          path: .assets
+      - name: The cat's model
+        run: |
+          if [ "$HAS_ASSETS" = true ]; then
+            cp .assets/cat.glb models/cat.glb
+            rm -rf .assets
+            ls -l models/cat.glb
+          else
+            echo "::warning::No ASSETS_DEPLOY_KEY: the site is built without models/cat.glb, and the old cat walks"
+          fi
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+      - name: Build with Jekyll
+        uses: actions/jekyll-build-pages@v1
+        with:
+          source: ./
+          destination: ./_site
+      - name: Upload artifact
+        uses: actions/upload-pages-artifact@v3
+
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    needs: build
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5

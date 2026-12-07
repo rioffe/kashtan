@@ -126,10 +126,22 @@ python3 -m http.server 8765    # then open http://localhost:8765/
 `[` and `]` bring up a debug panel for the street lamps' brightness.
 
 The cat is "Cats - Simple" by Radik Bilalov, bought on Fab, its tuxedo coat repainted as ours by
-[`tools/cat_export.py`](tools/cat_export.py), which also picks the clips the game plays. The pack itself is not in the
-repository. Without `models/cat.glb` (or with `?oldcat` in the address) the cat modelled in `index.html` walks instead.
+[`tools/cat_export.py`](tools/cat_export.py), which also picks the clips the game plays. Neither the pack nor
+`models/cat.glb` is in this repository (see [License](#license)), so in a clone of it, or with `?oldcat` in the address, the
+cat modelled in `index.html` walks instead.
+
+## Publishing
+The site is built by [`.github/workflows/pages.yml`](.github/workflows/pages.yml) on every push to `main`: the repository as
+GitHub Pages builds it, with `models/cat.glb` copied in from a private repository, `rioffe/kashtan-assets` (read with a deploy
+key kept in the secret `ASSETS_DEPLOY_KEY`). After making the cat again, commit the new `cat.glb` there and run the deploy
+again, as a push there does not: `gh workflow run pages.yml`. Without the secret, as in a fork, the site is built without the
+model.
 
 See [`setting.md`](setting.md) for the original brief.
 
 ## License
-[MIT](LICENSE). Three.js (MIT) and the Google Fonts the page loads (SIL OFL) keep their own licences.
+[MIT](LICENSE), all but the cat's model. `models/cat.glb`, which the site serves, is "Cats - Simple" by Radik Bilalov,
+licensed to us from Fab under the Fab Standard License for use in this game only: it is not covered by the MIT licence, and
+may not be extracted from the game or used outside it. (The licence lets it be shared on its own only with collaborators,
+through a private repository: hence it is not here.) Three.js (MIT) and the Google Fonts the page loads (SIL OFL) keep their
+own licences.

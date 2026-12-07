@@ -1,4 +1,7 @@
 <!doctype html>
+<!-- Kashtan is MIT-licensed (https://github.com/rioffe/kashtan), all but the cat's model, models/cat.glb: "Cats - Simple" by
+     Radik Bilalov, licensed from Fab under the Fab Standard License for use in this game only. It is not covered by the MIT licence,
+     and may not be extracted from the game or used outside it. -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -10024,7 +10027,8 @@ cat.root.rotation.order = 'YXZ'; cat.root.visible = false; scene.add(cat.root);
    the hind legs from mid-shin, the tail black to its tip) and slimmed for the web by tools/cat_export.py into models/cat.glb: 11,344
    triangles skinned to 50 bones, its fur painted and the fur's ragged edges and the whiskers cards cut out of the coat's alpha, and
    44 of the pack's clips, made by hand by its animator. Fetched at once; the cat's first appearance waits for it. Where it is not to
-   be had (?oldcat, or the file is missing), the cat modelled above walks instead, and `cat.model` stays null.
+   be had (?oldcat, or the file is missing), the cat modelled above walks instead, and `cat.model` stays null. Licensed to us for use in
+   the game only, it is not in the repository: the site's deploy copies it in from a private one (see the notice at the top).
    The clips are played by the cat's own queue (catGo / catPose, as before): `catModelPre` turns each step into what the body does
    (going, a leap, sitting, lying, standing a moment, crouched to spring, eating) and the clips that take it there (standing up out of
    a sit before it goes, the going held meanwhile); `catModelPost` plays them, the going's four gaits blended by its speed, a leap's

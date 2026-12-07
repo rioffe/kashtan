@@ -15,13 +15,20 @@ What it does:
    cat's coat (Albedo_2) and the black from the black cat's (Albedo_1), fur and all, blended in where the mesh says;
  - exports the clips the game uses (CLIPS), each as its own animation, sampled at the pack's 24 frames a second;
  - drops from the file every channel that holds its bone's rest value through a whole clip (4,120 of 6,600), which the
-   mixer would put back anyway: the file 1.71 MB instead of 2.42 MB.
+   mixer would put back anyway: the file 1.71 MB instead of 2.42 MB;
+ - writes the licence into the file (asset.copyright, which gltf-transform keeps): the model is the pack's, licensed to us
+   under the Fab Standard License, for use in the game only. The licence (fab.com/eula, section 5(a)) lets us share it on its
+   own only with collaborators, through a private repository: so it is kept in one (rioffe/kashtan-assets), never in this
+   one, and the site's deploy (.github/workflows/pages.yml) copies it in. Section 4(c) has us restrict players from taking it
+   out of the game: hence the notice, here, in index.html and in the README.
 """
 import bpy, os, sys
 import numpy as np
 
 argv = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
 OUT = argv[0] if argv else '/tmp/cat-raw.glb'
+NOTICE = ('"Cats - Simple" by Radik Bilalov, licensed from Fab under the Fab Standard License for use in Kashtan only '
+          '(https://rioffe.github.io/kashtan/). Not covered by Kashtan\'s MIT licence: not to be extracted from the game or used outside it.')
 BLEND_DIR = os.path.dirname(bpy.data.filepath)
 TEX = os.path.normpath(os.path.join(BLEND_DIR, '..', 'catsimple_textures', 'texture')) + os.sep
 
@@ -178,6 +185,7 @@ def prune_still(path):
             if still: dropped += 1; continue
             samps.append(s); c = dict(c); c['sampler'] = len(samps) - 1; chans.append(c); kept += 1
         an['channels'], an['samplers'] = chans, samps
+    g['asset']['copyright'] = NOTICE   # (the licence, written into the file while its index is open)
     js = json.dumps(g, separators=(',', ':')).encode(); js += b' ' * (-len(js) % 4)
     out = struct.pack('<III', 0x46546C67, 2, 12 + 8 + len(js) + 8 + bl) + struct.pack('<II', len(js), 0x4E4F534A) + js + struct.pack('<II', bl, 0x004E4942) + binc
     open(path, 'wb').write(out)

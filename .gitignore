@@ -1,4 +1,5 @@
 # the purchased cat pack (Fab, "Cats - Simple"): licensed to us, never to be committed
 models/catsimple/
-# the cat made from it: not committed until it is settled whether the licence allows it in a public repository
+# the cat made from it: licensed for use in the game only, and to be shared on its own only through a private repository
+# (the Fab Standard License, 5(a)): kept in rioffe/kashtan-assets, and copied into the site by .github/workflows/pages.yml
 models/cat.glb
