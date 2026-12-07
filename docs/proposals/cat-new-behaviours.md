@@ -1,6 +1,7 @@
 # What the new cat makes possible
 
-> - **Status:** a list, 2026-12-07. Nothing here is decided or built. Each item becomes its own change when it is picked.
+> - **Status:** a list, 2026-12-07. Nothing here is decided or built, except item 17 (the fur), built the same day. Each item
+>   becomes its own change when it is picked.
 > - **Applies to:** the cat's model as first built in: `models/cat.glb` (made by `tools/cat_export.py` from "Cats - Simple",
 >   bought on Fab), played by `catModel`, `cmPlay`, `catModelPre` and `catModelPost` in `index.html` (see ARCHITECTURE.md,
 >   *Actors*).
@@ -66,14 +67,14 @@ checked against renders of the clips.
 
 ## B. Things the pack does not have
 
-17. **Fur on the model (shells).** Yes, fur can be added later. The old cat's shells (`furShells`) work on any skin, and
-    work on this one with two changes. First, the shells are drawn as one `SkinnedMesh` with an `InstancedBufferGeometry`
-    (`instanceCount` = the number of shells, the shell's height from `gl_InstanceID`). So each copy is skinned by the same
-    bones in the vertex shader: one draw call, as now. Second, the coat's own albedo gives the shells their colour (the
-    tuxedo is already painted in it), and the alpha's fur cards stay as the outermost fuzz. The combing direction (`furD`)
-    can come from the bones (along the spine, down the legs) or be painted in a second UV-space map by `tools/cat_export.py`.
-    Cost: 11,344 triangles × 8 to 20 shells, so 90,000 to 230,000 a frame while the cat is near. That is fine on a laptop. On
-    a phone, use fewer shells or none (`PHONE`).
+17. **Fur on the model (shells).** Built (`catModelFur`; ARCHITECTURE.md, *Actors*). The old cat's shell material
+    (`furShellMat`) on a second `SkinnedMesh` on the model's skeleton, its geometry the skin's as an `InstancedBufferGeometry`
+    (`instanceCount` = the number of shells, the shell's height from `gl_InstanceID`), so it is one draw call, skinned in the
+    vertex shader. It takes its colours from the coat's albedo. The comb (`furD`) and the length (`furK`) come from the bones:
+    along the spine, down the legs, out along the tail and the ears. The fur cards, the pink parts, the eyes and the whiskers
+    are left bare. Cost: 11,344 triangles × 20 shells (8 on a phone, `PHONE`). With the cat filling a 1920×1080 frame that is
+    about 4 ms a frame on an M5 Max, as the old cat's fur was. A painted comb map from `tools/cat_export.py` could follow
+    the coat's own lie more closely than the bones do.
 18. **Fewer triangles far off and on phones.** The pack has `Cat_Simple_LOD.fbx` and a `LowPoly` mesh on the same skeleton.
     A lower LOD could be exported beside the full mesh, and the cat could use it beyond about 15 m and on phones.
 19. **Climbing the trunk.** No clip in the pack climbs. The cat goes up and down the chestnut with the run gait turned up the

@@ -9692,24 +9692,22 @@ const CAT_LEG = 1.19;   // the cat's legs, as long against its body as the film'
 const cat = { root: new THREE.Group(), body: new THREE.Group(), chest: new THREE.Group(), head: new THREE.Group(), F: [], H: [], tail: [], ears: [], eyes: [], q: [], state: 'hidden', timer: 7, phase: 0,
   thighD: [0, 0], seen: false, preySeen: false, meowT: 0, where: '', force: null, blinkT: 2, earT: 3, ga: 0, cur: null, headS: 1.52 };
 // the cat modelled here, built only where it walks (?oldcat, or where its model is not to be had: see catModel below)
-function catOldBuild(){ // a tuxedo cat after the photo: black, white bib and chin and blaze, white socks; soft fur with a sheen at the edges
-  let cs_ = 4711; const cr = () => { cs_ = cs_ + 0x6D2B79F5 | 0; let t = Math.imul(cs_ ^ cs_ >>> 15, 1 | cs_); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
-  const BLACK = new THREE.Color(0.03, 0.028, 0.032), WHITE = new THREE.Color(0.86, 0.85, 0.82), tmp = new THREE.Color();
-  const fur = new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.82, sheen: 1, sheenRoughness: 0.5, sheenColor: new THREE.Color('#34343a') });
-  /* the fur itself: shells (the old way of real-time fur, Lengyel and others, 2001). A skin is drawn again FUR_N times as one instanced
-     mesh, each copy (gl_InstanceID) pushed a step further out along the surface, combed: lying back along `furD` (towards the tail; on
-     the tail, towards its tip) and drooping a little as it goes. At each step a fragment is kept only where a hair reaches that high:
-     the hairs are seeded on `furP`, a place on the skin that doesn't move as it bends (the body's rest pose, a straightened tail), one
-     in each `cell`, each its own length, thick and close at the roots so no skin shows, tapering to the tips; so what is kept stacks
-     up into hairs, and the outline goes soft. The roots darker, as fur is, down in itself; alpha to coverage for the hairs' edges. The
-     shells cast no shadow (the skin does), and are left off at a distance (cat.fur) */
-  const FUR_N = PHONE ? 8 : 20; cat.fur = [];
-  const furShells = (g, len, cell) => { const m = fur.clone(); m.alphaToCoverage = true; m.customProgramCacheKey = () => g.attributes.furK ? 'furK' : 'fur';   // (two programs: with a length per vertex, and without)
-    m.onBeforeCompile = sh => { Object.assign(sh.uniforms, { furLen: { value: len }, furN: { value: FUR_N }, furCell: { value: cell } });
-      sh.vertexShader = 'attribute vec3 furP;\nattribute vec3 furD;\n' + (g.attributes.furK ? 'attribute float furK;\n' : 'const float furK = 1.0;\n') + 'uniform float furLen;\nuniform float furN;\nvarying vec3 vFurP;\nvarying float vFurH;\nvarying float vFurK;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
-        float furH = (float(gl_InstanceID) + 1.0) / furN; vec3 fnrm = normalize(objectNormal), fcmb = furD - fnrm * dot(furD, fnrm);
-        transformed += furLen * furK * (fnrm * furH + (fcmb * 1.5 + vec3(0.0, -0.25, 0.0)) * furH * furH); vFurP = furP; vFurH = furH / max(furK, 0.001); vFurK = furK;`);   // (lying close: a short-haired cat's coat; furK: shorter here, to nothing)
-      sh.fragmentShader = 'uniform float furCell;\nvarying vec3 vFurP;\nvarying float vFurH;\nvarying float vFurK;\n' + sh.fragmentShader.replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
+/* the cat's fur: shells (the old way of real-time fur, Lengyel and others, 2001). A skin is drawn again FUR_N times in one call (an
+   instanced mesh, or the model's skin on its own skeleton), each copy (gl_InstanceID) pushed a step further out along the surface, combed:
+   lying back along `furD` (towards the tail; on the tail, towards its tip; down the legs) and drooping a little as it goes. At each step a
+   fragment is kept only where a hair reaches that high: the hairs are seeded on `furP`, a place on the skin that doesn't move as it bends
+   (the skin at rest), one in each `cell`, each its own length, thick and close at the roots so no skin shows, tapering to the tips; so
+   what is kept stacks up into hairs, and the outline goes soft. The roots darker, as fur is, down in itself; alpha to coverage for the
+   hairs' edges. `furK`, where a skin has it, the fur's length there (to nothing: bare). Lengths and the way down in the skin's own units */
+const FUR_N = PHONE ? 8 : 20;
+function furShellMat(m, g, len, cell, down = new V3(0, -1, 0)){ m.alphaToCoverage = true; m.alphaTest = 0; m.customProgramCacheKey = () => g.attributes.furK ? 'furK' : 'fur';   // (two programs: with a length per vertex, and without)
+  m.onBeforeCompile = sh => { Object.assign(sh.uniforms, { furLen: { value: len }, furN: { value: FUR_N }, furCell: { value: cell }, furDown: { value: down } });
+    // (the normal taken as the skin has it at rest, before a skeleton bends it: the step out is made there, and bent with the rest)
+    sh.vertexShader = 'attribute vec3 furP;\nattribute vec3 furD;\n' + (g.attributes.furK ? 'attribute float furK;\n' : 'const float furK = 1.0;\n') + 'uniform float furLen;\nuniform float furN;\nuniform vec3 furDown;\nvarying vec3 vFurP;\nvarying float vFurH;\nvarying float vFurK;\n'
+      + sh.vertexShader.replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n  vec3 fnrm = normalize(objectNormal);').replace('#include <begin_vertex>', `#include <begin_vertex>
+      float furH = (float(gl_InstanceID) + 1.0) / furN; vec3 fcmb = furD - fnrm * dot(furD, fnrm);
+      transformed += furLen * furK * (fnrm * furH + (fcmb * 1.5 + furDown * 0.25) * furH * furH); vFurP = furP; vFurH = furH / max(furK, 0.001); vFurK = furK;`);   // (lying close: a short-haired cat's coat; furK: shorter here, to nothing)
+    sh.fragmentShader = 'uniform float furCell;\nvarying vec3 vFurP;\nvarying float vFurH;\nvarying float vFurK;\n' + sh.fragmentShader.replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
         if (vFurK < 0.34) discard;   // (fur this short is bare skin: its shells would lie on it and flicker)
         vec3 fq = vFurP / furCell, fc = floor(fq); float furA = 0.0;
         for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) for (int k = -1; k <= 1; k++){
@@ -9718,7 +9716,13 @@ function catOldBuild(){ // a tuxedo cat after the photo: black, white bib and ch
           float t = vFurH / L, rad = mix(0.95, 0.16, pow(t, 0.7)); furA = max(furA, smoothstep(rad, rad * 0.72, length(fq - cc - r))); }
         if (furA < 0.03) discard;`).replace('#include <color_fragment>', `#include <color_fragment>
         diffuseColor.rgb *= mix(0.8, 1.04, vFurH); diffuseColor.a = furA;`); };
-    const im = new THREE.InstancedMesh(g, m, FUR_N); for (let i = 0; i < FUR_N; i++) im.setMatrixAt(i, new THREE.Matrix4());
+  return m; }
+function catOldBuild(){ // a tuxedo cat after the photo: black, white bib and chin and blaze, white socks; soft fur with a sheen at the edges
+  let cs_ = 4711; const cr = () => { cs_ = cs_ + 0x6D2B79F5 | 0; let t = Math.imul(cs_ ^ cs_ >>> 15, 1 | cs_); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  const BLACK = new THREE.Color(0.03, 0.028, 0.032), WHITE = new THREE.Color(0.86, 0.85, 0.82), tmp = new THREE.Color();
+  const fur = new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.82, sheen: 1, sheenRoughness: 0.5, sheenColor: new THREE.Color('#34343a') });
+  cat.fur = [];   // (the fur: shells, furShellMat; the shells cast no shadow, the skin does, and are left off at a distance)
+  const furShells = (g, len, cell) => { const im = new THREE.InstancedMesh(g, furShellMat(fur.clone(), g, len, cell), FUR_N); for (let i = 0; i < FUR_N; i++) im.setMatrixAt(i, new THREE.Matrix4());
     im.castShadow = false; im.receiveShadow = true; im.frustumCulled = false; cat.fur.push(im); return im; };
   // paint white into a geometry where white(n, p) says so (n: unit direction from the shape's centre, p: local position)
   const paint = (g, white) => { const pa = g.attributes.position, C = new Float32Array(pa.count * 3), v = new V3(), n = new V3();
@@ -10065,11 +10069,64 @@ function catModel(g){
   const fwd = new V3(0, 0, 1).applyQuaternion(qh.clone().invert()), mouthAt = new THREE.Object3D(), hs = cat.headS;
   B.head.matrixWorld.clone().invert().multiply(new THREE.Matrix4().compose(new V3(0, 0.346, 0.1), new THREE.Quaternion(), new V3(hs, hs, hs))).decompose(mouthAt.position, mouthAt.quaternion, mouthAt.scale);
   B.head.add(mouthAt); mouthAt.add(cat.mouse, cat.bird);
-  cat.root.add(M); cat.body.visible = false;
+  cat.root.add(M); cat.body.visible = false; const fur = catModelFur(mesh, B, ek);
   const posed = {}; for (const n in B) posed[n] = { p: B[n].position.clone(), q: B[n].quaternion.clone() };   // (each bone as the clips last left it: catModelPost)
-  cat.model = { M, mesh, B, mixer, A, blink, fwd, mouthAt, posed, dur: n => A[n].getClip().duration };
+  cat.model = { M, mesh, B, mixer, A, blink, fwd, mouthAt, posed, fur, dur: n => A[n].getClip().duration };
   warmAlso(M);
 }
+// the model's fur: the old cat's shells (furShellMat) on its skin, a second skinned mesh on the same skeleton, drawn FUR_N times in one call
+// and bent with it, coloured by the coat. Worked out once, on the skin as it was bound: where the fur grows and how long (furK), and which
+// way it lies (furD)
+function catModelFur(mesh, B, eyeK){
+  const g = mesh.geometry, pa = g.attributes.position, na = g.attributes.normal, ua = g.attributes.uv, si = g.attributes.skinIndex, sw = g.attributes.skinWeight, N = pa.count, ix = g.index.array, sk = mesh.skeleton;
+  // the skeleton in the skin's own units: each joint; the way down (a fore leg's) and back (from the neck to the tail); and how long a unit
+  // is, by a bone's length (a fore leg's shin), which is the same in any pose
+  // (bound as it was: the bind matrix's inverse, not mesh.bindMatrixInverse, which an attached skin keeps as its world matrix's, frame by frame)
+  const BI = mesh.bindMatrix.clone().invert(), J = sk.boneInverses.map(m => new V3().setFromMatrixPosition(BI.clone().multiply(m.clone().invert()))), jo = b => J[sk.bones.indexOf(b)];
+  const down = jo(B.foot_fL).clone().sub(jo(B.hip_fL)).normalize(), back = jo(B.tail_01).clone().sub(jo(B.neck)); back.addScaledVector(down, -back.dot(down)).normalize();
+  const unit = B.leg_fL.getWorldPosition(new V3()).distanceTo(B.foot_fL.getWorldPosition(new V3())) / jo(B.leg_fL).distanceTo(jo(B.foot_fL));   // (metres)
+  // which way it lies on each bone: down a leg to the paw, along the tail to its tip, up an ear to its tip; on the rest, back towards the tail.
+  // And how long, against the body's 8 mm: 10 on the tail, shorter on the head and the feet, shortest on the ears; none on the eyes, the
+  // tongue and the whiskers
+  const kind = n => /^tail_/.test(n) ? 'tail' : /^(hip|leg)_/.test(n) ? 'leg' : /^(foot|claw)_/.test(n) ? 'foot' : /^ear_/.test(n) ? 'ear'
+    : /^(head|mouth|eyelid)/.test(n) ? 'head' : /^(eye[LR]|tongue|mustache)/.test(n) ? 'bare' : 'body';
+  const LEN = { tail: 1.25, leg: 1, foot: 0.7, ear: 0.45, head: 0.6, bare: 0, body: 1 };
+  const bk = sk.bones.map(b => kind(b.name)), comb = sk.bones.map((b, i) => { if (bk[i] === 'body' || bk[i] === 'head' || bk[i] === 'bare') return back;
+    const c = b.children.find(c => c.isBone && sk.bones.includes(c)), d = c ? jo(c).clone().sub(J[i]) : J[i].clone().sub(jo(b.parent));
+    return d.lengthSq() > 1e-12 ? d.normalize() : down; });
+  // the coat, small, to read: where its alpha cuts out (the cards of the fur's ragged fringe), and where it is pink (bare: the nose, the
+  // pads, the insides of the ears and of the mouth)
+  const S = 256, img = mesh.material.map && mesh.material.map.image; let px = null;
+  if (img){ const cv = document.createElement('canvas'); cv.width = cv.height = S; const cx = cv.getContext('2d', { willReadFrequently: true }); cx.drawImage(img, 0, 0, S, S); px = cx.getImageData(0, 0, S, S).data; }
+  const tex = (u, v) => { if (!px) return [0, 0, 0, 1]; const o = (clamp(Math.floor(v * S), 0, S - 1) * S + clamp(Math.floor(u * S), 0, S - 1)) * 4; return [px[o] / 255, px[o + 1] / 255, px[o + 2] / 255, px[o + 3] / 255]; };
+  const pink = c => c[0] > 0.25 && c[0] - c[1] > 0.1 && c[0] - c[2] > 0.06;
+  // the skin's separate pieces (its UV islands): a piece is bare whole where its alpha cuts out (a card), where it is mostly pink (the
+  // mouth, with its teeth), where it is the eye, or where it is a whisker: on the whiskers' bones, or a strip drawn along a line of the
+  // coat (the eyebrows' long hairs, on the head's)
+  const P = Int32Array.from({ length: N }, (_, i) => i), root = i => { while (P[i] !== i){ P[i] = P[P[i]]; i = P[i]; } return i; };
+  for (let t = 0; t < ix.length; t += 3){ const a = root(ix[t]); P[root(ix[t + 1])] = a; P[root(ix[t + 2])] = a; }
+  const isl = new Map(), I = k => { let o = isl.get(k); if (!o) isl.set(k, o = { n: 0, pink: 0, eye: 0, wh: 0, s: 0, cut: 0, u0: 1, u1: 0, v0: 1, v1: 0 }); return o; };
+  const W = i => [si.getX(i), si.getY(i), si.getZ(i), si.getW(i)].map((j, c) => [j, [sw.getX(i), sw.getY(i), sw.getZ(i), sw.getW(i)][c]]);
+  const dom = i => W(i).reduce((a, b) => b[1] > a[1] ? b : a)[0];
+  for (let i = 0; i < N; i++){ const o = I(root(i)); o.n++; if (pink(tex(ua.getX(i), ua.getY(i)))) o.pink++; o.eye += eyeK[i]; if (/^mustache/.test(sk.bones[dom(i)].name)) o.wh++;
+    const u = ua.getX(i), v = ua.getY(i); o.u0 = Math.min(o.u0, u); o.u1 = Math.max(o.u1, u); o.v0 = Math.min(o.v0, v); o.v1 = Math.max(o.v1, v); }
+  for (let t = 0; t < ix.length; t += 3){ const o = I(root(ix[t])), [a, b, c] = [ix[t], ix[t + 1], ix[t + 2]];
+    for (const [wa, wb] of [[1 / 3, 1 / 3], [0.5, 0.5], [0, 0.5], [0.5, 0], [0.7, 0.15], [0.15, 0.7], [0.15, 0.15]]){ const wc = 1 - wa - wb;
+      o.s++; if (tex(ua.getX(a) * wa + ua.getX(b) * wb + ua.getX(c) * wc, ua.getY(a) * wa + ua.getY(b) * wb + ua.getY(c) * wc)[3] < 0.5) o.cut++; } }
+  const bare = o => o.cut > 0.2 * o.s || o.pink > 0.45 * o.n || o.eye > 0.5 * o.n || o.wh > 0.5 * o.n || Math.min(o.u1 - o.u0, o.v1 - o.v0) < 0.008;
+  const D = new Float32Array(N * 3), F = new Float32Array(N), d = new V3(), n = new V3();
+  for (let i = 0; i < N; i++){ d.set(0, 0, 0); let k = 0;
+    for (const [j, w] of W(i)){ if (w <= 0) continue; d.addScaledVector(comb[j], w); k += w * LEN[bk[j]]; }
+    if (d.lengthSq() < 1e-9) d.copy(back); d.normalize(); D[i * 3] = d.x; D[i * 3 + 1] = d.y; D[i * 3 + 2] = d.z;
+    n.fromBufferAttribute(na, i).normalize();
+    // (and where the skin faces down, under a paw or the belly, the hairs would stand straight out like a brush: short there)
+    F[i] = bare(isl.get(root(i))) || pink(tex(ua.getX(i), ua.getY(i))) || eyeK[i] > 0.3 ? 0 : k * (1 - 0.85 * smooth((n.dot(down) - 0.55) / 0.35)); }
+  const ig = new THREE.InstancedBufferGeometry(); ig.index = g.index; for (const k in g.attributes) ig.setAttribute(k, g.attributes[k]);
+  ig.setAttribute('furP', pa); ig.setAttribute('furD', new THREE.BufferAttribute(D, 3)); ig.setAttribute('furK', new THREE.BufferAttribute(F, 1)); ig.instanceCount = FUR_N;
+  const m = furShellMat(mesh.material.clone(), ig, 0.008 / unit, 0.0013 / unit, down); m.transparent = false; m.depthWrite = true; m.side = THREE.FrontSide;
+  const fur = new THREE.SkinnedMesh(ig, m); fur.bind(sk, mesh.bindMatrix); fur.castShadow = false; fur.receiveShadow = true; fur.frustumCulled = false;
+  mesh.parent.add(fur); fur.position.copy(mesh.position); fur.quaternion.copy(mesh.quaternion); fur.scale.copy(mesh.scale);
+  return fur; }
 // one clip to come in (fading the rest out): from time t, at rate r; once (to `end`, then `next`) or looping; or driven (its time set
 // each frame by `drive`)
 function cmPlay(n, o = {}){ const A = cat.model.A; for (const k of CM.tracks) k.to = 0;
@@ -10166,6 +10223,7 @@ function catModelPost(dt, t, pose, moving, step){ const K = cat.model, A = K.A, 
   // washes its face or a paw, or bats at something. CM.lookP, where something (a film) sets it, is looked at instead, from any distance, up as far as a
   // window three floors up: turning at CM.lookK (3 a second otherwise), or at once on CM.lookSnap (a cut)
   const dcam = camera.position.distanceTo(R.position), B = K.B, rest = (CM.st === 'sit' || CM.st === 'lie' || CM.st === 'stand') && !CM.sleep && CM.cur && !/^(Trans|Lie_.*_(start|end)|Sit_(start|end)|Sit_loop_3|Lick|Attack)/.test(CM.cur.n);
+  K.fur.visible = dcam < 14;   // (the fur's shells only near enough to tell, as the old cat's)
   const lk = CM.lookSnap ? 1 : Math.min(1, dt * (CM.lookK || 3)), wTo = rest && (CM.lookP || dcam < 9) ? 1 : 0;
   CM.look.w = CM.lookSnap ? wTo : CM.look.w + (wTo - CM.look.w) * Math.min(1, dt * 2);
   if (CM.look.w > 0.01){ const F = cmV.copy(K.fwd).applyQuaternion(B.head.getWorldQuaternion(cmQ)), D = cmV2.copy(CM.lookP || camera.position).sub(B.head.getWorldPosition(cmV3)).normalize();

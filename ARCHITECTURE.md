@@ -7,7 +7,7 @@ Line numbers below are approximate and drift with every change. Each section of 
 
 ## At a glance
 
-- **One page, no build step.** The whole game is `index.html`: about 13,500 lines and 1.9 MB, of which the first hundred are the
+- **One page, no build step.** The whole game is `index.html`: about 13,800 lines and 1.9 MB, of which the first hundred are the
   HTML and CSS of the overlay and the rest is a single `<script type="module">`.
 - **Three.js 0.160 from unpkg**, through an import map. The page also imports `mergeGeometries` / `mergeVertices` / `toCreasedNormals` from the addons,
   and fetches `GLTFLoader` and the meshopt decoder only when the room needs the figurine. Two `modulepreload` links (after the
@@ -71,18 +71,18 @@ The script runs from top to bottom, and the sections below are in that order.
 | 9095   | icicles                                   | |
 | 9136   | particles & creatures                     | `class Fall`, snowfall, fireflies, falling leaves, chestnuts, birds, the fire; fallen leaves and `LEAFCOV` |
 | 9689   | the neighbourhood cat                     | `cat`; the cat modelled here (`catOldBuild`, built only for `?oldcat` or when the model does not load), the mouse and the sparrow; the model (`catModel`, `cmPlay`, `catModelPre`, `catModelPost`); `POSES`, `catEpisode`, `catRoute`, `updateCat`, `catOldBody` |
-| 10508  | my Orlyonok                               | the bicycle, `BIKE` |
-| 11209  | Hanukkah                                  | `HK`: the menorah, its candles and flames, the latkes, the dreidel and the kopecks, made on the first three taps on the sill in December; `hkTap`, `hkCatIn`, `hkFeedAt`, `hkHold`, `hkUpdate`; `roomWin`, `hkView`: my window seen through from the yard |
-| 11905  | New Year trees in the windows             | `XMAS`, `xmasTrees`, `xmasAt`: the holiday film's trees in four windows, mid-December to mid-January |
-| 11995  | season & time                             | `S`, `TOD`, the sun over Rīga, `SP()`, colour keys, `WEATHERS`, `updateEnv`, `updateSeasonal` |
-| 12155  | camera & controls                         | `mode`, input handlers, `setMode`, `goBack`, climbing, jumping, the tall house's roof |
-| 12356  | interactions                              | `shake` (kick the trunk), `roast` |
-| 12378  | audio                                     | `sfx` |
-| 12545  | UI / languages                            | `I18N`, `tr`, `caption`, the button bar, HUD, `syncButtons`, `syncCtx` |
-| 12875  | touch                                     | the stick and buttons |
-| 12893  | my Zenit                                  | `FILMS`; the darkroom, `develop` (run in a worker by `DARKROOM`); `PHOTOS` (IndexedDB); `photoCaption`, `photoSettings`; `ZENIT`: carrying it, the finder, the dials and the exposure, the depth pass, `capture`, the lab; `ALBUM` |
-| 13387  | begin                                     | the Begin button |
-| 13396  | main loop                                 | `walkStep`, the shaders compiled ahead (`compileFor`, `inSight`, `WARM`, `warmShaders`), `freeCanvases`, `frame()`, the URL debug harness, start-up |
+| 10566  | my Orlyonok                               | the bicycle, `BIKE` |
+| 11267  | Hanukkah                                  | `HK`: the menorah, its candles and flames, the latkes, the dreidel and the kopecks, made on the first three taps on the sill in December; `hkTap`, `hkCatIn`, `hkFeedAt`, `hkHold`, `hkUpdate`; `roomWin`, `hkView`: my window seen through from the yard |
+| 11963  | New Year trees in the windows             | `XMAS`, `xmasTrees`, `xmasAt`: the holiday film's trees in four windows, mid-December to mid-January |
+| 12053  | season & time                             | `S`, `TOD`, the sun over Rīga, `SP()`, colour keys, `WEATHERS`, `updateEnv`, `updateSeasonal` |
+| 12213  | camera & controls                         | `mode`, input handlers, `setMode`, `goBack`, climbing, jumping, the tall house's roof |
+| 12414  | interactions                              | `shake` (kick the trunk), `roast` |
+| 12436  | audio                                     | `sfx` |
+| 12603  | UI / languages                            | `I18N`, `tr`, `caption`, the button bar, HUD, `syncButtons`, `syncCtx` |
+| 12933  | touch                                     | the stick and buttons |
+| 12951  | my Zenit                                  | `FILMS`; the darkroom, `develop` (run in a worker by `DARKROOM`); `PHOTOS` (IndexedDB); `photoCaption`, `photoSettings`; `ZENIT`: carrying it, the finder, the dials and the exposure, the depth pass, `capture`, the lab; `ALBUM` |
+| 13445  | begin                                     | the Begin button |
+| 13454  | main loop                                 | `walkStep`, the shaders compiled ahead (`compileFor`, `inSight`, `WARM`, `warmShaders`), `freeCanvases`, `frame()`, the URL debug harness, start-up |
 
 ## Lifecycle
 
@@ -526,7 +526,19 @@ Call it after changing the mode, season, time, weather or language.
   `alphaTest` with alpha to coverage, so it stays opaque and casts its shadow. `catModel` sets it up under `cat.root`: an `eyeK`
   attribute, from the skin weights on the eye bones, lets the eyes glow at night (`CM.eye`, an `onBeforeCompile` hook); the
   eyelids' blink is taken from `Idle_1`; and an empty at the mouth (`mouthAt`, on the head bone, at the old head's scale) takes
-  the mouse and the sparrow. Its clips are played by hand: every action's time scale is 0, and `cmPlay` sets each one's time and
+  the mouse and the sparrow. Its fur is the old cat's shells (`catModelFur`, `furShellMat`, below), drawn on the model's skin: a
+  second `SkinnedMesh` on the same skeleton whose geometry is the skin's as an `InstancedBufferGeometry` (`instanceCount`
+  `FUR_N`), so every shell is skinned in the vertex shader and all of them go in one draw call. The shells take the coat's
+  colours from its albedo. The step out is made in the skin's bind space, along the normal as it was before the bones bent it,
+  and its length (8 mm, as the old cat's body) and the hairs' cells are turned into the skin's units by a bone's length. What the
+  shells need is worked out once, when the model loads. `furD` is the way each bone combs: down the legs to the paws, along
+  the tail and the ears to their tips, back towards the tail everywhere else. `furK` is how long the fur is on each bone: 1.25 on
+  the tail, less on the head, the feet and the ears. The skin's separate pieces (its UV islands) left bare are the fur cards
+  whose alpha cuts out, the pink ones (the mouth with its teeth, the tongue, the nose, the pads), the eyes and the eyelids, and
+  the whiskers. The whiskers are found by their bones, or, for the eyebrows' (on the head's), as strips drawn along a line of
+  the coat. Pink vertices elsewhere are bare too, and fur on skin facing down is short. With the cat near enough to fill a
+  1920×1080 frame the shells take about 4 ms a frame on an M5 Max, as the old cat's do. They are hidden beyond 14 m.
+  Its clips are played by hand: every action's time scale is 0, and `cmPlay` sets each one's time and
   weight, crossfading and chaining them (`next`, `end`, `loop`) on its own clock. The queue's steps become clips in two
   places. `catModelPre`, before the step moves the cat, turns the step into a state (`go`, `jump`, `sit`, `lie`, `stand`,
   `ready`, `eat`) and plays the clips that take it there. Out of a sit or a lie it plays the clip that gets it up, and holds
@@ -558,7 +570,8 @@ Call it after changing the mode, season, time, weather or language.
   Its head (`HEAD`) is one sculpted skin after a photograph of a tuxedo cat: a smooth union of ellipsoids (cranium, jowls, nose
   bridge, muzzle, whisker pads, chin) with the eye sockets carved out, onto which a sphere's points are pushed along their rays;
   the tuxedo's white is painted on it, and the nose, the mouth, the almond eyes in their rims, the cupped ears (`earShell`) and the
-  whiskers are set on it with `HEAD.front(x, y)`. Its fur is shells (`furShells`): each skin drawn again `FUR_N` times (8 on
+  whiskers are set on it with `HEAD.front(x, y)`. Its fur is shells (`furShells`, each skin's material made by `furShellMat`,
+  which the model's fur uses too): each skin drawn again `FUR_N` times (8 on
   phones) as one instanced mesh, each copy pushed out along the surface and combed (`furD`), a fragment kept only where a hair
   seeded on `furP` (a place on the skin that doesn't move as it bends) reaches that high. `furK` shortens it per vertex: clear of
   the eyes, bare at the nose and the muzzle (fur that short is left off: its shells would flicker on the skin), and away where a
