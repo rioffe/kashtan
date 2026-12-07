@@ -30,6 +30,7 @@ function phCss(){ if (PH.css) return;
     #finder,#finder *,#album,#album *,#lb,#lb *{transition:none!important;animation:none!important}
     #finder .info{font-size:15px}
     #finder .set{transform:translateX(-50%) scale(1.3);transform-origin:50% 0}
+    #finder #fdS{display:none}   /* (the film was made before the Zenit had its focusing ring under the frame: its finder as it was) */
     #album{background:radial-gradient(ellipse at 50% 46%,#281f16,#070605 72%)!important}
     #album .hint,#album .nv,#album .x,#lb .x,#lb .bar{display:none!important}
     #lb{background:#060504!important}
