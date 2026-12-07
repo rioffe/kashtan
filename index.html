@@ -9690,8 +9690,9 @@ const homeWin = new THREE.Group(); scene.add(homeWin);
 function roofY(z, x = GAR_X - 0.1){ let best = null, bd = 1e9; for (const g of GARAGES){ const d = Math.abs(g.z - z); if (d < bd){ bd = d; best = g; } } return (best ? best.h + 0.1 : 2.6) + (GAR_X + 0.1 - x) * 0.03; }
 const CAT_LEG = 1.19;   // the cat's legs, as long against its body as the film's cat's
 const cat = { root: new THREE.Group(), body: new THREE.Group(), chest: new THREE.Group(), head: new THREE.Group(), F: [], H: [], tail: [], ears: [], eyes: [], q: [], state: 'hidden', timer: 7, phase: 0,
-  thighD: [0, 0], seen: false, preySeen: false, meowT: 0, where: '', force: null, blinkT: 2, earT: 3, ga: 0, cur: null };
-{ // a tuxedo cat after the photo: black, white bib and chin and blaze, white socks; soft fur with a sheen at the edges
+  thighD: [0, 0], seen: false, preySeen: false, meowT: 0, where: '', force: null, blinkT: 2, earT: 3, ga: 0, cur: null, headS: 1.52 };
+// the cat modelled here, built only where it walks (?oldcat, or where its model is not to be had: see catModel below)
+function catOldBuild(){ // a tuxedo cat after the photo: black, white bib and chin and blaze, white socks; soft fur with a sheen at the edges
   let cs_ = 4711; const cr = () => { cs_ = cs_ + 0x6D2B79F5 | 0; let t = Math.imul(cs_ ^ cs_ >>> 15, 1 | cs_); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
   const BLACK = new THREE.Color(0.03, 0.028, 0.032), WHITE = new THREE.Color(0.86, 0.85, 0.82), tmp = new THREE.Color();
   const fur = new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.82, sheen: 1, sheenRoughness: 0.5, sheenColor: new THREE.Color('#34343a') });
@@ -9741,7 +9742,7 @@ const cat = { root: new THREE.Group(), body: new THREE.Group(), chest: new THREE
   cat.chest.position.set(0, 0, 0.118); cat.body.add(cat.chest);   // the chest bone: the body bends here when the cat sits up
   add(cat.chest, paint(E(0.064, 0.082, 0.085), (n) => sm(n.z * 0.92 - n.y * 0.3, 0.68, 0.84) * sm(0.5 - Math.abs(n.x), 0, 0.18)), fur, 0, -0.008, 0.095).visible = false;   // (old chest)
   cat.neck = add(cat.chest, paint(E(0.05, 0.06, 0.07), (n) => sm(n.z * 0.7 - n.y * 0.7, 0.0, 0.3) * sm(0.75 - Math.abs(n.x), 0, 0.25)), fur, 0, 0.05, 0.158, -0.6); cat.neck.visible = false;   // (old neck)
-  const HEAD_S = 1.52; cat.head.position.set(0, 0.012, 0.187); cat.head.scale.setScalar(HEAD_S); cat.chest.add(cat.head);   // (the head 3.6 times into the torso's length, as the film's cat's is)   // a big round head carried low and forward, its crown level with the back
+  const HEAD_S = cat.headS; cat.head.position.set(0, 0.012, 0.187); cat.head.scale.setScalar(HEAD_S); cat.chest.add(cat.head);   // (the head 3.6 times into the torso's length, as the film's cat's is)   // a big round head carried low and forward, its crown level with the back
   // head: skull with the white blaze, cheeks with a white lower face, whisker pads, chin, nose, eyes, ears, whiskers
   /* the head, after a photograph of a tuxedo cat face on: not a ball but one smooth sculpted skin, a broad rounded wedge, widest at
      the jowls below the eyes, the crown flatter between the ears; the eyes set in shallow sockets; a short nose bridge down to a small
@@ -9972,6 +9973,12 @@ const cat = { root: new THREE.Group(), body: new THREE.Group(), chest: new THREE
           for (let k = 0; k < op.count; k++){ if (Math.abs(oc.getX(k) - c.getX(i)) < 0.3) continue; Qv.fromBufferAttribute(op, k).applyMatrix4(o.matrix); d = Math.min(d, Pv.distanceTo(Qv)); }
           F[i] *= smooth((d - 0.002) / 0.012); } }
       g.setAttribute('furP', pa.clone()); g.setAttribute('furD', new THREE.BufferAttribute(D, 3)); g.setAttribute('furK', new THREE.BufferAttribute(F, 1)); m.add(furShells(g, len, head ? 0.0011 : 0.0012)); } }
+  cat.head.add(cat.mouse, cat.bird);
+}
+{ // what it brings home in its mouth: a mouse, or a sparrow (drawn for the old cat's head, which is headS times life size; the model's
+  // mouth is given the same scale, so they fit either)
+  const HEAD_S = cat.headS, E = (rx, ry, rz, ws = 18, hs = 13) => new THREE.SphereGeometry(1, ws, hs).scale(rx, ry, rz);
+  const add = (parent, geo, mat, x = 0, y = 0, z = 0, rx = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.rotation.x = rx; m.castShadow = true; parent.add(m); return m; };
   cat.mouse = new THREE.Group(); add(cat.mouse, E(0.025, 0.02, 0.047, 12, 9), new THREE.MeshStandardMaterial({ color: '#7a7068' }), 0, 0, 0);
   add(cat.mouse, new THREE.CylinderGeometry(0.004, 0.003, 0.08, 4).rotateX(Math.PI / 2 - 0.4).translate(0, -0.015, -0.07), new THREE.MeshStandardMaterial({ color: '#b09a90' }), 0, 0, 0);
   cat.mouse.rotation.set(0.2, Math.PI / 2, 1.2); cat.mouse.position.set(0, -0.04, 0.07);
@@ -10005,8 +10012,182 @@ const cat = { root: new THREE.Group(), body: new THREE.Group(), chest: new THREE
       part(coloured(new THREE.TorusGeometry(0.003, 0.0008, 4, 8, Math.PI * 1.3), () => C_('#8c6c5a')), 0.0, -0.026, sd * 0.005, 0.4); }
     // held across the mouth, slantwise (so its shape shows from most sides), hanging a little to one side
     g.scale.setScalar(1.12 / HEAD_S); g.rotation.set(-0.3, 0.75, 0.15); root.position.set(0.006, -0.05, 0.07); return root; })();
-  cat.head.add(cat.mouse, cat.bird); cat.mouse.visible = cat.bird.visible = false;
-  cat.root.rotation.order = 'YXZ'; cat.root.visible = false; scene.add(cat.root);
+  cat.mouse.visible = cat.bird.visible = false;
+}
+cat.root.rotation.order = 'YXZ'; cat.root.visible = false; scene.add(cat.root);
+/* the cat's model: "Cats - Simple" (Radik Bilalov, bought on Fab), the tuxedo of its six coats painted into ours (white stockings on
+   the hind legs from mid-shin, the tail black to its tip) and slimmed for the web by tools/cat_export.py into models/cat.glb: 11,344
+   triangles skinned to 50 bones, its fur painted and the fur's ragged edges and the whiskers cards cut out of the coat's alpha, and
+   44 of the pack's clips, made by hand by its animator. Fetched at once; the cat's first appearance waits for it. Where it is not to
+   be had (?oldcat, or the file is missing), the cat modelled above walks instead, and `cat.model` stays null.
+   The clips are played by the cat's own queue (catGo / catPose, as before): `catModelPre` turns each step into what the body does
+   (going, a leap, sitting, lying, standing a moment, crouched to spring, eating) and the clips that take it there (standing up out of
+   a sit before it goes, the going held meanwhile); `catModelPost` plays them, the going's four gaits blended by its speed, a leap's
+   clip drawn through as the leap goes; then turns its head to look at you, blinks, and lights its eyes at night */
+const CAT_OLD = new URLSearchParams(location.search).has('oldcat');   // debug: ?oldcat, the cat modelled here
+cat.model = null; cat.loading = !CAT_OLD;
+if (CAT_OLD) catOldBuild();
+cat.ready = CAT_OLD ? Promise.resolve(false) : Promise.all([import('three/addons/loaders/GLTFLoader.js'), import('three/addons/libs/meshopt_decoder.module.js')])
+  .then(([{ GLTFLoader }, { MeshoptDecoder }]) => new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync('models/cat.glb'))
+  .then(g => { catModel(g); return true; })
+  .catch(e => { console.warn('the cat\'s model (models/cat.glb) did not load: the old cat walks instead', e); catOldBuild(); warmAlso(cat.root); return false; })
+  .finally(() => { cat.loading = false; });
+// the gaits: the clip, and the speed it goes at played as made (measured on the pack's root-motion twins of these in-place clips)
+const CAT_GAITS = [['Walk_F_IP', 0.471], ['Trot_F_IP', 1.18], ['Run_F_IP', 2.41], ['RunFast_F_IP', 3.40]];
+const CM = { tracks: [], cur: null, st: '', step: null, t: -1, hold: false, phase: 0, v: 0, climb: false, sleep: false, side: false, n: 0,
+  look: { y: 0, p: 0, w: 0 }, blinkT: 2, s: 0x2545F491, calm: false, meow: -1 };   // (calm: it only looks about, never washing a paw or yawning: the films, which aim its look)
+const cmR = () => { CM.s = CM.s + 0x6D2B79F5 | 0; let t = Math.imul(CM.s ^ CM.s >>> 15, 1 | CM.s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };   // (its own: the game's draws stay as they were)
+function catModel(g){
+  const M = new THREE.Group(), B = {}; let mesh = null; M.add(g.scene);
+  M.position.z = -0.07;   // (its middle, nose to rump, over the point the cat's routes put it on, as the old cat's was)
+  g.scene.traverse(o => { if (o.isBone) B[o.name] = o; if (o.isSkinnedMesh) mesh = o; });
+  mesh.castShadow = mesh.receiveShadow = true; mesh.frustumCulled = false;
+  const m = mesh.material; m.transparent = false; m.depthWrite = true; m.alphaTest = 0.5; m.alphaToCoverage = true;   // (the cards cut out, their edges softened by the multisampling)
+  // its eyes catch the light at night, as the old cat's did: the eyeballs (what the eye bones carry) lit in their own colour
+  const sk = mesh.skeleton, eyeJ = [sk.bones.indexOf(B.eyeL), sk.bones.indexOf(B.eyeR)], si = mesh.geometry.attributes.skinIndex, sw = mesh.geometry.attributes.skinWeight, ek = new Float32Array(si.count);
+  for (let i = 0; i < si.count; i++){ const J = [si.getX(i), si.getY(i), si.getZ(i), si.getW(i)], W = [sw.getX(i), sw.getY(i), sw.getZ(i), sw.getW(i)]; for (let c = 0; c < 4; c++) if (eyeJ.includes(J[c])) ek[i] += W[c]; }
+  mesh.geometry.setAttribute('eyeK', new THREE.BufferAttribute(ek, 1)); CM.eye = { value: 0.1 };
+  m.onBeforeCompile = sh => { sh.uniforms.eyeGlow = CM.eye;
+    sh.vertexShader = 'attribute float eyeK;\nvarying float vEyeK;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vEyeK = eyeK;');
+    sh.fragmentShader = 'uniform float eyeGlow;\nvarying float vEyeK;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  totalEmissiveRadiance += diffuseColor.rgb * vEyeK * eyeGlow;'); };
+  m.customProgramCacheKey = () => 'catEyes';
+  const mixer = new THREE.AnimationMixer(g.scene), A = {};
+  for (const c of g.animations){ const a = mixer.clipAction(c); a.setLoop(THREE.LoopRepeat, Infinity); a.timeScale = 0; A[c.name] = a; }   // (their clocks kept here, not by the mixer)
+  // a blink: the eyelids as far shut as they come in the clip that blinks most (Idle_1), against how they start it
+  const blink = {}; for (const s of ['L', 'R']){ const tr = A.Idle_1.getClip().tracks.find(k => k.name === 'eyelid' + s + '.quaternion'); if (!tr) continue;
+    const v = tr.values, q0 = new THREE.Quaternion().fromArray(v, 0), q = new THREE.Quaternion(); let best = 0, qc = q0.clone();
+    for (let i = 4; i < v.length; i += 4){ q.fromArray(v, i); const d = q0.angleTo(q); if (d > best){ best = d; qc = q.clone(); } }
+    blink[s] = q0.clone().invert().multiply(qc); }
+  // the head's way forward, in the head bone's own frame (the cat faces +z, its head bone not), for turning it to look at you; and a
+  // frame at the mouth, square to the cat and as big as the old cat's head was, so the mouse and the sparrow carried in it keep their
+  // places and sizes. Both from the rest pose, as it loads
+  g.scene.updateMatrixWorld(true); const qh = B.head.getWorldQuaternion(new THREE.Quaternion());
+  const fwd = new V3(0, 0, 1).applyQuaternion(qh.clone().invert()), mouthAt = new THREE.Object3D(), hs = cat.headS;
+  B.head.matrixWorld.clone().invert().multiply(new THREE.Matrix4().compose(new V3(0, 0.346, 0.1), new THREE.Quaternion(), new V3(hs, hs, hs))).decompose(mouthAt.position, mouthAt.quaternion, mouthAt.scale);
+  B.head.add(mouthAt); mouthAt.add(cat.mouse, cat.bird);
+  cat.root.add(M); cat.body.visible = false;
+  const posed = {}; for (const n in B) posed[n] = { p: B[n].position.clone(), q: B[n].quaternion.clone() };   // (each bone as the clips last left it: catModelPost)
+  cat.model = { M, mesh, B, mixer, A, blink, fwd, mouthAt, posed, dur: n => A[n].getClip().duration };
+  warmAlso(M);
+}
+// one clip to come in (fading the rest out): from time t, at rate r; once (to `end`, then `next`) or looping; or driven (its time set
+// each frame by `drive`)
+function cmPlay(n, o = {}){ const A = cat.model.A; for (const k of CM.tracks) k.to = 0;
+  let k = CM.tracks.find(k => k.n === n); if (!k){ k = { n, a: A[n], w: 0 }; CM.tracks.push(k); }
+  Object.assign(k, { t: o.t ?? 0, r: o.r ?? 1, end: o.loop ? null : (o.end ?? cat.model.dur(n)), to: 1, f: o.f ?? 0.25, next: o.next || null, drive: o.drive || null, at: o.at || null });
+  CM.cur = k; return k; }
+// the gaits blended for a speed (v, m/s): each gait alone at the speed it was made for, two of them between; up a trunk, bounding
+function cmGaits(v, climb){
+  if (climb) return [[2, 1]];
+  if (v <= 0.9) return [[0, 1]];   // (a walk up to 0.9 m/s, its legs only quicker: a trot is not a stroll)
+  if (v <= 1.18){ const u = smooth((v - 0.9) / 0.28); return [[0, 1 - u], [1, u]]; }
+  if (v <= 2.41){ const u = (v - 1.18) / 1.23; return [[1, 1 - u], [2, u]]; }
+  if (v <= 3.4){ const u = (v - 2.41) / 0.99; return [[2, 1 - u], [3, u]]; }
+  return [[3, 1]]; }
+// what the step at the head of the queue asks of the body
+function cmWant(step){
+  if (step.type === 'go') return step.jump ? 'jump' : 'go';
+  if (step.d0 == null) step.d0 = step.dur;
+  if (step.pose === 'sit'){ if (step.d0 >= 2.5) return 'sit'; const nx = cat.q[1]; return nx && nx.type === 'go' && nx.jump ? 'ready' : 'stand'; }   // (a moment's pause: no sitting down for it)
+  return step.pose === 'walk' ? 'go' : step.pose === 'jump' ? 'ready' : step.pose; }   // ('lie', 'eat')
+// (Sit_loop_3 is a wash: the left fore paw up to the mouth and licked, the head down at it; two of the lying loops are long yawns, the eyes
+// narrowed. A calm cat, CM.calm, does neither)
+const CM_YAWNS = ['Lie_belly_loop_3', 'Lie_side_loop_2'];
+const cmSitLoop = () => cmPlay(CM.calm ? ['Sit_loop_1', 'Sit_loop_2'][Math.floor(cmR() * 2)] : ['Sit_loop_1', 'Sit_loop_2', 'Sit_loop_3'][Math.floor(cmR() * 3)], { f: 0.5, next: cmSitLoop });
+const cmLieLoop = () => { const s = CM.step, long = s && s.type === 'pose' && s.d0 > 25 && s.dur > 12;
+  if (long && !CM.side && cmR() < 0.6 && CM.cur && CM.cur.n.startsWith('Lie_belly_loop')){ CM.sleep = true; return cmPlay('Lie_belly_sleep_start', { f: 0.3, next: () => cmPlay('Lie_belly_sleep', { loop: true, f: 0.2 }) }); }   // (a long while on a limb: it dozes off)
+  if (long && CM.side && cmR() < 0.6 && CM.cur && CM.cur.n.startsWith('Lie_side_loop')){ CM.sleep = true; return cmPlay('Lie_side_sleep_start', { f: 0.3, next: () => cmPlay('Lie_side_sleep', { loop: true, f: 0.2 }) }); }
+  const L = (CM.side ? ['Lie_side_loop_1', 'Lie_side_loop_2'] : ['Lie_belly_loop_1', 'Lie_belly_loop_2', 'Lie_belly_loop_3']).filter(n => !(CM.calm && CM_YAWNS.includes(n)));
+  return cmPlay(L[Math.floor(cmR() * L.length)], { f: 0.5, next: cmLieLoop }); };
+const cmIdle = () => cmPlay(cmR() < 0.5 ? 'Idle_1' : 'Idle_3', { f: 0.4, next: cmIdle });
+// into what the step asks (st), from what the body is doing: the clips between the two, and the step's going held until it is up
+function cmEnter(want, step){ const from = CM.st; CM.st = want; CM.hold = false;
+  const stood = () => { CM.st = 'stood'; CM.hold = false; };   // (up on its feet: next frame on into what is wanted)
+  const going = want === 'go' || want === 'jump', startled = cat.startle && going;
+  if ((from === 'sit' || from === 'lie') && (going || want === 'stand' || want === 'ready') && !startled){   // up first
+    CM.st = 'up'; CM.hold = going;
+    if (from === 'sit') cmPlay('Sit_end', { r: 1.25, f: 0.25, next: stood });
+    else if (CM.sleep) cmPlay(CM.side ? 'Lie_side_sleep_end' : 'Lie_belly_sleep_end', { f: 0.25, next: () => { CM.sleep = false; cmPlay(CM.side ? 'Lie_side_end' : 'Lie_belly_end', { r: 1.2, f: 0.2, next: stood }); } });
+    else cmPlay(CM.side ? 'Lie_side_end' : 'Lie_belly_end', { r: 1.2, f: 0.25, next: stood });
+    return; }
+  cat.startle = false;
+  if (want === 'go') return cmPlay('loco', { loop: true, drive: () => 0, f: from === 'jump' ? 0.15 : 0.25 });
+  if (want === 'jump') return cmPlay('JumpFw_IP', { drive: () => (6 + 27 * clamp(CM.step.k ?? 0)) / 24, f: from === 'ready' ? 0.05 : 0.12 });   // (frame 6, crouched, to 33, the fore paws down)
+  if (want === 'ready') return from === '' ? cmPlay('JumpFw_IP', { t: 6 / 24, end: 6 / 24, f: 0.01 }) : cmIdle();   // (stands; crouches to spring as the pause runs out: in catModelPost)
+  if (want === 'stand') return cmIdle();
+  if (want === 'sit'){
+    if (from === '' || from === 'eat') return cmSitLoop();
+    if (from === 'lie'){ const tr = () => cmPlay(CM.side ? 'Trans_LieSide_Sit' : 'Trans_LieBelly_Sit', { f: 0.25, next: cmSitLoop });
+      if (CM.sleep){ CM.sleep = false; return cmPlay(CM.side ? 'Lie_side_sleep_end' : 'Lie_belly_sleep_end', { f: 0.25, next: tr }); } return tr(); }
+    return cmPlay('Sit_start', { f: from === 'jump' ? 0.3 : 0.25, next: cmSitLoop }); }
+  if (want === 'lie'){ CM.side = cat.where !== 'tree' && cat.where !== 'room' && cmR() < 0.4; CM.sleep = false;   // (on its side only on the ground: not along a limb)
+    if (from === '') return cmLieLoop();
+    if (from === 'sit') return cmPlay(CM.side ? 'Trans_Sit_LieSide' : 'Trans_Sit_LieBelly', { f: 0.25, next: cmLieLoop });
+    return cmPlay(CM.side ? 'Lie_side_start' : 'Lie_belly_start', { f: 0.25, next: cmLieLoop }); }
+  if (want === 'eat'){   // fed on my sill: up, to the plate, eats, steps back, washes its face, and sits again
+    const sit = () => cmPlay('Sit_start', { f: 0.25, next: () => { CM.st = 'sit'; if (cat.q[0] === step) step.dur = 0; cmSitLoop(); } });
+    const wash = () => cmPlay('Lick', { f: 0.3, next: sit });
+    const eat = () => cmPlay('EatDrink_start', { f: 0.25, next: () => { if (step.eat) step.eat(); cmPlay('Eating', { end: 2.4, f: 0.2, next: () => cmPlay('EatDrink_end', { f: 0.2, next: wash }) }); } });
+    return from === 'sit' || from === '' ? cmPlay('Sit_end', { r: 1.2, f: 0.25, next: eat }) : eat(); }
+  cmIdle(); }
+// before the step moves the cat: what its body is to do now; true while the going is held (it is getting up)
+function catModelPre(step, t){
+  if (!(t >= CM.t && t - CM.t < 0.5)){ CM.st = ''; CM.tracks.forEach(k => k.to = k.w = 0); CM.sleep = false; CM.meow = -1; }   // (a new appearance, or the clock jumped: straight into it)
+  CM.t = t; CM.step = step;
+  const want = cmWant(step); if (want !== CM.st && CM.st !== 'up') cmEnter(want, step);
+  return CM.hold; }
+const cmQ = new THREE.Quaternion(), cmQ2 = new THREE.Quaternion(), cmQ3 = new THREE.Quaternion(), cmV = new V3(), cmV2 = new V3(), cmV3 = new V3(), cmI = new THREE.Quaternion();
+// turn a bone by a rotation given in the world (about its own pivot)
+const cmTurn = (b, qw) => { b.parent.getWorldQuaternion(cmQ2); b.quaternion.premultiply(cmQ3.copy(cmQ2).invert().multiply(qw).multiply(cmQ2)); b.updateMatrixWorld(true); };
+// after it has moved: the clips played, the head turned, the eyes
+function catModelPost(dt, t, pose, moving, step){ const K = cat.model, A = K.A, R = cat.root;
+  // each bone first as the clips left it last time, and what was done to it by hand since (the look, a blink, a film's lick or its paw at
+  // the dreidel) undone. The mixer writes a bone only when its clips give it a new value: a bone they hold still (a held frame, a frame
+  // drawn twice, the neck in Idle_1, which drives none) would keep the hand's work, and have it done again on top, frame on frame
+  for (const n in K.B){ const b = K.B[n], o = K.posed[n]; b.position.copy(o.p); b.quaternion.copy(o.q); }
+  CM.v = moving; CM.climb = !!(step.type === 'go' && step.climb);
+  if (CM.st === 'ready' && step.type === 'pose' && step.dur < 0.3 && CM.cur && CM.cur.n !== 'JumpFw_IP') cmPlay('JumpFw_IP', { end: 6 / 24, f: 0.12 });   // (crouched to spring)
+  if (CM.sleep && step.type === 'pose' && step.dur < 1.9 && CM.cur && /sleep$/.test(CM.cur.n)){ CM.sleep = false; cmPlay(CM.side ? 'Lie_side_sleep_end' : 'Lie_belly_sleep_end', { f: 0.25, next: cmLieLoop }); }   // (awake before it moves)
+  // the clocks and the weights; a clip played out goes on to its next
+  for (const k of CM.tracks){ k.w = k.to > k.w ? Math.min(k.to, k.w + dt / k.f) : Math.max(k.to, k.w - dt / k.f);
+    if (k.drive) k.t = k.drive(); else { k.t += dt * k.r; if (k.end != null) k.t = Math.min(k.t, k.end); } }
+  const c = CM.cur; if (c && c.next && c.end != null && !c.drive && c.t >= c.end - 1e-6){ const f = c.next; c.next = null; f(); }
+  const stop = k => { if (k.n === 'loco') for (const [n] of CAT_GAITS) A[n].stop(); else k.a.stop(); };
+  CM.tracks = CM.tracks.filter(k => k.to > 0 || k.w > 0 || (stop(k), false));
+  const W = cmGaits(CM.v, CM.climb), stride = W.reduce((s, [i, w]) => s + w * CAT_GAITS[i][1] * K.dur(CAT_GAITS[i][0]), 0);
+  if (CM.tracks.some(k => k.n === 'loco')) CM.phase = (CM.phase + dt * CM.v / stride) % 1;
+  const sum = CM.tracks.reduce((s, k) => s + k.w, 0) || 1;
+  for (const k of CM.tracks){ const w = k.w / sum;
+    if (k.n === 'loco'){ for (let i = 0; i < CAT_GAITS.length; i++){ const a = A[CAT_GAITS[i][0]], g = W.find(x => x[0] === i), wi = g ? g[1] * w : 0;
+        if (wi > 0){ if (!a.isScheduled()) a.play(); a.time = CM.phase * K.dur(CAT_GAITS[i][0]); a.setEffectiveWeight(wi); } else if (a.isScheduled()) a.stop(); } }
+    else { if (!k.a.isScheduled()) k.a.play(); k.a.time = clamp(k.t % K.dur(k.n), 0, K.dur(k.n) - 1e-4); k.a.setEffectiveWeight(w); } }
+  K.mixer.update(0); for (const n in K.B){ const b = K.B[n], o = K.posed[n]; o.p.copy(b.position); o.q.copy(b.quaternion); } R.updateMatrixWorld(true);
+  // the head turned to look at you when you are near and it is resting (most of the turn in the head, the rest in the neck); not while it
+  // washes its face or a paw, or bats at something. CM.lookP, where something (a film) sets it, is looked at instead, from any distance, up as far as a
+  // window three floors up: turning at CM.lookK (3 a second otherwise), or at once on CM.lookSnap (a cut)
+  const dcam = camera.position.distanceTo(R.position), B = K.B, rest = (CM.st === 'sit' || CM.st === 'lie' || CM.st === 'stand') && !CM.sleep && CM.cur && !/^(Trans|Lie_.*_(start|end)|Sit_(start|end)|Sit_loop_3|Lick|Attack)/.test(CM.cur.n);
+  const lk = CM.lookSnap ? 1 : Math.min(1, dt * (CM.lookK || 3)), wTo = rest && (CM.lookP || dcam < 9) ? 1 : 0;
+  CM.look.w = CM.lookSnap ? wTo : CM.look.w + (wTo - CM.look.w) * Math.min(1, dt * 2);
+  if (CM.look.w > 0.01){ const F = cmV.copy(K.fwd).applyQuaternion(B.head.getWorldQuaternion(cmQ)), D = cmV2.copy(CM.lookP || camera.position).sub(B.head.getWorldPosition(cmV3)).normalize();
+    R.getWorldQuaternion(cmQ).invert(); F.applyQuaternion(cmQ); D.applyQuaternion(cmQ);   // (in the cat's own frame)
+    const yF = Math.atan2(F.x, F.z), pF = Math.asin(clamp(F.y, -1, 1));
+    CM.look.y += (clamp(wrapA(Math.atan2(D.x, D.z) - yF), -1.1, 1.1) - CM.look.y) * lk; CM.look.p += (clamp(Math.asin(clamp(D.y, -1, 1)) - pF, -0.6, CM.lookP ? 1.1 : 0.5) - CM.look.p) * lk;
+    const y = yF + CM.look.y * CM.look.w, p = pF + CM.look.p * CM.look.w, G = cmV3.set(Math.sin(y) * Math.cos(p), Math.sin(p), Math.cos(y) * Math.cos(p));
+    R.getWorldQuaternion(cmQ); F.applyQuaternion(cmQ); G.applyQuaternion(cmQ); const q = new THREE.Quaternion().setFromUnitVectors(F, G);
+    cmTurn(B.neck, cmI.identity().slerp(q, 0.35)); cmTurn(B.head, cmI.identity().slerp(q, 0.65)); }
+  CM.lookSnap = false;
+  // a meow (catMeow): the jaw opened with the sound, about as far as Idle_3 opens it for its own, the chin up a little; and Idle_3's two
+  // meows (the mouth open from 0.5 s and from 2.5 s) given the sound when you are as near as for the others
+  if (CM.meow >= 0){ const m = CM.meow += dt;
+    if (m > 0.8) CM.meow = -1;
+    else { const k = m < 0.12 ? smooth(m / 0.12) : m < 0.5 ? 1 : 1 - smooth((m - 0.5) / 0.3), F = cmV.copy(K.fwd).applyQuaternion(B.head.getWorldQuaternion(cmQ)), L = cmV2.set(0, 1, 0).cross(F).normalize();
+      cmTurn(B.head, cmQ.setFromAxisAngle(L, -0.06 * k)); cmTurn(B.mouth, cmQ.setFromAxisAngle(L, 0.3 * k)); } }
+  const c3 = CM.cur; if (c3 && c3.n === 'Idle_3' && dcam < 3.5) for (const m of [0.5, 2.5]) if (c3.t >= m && c3.t - dt * c3.r < m){ sfx.meow(0.07); cat.meowT = rnd(8, 16); }
+  // a blink now and then (not asleep: its eyes are shut)
+  CM.blinkT -= dt; if (CM.blinkT < 0) CM.blinkT = 2.5 + cmR() * 5;
+  if (CM.blinkT < 0.14 && !CM.sleep) for (const s of ['L', 'R']) if (K.blink[s]) B['eyelid' + s].quaternion.multiply(K.blink[s]);
+  CM.eye.value = 0.1 + env.night * 2.5;
+  if (cat.where === 'tree' && step.type !== 'go' && R.position.y > 1) catOnBark(dt);   // lying or sitting up the tree: down onto the bark under its paws
 }
 const catGo = (p, speed = 0.9, extra = {}) => cat.q.push({ type: 'go', p, speed, ...extra });
 const catPose = (pose, dur) => cat.q.push({ type: 'pose', pose, dur });
@@ -10023,11 +10204,16 @@ const catBarkO = new V3(), catBarkF = new V3(), catBarkH = new V3(), DOWN_ = new
 function catOnBark(dt){
   if (!catBark){ const M = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }); catBark = [...tree.perch.values(), ...tree.perchRoots].map(g => { const m = new THREE.Mesh(g, M); m.position.copy(TREE); m.updateMatrixWorld(); return m; }); }
   const R = cat.root; R.updateMatrixWorld(true);
-  const avg = (Ls, out) => { out.set(0, 0, 0); for (const L of Ls) out.add(catV.setFromMatrixPosition(L.paw.matrixWorld)); return out.multiplyScalar(1 / Ls.length); };
+  const avg = (Ps, out) => { out.set(0, 0, 0); for (const P of Ps) out.add(catV.setFromMatrixPosition(P.matrixWorld)); return out.multiplyScalar(1 / Ps.length); };
   const top = p => { catRC.set(catBarkO.set(p.x, p.y + 0.25, p.z), DOWN_); catRC.far = 0.6; const h = catRC.intersectObjects(catBark, false)[0]; return h ? h.point.y : null; };
-  const pF = avg(cat.F, catBarkF), pH = avg(cat.H, catBarkH), bF = top(pF), bH = top(pH);
+  const B = cat.model && cat.model.B, PF = B ? [B.claw_fL, B.claw_fR] : cat.F.map(L => L.paw), PH = B ? [B.claw_bL, B.claw_bR] : cat.H.map(L => L.paw), up = B ? 0.016 : 0.011;   // (the model's paws: where its toes start, 16 mm up)
+  const pF = avg(PF, catBarkF), pH = avg(PH, catBarkH), bF = top(pF), bH = top(pH);
   if (bF === null || bH === null) return;
-  const eF = pF.y - bF - 0.011, eH = pH.y - bH - 0.011, d = Math.max(0.12, Math.hypot(pF.x - pH.x, pF.z - pH.z)), k = Math.min(1, dt * 6);   // (a paw's middle 11 mm over what it stands on)
+  const eF = pF.y - bF - up, eH = pH.y - bH - up, d = Math.max(0.12, Math.hypot(pF.x - pH.x, pF.z - pH.z)), k = Math.min(1, dt * 6);   // (a paw's middle 11 mm over what it stands on)
+  // the model sitting holds itself up, whatever the slope under it: tipped back with a limb that climbs as far as it lies, a 22°
+  // climb put its haunches and its tail into the bark. So sitting it leans with the slope a little (0.12 rad at most), and stands on
+  // the paws that would go in deepest, the others a little clear of the bark
+  if (B && CM.st === 'sit'){ const p = R.rotation.x + Math.atan2(eF - eH, d) * k; R.position.y -= Math.min(eF, eH) * k; R.rotation.x = p + (clamp(p, -0.12, 0.12) - p) * k; return; }   // (eased there, sitting up from a lie along a steep limb)
   R.position.y -= (eF + eH) / 2 * k; R.rotation.x += Math.atan2(eF - eH, d) * k; }
 function catTreeRoute(limb, g1, g2){
   const id = tree.key(limb[1]) + '|' + tree.key(g1.b); if (catTreeRoutes.has(id)) return catTreeRoutes.get(id); const T0_ = performance.now();
@@ -10168,10 +10354,12 @@ let catCode = '', catTapN = 0, catTapT = 0;
 function catSecret(ch){ catCode = (catCode + ch).slice(-3); if (catCode === 'kis' || catCode === 'cat'){ catCode = ''; summonCat(); } }
 function catScare(){
   if (cat.state !== 'on' || cat.where !== 'tree' || cat.root.position.y < 2) return false;
-  const p = cat.root.position; cat.q = []; cat.where = 'ground';
+  const p = cat.root.position; cat.q = []; cat.where = 'ground'; cat.startle = true;   // (startled: off the limb at once, not getting up first)
   catGo(new V3(p.x + rnd(-2, 2), 0, p.z + 3), 5, { jump: true }); catGo(new V3(17.5, 0, TREE.z + rnd(5, 20)), 4.5);
-  caption('The cat did not appreciate that. A black streak, and gone.', 4); sfx.meow(0.08); return true;
+  caption('The cat did not appreciate that. A black streak, and gone.', 4); catMeow(0.08); return true;
 }
+// a meow: the sound, and the model's mouth open with it (catModelPost; the cat modelled here has no jaw to open)
+function catMeow(vol){ sfx.meow(vol); if (cat.model) CM.meow = 0; }
 // poses: body pitch, chest bend, body height (null: stand on the paws), front leg [shoulder, elbow, wrist], hind [hip, knee, hock], tail [root lift, curl, sideways wrap, tip hook], head pitch
 const POSES = {
   walk: { rx: 0, cb: 0, by: null, F: [0.45, -0.45, 0.0], Hl: [-0.4, 1.25, -1.07], T: [1.32, 0.03, 0, 0.45], hx: 0.06 },   // tail: straight up from the rump, the top curving over and the tip hooked forward
@@ -10218,11 +10406,13 @@ function catGait(wk, S, D){
     L.fold = fold * wk; } }
 function updateCat(dt, t){
   if (window.__catFreeze) return;   // debug: ?catfreeze=1 holds it where the fast-forward left it
-  cat.meowT -= dt; cat.eyeMat.emissiveIntensity = 0.1 + env.night * 2.5;
-  if (cat.state === 'hidden'){ cat.timer -= dt; if (cat.timer <= 0) catEpisode(); return; }
+  cat.meowT -= dt; if (cat.eyeMat) cat.eyeMat.emissiveIntensity = 0.1 + env.night * 2.5;
+  if (cat.state === 'hidden'){ cat.timer -= dt; if (cat.timer <= 0 && !cat.loading) catEpisode(); return; }   // (its first appearance waits for its model)
   const step = cat.q[0], R = cat.root; let pose = 'sit', moving = 0;
   if (!step){ cat.state = 'hidden'; cat.timer = rnd(20, 50); R.visible = false; return; }
-  if (step.type === 'go'){
+  const hold = cat.model ? catModelPre(step, t) : false;   // (the model getting up before it goes: the going waits)
+  if (step.type === 'go' && hold) pose = step.jump ? 'jump' : 'walk';
+  else if (step.type === 'go'){
     if (!step.from){ step.from = R.position.clone(); step.len = Math.max(0.01, step.from.distanceTo(step.p)); step.k = 0;
       const dx = step.p.x - step.from.x, dy = step.p.y - step.from.y, dz = step.p.z - step.from.z, h = Math.hypot(dx, dz);
       step.yaw = h > 0.05 ? Math.atan2(dx, dz) : R.rotation.y; step.pitch = -Math.atan2(dy, Math.max(h, 0.001)) * (step.climb || step.tree ? 1 : 0.8); if (step.jump) step.pitch = clamp(step.pitch, -0.45, 0.45);
@@ -10241,9 +10431,23 @@ function updateCat(dt, t){
     pose = step.jump ? 'jump' : 'walk'; moving = step.speed * pace; if (step.k >= 1) cat.q.shift();
   } else {
     pose = step.pose; step.dur -= dt; if (!(cat.where === 'tree' && R.position.y > 1)) R.rotation.x += (0 - R.rotation.x) * Math.min(1, dt * 5); R.rotation.z += (0 - R.rotation.z) * Math.min(1, dt * 5);   // up a limb it keeps the limb's slope
-    if (pose === 'sit' && camera.position.distanceTo(R.position) < 7){ const yp = Math.atan2(camera.position.x - R.position.x, camera.position.z - R.position.z); R.rotation.y += wrapA(yp - R.rotation.y) * Math.min(1, dt * 2); }
+    if (step.face){ const f = step.face; R.rotation.y += wrapA(Math.atan2(f.x - R.position.x, f.z - R.position.z) - R.rotation.y) * Math.min(1, dt * 2.5); }   // (turned to what it is at, the plate or along the sill, and kept so: it only looks round at you)
+    if (pose === 'sit' && !step.face && camera.position.distanceTo(R.position) < 7){ const yp = Math.atan2(camera.position.x - R.position.x, camera.position.z - R.position.z); R.rotation.y += wrapA(yp - R.rotation.y) * Math.min(1, dt * 2); }
     if (step.dur <= 0) cat.q.shift();
   }
+  if (cat.model){ if (R.visible) catModelPost(dt, t, pose, moving, step); }
+  else catOldBody(dt, t, pose, moving, step);
+  // noticing the cat
+  const dc = camera.position.distanceTo(R.position);
+  if (!cat.seen && dc < 28 && inView(R.position)){ cat.seen = true; caption("Our cat — nobody's and everybody's. Black, with white socks and a white shirt-front, out of nowhere as always.", 7); }
+  else if (cat.seen && !cat.preySeen && (cat.mouse.visible || cat.bird.visible) && dc < 18 && inView(R.position)){ cat.preySeen = true;
+    caption(cat.mouse.visible ? 'Today it brought a mouse, and walked past us as proud as a general.' : 'It had caught a sparrow, and would not let anyone near.', 5); }
+  else if (cat.seen && cat.where === 'tree' && pose === 'lie' && dc < 30 && !cat.treeSeen && inView(R.position)){ cat.treeSeen = true; caption('The cat had taken up residence in the chestnut again, draped over a limb like a black scarf.', 6); }
+  // (near you it meows now and then: not asleep, and not while it plays Idle_3, its own meows, which sound in catModelPost)
+  if (dc < 3.5 && cat.meowT <= 0){ if (!(cat.model && (CM.sleep || CM.cur && CM.cur.n === 'Idle_3'))) catMeow(0.07); cat.meowT = rnd(8, 16); }
+}
+// the cat modelled here (?oldcat, or where the model is not to be had): its pose, its gait, its skin and its tail, after the queue has moved it
+function catOldBody(dt, t, pose, moving, step){ const R = cat.root;
   if (pose === 'walk' && !moving) moving = 0.7;
   const stride = clamp(0.3 + 0.12 * moving, 0.34, 0.5), duty = clamp(0.665 - 0.06 * moving, 0.5, 0.64);   // longer strides and less time on each foot as it hurries
   cat.phase += dt * (moving ? moving / stride : 0);
@@ -10297,13 +10501,6 @@ function updateCat(dt, t){
     sg.rotation.y = (i === 0 ? 0 : c.T[2] * (i >= 2 ? 1 : 0.3)) + Math.sin(t * flick - i * 0.55) * sway * (0.3 + i / 11); });
   c.sitT = (c.sitT ?? 0) + ((pose === 'sit' ? 1 : 0) - (c.sitT ?? 0)) * Math.min(1, dt * 3);
   if (cat.root.visible) cat.tailSkin(c.sitT);
-  // noticing the cat
-  const dc = camera.position.distanceTo(R.position);
-  if (!cat.seen && dc < 28 && inView(R.position)){ cat.seen = true; caption("Our cat — nobody's and everybody's. Black, with white socks and a white shirt-front, out of nowhere as always.", 7); }
-  else if (cat.seen && !cat.preySeen && (cat.mouse.visible || cat.bird.visible) && dc < 18 && inView(R.position)){ cat.preySeen = true;
-    caption(cat.mouse.visible ? 'Today it brought a mouse, and walked past us as proud as a general.' : 'It had caught a sparrow, and would not let anyone near.', 5); }
-  else if (cat.seen && cat.where === 'tree' && pose === 'lie' && dc < 30 && !cat.treeSeen && inView(R.position)){ cat.treeSeen = true; caption('The cat had taken up residence in the chestnut again, draped over a limb like a black scarf.', 6); }
-  if (dc < 3.5 && cat.meowT <= 0){ sfx.meow(0.07); cat.meowT = rnd(8, 16); }
 }
 const frustum = new THREE.Frustum(), projM = new THREE.Matrix4();
 function inView(p){ projM.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); frustum.setFromProjectionMatrix(projM); return frustum.containsPoint(p); }
@@ -11557,8 +11754,11 @@ function hkLatkes(){ const g = new THREE.Group(), k = 0.001;
 function hkCatIn(){ const F = 7.2;
   cat.q = []; cat.mouse.visible = cat.bird.visible = false; cat.where = 'room'; cat.state = 'on'; cat.treePath = null;
   cat.root.position.set(HOME.x + 0.75, F, BZ - 4.86); cat.root.rotation.set(0, 0, 0); cat.root.visible = true;
-  catGo(new V3(HOME.x + 0.45, F, BZ - 1.45), 1.0); catGo(new V3(HOME.x - 0.1, F, BZ - 0.88), 0.9); catPose('sit', 1.0);
-  catGo(new V3(4.87, 8.115, BZ - 0.42), 4, { jump: true, arc: 0.35 }); catPose('sit', 1e9);
+  catGo(new V3(HOME.x + 0.45, F, BZ - 1.45), 1.0); catGo(new V3(HOME.x - 0.1, F, BZ - 0.88), 0.9);
+  catGo(new V3(4.56, F, BZ - 0.6), 0.9); catPose('sit', 1.0);   // (round to the corner between my table and the window, left of the radiator)
+  // up onto the sill's end, out on the part of it that stands proud of the wall (in the window's recess, or nearer its side, it
+  // would sit in the frame and its tail in the wall), facing along it to the plate and the candles
+  catGo(new V3(4.86, 8.115, BZ - 0.51), 4, { jump: true, arc: 0.35 }); cat.q.push({ type: 'pose', pose: 'sit', dur: 1e9, face: new V3(6, 8.115, BZ - 0.51) });
   cat.seen = cat.preySeen = cat.treeSeen = true; cat.meowT = 1.5; HK.cat = true;
   caption('Nine flames in the window — and the cat came in to them, out of nowhere, as always.', 7); }
 const hkCatSat = () => HK.cat && cat.where === 'room' && cat.q.length === 1 && cat.q[0].type === 'pose' && cat.root.position.y > 8;
@@ -11578,6 +11778,11 @@ function hkFeedAt(dt, t){ const F = HK.feed, s = F.t += dt, h = cat.head, R = ca
   h.rotation.x -= 0.07 * e; for (const ey of cat.eyes) ey.scale.y = Math.min(ey.scale.y, 1 - 0.5 * e);
   cat.skin(1 + Math.sin(t * 2.2) * 0.012);   // (skinned again, so the neck goes with the head)
   if (s > 2.5){ HK.feed = null; m.visible = false; } }
+
+// the model fed: it gets up, turns to the plate and eats (the latke gone as it starts), steps back and washes its face, and sits again
+// (its clips: catModelPre's 'eat'); the old cat eats sitting, in hkFeedAt
+function hkFeed(){ const P = HK.L.g.getWorldPosition(new V3());
+  cat.q.unshift({ type: 'pose', pose: 'eat', dur: 1e9, face: P, eat(){ HK.left--; HK.L.left(HK.left); sfx.crunch(); caption(HK.left ? 'A latke for the cat. It licked its chops.' : 'The last latke. The plate was empty, and the cat licked its chops.', 5); } }); }   // (the captions the old cat's, and their translations)
 
 /* ---------- three taps, and what they do ---------- */
 // what can be tapped: the sill, in December, until it is set; then the menorah, each candle in it, the plate and the dreidel
@@ -11605,12 +11810,12 @@ function hkTap(b){ const k = b.userData.hk, i = b.userData.i ?? -1, key = k + i,
     HK.lit[i] = true; sfx.strike(); if (!HK.cat && HK.n === 8 && HK.lit.every(Boolean)) HK.catT = 1.8; }
   else if (k === 'dr'){ const D = HK.D; if (HK.time < D.t0 + D.dur + 0.4) return;   // (still spinning)
     hkDrSpin(HK.time + 0.1, 3.2, Math.random() * 4 | 0, (Math.random() < 0.5 ? 1 : -1) * Math.PI / 2 + (Math.random() - 0.5) * 0.5, 30); sfx.spin(); }   // (it falls along the table, not off it)
-  else if (k === 'plate'){ if (hkCatSat() && HK.left > 0 && !HK.feed) HK.feed = { t: 0, ate: false }; } }
+  else if (k === 'plate'){ if (hkCatSat() && HK.left > 0 && !HK.feed){ if (cat.model) hkFeed(); else HK.feed = { t: 0, ate: false }; } } }
 // building it all, the first time (and the canvases it was painted on let go, as the rest of the town's are)
 function hkBuild(){ if (HK.built) return; HK.built = true; hkBrass();
   const M = HK.M = hkMenorah(); M.grp.position.set(HOME.x, 8.1152, BZ - 0.45); roomWin.add(M.grp); HK.C = hkCandles(M); HK.refl = hkReflect(M, HK.C);
   M.hit = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.27, 0.13).translate(0, 0.135, 0), HK.hitM); M.hit.userData.hk = 'men'; M.grp.add(M.hit);
-  const L = HK.L = hkLatkes(); L.g.position.set(5.1, 8.1153, BZ - 0.4); L.g.rotation.y = 0.4; roomWin.add(L.g);   // (on the sill: seen from the yard too)
+  const L = HK.L = hkLatkes(); L.g.position.set(5.09, 8.1153, BZ - 0.51); L.g.rotation.y = 0.4; roomWin.add(L.g);   // (on the sill: seen from the yard too)
   L.hit = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.06, 12).translate(0, 0.03, 0), HK.hitM); L.hit.userData.hk = 'plate'; L.g.add(L.hit);
   const D = HK.D = hkDreidel(); D.base.set(4.95, 7.95, BZ - 1.065); room.add(D.grp);
   D.hit = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.04, 0.05), HK.hitM); D.hit.position.copy(D.base).add(new V3(0, 0.02, 0)); D.hit.userData.hk = 'dr'; room.add(D.hit);   // (no taller than it lies, or looked at closely it would catch clicks meant for the kopecks beyond it)
@@ -11619,7 +11824,7 @@ function hkBuild(){ if (HK.built) return; HK.built = true; hkBrass();
   // looked at closer, as the things on my table are: the menorah and the plate from in the room, the window and the yard behind them (the
   // plate a little from the side, with the cat beside it, head and all); the dreidel and the kopecks from my chair's side of the table, from above (the kopecks from right above: all of them)
   desk.views.hkMen = { t: new V3(HOME.x, 8.27, BZ - 0.45), yaw: Math.PI, pitch: 0.22, d: 0.62, wide: true, y0: Math.PI - 0.95, y1: Math.PI + 0.7, p0: -0.2, p1: 1.25, d0: 0.28, d1: 0.95 };
-  desk.views.hkPlate = { t: new V3(4.99, 8.32, BZ - 0.42), yaw: Math.PI - 0.4, pitch: 0.32, d: 0.62, wide: true, y0: Math.PI - 1.2, y1: Math.PI + 0.6, p0: 0, p1: 1.3, d0: 0.25, d1: 0.95 };   // (high enough for the cat's head, when it sits by it)
+  desk.views.hkPlate = { t: new V3(4.98, 8.32, BZ - 0.51), yaw: Math.PI - 0.4, pitch: 0.32, d: 0.62, wide: true, y0: Math.PI - 1.2, y1: Math.PI + 0.6, p0: 0, p1: 1.3, d0: 0.25, d1: 0.95 };   // (high enough for the cat's head, when it sits by it)
   desk.views.hkDr = { t: D.base.clone().add(new V3(0, 0.02, 0)), yaw: Math.PI / 2 + 0.25, pitch: 0.7, d: 0.15, wide: true, yr: 1.2, p0: 0.2, p1: 1.4, d0: 0.07, d1: 0.45 };
   desk.views.hkKop = { t: new V3(4.75, 7.955, -151.07), yaw: Math.PI / 2 + 0.15, pitch: 1.2, d: 0.26, wide: true, yr: 1.0, p0: 0.35, p1: 1.45, d0: 0.07, d1: 0.45 };
   for (const o of [M.grp, L.g, D.grp, HK.K]){ o.visible = false; freeCanvases(o); }
@@ -13503,6 +13708,7 @@ function frame(){
     if (q.has('gladlog')) console.log('GLAD plants', GLAD.plants.length, 'on beds', GLADBEDS.length, GLADBEDS.map(G => G.x.toFixed(1) + ',' + G.z1.toFixed(1)).join(' '), 'tris near/far', GLAD.SPK.meshes.length, GLAD.FOL.far.map(m => m.geometry.index.count / 3).join('/'), GLAD.SPK.far.map(m => m.geometry.index.count / 3).join('/'));
     if (q.get('tomat')){ const T = TOMATO.mounds[+q.get('tomat') || 0], d = +(q.get('tomd') || 2.2), e = new V3(T.x - d, 1.6, T.z + d * 0.35); place(e, yawTo(e, new V3(T.x, 0, T.z)), -+(q.get('tomp') || 0.42)); }
     if (q.has('tomlog')) console.log('TOMATO mounds', TOMATO.mounds.length, TOMATO.mounds.map(T => T.x.toFixed(1) + ',' + T.z.toFixed(1)).join(' '), 'plants', TOMATO.plants.length, 'fruits', TOMATO.fruits.length, TOMATO.parts.map(P => P.v.name + ' x' + P.list.length + ' ' + P.fol.geometry.index.count / 3).join(', '));
+    cat.ready.then(() => {   // (the cat's own: once its model is in)
     if (q.get('catwalk')){ const [x0, z0, x1, z1] = q.get('catwalk').split(',').map(Number); cat.state = 'on'; cat.root.visible = true; cat.where = 'garden'; cat.root.position.set(x0, catSurf(x0, z0), z0); cat.root.rotation.set(0, Math.atan2(x1 - x0, z1 - z0), 0);
       cat.q = [{ type: 'go', p: new V3(x1, catSurf(x1, z1), z1), speed: 0.9 }, { type: 'pose', pose: 'sit', dur: 1e9 }]; for (let i = 0; i < +(q.get('catwf') || 40); i++) updateCat(0.05, i * 0.05); window.__catFreeze = true;
       const cp = cat.root.position.clone(), d = +(q.get('catwd') || 1.2), a = +(q.get('catwa') || 1.57) + cat.root.rotation.y;
@@ -13520,7 +13726,7 @@ function frame(){
       cat.root.rotation.set(0, Math.atan2(camera.position.x - P.x, camera.position.z - P.z) + +(q.get('catyaw') || 0), 0); cat.cur = JSON.parse(JSON.stringify(POSES[q.get('catpose')]));
       if (q.has('catry')) cat.root.rotation.y = +q.get('catry'); if (q.has('catph')) window.__catph = +q.get('catph'); if (q.get('studio')) window.__studio = true;
       for (let i = 0; i < 80; i++) updateCat(0.05, i * 0.05 + +(q.get('catt') || 0));
-      if (q.get('catlog')){ cat.root.updateMatrixWorld(true); const inv = cat.root.matrixWorld.clone().invert(), bb = (o) => { const B = new THREE.Box3().setFromObject(o).applyMatrix4(inv); return [B.min, B.max].map(v => v.toArray().map(x => x.toFixed(3)).join(',')).join(' .. '); };
+      if (q.get('catlog') && !cat.model){ cat.root.updateMatrixWorld(true); const inv = cat.root.matrixWorld.clone().invert(), bb = (o) => { const B = new THREE.Box3().setFromObject(o).applyMatrix4(inv); return [B.min, B.max].map(v => v.toArray().map(x => x.toFixed(3)).join(',')).join(' .. '); };
         console.log('CATLOG body.y', cat.body.position.y.toFixed(3), 'rx', cat.body.rotation.x.toFixed(3), '| skin', bb(cat.body.children.find(o => o.isMesh && o.geometry.index && o.geometry.attributes.color && o.visible)), '| head', bb(cat.head), '| tail', bb(cat.tail[0]));
         for (const L of cat.F.concat(cat.H)){ const v = new V3().setFromMatrixPosition(L.paw.matrixWorld).applyMatrix4(inv); console.log('CATLOG paw', v.toArray().map(x => x.toFixed(3)).join(',')); } }
       if (q.get('cl')){ const d = +q.get('cl'), ang = +(q.get('ca') || 0.8), cp = P.clone().add(new V3(0, +(q.get('cy') || 0.15), 0)); setTimeout(() => { mode = 'free'; if (q.get('catfov')){ camera.fov = +q.get('catfov'); camera.updateProjectionMatrix(); } const e = cp.clone().add(new V3(Math.sin(ang) * d, d * +(q.get('ch') || 0.3), Math.cos(ang) * d)); place(e, yawTo(e, cp), -Math.atan2(e.y - cp.y, Math.hypot(e.x - cp.x, e.z - cp.z))); }, 300); } }
@@ -13529,11 +13735,12 @@ function frame(){
       if (q.get('catlog') && cat.treePath) console.log('CATTREE ms', (cat.treePath.ms ?? 0).toFixed(1), 'points', cat.treePath.length);
       console.log('CAT', cat.where, cat.root.position.toArray().map(v => v.toFixed(2)).join(','), cat.q[0] && (cat.q[0].pose || cat.q[0].type));
       if (q.get('look')){ const cp = cat.root.position, d = +q.get('look'); setTimeout(() => { mode = 'free'; const e = cp.clone().add(new V3(d * 0.7, d * 0.35, d * 0.7)); place(e, yawTo(e, cp), -Math.atan2(e.y - cp.y, Math.hypot(e.x - cp.x, e.z - cp.z))); }, 400); } }
+    });
     for (let i = 0; i < +(q.get('p') || 0); i++) setTimeout(() => { tween = null; climb(1); }, 3000 + i * 3000); } }
 document.querySelectorAll('#langs button').forEach(b => b.onclick = () => setLang(b.dataset.l));
 $('hudtop').addEventListener('pointerdown', () => { const n = performance.now(); catTapN = n - catTapT < 450 ? catTapN + 1 : 1; catTapT = n; if (catTapN >= 3 && started){ catTapN = 0; summonCat(); } });   // the secret on a touch screen: triple-tap the season name
 setLang(LANG); updateNutHUD(); syncButtons(); frame();
-window.__k = { get S(){ return S; }, set S(v){ S = v; }, get TOD(){ return TOD; }, set TOD(v){ TOD = v; }, setMode, setSeason, setTime, camera, get CHESS(){ return CHESS; }, get BIKE(){ return BIKE; }, ZENIT, ALBUM, PHOTOS, get desk(){ return desk; } };
+window.__k = { get S(){ return S; }, set S(v){ S = v; }, get TOD(){ return TOD; }, set TOD(v){ TOD = v; }, setMode, setSeason, setTime, camera, get CHESS(){ return CHESS; }, get BIKE(){ return BIKE; }, ZENIT, ALBUM, PHOTOS, get desk(){ return desk; }, cat, updateCat, CM, HK, hkArrange, hkCatIn, hkFeed };
 </script>
 </body>
 </html>

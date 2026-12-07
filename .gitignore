@@ -1,0 +1,4 @@
+# the purchased cat pack (Fab, "Cats - Simple"): licensed to us, never to be committed
+models/catsimple/
+# the cat made from it: not committed until it is settled whether the licence allows it in a public repository
+models/cat.glb

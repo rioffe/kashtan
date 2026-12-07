@@ -116,14 +116,18 @@ Tap (or click) three times in quick succession, about a second for all three:
   trees show dimly through the glass. As with Hanukkah, drift into the winter to see them: the Winter button lands after them.
 
 ## Running it locally
-Everything is in `index.html` (Three.js 0.160 from unpkg), except the bather figurine, which loads from
-`models/bather.glb`. Browsers won't fetch that from a page opened as a file, so serve the folder:
+Everything is in `index.html` (Three.js 0.160 from unpkg), except the bather figurine and the cat, which load from
+`models/bather.glb` and `models/cat.glb`. Browsers won't fetch those from a page opened as a file, so serve the folder:
 
 ```sh
 python3 -m http.server 8765    # then open http://localhost:8765/
 ```
 
 `[` and `]` bring up a debug panel for the street lamps' brightness.
+
+The cat is "Cats - Simple" by Radik Bilalov, bought on Fab, its tuxedo coat repainted as ours by
+[`tools/cat_export.py`](tools/cat_export.py), which also picks the clips the game plays. The pack itself is not in the
+repository. Without `models/cat.glb` (or with `?oldcat` in the address) the cat modelled in `index.html` walks instead.
 
 See [`setting.md`](setting.md) for the original brief.
 
