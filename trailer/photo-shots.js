@@ -44,11 +44,17 @@ function phCss(){ if (PH.css) return;
     #pfilm .cp{font-family:'Marck Script',cursive;font-size:.62em;line-height:1.3;color:rgba(242,238,228,.92);margin-top:.45em;text-align:center;white-space:nowrap;
       text-shadow:0 .03em .12em rgba(0,0,0,.8)}
     #pfilm .lab{font:500 .2em Inter,system-ui,sans-serif;letter-spacing:.22em;text-transform:uppercase;color:#e8c27a;text-align:center;margin-top:1.3em;white-space:nowrap}
-    #pfilm .ex{font:500 .2em Inter,system-ui,sans-serif;letter-spacing:.18em;color:rgba(244,239,230,.66);text-align:center;margin-top:.9em;white-space:nowrap;font-variant-numeric:tabular-nums}`;
+    #pfilm .ex{font:500 .2em Inter,system-ui,sans-serif;letter-spacing:.18em;color:rgba(244,239,230,.66);text-align:center;margin-top:.9em;white-space:nowrap;font-variant-numeric:tabular-nums}
+    #pfilm.tall .cp{font-size:.7em}
+    #pfilm.tall .lab,#pfilm.tall .ex{font-size:.34em}
+    body.phtall #lb .cp{font-size:46px}
+    body.phtall #lb .ex{font-size:21px;margin-top:-4px}`;
   document.head.appendChild(st);
   // the deckled edge black and white prints were cut with, as the album has it
   for (const s of document.querySelectorAll('style')) if (s.textContent.startsWith('#album .pr.bw,#lb .pr.bw{clip-path')){ const c = document.createElement('style'); c.textContent = s.textContent.replace('#album .pr.bw,#lb .pr.bw', '#pfilm .pr.bw'); document.head.appendChild(c); }
   const o = document.createElement('div'); o.id = 'pfilm'; o.innerHTML = '<div class="bg"></div><div class="dim"></div>'; document.body.appendChild(o);
+  o.classList.toggle('tall', tallF()); document.body.classList.toggle('phtall', tallF());   // (a frame for a phone held upright: the prints larger,
+  // and their film and settings lines too; the print large's caption larger)
   o.style.setProperty('--card', getComputedStyle(phEl('album')).getPropertyValue('--card'));   // (the album's black card)
   PH.css = true; }
 // the type the finder, the prints and the album are set in, loaded for the language's letters before a frame is taken
@@ -115,15 +121,19 @@ function phCard(id, { film = false, ex = false, cap = true } = {}){ const m = PH
   if (film) c.querySelector('.lab').textContent = T.tr(T.FILMS[m.film].name) + ' · ' + T.tr(bw ? 'black and white' : 'colour');
   if (ex) c.querySelector('.ex').textContent = T.photoSettings(m.meta);
   phEl('pfilm').appendChild(c); return c; }
+// a frame for a phone held upright (1080x1920): laid out for the width, the prints would be small, side by side in a band across the
+// middle of it, their captions too small to read
+var tallF = () => innerHeight > innerWidth * 1.4;
 // the prints dealt at their moments: each comes up from below, turning, and lands where it goes (x, y: its middle, in % of the frame's
-// width and height; w: its width, in % of the frame's width; r: its tilt); dim: the view behind darkened from then; bg: the album's black
-// card behind them from then
-function phDeal(t, D){ const o = phEl('pfilm');
+// width and height; w: its width, in % of the frame's width; r: its tilt; tall: [x, y, w] instead in an upright frame, a print alone
+// most of the width, two or three one above another); dim: the view behind darkened from then; bg: the album's black card behind
+// them from then
+function phDeal(t, D){ const o = phEl('pfilm'), tall = tallF();
   o.querySelector('.dim').style.opacity = D.dim != null ? (0.92 * ease(ramp(t, D.dim, D.dim + 0.45))).toFixed(3) : 0;
   o.querySelector('.bg').style.opacity = D.bg != null ? ease(ramp(t, D.bg, D.bg + 0.3)).toFixed(3) : 0;
   for (const P of D.prints){ if (!PH.img[P.id]) continue; const c = P.el || (P.el = phCard(P.id, P)), a = ramp(t, P.at, P.at + 0.55), e = backOut(a), W = innerWidth, H = innerHeight;
     if (a > 0 && once('deal' + P.id)) snd('page');
-    const x = P.x * W / 100, y = mix(P.y + 75, P.y, e) * H / 100, r = mix((P.r || 0) - 16, P.r || 0, e), w = P.w * W / 100;
+    const [px, py, pw] = tall && P.tall ? P.tall : [P.x, P.y, P.w], x = px * W / 100, y = mix(py + 75, py, e) * H / 100, r = mix((P.r || 0) - 16, P.r || 0, e), w = pw * W / 100;
     c.style.fontSize = (w / 13) + 'px'; c.style.opacity = a > 0 ? 1 : 0;
     c.style.transform = `translate(${x - w / 2}px, ${y - w * 9 / 13 / 2}px) rotate(${r}deg) scale(${P.push ? mix(1, 1 + P.push, ramp(t, P.at, CUR.dur)) : 1})`; } }
 
@@ -222,6 +232,8 @@ async function phAlbum(){ const all = ROLLS.flatMap(r => r.ids); await phPrints(
     await T.PHOTOS.put({ id: m.roll + ':' + m.n, roll: m.roll, n: m.n, film: m.film, w: m.w, h: m.h, jpeg: await blob(`prints/${id}.jpg`), thumb: await blob(`prints/${id}-t.jpg`), meta: m.meta }); PH.order.push(id); }
   try { localStorage.setItem('kashtan-album-seen', '99'); } catch (e) {}   // (opened at its cover, not at the newest roll)
   await T.ALBUM.open();
+  // (upright, the open book as wide as the frame: the game leaves room either side for its ‹ › buttons, which the film hides)
+  if (tallF()) phEl('album').style.setProperty('--cm', (innerWidth * 0.98 / 34).toFixed(2) + 'px');
   // every print's picture in at once (the game fetches only those near the open pages)
   for (const pr of document.querySelectorAll('#albk .pr[data-i]')){ const im = pr.querySelector('img'); im.src = `prints/${PH.order[+pr.dataset.i]}-t.jpg`; await im.decode().catch(() => {}); }
   // the game turns to the title page 450 ms after the album opens, and 950 ms later puts the cover it turned under the other leaves: on its
@@ -294,20 +306,20 @@ var PSHOTS = [
   { name: 'p-window', dom: true, setup: async () => { world({ S: OCT, tod: 0.45, fov: 55, mode: 'window', lamp: false }); near(0.01); T.winOpen.target = T.winOpen.v = 1;
       await phFonts(); await phPrints(['chestnut']);
       PH.F = { film: 'svema', n: 1, set: { t: 125, N: 11, auto: true }, d: 24.4, up: [0.9, 1.2], ev: [[3.0, 'clack'], [3.45, 'wind']] };
-      PH.D = { dim: 3.9, prints: [{ id: 'chestnut', at: 4.0, x: 50, y: 45, w: 40, r: -2 }] }; },
+      PH.D = { dim: 3.9, prints: [{ id: 'chestnut', at: 4.0, x: 50, y: 45, w: 40, r: -2, tall: [50, 40, 86] }] }; },
     cam(u){ const t = pt(u); phFinder(t, PH.F); phDeal(t, PH.D); return aimAt(V(5.4, 8.9, -150.28), V(10.6, 10.2, -137), t); } },
 
   // ---------------- DAY ----------------
   // under the chestnut, looking up the trunk into the gold: the shutter; the print on Svema, then the same on ORWO beside it
   { name: 'p-tree', dom: true, warm: 60, setup: async () => { world({ S: OCT, tod: 0.5, fov: 50 }); near(0.05); await phFonts(); await phPrints(['tree-bw', 'tree-c']);
       PH.F = { film: 'svema', n: 2, set: { t: 125, N: 11, auto: true }, d: 8.96, up: [0.3, 0.6], ev: [[1.5, 'clack'], [1.9, 'wind']] };
-      PH.D = { dim: 2.4, prints: [{ id: 'tree-bw', at: 2.5, x: 29, y: 44, w: 36, r: -3, film: true }, { id: 'tree-c', at: 3.5, x: 71, y: 44, w: 36, r: 2.5, film: true }] }; },
+      PH.D = { dim: 2.4, prints: [{ id: 'tree-bw', at: 2.5, x: 29, y: 44, w: 36, r: -3, film: true, tall: [46, 23, 70] }, { id: 'tree-c', at: 3.5, x: 71, y: 44, w: 36, r: 2.5, film: true, tall: [54, 58, 70] }] }; },
     cam(u){ const t = pt(u); phFinder(t, PH.F); phDeal(t, PH.D); return aimAt(V(6.4, 1.62, -129.6), V(12, 7.2, -137), t); } },
   // the cat sitting on the garage roof; it gets up and goes along the roof while I am still framing it; the shutter, late; the print: its tail
   { name: 'p-cat', dom: true, setup: async () => { world({ S: OCT, tod: 0.53, fov: 50 }); near(0.05); await phFonts(); await phPrints(['cat']); const E = -12.15;
       catPlan(() => { catStart(roofAt(-104.6, E), Math.PI / 2 + 0.25, 'sit', 'roofs'); T.catPose('sit', 1.7); T.catRoute(roofAt(-104.6, E), roofAt(-111, E), 1.0); T.catPose('sit', 30); });
       PH.F = { film: 'svema', n: 3, set: { t: 125, N: 11, auto: true }, d: 8.99, up: [0.25, 0.55], ev: [[3.0, 'clack'], [3.45, 'wind']] };
-      PH.D = { dim: 3.9, prints: [{ id: 'cat', at: 4.0, x: 50, y: 47, w: 40, r: 2 }] }; },
+      PH.D = { dim: 3.9, prints: [{ id: 'cat', at: 4.0, x: 50, y: 47, w: 40, r: 2, tall: [50, 40, 86] }] }; },
     cam(u){ const t = pt(u); catAt(t); phFinder(t, PH.F); phDeal(t, PH.D); return aimAt(V(-9.9, 1.62, -104.05), V(-12.15, 2.62, -104.6), t); } },
   // I kick the trunk: the thump, the conkers and the leaves down, and the birds out of the crown all at once; the Zenit up as they go, the
   // shutter; down again, watching them away over the yard
@@ -336,11 +348,11 @@ var PSHOTS = [
   { name: 'p-chess', dom: true, setup: async () => { world({ S: OCT, tod: 0.5, fov: 50, mode: 'window', lamp: false }); near(0.01); T.CHESS.reset && T.CHESS.reset(); await phFonts(); await phPrints(['chess-35', 'chess-11']);
       PH.F = { film: 'svema', n: 5, set: { t: 30, N: 3.5, auto: false, ring: 17 }, d: 0.8, braced: true, up: [0, 0.2],
         ev: [[0.25, 'ring', 13], [0.5, 'ring', 9], [0.75, 'ring', 5], [1.0, 'clack'], [1.4, 'wind'], [2.0, 'N', 4], [2.25, 'N', 5.6], [2.5, 'N', 8], [2.75, 'N', 11], [3.0, 't', 'B'], [3.5, 'bopen'], [4.0, 'bclose'], [4.45, 'wind']] };
-      PH.D = { dim: 4.9, prints: [{ id: 'chess-35', at: 5.0, x: 29, y: 43, w: 36, r: -2.5, ex: true }, { id: 'chess-11', at: 5.6, x: 71, y: 43, w: 36, r: 2, ex: true }] }; },
+      PH.D = { dim: 4.9, prints: [{ id: 'chess-35', at: 5.0, x: 29, y: 43, w: 36, r: -2.5, ex: true, tall: [46, 23, 70] }, { id: 'chess-11', at: 5.6, x: 71, y: 43, w: 36, r: 2, ex: true, tall: [54, 58, 70] }] }; },
     cam(u){ const t = pt(u); phFinder(t, PH.F); phDeal(t, PH.D); const c = T.desk.views.chess.t; return aimAt(V(c.x + 0.43, c.y + 0.16, c.z + 0.42), V(c.x - 0.03, c.y + 0.03, c.z - 0.03), t, 0.5); } },
   // three prints dealt onto the album's black card, one to a bar: pale, dark, shaken. The film's line
   { name: 'p-bad', dom: true, setup: async () => { world({ S: OCT, tod: 0.55, fov: 50, mode: 'window', lamp: false }); near(0.01); await phFonts(); await phPrints(['pale', 'dark', 'shaken']);
-      PH.D = { bg: -1, prints: [{ id: 'pale', at: 0.2, x: 21, y: 40, w: 28, r: -4, ex: true }, { id: 'dark', at: 1.2, x: 50, y: 37, w: 28, r: 1.5, ex: true }, { id: 'shaken', at: 2.2, x: 79, y: 41, w: 28, r: 4, ex: true }] }; },
+      PH.D = { bg: -1, prints: [{ id: 'pale', at: 0.2, x: 21, y: 40, w: 28, r: -4, ex: true, tall: [44, 16, 48] }, { id: 'dark', at: 1.2, x: 50, y: 37, w: 28, r: 1.5, ex: true, tall: [56, 40, 48] }, { id: 'shaken', at: 2.2, x: 79, y: 41, w: 28, r: 4, ex: true, tall: [44, 64, 48] }] }; },
     cam(u){ const t = pt(u); phDeal(t, PH.D); return look(V(5.4, 8.8, -153), V(5.4, 8.6, -150)); } },
 
   // ---------------- NIGHT, ON B ----------------
@@ -352,19 +364,19 @@ var PSHOTS = [
   // under the street lamps, B held a second and a half in my hands, the counter running; the print: the lamps drawn in loops. The game's line
   { name: 'p-hand', dom: true, setup: async () => { world({ S: OCT, tod: 0.9, fov: 52 }); near(0.05); await phFonts(); await phPrints(['stabu']);
       PH.F = { film: 'svema', n: 10, set: { t: 'B', N: 3.5, auto: false, ring: 24 }, d: 158, up: [0.2, 0.5], ev: [[1.0, 'bopen'], [2.5, 'bclose'], [3.0, 'wind']] };
-      PH.D = { dim: 3.4, prints: [{ id: 'stabu', at: 3.5, x: 50, y: 46, w: 40, r: -1.5 }] }; },
+      PH.D = { dim: 3.4, prints: [{ id: 'stabu', at: 3.5, x: 50, y: 46, w: 40, r: -1.5, tall: [50, 40, 86] }] }; },
     cam(u){ const t = pt(u); phFinder(t, PH.F); phDeal(t, PH.D); return aimAt(V(-14, 1.62, -36.6), V(20, 6.2, -37.6), t); } },
   // at my window at night, rested on the sill: B held four seconds (the music holds its breath), the counter running in the dark of the
   // finder; the print: the yard by night, sharp
   { name: 'p-sill', dom: true, setup: async () => { world({ S: OCT, tod: 0.9, fov: 55, mode: 'window', lamp: false }); near(0.01); T.winOpen.target = T.winOpen.v = 1; await phFonts(); await phPrints(['yard']);
       PH.F = { film: 'svema', n: 11, set: { t: 'B', N: 3.5, auto: false, ring: 21 }, d: 4.87, braced: true, up: [0.4, 0.7], ev: [[2.0, 'bopen'], [6.0, 'bclose'], [6.5, 'wind']] };
-      PH.D = { dim: 6.9, prints: [{ id: 'yard', at: 7.0, x: 50, y: 45, w: 42, r: 1.5, push: 0.03 }] }; },
+      PH.D = { dim: 6.9, prints: [{ id: 'yard', at: 7.0, x: 50, y: 45, w: 42, r: 1.5, push: 0.03, tall: [50, 40, 86] }] }; },
     cam(u){ const t = pt(u); phFinder(t, PH.F); phDeal(t, PH.D); return look(V(5.38, 8.8, -150.3), V(11.5, 5.0, -128)); } },
   // lying in the grass by the fire, on ORWO: B, a second; the print in colour
   { name: 'p-fire', dom: true, warm: 90, setup: async () => { world({ S: OCT, tod: 0.885, fov: 50 }); near(0.03); await phFonts(); await phPrints(['fire']);
       const F = T.fire; T.nutsHeld = 12; F.on = F.lit = true; F.t = 20; F.flameK = 1; F.emberK = 1; F.roastT = 999; for (let i = 0; i < 200; i++) T.updateFire(1 / 30, i / 30, 0);
       PH.F = { film: 'orwo', n: 2, set: { t: 'B', N: 3.5, auto: false, ring: 17 }, d: 2.14, braced: true, up: [0.2, 0.5], ev: [[1.0, 'bopen'], [2.0, 'bclose'], [2.5, 'wind']] };
-      PH.D = { dim: 2.9, prints: [{ id: 'fire', at: 3.0, x: 50, y: 46, w: 40, r: -2 }] }; },
+      PH.D = { dim: 2.9, prints: [{ id: 'fire', at: 3.0, x: 50, y: 46, w: 40, r: -2, tall: [50, 40, 86] }] }; },
     cam(u){ const t = pt(u); phFinder(t, PH.F); phDeal(t, PH.D); return look(V(6.72, 0.32, -127.55), V(7.85, 0.62, -129.55)); } },
 
   // ---------------- THAT NIGHT ----------------

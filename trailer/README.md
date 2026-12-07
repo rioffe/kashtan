@@ -673,7 +673,9 @@ the prints pegged on a line to dry. The morning after, the album: it opens, its 
   and dial sounds). The distance shows as the game shows it: by the table where the lens finds the middle, dimmed, and by
   hand where the focusing ring is, the finder as soft as it leaves the middle and darker as the lens is stopped down. The
   prints are dealt over it on the album's own card; the album is the game's, filled with the film's prints and its
-  leaves turned by the shot.
+  leaves turned by the shot. An upright frame (1080×1920) has the prints laid out for it: one alone most of the width,
+  two or three one above another, their film and settings lines larger; the open album as wide as the frame, and the
+  birds' caption larger.
 - **The darkroom is the film's own**, built in my room for the night and taken away after: the plaid blanket over the
   window, the enlarger on the table with its beam and the negative's picture on the easel, three trays (the print in
   the developer a shader that brings the picture up out of the white, the darks first), the tongs, and the drying line
