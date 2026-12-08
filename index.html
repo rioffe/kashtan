@@ -11046,7 +11046,7 @@ const BIKE = (() => { const up = new V3(0, 1, 0), X = new V3(1, 0, 0), Z = new V
       digits.push((x, y, zz) => ks(ks(ks(knuckle(x, y, zz), bones[0](x, y, zz), 0.004), bones[1](x, y, zz), 0.0022), bones[2](x, y, zz), 0.0022)); }
     // the palm filled out behind the grip, the heel of the hand down its back on the little finger's side, the wrist, the ball of the thumb
     palm.push(cap(P(-0.03, 0.021, -0.017), P(-0.03, 0.021, 0.016), 0.0128), cap(P(-0.041, 0.021, 0.019), P(-0.027, 0.006, 0.021), 0.0112, 0.0102),
-      cap(P(-0.052, 0.032, -0.006), P(-0.08, 0.046, -0.008), 0.0165, 0.0158), cap(P(-0.052, 0.032, 0.007), P(-0.08, 0.046, 0.004), 0.0165, 0.0158),
+      cap(P(-0.052, 0.030, -0.006), P(-0.074, 0.030, -0.008), 0.019, 0.0155), cap(P(-0.052, 0.030, 0.007), P(-0.074, 0.030, 0.004), 0.019, 0.0155),   // (the wrist, running straight back along the forearm's own line and a shade fuller than the tube's wrist, so the tube ends inside it and no steering can open a gap)
       cap(P(-0.045, 0.026, -0.021), P(-0.034, 0.009, -0.028), 0.0125, 0.0112), cap(P(-0.046, 0.021, -0.029), P(-0.031, -0.003, -0.037), 0.0118, 0.0103));   // (the last: the thumb's bone in the palm)
     { const t0 = P(-0.031, -0.003, -0.037), t1 = P(-0.012, -0.024, -0.035), t2 = P(0.007, -0.031, -0.031), a = cap(t0, t1, 0.0098, 0.009), b = cap(t1, t2, 0.009, 0.0082), k = cap(t0, t0, 0.0104);
       digits.push((x, y, z) => ks(ks(k(x, y, z), a(x, y, z), 0.003), b(x, y, z), 0.0022)); }   // the thumb, under the grip
@@ -11113,7 +11113,7 @@ const BIKE = (() => { const up = new V3(0, 1, 0), X = new V3(1, 0, 0), Z = new V
         pa.setXYZ(q, p.x + (u.x * c * ra + v.x * sn * rb), p.y + (u.y * c * ra + v.y * sn * rb), p.z + (u.z * c * ra + v.z * sn * rb));
         nn.copy(u).multiplyScalar(c / ra).addScaledVector(v, sn / rb).normalize(); na.setXYZ(q, nn.x, nn.y, nn.z); } }
     pa.needsUpdate = na.needsUpdate = true; m.geometry.computeBoundingSphere(); };
-  const ARM_UP = [[0, 0.038, 0.038], [0.35, 0.033, 0.033], [1, 0.0285, 0.0285]], ARM_LO = [[0, 0.027, 0.026], [0.3, 0.0285, 0.0245], [0.75, 0.0245, 0.019], [1, 0.0235, 0.0175]], ARM_IN = [[0, 0.0235, 0.0175], [0.55, 0.0235, 0.0175], [1, 0.016, 0.0112]];   // (the wrist a shade fuller than the hand's own, then tapering away inside it)
+  const ARM_UP = [[0, 0.038, 0.038], [0.35, 0.033, 0.033], [1, 0.0285, 0.0285]], ARM_LO = [[0, 0.027, 0.026], [0.3, 0.0285, 0.0245], [0.6, 0.027, 0.020], [1, 0.027, 0.0175]], ARM_IN = [[0, 0.027, 0.0175], [0.35, 0.012, 0.0105], [1, 0.009, 0.008]];   // (the forearm at the wrist in the hand's own section, the two skins crossing tangent, then running on thin inside the palm)
   const LEG_UP = [[0, 0.062, 0.062], [0.4, 0.056, 0.056], [1, 0.045, 0.045]], LEG_LO = [[0, 0.043, 0.043], [0.3, 0.045, 0.042], [0.8, 0.033, 0.031], [1, 0.03, 0.03]], LEG_HEM = [[0, 0.03, 0.03], [1, 0.031, 0.031]];   // (LEG_HEM: on past the ankle, for the trousers' hem)
   const meQ = new THREE.Quaternion(), ZL = new V3(0, 0, 1);
   sleeveM.side = trouserM.side = THREE.DoubleSide;   // (the inside of a cuff)
@@ -11200,7 +11200,7 @@ const BIKE = (() => { const up = new V3(0, 1, 0), X = new V3(1, 0, 0), Z = new V
   // the rest of me: the pelvis on the saddle, the torso leaning a little forward over the bars, the shoulders; the neck and the head drawn
   // only into the shadows (the eye is inside it), with hair, or in the cold the fur hat with its ear flaps tied up
   const ghost = new THREE.MeshBasicMaterial({ color: '#e0aa88', colorWrite: false, depthWrite: false });
-  const SHO = sd => P(EYE.x - 0.055, EYE.y - 0.168, sd * 0.145);   // (the shoulders: the sleeves grow out of them)
+  const SHO = sd => P(EYE.x - 0.11, EYE.y - 0.195, sd * 0.138);   // (the shoulders: the sleeves grow out of them; low at the chest's side and over the hips, not hunched up at the neck)
   // the torso and the shoulders as one smooth skin (the shirt, the jacket): the trunk leaning a little forward over the bars, the shoulders
   // rounding off out of it, sloping up to the neck; the sleeves grow out of the shoulders' balls. Built the first time it's needed, once
   // for the shirt and once for the jacket (fuller)
@@ -11226,9 +11226,9 @@ const BIKE = (() => { const up = new V3(0, 1, 0), X = new V3(1, 0, 0), Z = new V
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setIndex(idx); return g; };
   const ksm = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - h * h * k * 0.25; };
   const TORSO_PROF = [[0, -0.02], [0.112, -0.016], [0.121, 0.04], [0.126, 0.12], [0.138, 0.2], [0.146, 0.25], [0.139, 0.282], [0.1, 0.305], [0.052, 0.316], [0, 0.318]].map(([r, y]) => [r * 0.86, y / 0.318]);   // (a twelve-year-old's chest: 25 cm across, 16 deep)
-  const SHO_R = 0.044, torsoGeos = {};
+  const SHO_R = 0.041, torsoGeos = {};
   const torsoGeo = (cold) => { const key = cold ? 'cold' : 'warm'; if (torsoGeos[key]) return torsoGeos[key]; const T0 = performance.now(), puff = cold ? 1.08 : 1, rS = cold ? SHO_R * 1.12 : SHO_R;
-    const W = P(SC.x + 0.018, SC.y + 0.13), N = P(EYE.x - 0.062, EYE.y - 0.13), a = N.clone().sub(W), L = a.length(); a.normalize(); const f = new V3(a.y, -a.x, 0), DEP = 0.62;
+    const W = P(SC.x + 0.018, SC.y + 0.13), N = P(EYE.x - 0.105, EYE.y - 0.135), a = N.clone().sub(W), L = a.length(); a.normalize(); const f = new V3(a.y, -a.x, 0), DEP = 0.62;
     const PR = TORSO_PROF, R = t => { if (t <= PR[0][1] || t >= PR[PR.length - 1][1]) return 0; let i = 0; while (t > PR[i + 1][1]) i++;   // (the profile, smoothed through its points)
       const u = (t - PR[i][1]) / (PR[i + 1][1] - PR[i][1]), r0 = PR[Math.max(0, i - 1)][0], r1 = PR[i][0], r2 = PR[i + 1][0], r3 = PR[Math.min(PR.length - 1, i + 2)][0];
       return Math.max(0, 0.5 * (2 * r1 + (r2 - r0) * u + (2 * r0 - 5 * r1 + 4 * r2 - r3) * u * u + (3 * r1 - r0 - 3 * r2 + r3) * u * u * u)) * puff; };
@@ -11247,9 +11247,9 @@ const BIKE = (() => { const up = new V3(0, 1, 0), X = new V3(1, 0, 0), Z = new V
     const pelvis = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 12), trouserM); pelvis.position.set(SC.x + 0.005, SC.y + 0.095, 0); pelvis.scale.set(0.09, 0.072, 0.112); pelvis.castShadow = true; me.add(pelvis);
     { const m = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 14), trouserM); m.position.set(SC.x - 0.064, SC.y + 0.088, 0); m.scale.set(0.088, 0.046, 0.098); m.castShadow = true; me.add(m); }   // the seat, low on the saddle's broad back and out to its edge (the saddle's back no longer showing behind me), sloping up into the pelvis
     const shoulders = [];   // (in the torso's skin now)
-    const head = new THREE.Group(); head.position.set(EYE.x - 0.058, EYE.y + 0.018, 0); head.rotation.z = -0.12; me.add(head);
+    const head = new THREE.Group(); head.position.set(EYE.x - 0.088, EYE.y + 0.042, 0); head.rotation.z = -0.05; me.add(head);
     const part = (geo, x = 0, y = 0, z = 0, sx = 1, sy = 1, sz = 1) => { const m = new THREE.Mesh(geo, ghost); m.position.set(x, y, z); m.scale.set(sx, sy, sz); m.castShadow = true; head.add(m); return m; };
-    part(new THREE.CylinderGeometry(0.042, 0.045, 0.12, 14), -0.012, -0.12, 0);   // the neck
+    part(new THREE.CylinderGeometry(0.040, 0.047, 0.17, 14), -0.010, -0.145, 0);   // the neck, long enough to show between the shoulders and the head
     part(new THREE.SphereGeometry(1, 22, 16), 0, 0, 0, 0.098, 0.112, 0.084);   // the head
     part(new THREE.SphereGeometry(1, 10, 8), 0.094, -0.012, 0, 0.018, 0.024, 0.014); part(new THREE.SphereGeometry(1, 10, 8), 0.07, -0.06, 0, 0.04, 0.03, 0.05);   // the nose, the chin
     for (const sd of [-1, 1]) part(new THREE.SphereGeometry(1, 10, 8), -0.008, 0.0, sd * 0.084, 0.024, 0.032, 0.012);   // the ears
@@ -11418,8 +11418,8 @@ const BIKE = (() => { const up = new V3(0, 1, 0), X = new V3(1, 0, 0), Z = new V
       span(lg.sock, ank.clone().add(P(0, -0.02, 0)), ank.clone().add(P(0, 0.05, 0)));
       lg.shoe.position.copy(foot.clone().add(P(0, 0.012, 0))); lg.shoe.rotation.set(0, 0, 0); }
     for (const am of arms){ const h = hands[am.s > 0 ? 1 : 0], sh = SHO(am.s); me.getWorldQuaternion(meQ).invert();
-      const Win = toMe(h.localToWorld(P(-0.058, 0.035, -0.002))), Wst = toMe(h.localToWorld(P(-0.1, 0.056, -0.002))), ax = Win.clone().sub(Wst).normalize(), zh = new V3().setFromMatrixColumn(h.matrixWorld, 2).applyQuaternion(meQ).normalize();   // (the hand's own line at its wrist, and across it)
-      const hint = Wst.clone().addScaledVector(ax, -0.2).sub(sh).normalize().multiplyScalar(0.65).addScaledVector(P(-0.3, -0.6, am.s).normalize(), 0.35), elb = ik(sh, Wst, 0.25, 0.2, hint);   // (the elbow where the forearm lines up with the hand, near enough)
+      const Win = toMe(h.localToWorld(P(-0.028, 0.030, 0.000))), Wst = toMe(h.localToWorld(P(-0.052, 0.030, 0.000))), ax = Win.clone().sub(Wst).normalize(), zh = new V3().setFromMatrixColumn(h.matrixWorld, 2).applyQuaternion(meQ).normalize();   // (the hand's own wrist, and the line into the palm along the wrist's own axis, so the forearm meets it without a step)
+      const hint = P(-0.3, -0.62, am.s * 0.18), elb = ik(sh, Wst, 0.25, 0.2, hint);   // (the elbow down and behind the shoulder-wrist line, so the upper arm hangs by the side and the forearm runs on to the bars)
       const Ap = limbPath(sh.clone(), elb, Wst, ARM_UP, ARM_LO, 0.05, ax, zh, Win, ARM_IN);
       const cuff = st.summer ? Ap.sA * 0.45 : st.cold ? Ap.sW - 0.022 : Ap.sJ + (Ap.sW - Ap.sJ) * 0.25;   // (a T-shirt's short sleeve; the shirt's rolled up below the elbow; the jacket's to the wrist)
       fillTube(am.clothT, Ap, 0, cuff, st.cold ? 0.011 : 0.006, 0.004); fillTube(am.skinT, Ap, Math.max(0, cuff - 0.04), Ap.sEnd, 0, 0); }
