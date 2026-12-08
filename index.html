@@ -11200,7 +11200,8 @@ const BIKE = (() => { const up = new V3(0, 1, 0), X = new V3(1, 0, 0), Z = new V
   // the rest of me: the pelvis on the saddle, the torso leaning a little forward over the bars, the shoulders; the neck and the head drawn
   // only into the shadows (the eye is inside it), with hair, or in the cold the fur hat with its ear flaps tied up
   const ghost = new THREE.MeshBasicMaterial({ color: '#e0aa88', colorWrite: false, depthWrite: false });
-  const SHO = sd => P(EYE.x - 0.11, EYE.y - 0.195, sd * 0.138);   // (the shoulders: the sleeves grow out of them; low at the chest's side and over the hips, not hunched up at the neck)
+  let standing = false;
+  const SHO = sd => standing ? P(-0.075, 1.205, sd * 0.140) : P(EYE.x - 0.11, EYE.y - 0.195, sd * 0.138);   // (the shoulders: the sleeves grow out of them; low at the chest's side and over the hips, not hunched up at the neck; standing (?stand), at the sides of an upright trunk)
   // the torso and the shoulders as one smooth skin (the shirt, the jacket): the trunk leaning a little forward over the bars, the shoulders
   // rounding off out of it, sloping up to the neck; the sleeves grow out of the shoulders' balls. Built the first time it's needed, once
   // for the shirt and once for the jacket (fuller)
@@ -11227,8 +11228,8 @@ const BIKE = (() => { const up = new V3(0, 1, 0), X = new V3(1, 0, 0), Z = new V
   const ksm = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - h * h * k * 0.25; };
   const TORSO_PROF = [[0, -0.02], [0.112, -0.016], [0.121, 0.04], [0.126, 0.12], [0.138, 0.2], [0.146, 0.25], [0.139, 0.282], [0.1, 0.305], [0.052, 0.316], [0, 0.318]].map(([r, y]) => [r * 0.86, y / 0.318]);   // (a twelve-year-old's chest: 25 cm across, 16 deep)
   const SHO_R = 0.041, torsoGeos = {};
-  const torsoGeo = (cold) => { const key = cold ? 'cold' : 'warm'; if (torsoGeos[key]) return torsoGeos[key]; const T0 = performance.now(), puff = cold ? 1.08 : 1, rS = cold ? SHO_R * 1.12 : SHO_R;
-    const W = P(SC.x + 0.018, SC.y + 0.13), N = P(EYE.x - 0.105, EYE.y - 0.135), a = N.clone().sub(W), L = a.length(); a.normalize(); const f = new V3(a.y, -a.x, 0), DEP = 0.62;
+  const torsoGeo = (cold, std) => { const key = (cold ? 'cold' : 'warm') + (std ? 's' : ''); if (torsoGeos[key]) return torsoGeos[key]; const T0 = performance.now(), puff = cold ? 1.08 : 1, rS = cold ? SHO_R * 1.12 : SHO_R;
+    const W = std ? P(-0.015, 0.93) : P(SC.x + 0.018, SC.y + 0.13), N = std ? P(-0.055, 1.245) : P(EYE.x - 0.105, EYE.y - 0.135), a = N.clone().sub(W), L = a.length(); a.normalize(); const f = new V3(a.y, -a.x, 0), DEP = 0.62;
     const PR = TORSO_PROF, R = t => { if (t <= PR[0][1] || t >= PR[PR.length - 1][1]) return 0; let i = 0; while (t > PR[i + 1][1]) i++;   // (the profile, smoothed through its points)
       const u = (t - PR[i][1]) / (PR[i + 1][1] - PR[i][1]), r0 = PR[Math.max(0, i - 1)][0], r1 = PR[i][0], r2 = PR[i + 1][0], r3 = PR[Math.min(PR.length - 1, i + 2)][0];
       return Math.max(0, 0.5 * (2 * r1 + (r2 - r0) * u + (2 * r0 - 5 * r1 + 4 * r2 - r3) * u * u + (3 * r1 - r0 - 3 * r2 + r3) * u * u * u)) * puff; };
@@ -11244,7 +11245,7 @@ const BIKE = (() => { const up = new V3(0, 1, 0), X = new V3(1, 0, 0), Z = new V
   const body = (() => { const W = P(SC.x + 0.018, SC.y + 0.13), N = P(EYE.x - 0.062, EYE.y - 0.13), d = N.clone().sub(W), L = d.length(), ang = Math.atan2(d.x, d.y);
     const prof = [[0, -0.02], [0.112, -0.016], [0.121, 0.04], [0.126, 0.12], [0.138, 0.2], [0.146, 0.25], [0.139, 0.282], [0.1, 0.305], [0.052, 0.316], [0, 0.318]].map(([r, y]) => [r * 0.86, y]);   // (a twelve-year-old's chest: 25 cm across, 16 deep)
     const torso = new THREE.Mesh(new THREE.BufferGeometry(), sleeveM); torso.castShadow = true; me.add(torso);   // (its skin made when it's first needed)
-    const pelvis = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 14), trouserM); pelvis.position.set(SC.x - 0.019, SC.y + 0.062, 0); pelvis.scale.set(0.145, 0.068, 0.108); pelvis.castShadow = true; me.add(pelvis);   // (hips and seat as one smooth mass, as clothing carries them: its top under the shirt's hem, the thighs coming out of its lower sides, the saddle's broad back covered and its tip the only thing showing behind)
+    const pelvis = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 14), trouserM); pelvis.position.set(SC.x - 0.019, 0.915, 0); pelvis.scale.set(0.066, 0.072, 0.141); pelvis.castShadow = true; me.add(pelvis);   // (hips and seat as one smooth mass, as clothing carries them: its top under the shirt's hem, the thighs coming out of its lower sides, the saddle's broad back covered and its tip the only thing showing behind)
     const shoulders = [];   // (in the torso's skin now)
     const head = new THREE.Group(); head.position.set(EYE.x - 0.088, EYE.y + 0.042, 0); head.rotation.z = -0.05; me.add(head);
     const part = (geo, x = 0, y = 0, z = 0, sx = 1, sy = 1, sz = 1) => { const m = new THREE.Mesh(geo, ghost); m.position.set(x, y, z); m.scale.set(sx, sy, sz); m.castShadow = true; head.add(m); return m; };
@@ -11268,7 +11269,7 @@ const BIKE = (() => { const up = new V3(0, 1, 0), X = new V3(1, 0, 0), Z = new V
   const blocked = (x, z) => (!inHome(x, z, 0.35) ? !onStreet(x, z, 0.35) : x < -33.6 || x > 33.6 || z < BZ + 0.85) || surf(x, z) > 0.25 || (x > GX0 - 0.45 && z > -126.6 && z < WOOD.zb - 0.3)   // (the garden fence: the plots, their flower beds)
     || Math.hypot(x - TREE.x, z - TREE.z) < 0.95 || Math.hypot(x - ROWAN.x, z - ROWAN.z) < 0.35 || Math.hypot(x - FIRE.x, z - FIRE.z) < 0.8
     || benchIn(x, z, 0.3) || lilacData.some(L => Math.hypot(x - L.p.x, z - L.p.z) < 0.8 * L.s) || SNOWMEN.some(s => s.build > 0.05 && s.melt < 0.92 && Math.hypot(x - s.g.position.x, z - s.g.position.z) < s.R[0] * Math.min(1, s.build * 1.5) * (1 - 0.7 * s.melt) + 0.12);
-  const st = { riding: false, v: 0, steer: 0, head: Math.PI, lean: 0, crank: 0, roll: 0, x: 0, z: 0, bob: 0, tick: 0, pedal: 0, bump: 0 };
+  const st = { riding: false, v: 0, steer: 0, head: Math.PI, lean: 0, crank: 0, roll: 0, x: 0, z: 0, bob: 0, tick: 0, pedal: 0, bump: 0, inPlace: false };
   const pose = (steerA) => { steer.quaternion.setFromAxisAngle(axis.clone().negate(), steerA); };
   const park = () => { root.position.set(0, 0, 0); root.rotation.set(0, 0, 0); pose(LEAN.steer); root.rotation.set(LEAN.rx, LEAN.ry, 0); root.updateMatrixWorld(true);
     const bb = new THREE.Box3().setFromObject(frame, true), x = DOOR.x + 1.95, z = BZ + 0.015 - bb.min.z; root.position.set(x, -bb.min.y + kerbY(x, z), z); drive(0.6); me.visible = false; for (const h of hands) h.visible = false; st.riding = false; };   // (on the strip along the wall)
@@ -11397,12 +11398,16 @@ const BIKE = (() => { const up = new V3(0, 1, 0), X = new V3(1, 0, 0), Z = new V
     const dh = st.v * Math.tan(st.steer) / L * dt; st.head += dh; cam.yaw += dh;
     const fx = -Math.sin(st.head), fz = -Math.cos(st.head), nx = st.x + fx * st.v * dt, nz = st.z + fz * st.v * dt;
     const ahead = Math.sign(st.v || 1) > 0 ? 0.7 : -0.6;
-    if (!blocked(nx + fx * ahead, nz + fz * ahead) && !blocked(nx - fx * ahead * 0.85, nz - fz * ahead * 0.85)){ st.x = nx; st.z = nz; }
-    else if (Math.abs(st.v) > 0.05){ const bx = nx + fx * ahead, bz = nz + fz * ahead; if (!inHome(bx, bz, 0.3) && (bx < TOWN.x0 + 0.4 || bx > TOWN.x1 - 0.4 || bz < TOWN.z0 + 0.4 || bz > TOWN.z1 - 0.4) && clock.elapsedTime - (st.limitT ?? -99) > 9){ st.limitT = clock.elapsedTime; caption("That's as far as I was allowed to go: five blocks from home, no further.", 3.5); }   // (the edge of where I could go)
-      if (Math.abs(st.v) > 1.2) sfx.thunk(Math.min(0.3, Math.abs(st.v) * 0.05)); st.v *= -0.15; st.bump = 0.3; }
+    if (st.inPlace){ st.crank -= dt * 2.0 / (Rw * SCL) / 2.4; }   // (treadmill: the cranks turn, the bike stays put)
+    else {
+      if (!blocked(nx + fx * ahead, nz + fz * ahead) && !blocked(nx - fx * ahead * 0.85, nz - fz * ahead * 0.85)){ st.x = nx; st.z = nz; }
+      else if (Math.abs(st.v) > 0.05){ const bx = nx + fx * ahead, bz = nz + fz * ahead; if (!inHome(bx, bz, 0.3) && (bx < TOWN.x0 + 0.4 || bx > TOWN.x1 - 0.4 || bz < TOWN.z0 + 0.4 || bz > TOWN.z1 - 0.4) && clock.elapsedTime - (st.limitT ?? -99) > 9){ st.limitT = clock.elapsedTime; caption("That's as far as I was allowed to go: five blocks from home, no further.", 3.5); }   // (the edge of where I could go)
+        if (Math.abs(st.v) > 1.2) sfx.thunk(Math.min(0.3, Math.abs(st.v) * 0.05)); st.v *= -0.15; st.bump = 0.3; }
+      if (pedal) st.crank -= st.v / (Rw * SCL) / 2.4 * dt; else if (brake && st.v > 0.05) st.crank += dt * 0.6 * Math.max(0, 0.25 - (st.pedal += dt)); if (!brake) st.pedal = 0;
+    }
     const targ = -Math.atan(st.v * st.v * Math.tan(st.steer) / (9.8 * L)); st.lean += (clamp(targ, -0.5, 0.5) - st.lean) * Math.min(1, dt * 5);
-    if (pedal) st.crank -= st.v / (Rw * SCL) / 2.4 * dt; else if (brake && st.v > 0.05) st.crank += dt * 0.6 * Math.max(0, 0.25 - (st.pedal += dt)); if (!brake) st.pedal = 0;
-    rearW.rotation.z -= st.v / (Rw * SCL) * dt; frontW.rotation.z -= st.v / (Rw * SCL) * dt; drive(st.crank);
+    const ws = st.inPlace ? 2.0 : st.v;
+    rearW.rotation.z -= ws / (Rw * SCL) * dt; frontW.rotation.z -= ws / (Rw * SCL) * dt; drive(st.crank);
     pose(st.steer); st.bump = Math.max(0, st.bump - dt);
     const ky = kerbY(st.x, st.z); if (Math.abs(ky - (st.ky ?? 0)) > 0.06 && Math.abs(st.v) > 0.3) st.bump = Math.max(st.bump, 0.22); st.ky = (st.ky ?? 0) + (ky - (st.ky ?? 0)) * Math.min(1, dt * 16);   // (up the kerb and down it, with a jolt)
     root.position.set(st.x, st.ky, st.z); root.rotation.set(st.lean, st.head + Math.PI / 2, 0); root.updateMatrixWorld(true);
@@ -11430,12 +11435,46 @@ const BIKE = (() => { const up = new V3(0, 1, 0), X = new V3(1, 0, 0), Z = new V
   const seasonWear = () => { const cold = S < 0.95 || S > 3.4, summer = S > 1.7 && S < 2.95; st.cold = cold;   // a T-shirt and shorts in summer, a jacket and trousers otherwise
     trouserM.color.set(summer ? '#30406a' : '#2a3048'); sleeveM.color.set(cold ? '#3a4a3a' : '#c8b896');
     st.summer = summer; const warm = Math.floor(S) % 4 === 1 || Math.floor(S) % 4 === 2; for (const lg of legs){ lg.shoe.userData.v.keds.visible = warm; lg.shoe.userData.v.boots.visible = !warm; }   // (Keds in spring and summer, boots in autumn and winter)
-    body.torso.geometry = torsoGeo(cold); body.hat.visible = cold; body.hair.visible = !cold; };
+    body.torso.geometry = torsoGeo(cold, standing); body.hat.visible = cold; body.hair.visible = !cold; };
   const pickBike = (e) => { ndc.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); ray.setFromCamera(ndc, camera); const h = ray.intersectObject(frame, true); return h.length && h[0].distance < 4; };
   renderer.domElement.addEventListener('pointerdown', e => { down = { x: e.clientX, y: e.clientY }; });
   renderer.domElement.addEventListener('pointerup', e => { if (mode !== 'walk' || st.riding || !down || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 6) return; if (camera.position.distanceTo(root.position) < 6 && pickBike(e)) mount(); });
   renderer.domElement.addEventListener('pointermove', e => { if (mode !== 'walk' || st.riding || camera.position.distanceTo(root.position) > 6) return; const on = pickBike(e); if (on !== st.hover){ st.hover = on; renderer.domElement.style.cursor = on ? 'pointer' : ''; } });
-  return { get riding(){ return st.riding; }, get roll(){ return st.roll; }, st, root, mount, dismount, step, parkHere, paint, paintDS, set paintEnv(v){ paintEnv = v; }, bell(){ if (st.riding){ sfx.bell(); bellLever.flick(); } }, update(){ bellLever.update(); if (st.riding) seasonWear(); const kd = 0.25 + 0.75 * env.day; paint.envMapIntensity = paintDS.envMapIntensity = paintEnv * kd; chrome.envMapIntensity = badgeM.envMapIntensity = kd; bandM.envMapIntensity = lvM.envMapIntensity = 0.9 * kd; leather.envMapIntensity = 0.3 * kd; }, blocked };
+  // the artificial view (?stand): me standing on the ground, the bike out of the picture, for looking the whole body over; the camera
+  // orbits it as you drag, and the wheel draws it nearer or further
+  const orbitV = { yaw: 0.7, pitch: 0.10, d: 3.4, tx: 0, ty: 0.95, tz: 0 };
+  let od = null;
+  renderer.domElement.addEventListener('pointerdown', e => { if (mode === 'stand' || mode === 'sit') od = { x: e.clientX, y: e.clientY }; });
+  renderer.domElement.addEventListener('pointermove', e => { if (!od || (mode !== 'stand' && mode !== 'sit')) return; orbitV.yaw -= (e.clientX - od.x) * 0.006; orbitV.pitch = clamp(orbitV.pitch + (e.clientY - od.y) * 0.004, -0.35, 1.1); od = { x: e.clientX, y: e.clientY }; });
+  addEventListener('pointerup', () => { od = null; });
+  renderer.domElement.addEventListener('wheel', e => { if (mode !== 'stand' && mode !== 'sit') return; e.preventDefault(); orbitV.d = clamp(orbitV.d * Math.exp(e.deltaY * 0.0012), 1.1, 9); }, { passive: false });
+  const stand = () => { standing = true; me.visible = true;
+    if (!handGeo){ handGeo = buildHand(); for (const h of hands) h.geometry = handGeo; }
+    for (const h of hands){ h.visible = true; h.parent.remove(h); me.add(h); }
+    root.position.set(10.6, kerbY(10.6, -148.3), -148.3); root.rotation.set(0, 0, 0); frame.visible = false;
+    seasonWear();
+    body.pelvis.position.set(-0.010, 0.848, 0); body.pelvis.scale.set(0.066, 0.072, 0.141);
+    body.head.position.set(-0.085, 1.400, 0); body.head.rotation.z = -0.03;
+    for (const lg of legs){ const s = lg.s, hip = P(0.0, 0.86, s * 0.09), ank = P(0.012, 0.095, s * 0.10);
+      const knee = ik(hip, ank, 0.39, 0.38, P(1, 0.1, s * 0.2)), shin = ank.clone().sub(knee).normalize();
+      const Lp = limbPath(hip.clone().addScaledVector(knee.clone().sub(hip).normalize(), -0.02), knee, ank, LEG_UP, LEG_LO, 0.08, null, ZL, ank.clone().addScaledVector(shin, 0.022), LEG_HEM);
+      if (st.summer){ const c = Lp.sA * 0.72; fillTube(lg.clothT, Lp, 0, c, 0.011, 0.006); fillTube(lg.skinT, Lp, c - 0.04, Lp.sW, 0, 0); lg.skinT.visible = true; }   // (shorts, and bare knees)
+      else { fillTube(lg.clothT, Lp, 0, Lp.sEnd, 0.005, 0.022); lg.skinT.visible = false; }
+      lg.hipB.position.copy(Lp.pts[0]); lg.hipB.scale.setScalar(Lp.rad[0][0] + (st.summer ? 0.011 : 0.005));
+      span(lg.sock, ank.clone().add(P(0, -0.02, 0)), ank.clone().add(P(0, 0.05, 0)));
+      lg.shoe.position.set(0.02, 0.030, s * 0.10); lg.shoe.rotation.set(0, 0, 0); }
+    for (const am of arms){ const h = hands[am.s > 0 ? 1 : 0], sh = SHO(am.s);
+      const wr = P(sh.x + 0.030, sh.y - 0.435, sh.z + am.s * 0.028), elb = ik(sh, wr, 0.25, 0.2, P(-0.25, -0.35, am.s * 0.5));
+      const zz = P(0, -1, 0), yy = P(0, 0, am.s), xx = P(am.s, 0, 0);   // (the hand hanging at the side: its grip axis down, the back of the hand out)
+      const q = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(xx, yy, zz));
+      h.quaternion.copy(q); h.position.copy(wr).sub(P(-0.052, 0.030, 0).applyQuaternion(q));
+      const Win = wr.clone().addScaledVector(xx, 0.024);
+      const Ap = limbPath(sh.clone(), elb, wr, ARM_UP, ARM_LO, 0.05, xx, zz, Win, ARM_IN);
+      const cuff = st.summer ? Ap.sA * 0.45 : st.cold ? Ap.sW - 0.022 : Ap.sJ + (Ap.sW - Ap.sJ) * 0.25;
+      fillTube(am.clothT, Ap, 0, cuff, st.cold ? 0.011 : 0.006, 0.004); fillTube(am.skinT, Ap, Math.max(0, cuff - 0.04), Ap.sEnd, 0, 0); }
+    root.updateMatrixWorld(true);
+    Object.assign(orbitV, { tx: root.position.x, ty: root.position.y + 0.95, tz: root.position.z }); };
+  return { get riding(){ return st.riding; }, get roll(){ return st.roll; }, st, root, mount, dismount, step, parkHere, paint, paintDS, set paintEnv(v){ paintEnv = v; }, bell(){ if (st.riding){ sfx.bell(); bellLever.flick(); } }, update(){ bellLever.update(); if (st.riding) seasonWear(); const kd = 0.25 + 0.75 * env.day; paint.envMapIntensity = paintDS.envMapIntensity = paintEnv * kd; chrome.envMapIntensity = badgeM.envMapIntensity = kd; bandM.envMapIntensity = lvM.envMapIntensity = 0.9 * kd; leather.envMapIntensity = 0.3 * kd; }, stand, body, orbitV, blocked };
 })();
 
 /* ============================== Hanukkah ============================== */
@@ -12424,6 +12463,7 @@ addEventListener('keydown', e => {
   if (k === 'KeyX' && mode === 'window'){ sitDesk(!desk.on); return; }
   if (k === 'Escape' || k === 'KeyG'){ goBack(k === 'Escape'); return; }
   if (k === 'KeyZ'){ ZENIT.toggle(); return; }   // (my Zenit up to my eye, and down)
+  if (k === 'KeyI' && (BIKE.riding || mode === 'sit')) BIKE.st.inPlace = !BIKE.st.inPlace;   // (ride in place: the cranks turn, the bike stays)
   if (ZENIT.up && (k === 'Space' || k === 'Enter')){ e.preventDefault(); if (!e.repeat) ZENIT.press(); return; }   // (through the finder: the release, then the wind-on lever; on B, held)
   if (ZENIT.up && ['Comma', 'Period', 'Minus', 'Equal', 'NumpadSubtract', 'NumpadAdd'].includes(k)){ ZENIT.dial(k === 'Comma' || k === 'Period' ? 't' : 'N', k === 'Period' || k === 'Equal' || k === 'NumpadAdd' ? 1 : -1); return; }   // (< > the speed, - + the aperture)
   if (ZENIT.up && (k === 'BracketLeft' || k === 'BracketRight')){ e.stopImmediatePropagation(); ZENIT.dial('s', (k === 'BracketRight' ? 1 : -1) * (e.shiftKey ? 4 : 1)); return; }   // ([ ] the distance, with Shift four steps at a time; the lamps' panel does not see them meanwhile)
@@ -13756,7 +13796,10 @@ function frame(){
         for (let i = 1; i < P.path.length; i++) if (P.off <= P.path[i][0] + 1e-6){ const a = P.path[i - 1], b = P.path[i], k = (P.off - a[0]) / (b[0] - a[0] || 1);
           const x = lerp(a[1], b[1], k), y = lerp(a[2], b[2], k), z = lerp(a[3], b[3], k); camera.position.x = P.p.x + x; camera.position.z = P.p.z + z; camera.position.y += y - P.cur.y; P.cur.set(x, y, z); break; } }   // along the bark, up and down with it
       camera.position.y += Math.sin(t * 0.9) * 0.0015; }
-    if (!(mode === 'window' && desk.on)) camera.rotation.set(cam.pitch, cam.yaw, BIKE.riding ? BIKE.roll : 0);
+    else if (mode === 'stand' || mode === 'sit'){ if (mode === 'sit' && BIKE.riding) BIKE.step(dt, 0, 0);   // (the sitting view keeps the bike updating, so the cranks can turn in place)
+      const o = BIKE.orbitV, cp = Math.cos(o.pitch);
+      camera.position.set(o.tx + Math.sin(o.yaw) * cp * o.d, o.ty + Math.sin(o.pitch) * o.d, o.tz + Math.cos(o.yaw) * cp * o.d); camera.lookAt(o.tx, o.ty, o.tz); }
+    if (!(mode === 'window' && desk.on) && mode !== 'stand' && mode !== 'sit') camera.rotation.set(cam.pitch, cam.yaw, BIKE.riding ? BIKE.roll : 0);
   }
   sky.position.copy(camera.position); stars.forEach(s => s.position.copy(camera.position));
   room.visible = mode === 'window' || (Math.abs(camera.position.z - BZ) < 6 && camera.position.y > 6 && Math.abs(camera.position.x - HOME.x) < 8);
@@ -13856,7 +13899,49 @@ function frame(){
 }
 
 { const q = new URLSearchParams(location.search);
-  if (q.has('s')){ started = true; $('intro').classList.add('gone'); $('ui').classList.remove('hidden'); mode = 'walk';
+  if (q.has('stand')){ started = true; $('intro').classList.add('gone'); mode = 'stand';
+    S = +(q.get('ss') ?? 2.3); TOD = +(q.get('td') ?? 0.5); BIKE.stand();
+    if (q.has('orbit')){ const [y, p, d] = q.get('orbit').split(',').map(Number); Object.assign(BIKE.orbitV, { yaw: y, pitch: p ?? 0.1, d: d ?? 3.4 }); } }   // debug: the standing view, the camera orbiting it (?stand[&ss=season][&td=time][&orbit=yaw,pitch,dist])
+  const pelvisPanel = () => {   // debug: live sliders for the pelvis ellipsoid — depth (x), height (y), width (z)
+    const pel = BIKE.body.pelvis, box = document.createElement('div'), pre = document.createElement('pre');
+    box.style.cssText = 'position:fixed;left:16px;bottom:16px;z-index:12;width:240px;padding:10px 12px 9px;border-radius:12px;background:var(--glass);color:var(--ink);font:12px/1.5 system-ui,sans-serif';
+    const head = document.createElement('div'); head.textContent = 'Pelvis'; head.style.cssText = 'letter-spacing:.08em;text-transform:uppercase;color:var(--ink-dim)'; box.append(head);
+    const out = () => { pre.textContent = `pelvis.position.set(${pel.position.x.toFixed(3)}, ${pel.position.y.toFixed(3)}, ${pel.position.z.toFixed(3)});\npelvis.scale.set(${pel.scale.x.toFixed(3)}, ${pel.scale.y.toFixed(3)}, ${pel.scale.z.toFixed(3)});`; };
+    const row = (lab, get, set, lo, hi) => { const l = document.createElement('div'); l.style.cssText = 'display:flex;align-items:center;gap:8px;margin-top:4px';
+      const n = document.createElement('span'); n.textContent = lab; n.style.cssText = 'width:46px;color:var(--ink-dim)';
+      const s = document.createElement('input'); s.type = 'range'; s.min = lo; s.max = hi; s.step = 0.001; s.value = get(); s.style.cssText = 'flex:1;accent-color:#e8b864';
+      const v = document.createElement('span'); v.textContent = get().toFixed(3); v.style.cssText = 'width:46px;text-align:right;font-variant-numeric:tabular-nums';
+      s.oninput = () => { set(+s.value); v.textContent = (+s.value).toFixed(3); out(); };
+      l.append(n, s, v); box.append(l); };
+    row('seat', () => pel.position.y, v => pel.position.y = v, 0.5, 1.2);   // (the centre's height from the ground)
+    row('depth', () => pel.scale.x, v => pel.scale.x = v, 0.04, 0.30);
+    row('height', () => pel.scale.y, v => pel.scale.y = v, 0.02, 0.20);
+    row('width', () => pel.scale.z, v => pel.scale.z = v, 0.04, 0.30);
+    pre.style.cssText = 'margin:8px 0 0;white-space:pre-wrap;color:#9fe8c0;font:11px ui-monospace,monospace';
+    box.append(pre); out(); document.body.append(box);
+  };
+  if (q.has('stand')) pelvisPanel();
+  if (q.has('sit')){   // debug: the whole of me on the bike, the camera orbiting it, on the road by the garages (?sit[&ss=season][&sitat=x,z,head])
+    started = true; $('intro').classList.add('gone');
+    S = +(q.get('ss') ?? 2.3); TOD = 0.5;   // (midday: well lit)
+    const [sx, sz, sh] = (q.get('sitat') ?? '-8.4,-125,0').split(',').map(Number);
+    mode = 'walk'; BIKE.mount();   // (mount only mounts from walk; it rides a moment at the door)
+    const iv = setInterval(() => { if (!BIKE.riding) return; clearInterval(iv); setTimeout(() => {
+      BIKE.st.x = sx; BIKE.st.z = sz; BIKE.st.head = sh; BIKE.st.ky = kerbY(sx, sz);
+      BIKE.root.position.set(sx, BIKE.st.ky, sz); BIKE.root.rotation.set(0, sh + Math.PI / 2, 0); BIKE.root.updateMatrixWorld(true);
+      BIKE.step(0, 0, 0);   // (re-pose and settle at the new spot)
+      mode = 'sit';
+      BIKE.body.pelvis.position.y = 0.915; BIKE.body.pelvis.scale.set(0.066, 0.072, 0.141);   // (the shape tuned in the sitting view)
+      Object.assign(BIKE.orbitV, { tx: sx, ty: 1.05, tz: sz, yaw: 0.7, pitch: 0.12, d: 3.0 });
+      camera.fov = 55; camera.near = 0.1; camera.updateProjectionMatrix();
+      const ip = document.createElement('label'); ip.style.cssText = 'position:fixed;left:16px;bottom:268px;z-index:12;display:flex;gap:6px;align-items:center;background:var(--glass);color:var(--ink);font:12px system-ui,sans-serif;padding:6px 10px;border-radius:10px';
+      ip.innerHTML = '<input type="checkbox"> ride in place'; ip.firstChild.checked = BIKE.st.inPlace;
+      ip.firstChild.onchange = ev => { BIKE.st.inPlace = ev.target.checked; };
+      document.body.append(ip);
+      pelvisPanel(); window.__sitReady = true;
+    }, 300); }, 200);
+  }
+  if (q.has('s') && !q.has('stand')){ started = true; $('intro').classList.add('gone'); $('ui').classList.remove('hidden'); mode = 'walk';
     S = +q.get('s'); TOD = +(q.get('tod') ?? 0.5); if (q.has('cactus')) PLANT_A = +q.get('cactus');   // (debug: the cactus's age, in seasons)
     place(new V3(+(q.get('x') ?? ROAD_X), 1.6, +(q.get('z') ?? -110)), +(q.get('yaw') ?? 0.15), +(q.get('pitch') ?? 0.12));
     if (q.get('bushat')){ const [k, i] = q.get('bushat').split(','), b = ({ lilac: lilacData, ...WILD, ...BERRYB, ...Object.fromEntries(['apple', 'pear', 'plum'].map(t => [t, fruitSpots.filter(f => f.type === t).map(f => ({ p: new V3(f.x, 2.2, f.z) }))])) })[k][+i || 0], d = +(q.get('bushd') || 4), az = +(q.get('bushaz') || 0);   // debug: look at a bush
