@@ -21,11 +21,11 @@ Clamber onto the garage roofs and run along them, scramble from there (or up a g
 the wall) onto the tin roofs of the workshops. In winter, build a snowman, and come spring, watch him lean, lose his nose and
 melt into the grass.
 
-Out through the gateway is the town: five blocks of Rīga's Art Nouveau every way, unmended since the war, with cobbled streets,
-pavements, street lamps on wires, smoke from the chimneys in the heating season and windows lit by the hour. The sun stands where
-it stood over Rīga in 1984. At the end of the cobbled street behind ours is St. Gertrude's Old Church among its lindens; three
-blocks south across Stabu is the Great Choral Synagogue, and as you come near it the music gives way to a violin playing
-*Oyfn Pripetshik*.
+Out through the gateway is the town: five blocks of Rīga's Art Nouveau every way, and more past them as far as the haze lets you
+see, unmended since the war, with cobbled streets, pavements, street lamps on wires, smoke from the chimneys in the heating season
+and windows lit by the hour. The sun stands where it stood over Rīga in 1984. At the end of the cobbled street behind ours is St.
+Gertrude's Old Church among its lindens; three blocks south across Stabu is the Great Choral Synagogue, and as you come near it
+the music gives way to a violin playing *Oyfn Pripetshik*.
 
 Two more things are yours. Leaning against the wall to the right of our entrance is the Orlyonok, the bicycle my parents finally
 bought me when I was twelve: click it and ride round the yard and out into the streets. Up in my room are the desk lamp, the Easter
