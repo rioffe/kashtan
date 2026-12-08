@@ -381,7 +381,10 @@ timing), with its own shots (`cat-shots.js`) and music (`cat-music.mjs`). Its in
   (the routes' little pauses from a fixed seed). The shot then drives it by the music's clock, running `updateCat`
   itself with the game's own update held, so the pictures and the sound pass see the same cat at the same moment.
   Up the chestnut it takes the game's way (`catTreeRoute`, the easiest limb); the kick is the game's own (`shake`):
-  the thump, the conkers and leaves, and the cat's leap and flight (`catScare`).
+  the thump, the conkers and leaves, and the cat's leap and flight (`catScare`). The new cat, a sixth smaller than the
+  old and lower on its legs, walks the garage roofs' very edge at dawn (`c-dawn`: half a metre in, the edge hid it
+  from the lane, all but its blaze), a little later in the dawn, the sky lighter behind it, and through a lens drawn in
+  by the sixth.
 - **The music** is an original waltz (3/4, 90 a minute, so a bar is 2 s), synthesized like the holiday promo's. The
   cat's tune is the clarinet's, over a pizzicato waltz: a harp at dawn, the flute in summer and a strutting bassoon for
   the hunter, the tune turned minor in autumn, a thump and a scamper down the scale for the kick, the celesta in

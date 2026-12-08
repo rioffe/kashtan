@@ -42,8 +42,11 @@ var jolt = (t, t0) => t < t0 ? V(0, 0, 0) : V(Math.sin((t - t0) * 61) * 0.025, M
 var SPRING = { S: 1.63 }, SUMMER = { S: 2.4 }, AUTUMN = { S: 3.55 }, WINTER = { S: 0.42 };   // (autumn late enough that the crown has thinned, the conkers still falling)
 var CSHOTS = [
   // SPRING, dawn (the waltz's opening bars). From the lane, looking up at the garage roofs' edge: a black shape sitting on it against the
-  // morning sky; it gets up and comes along the edge towards us, and sits, looking down. The title over the sky
-  { name: 'c-dawn', setup(){ world({ ...SPRING, tod: 0.295, fov: 27 }); near(0.05); const E = -12.15;
+  // morning sky; it gets up and comes along the edge towards us, and sits, looking down. The title over the sky. The new cat, a sixth
+  // smaller and lower on its legs, walks the roof's very edge (15 cm from it: half a metre in, the edge hid it from the lane, all but
+  // its blaze), a little later in the dawn, the sky lighter behind it (the sun is not on it till full morning: the houses across the
+  // lane shade it), and the lens is drawn in by the sixth
+  { name: 'c-dawn', setup(){ const nw = catNew(); world({ ...SPRING, tod: nw ? 0.31 : 0.295, fov: nw ? 23 : 27 }); near(0.05); const E = nw ? -11.8 : -12.15;
       catPlan(() => { catStart(roofAt(-106.5, E), 0, 'sit', 'roofs'); T.catPose('sit', 2.4); T.catRoute(roofAt(-106.5, E), roofAt(-100.2, E), 0.95); T.catPose('sit', 30); }); },
     cam(u){ const t = ct(u); catAt(t); return look(vmix(V(-8.4, 0.75, -96.2), V(-8.7, 0.9, -98.4), ease(u)), follow(t, 1.6, 0.55)); } },   // (a long lens, pushing in)
   // SPRING, morning, at its eye level under the chestnut in candles: it walks up to us, sits, and looks into the lens. "Our cat…"
