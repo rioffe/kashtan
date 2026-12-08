@@ -67,25 +67,25 @@ The script runs from top to bottom, and the sections below are in that order.
 | 4826   | what you can stand on                     | `surf()`, `bedY()`, `catSurf()`, ladders |
 | 4864   | Virginia creeper … snowmen                | the creeper, lying snow, flowers (`FLORA`), peonies and dahlias (`BORDER`), bulbs, snowmen |
 | 6050   | the old city                              | the Art Nouveau facade sheet (`AN`), houses assembled from it, balconies, `buildBlock` over the grid; the back lots |
-| 7627   | St. Gertrude's                            | the church, its square and lindens, `CHURCH_CLOCK` |
-| 8239   | the Great Choral Synagogue                | the synagogue, its yard, railing and lindens |
-| 8980   | smoke from the chimneys                   | `CHSMOKE` |
-| 9036   | weather                                   | clouds, rain, puddles, `updateWeather` |
-| 9162   | icicles                                   | |
-| 9203   | particles & creatures                     | `class Fall`, snowfall, fireflies, falling leaves, chestnuts, birds, the fire; fallen leaves and `LEAFCOV` |
-| 9756   | the neighbourhood cat                     | `cat`; the cat modelled here (`catOldBuild`, built only for `?oldcat` or when the model does not load), the mouse and the sparrow; the model (`catModel`, `cmPlay`, `catModelPre`, `catModelPost`); `POSES`, `catEpisode`, `catRoute`, `updateCat`, `catOldBody` |
-| 10652  | my Orlyonok                               | the bicycle, `BIKE` |
-| 11353  | Hanukkah                                  | `HK`: the menorah, its candles and flames, the latkes, the dreidel and the kopecks, made on the first three taps on the sill in December; `hkTap`, `hkCatIn`, `hkFeedAt`, `hkHold`, `hkUpdate`; `roomWin`, `hkView`: my window seen through from the yard |
-| 12049  | New Year trees in the windows             | `XMAS`, `xmasTrees`, `xmasAt`: the holiday film's trees in four windows, mid-December to mid-January |
-| 12139  | season & time                             | `S`, `TOD`, the sun over Rīga, `SP()`, colour keys, `WEATHERS`, `updateEnv`, `updateSeasonal` |
-| 12299  | camera & controls                         | `mode`, input handlers, `setMode`, `goBack`, climbing, jumping, the tall house's roof |
-| 12500  | interactions                              | `shake` (kick the trunk), `roast` |
-| 12522  | audio                                     | `sfx` |
-| 12689  | UI / languages                            | `I18N`, `tr`, `caption`, the button bar, HUD, `syncButtons`, `syncCtx` |
-| 13019  | touch                                     | the stick and buttons |
-| 13037  | my Zenit                                  | `FILMS`; the darkroom, `develop` (run in a worker by `DARKROOM`); `PHOTOS` (IndexedDB); `photoCaption`, `photoSettings`; `ZENIT`: carrying it, the finder, the dials and the exposure, the depth pass, `capture`, the lab; `ALBUM` |
-| 13531  | begin                                     | the Begin button |
-| 13540  | main loop                                 | `walkStep`, the shaders compiled ahead (`compileFor`, `inSight`, `WARM`, `warmShaders`), `freeCanvases`, `frame()`, the URL debug harness, start-up |
+| 7713   | St. Gertrude's                            | the church, its square and lindens, `CHURCH_CLOCK` |
+| 8325   | the Great Choral Synagogue                | the synagogue, its yard, railing and lindens |
+| 9066   | smoke from the chimneys                   | `CHSMOKE` |
+| 9122   | weather                                   | clouds, rain, puddles, `updateWeather` |
+| 9248   | icicles                                   | |
+| 9289   | particles & creatures                     | `class Fall`, snowfall, fireflies, falling leaves, chestnuts, birds, the fire; fallen leaves and `LEAFCOV` |
+| 9842   | the neighbourhood cat                     | `cat`; the cat modelled here (`catOldBuild`, built only for `?oldcat` or when the model does not load), the mouse and the sparrow; the model (`catModel`, `cmPlay`, `catModelPre`, `catModelPost`); `POSES`, `catEpisode`, `catRoute`, `updateCat`, `catOldBody` |
+| 10738  | my Orlyonok                               | the bicycle, `BIKE` |
+| 11439  | Hanukkah                                  | `HK`: the menorah, its candles and flames, the latkes, the dreidel and the kopecks, made on the first three taps on the sill in December; `hkTap`, `hkCatIn`, `hkFeedAt`, `hkHold`, `hkUpdate`; `roomWin`, `hkView`: my window seen through from the yard |
+| 12135  | New Year trees in the windows             | `XMAS`, `xmasTrees`, `xmasAt`: the holiday film's trees in four windows, mid-December to mid-January |
+| 12225  | season & time                             | `S`, `TOD`, the sun over Rīga, `SP()`, colour keys, `WEATHERS`, `updateEnv`, `updateSeasonal` |
+| 12385  | camera & controls                         | `mode`, input handlers, `setMode`, `goBack`, climbing, jumping, the tall house's roof |
+| 12586  | interactions                              | `shake` (kick the trunk), `roast` |
+| 12608  | audio                                     | `sfx` |
+| 12775  | UI / languages                            | `I18N`, `tr`, `caption`, the button bar, HUD, `syncButtons`, `syncCtx` |
+| 13105  | touch                                     | the stick and buttons |
+| 13123  | my Zenit                                  | `FILMS`; the darkroom, `develop` (run in a worker by `DARKROOM`); `PHOTOS` (IndexedDB); `photoCaption`, `photoSettings`; `ZENIT`: carrying it, the finder, the dials and the exposure, the depth pass, `capture`, the lab; `ALBUM` |
+| 13617  | begin                                     | the Begin button |
+| 13626  | main loop                                 | `walkStep`, the shaders compiled ahead (`compileFor`, `inSight`, `WARM`, `warmShaders`), `freeCanvases`, `frame()`, the URL debug harness, start-up |
 
 ## Lifecycle
 
@@ -397,6 +397,17 @@ code guards against this in two ways, and new code should too:
   generators where those left off (its streets' setts from `mkRng(19840912)`); its chimneys' smoke after every other chimney's.
   The lamps are placed by one function, `place(gx, gz, K, add)`, run first over the town as it was, then over the town further
   out, which adds only the lamps that were not there and, on the crossings round the town as it was, the wires to its new corners.
+- The back lots' houses come from their own stream (`mkRng(19840611)`), drawn house by house. The green house with two dormers
+  behind ours (`greenHouse`, in place of a grey wooden one) takes the sixteen numbers the grey house took and builds itself from
+  `mkRng(19841208)`, its cells in the lots' picture painted from `mkRng(19841209)`. It keeps the grey house's footprint, its eaves'
+  length and its chimney's place in `CHIMNEYS`, so the grass and the lilacs round it, the other houses' icicles and the other
+  chimneys' smoke are as they were.
+- The green house's parts are knobs (`GH`), read once, where the house is built, from the `?gh=` pairs of `debug-greenhouse.html`
+  at the root: where it stands, the walls' height, the door's place, the plinth, the windows' top with the door's top in line
+  with it, the roof, the dormers, the paints and the chimney. The atlas cell each face is drawn in is scaled to fill the wall at
+  whatever its height, and the boards are spaced 15 cm apart in the world on every face, so the walls run unbroken from the
+  plinth to the eaves at any of them. The page tunes them and reloads the game in the frame beside them, its camera held on the
+  house through the debug harness's `?s`, `?tod` and `?cam`; the defaults are as tweaked in it.
 
 New building code should take its own `mkRng`. Calls to `rng()` from runtime code (picking a caption, spawning a leaf) don't
 matter, because by then the world is built.

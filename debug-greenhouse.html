@@ -1,0 +1,153 @@
+<!doctype html>
+<!-- the green house's debug page: its knobs, as the game reads them (the GH in index.html, read once from the ?gh= pairs
+     where the house is built), and the game in the frame beside them. Served with the game — http://localhost:8765/
+     debug-greenhouse.html — the house being built once, at the game's start, every change reloads the frame. The pairs
+     shown at the bottom are only what differs from as the house was made; they can be pasted onto any game URL. -->
+<html>
+<head>
+<meta charset="utf-8">
+<title>the green house</title>
+<style>
+  html, body { margin: 0; height: 100%; font: 13px/1.45 ui-monospace, Menlo, monospace; background: #1c1e20; color: #d8d4cc; }
+  #wrap { display: flex; height: 100%; }
+  #panel { width: 360px; flex: none; overflow-y: auto; padding: 10px 14px 60px; box-sizing: border-box; border-right: 1px solid #33363a; }
+  #frameWrap { flex: 1; position: relative; background: #000; }
+  iframe { width: 100%; height: 100%; border: 0; display: block; }
+  h1 { font-size: 14px; margin: 4px 0 2px; display: flex; gap: 10px; align-items: center; }
+  h2 { font-size: 11px; margin: 16px 0 4px; color: #9a958c; text-transform: uppercase; letter-spacing: .08em; }
+  .row { display: flex; align-items: center; gap: 6px; margin: 3px 0; }
+  .row label { flex: none; width: 112px; }
+  .row input[type=range] { flex: 1; min-width: 0; }
+  .row input[type=number] { width: 60px; background: #26282a; color: inherit; border: 1px solid #3a3d40; font: inherit; padding: 1px 3px; }
+  .row select { background: #26282a; color: inherit; border: 1px solid #3a3d40; font: inherit; }
+  .row input[type=color] { width: 52px; height: 22px; padding: 0; border: 1px solid #3a3d40; background: none; }
+  button { background: #2c2f31; color: inherit; border: 1px solid #3a3d40; padding: 3px 10px; cursor: pointer; font: inherit; }
+  #url { width: 100%; box-sizing: border-box; background: #26282a; color: #9ecb8a; border: 1px solid #3a3d40; font: inherit; padding: 3px 5px; }
+  #load { position: absolute; left: 12px; top: 10px; background: #000a; padding: 4px 10px; display: none; }
+  .hint { color: #8b877e; margin: 6px 0; }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <div id="panel">
+    <h1>the green house <button id="reset">as it was made</button></h1>
+    <div id="controls"></div>
+    <h2>the picture</h2>
+    <div class="row"><label for="tod">time of day</label><input type="range" id="tod" min="0" max="1" step="0.01" value="0.62"><input type="number" id="todn" min="0" max="1" step="0.01" value="0.62"></div>
+    <div class="row"><label for="s">season</label><input type="range" id="s" min="0" max="4" step="0.05" value="1.65"><input type="number" id="sn" min="0" max="4" step="0.05" value="1.65"></div>
+    <div class="row"><label for="weather">weather</label><select id="weather"><option>fair</option><option>cloudy</option><option>rain</option></select></div>
+    <div class="row"><label for="view">camera</label><select id="view"><option value="front">front</option><option value="west">west, the door</option><option value="east">east</option><option value="back">back</option><option value="high">high</option></select></div>
+    <div class="row"><label for="lock"><input type="checkbox" id="lock" checked> camera locked</label></div>
+    <p class="hint">locked: the camera held on the house from the view above. Unlocked: the game placed in front of the
+      house — click the picture, drag to look, W A S D to walk.</p>
+    <h2>the green house's parameters</h2>
+    <div class="row"><input id="url" readonly><button id="copy">copy</button></div>
+    <p class="hint">only what differs from as it was made, as the game reads it (?s=…&amp;noui&amp;gh=…)</p>
+  </div>
+  <div id="frameWrap"><iframe id="game"></iframe><div id="load">building the world…</div></div>
+</div>
+<script>
+// the house's knobs, as the game reads them (its GH): the defaults are as it was made
+const DEF = { h: 3.9, dz: 4.65, plinth: 0.1, winTop: 2.75, rise: 4.65, t: 0.12, ov: 0.35, nb: 4, tint: 0.97, base: '#617a62', frame: '#5a3222',
+  dIns: 0.5, dhw: 0.81, dfh: 1.85, drD: 0.65, doD: 0.15, ddx: 2.5, clx: 0, clz: -0.9, cx: 43, cz: -175, ry: 0, len: 10.5, dep: 7 };
+const KNOBS = [
+  { g: 'where it stands', k: 'cx', label: 'x', min: -60, max: 60, step: 0.5 },
+  { g: 'where it stands', k: 'cz', label: 'z', min: -200, max: -150, step: 0.5 },
+  { g: 'where it stands', k: 'ry', label: 'turned', options: [['0°', 0], ['90°', Math.PI / 2], ['180°', Math.PI], ['270°', 3 * Math.PI / 2]] },
+  { g: 'where it stands', k: 'len', label: 'length', min: 4, max: 20, step: 0.5 },
+  { g: 'where it stands', k: 'dep', label: 'depth', min: 4, max: 14, step: 0.5 },
+  { g: 'the walls', k: 'h', label: 'height', min: 2.4, max: 4.5, step: 0.05 },
+  { g: 'the walls', k: 'dz', label: 'door place', min: 2, max: 6.5, step: 0.05 },
+  { g: 'the walls', k: 'plinth', label: 'plinth', min: 0.05, max: 0.9, step: 0.01 },
+  { g: 'the walls', k: 'winTop', label: 'window top', min: 2, max: 3.25, step: 0.01 },
+  { g: 'the roof', k: 'rise', label: 'rise', min: 2, max: 5.5, step: 0.05 },
+  { g: 'the roof', k: 'ov', label: 'overhang', min: 0, max: 0.8, step: 0.01 },
+  { g: 'the roof', k: 't', label: 'thickness', min: 0.05, max: 0.3, step: 0.01 },
+  { g: 'the front', k: 'nb', label: 'windows', min: 1, max: 8, step: 1 },
+  { g: 'the dormers', k: 'dIns', label: 'back from wall', min: 0, max: 1.5, step: 0.05 },
+  { g: 'the dormers', k: 'dhw', label: 'half width', min: 0.4, max: 1.2, step: 0.01 },
+  { g: 'the dormers', k: 'dfh', label: 'to eaves', min: 1, max: 2.6, step: 0.01 },
+  { g: 'the dormers', k: 'drD', label: 'gable rise', min: 0.2, max: 1.2, step: 0.01 },
+  { g: 'the dormers', k: 'doD', label: 'overhang', min: 0, max: 0.4, step: 0.01 },
+  { g: 'the dormers', k: 'ddx', label: 'apart', min: 1, max: 4, step: 0.05 },
+  { g: 'the paints', k: 'tint', label: 'wall tint', min: 0.8, max: 1.2, step: 0.01 },
+  { g: 'the paints', k: 'base', label: 'the paint', color: true },
+  { g: 'the paints', k: 'frame', label: 'the frames', color: true },
+  { g: 'the chimney', k: 'clx', label: 'x', min: -1.5, max: 1.5, step: 0.05 },
+  { g: 'the chimney', k: 'clz', label: 'z', min: -2.5, max: 0, step: 0.05 },
+];
+const vals = { ...DEF }, view = { s: 1.65, tod: 0.62, weather: 'fair', cam: 'front', lock: true };
+const $ = id => document.getElementById(id);
+const r3 = v => Math.round(v * 1000) / 1000;
+
+// the controls, one row each, grouped as the house is made
+let group = null;
+for (const K of KNOBS){
+  if (K.g !== group){ group = K.g; const h = document.createElement('h2'); h.textContent = group; $('controls').append(h); }
+  const row = document.createElement('div'); row.className = 'row';
+  const lab = document.createElement('label'); lab.textContent = K.label; lab.htmlFor = 'in-' + K.k; row.append(lab);
+  if (K.options){
+    const sel = document.createElement('select'); sel.id = 'in-' + K.k;
+    for (const [text, v] of K.options){ const o = document.createElement('option'); o.value = v; o.textContent = text; sel.append(o); }
+    sel.value = vals[K.k];
+    sel.onchange = () => { vals[K.k] = +sel.value; change(); };
+    row.append(sel);
+  } else if (K.color){
+    const inp = document.createElement('input'); inp.type = 'color'; inp.id = 'in-' + K.k; inp.value = vals[K.k];
+    inp.oninput = () => { vals[K.k] = inp.value; change(); };
+    row.append(inp);
+  } else {
+    const rng = document.createElement('input'); rng.type = 'range'; rng.id = 'in-' + K.k; rng.min = K.min; rng.max = K.max; rng.step = K.step; rng.value = vals[K.k];
+    const num = document.createElement('input'); num.type = 'number'; num.id = 'in-' + K.k + 'n'; num.min = K.min; num.max = K.max; num.step = K.step; num.value = vals[K.k];
+    rng.oninput = () => { vals[K.k] = +rng.value; num.value = rng.value; change(); };
+    num.onchange = () => { vals[K.k] = +num.value; rng.value = num.value; change(); };
+    row.append(rng, num);
+  }
+  $('controls').append(row);
+}
+for (const [id, key, numId] of [['tod', 'tod', 'todn'], ['s', 's', 'sn']]){
+  $(id).oninput = () => { view[key] = +$(id).value; $(numId).value = $(id).value; change(); };
+  $(numId).onchange = () => { view[key] = +$(numId).value; $(id).value = $(numId).value; change(); };
+}
+$('weather').onchange = () => { view.weather = $('weather').value; change(); };
+$('view').onchange = () => { view.cam = $('view').value; change(); };
+$('lock').onchange = () => { view.lock = $('lock').checked; change(); };
+$('reset').onclick = () => { for (const k of Object.keys(DEF)) vals[k] = DEF[k]; sync(); change(); };
+$('copy').onclick = () => navigator.clipboard.writeText($('url').value);
+function sync(){ for (const K of KNOBS){ const el = $('in-' + K.k); if (el) el.value = vals[K.k]; } }
+
+// where the camera is held: on the house, from the view asked for, whatever way it stands
+function camFor(v){
+  const { cx, cz, ry, len, dep, h, rise } = vals, tx = cx, ty = h * 0.55, tz = cz;
+  let x, y, z, yaw;
+  if (v === 'high'){ const d = Math.max(len, dep) / 2 + 8; x = cx + d * 0.75; z = cz + d * 0.75; y = h + rise + 5; yaw = Math.atan2(x - tx, z - tz); }
+  else {
+    const D = v === 'front' || v === 'back' ? dep / 2 + 9 : len / 2 + 9;
+    const dir = { front: [Math.sin(ry), Math.cos(ry)], west: [-Math.cos(ry), Math.sin(ry)], east: [Math.cos(ry), -Math.sin(ry)], back: [-Math.sin(ry), -Math.cos(ry)] }[v];
+    x = cx + dir[0] * D; z = cz + dir[1] * D; y = 2.6;
+    yaw = { front: ry, west: ry - Math.PI / 2, east: ry + Math.PI / 2, back: ry + Math.PI }[v];
+  }
+  return { x, y, z, yaw, pitch: Math.atan2(ty - y, Math.hypot(x - tx, z - tz)) };
+}
+function entry(){ const { cx, cz, ry, dep } = vals; return { x: cx + Math.sin(ry) * (dep / 2 + 7), z: cz + Math.cos(ry) * (dep / 2 + 7), yaw: ry }; }
+
+// the game's URL: only the pairs that differ, the colours without their # (a # would end the query)
+function ghString(){ const out = []; for (const k of Object.keys(DEF)){ const v = vals[k]; if (v !== DEF[k]) out.push(k + '=' + (k === 'base' || k === 'frame' ? v.slice(1) : r3(v))); } return out.join(','); }
+function gameURL(){
+  const p = new URLSearchParams();
+  p.set('s', r3(view.s)); p.set('tod', r3(view.tod));
+  if (view.weather !== 'fair') p.set('w', view.weather);
+  p.set('noui', '');
+  if (view.lock){ const c = camFor(view.cam); p.set('cam', [c.x, c.y, c.z, c.yaw, c.pitch].map(r3).join(',')); }
+  else { const e = entry(); p.set('x', r3(e.x)); p.set('z', r3(e.z)); p.set('yaw', r3(e.yaw)); p.set('pitch', -0.06); }
+  const gh = ghString(); if (gh) p.set('gh', gh);
+  return { shown: '/?' + [...p].map(([k, v]) => v === '' ? k : k + '=' + v).join('&'), src: '/?' + p + '&r=' + ++bust };
+}
+let bust = 0, timer = null;
+function reload(){ const { shown, src } = gameURL(); $('url').value = shown; $('load').style.display = 'block'; $('game').src = src; }
+function change(){ clearTimeout(timer); timer = setTimeout(reload, 250); }
+$('game').addEventListener('load', () => setTimeout(() => $('load').style.display = 'none', 400));
+reload();
+</script>
+</body>
+</html>

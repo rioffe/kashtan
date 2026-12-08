@@ -7375,6 +7375,17 @@ float anN3(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f)
   const worn = (n, col = () => 0) => { for (let i = 0; i < n; i++){ col(); br(); br(); br(); br(); } };   // (where round blots once were: their draws still taken, so every cell after stays as it was; stains in their place)
   const clip = (g, x, y, w, h, fn) => { g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip(); fn(); g.restore(); };
   const GL = [];   // the glass: [x, y, w, h, panes across, transom at]
+  // the green house's knobs: every value it was made with, for the debug page (debug-greenhouse.html) to change through the
+  // ?gh= pairs; they are read once, here, where the house is built
+  const GH = { h: 3.9, dz: 4.65, plinth: 0.1, winTop: 2.75, rise: 4.65, t: 0.12, ov: 0.35, nb: 4, tint: 0.97, base: '#617a62', frame: '#5a3222',
+    dIns: 0.5, dhw: 0.81, dfh: 1.85, drD: 0.65, doD: 0.15, ddx: 2.5, clx: 0, clz: -0.9, cx: 43, cz: -175, ry: 0, len: 10.5, dep: 7 };
+  for (const [k, v] of (new URLSearchParams(location.search).get('gh') ?? '').split(',').filter(Boolean).map(s => s.split('=')))
+    if (k in GH && v){ if (k === 'base' || k === 'frame') GH[k] = '#' + v.replace(/^#+/, ''); else if (isFinite(+v)) GH[k] = +v; }
+  // (and the green house's cells, past the wooden bays and the brick ones: its walls 3 m high, two with a window; a dormer's front; bare boards
+  // 6.6 m high; a flat board, for its corners; its west end, 7 m across, with the door (dz: from its back corner) and a window by it; a gable
+  // over an end, a window in it. And their glass, a window's panes together)
+  const GRN = { h: GH.h, dz: GH.dz, win: [UVR(1728, 132, 96, 132), UVR(1824, 132, 96, 132)], dorm: UVR(1824, 0, 60, 132), bare: UVR(1920, 0, 96, 264), flat: UVR(1892, 6, 12, 120),
+    side: UVR(848, 276, 280, 128), gab: UVR(1136, 266, 280, 138) }, GRNGL = [];
   const atlas = tex(AW, AH, g => { g.fillStyle = '#5a5650'; g.fillRect(0, 0, AW, AH);
     const win = (x, Y, W, H) => { g.fillStyle = '#1c262c'; g.fillRect(x, Y, W, H); g.fillStyle = 'rgba(160,180,190,.18)'; g.fillRect(x + 2, Y + 2, W * 0.45, H * 0.5); GL.push([x, Y, W, H]);
       g.fillStyle = '#e2dccd'; g.fillRect(x + W / 2 - 1.5, Y + H * 0.27, 3, H * 0.73); g.fillRect(x, Y + H * 0.27 - 1.5, W, 3); g.fillRect(x, Y + H * 0.62, W, 2);   // the casements and the transom
@@ -7436,10 +7447,44 @@ float anN3(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f)
             { col: [88, 40, 16], a: 0.45, size: 10, lo: 0.66, hi: 0.78, stretch: 2, fall: 0.3 },
             { col: [120, 58, 20], a: 0.4, size: 3, lo: 0.62, hi: 0.8, stretch: 10 }], 2);
           g.strokeStyle = 'rgba(28,22,18,.85)'; g.lineWidth = 3; g.strokeRect(dx, dy, dw, dh); g.lineWidth = 2; g.beginPath(); g.moveTo(dx + dw / 2, dy); g.lineTo(dx + dw / 2, dy + dh); g.stroke();
-          g.fillStyle = '#2a2420'; g.fillRect(dx + dw / 2 - 8, dy + dh * 0.5, 5, 9); } }); } });
+          g.fillStyle = '#2a2420'; g.fillRect(dx + dw / 2 - 8, dy + dh * 0.5, 5, 9); } }); }
+    // the green house's (see greenHouse): sage-green clapboard, its paint flaked to grey wood here and there and stained rust-brown where the
+    // water has run off the tin; a window in a brown frame, a transom over two lights (or one, the narrow ones), in a casing of flat boards; bare
+    // boards; a dormer's front, filled by its window, a little smaller than those below; the west end, a window as those in front and the door,
+    // its planks painted as the walls; a gable, a window in it as the dormers'. From numbers of their own
+    { const gr = mkRng(19841209), G = (a, b) => a + (b - a) * gr(), base = GH.base, frame = GH.frame;
+      const boards = (X, Yf, w, h, SC) => { const b = 6 * SC / PPM; for (let y = Yf; y > Yf - h; y -= b){ g.fillStyle = hx(base, G(0.86, 1.06)); g.fillRect(X, y - b, w, b * 5 / 6); g.fillStyle = 'rgba(18,26,16,.5)'; g.fillRect(X, y - b / 6, w, b / 6); } };   // (15 cm apart in the world, whatever the cell's scale)
+      const weather = (X, Y, w, h, seed) => stains(g, X, Y, w, h, seed, [
+        { col: [150, 150, 134], a: 0.3, size: 12, lo: 0.6, hi: 0.74, stretch: 0.35 },          // flaked to grey wood along the boards
+        { col: [118, 76, 44], a: 0.26, size: 8, lo: 0.6, hi: 0.76, stretch: 5, fall: -0.3 },    // rust-brown, run down from the tin
+        { col: [26, 30, 20], a: 0.24, size: 40, lo: 0.5, hi: 0.8, fall: 0.4 }], 2);            // damp, lower down
+      const plinth = (X, Yf, w, SC) => { const ph = GH.plinth * SC; g.fillStyle = '#878379'; g.fillRect(X, Yf - ph, w, ph);   // a low plinth, SC px to the metre
+        for (let i = 0; i < w; i++){ g.fillStyle = gr() < 0.5 ? 'rgba(40,38,34,.3)' : 'rgba(225,220,205,.22)'; g.beginPath(); g.arc(X + gr() * w, Yf - ph + gr() * ph, G(0.5, 1.5), 0, TAU); g.fill(); }
+        g.fillStyle = 'rgba(20,16,12,.4)'; g.fillRect(X, Yf - ph - 1, w, 2); };
+      const casing = (x, Y, W, H) => { g.fillStyle = hx(base, 0.9); g.fillRect(x - 5, Y - 6, W + 10, H + 9);
+        g.fillStyle = 'rgba(14,20,12,.45)'; g.fillRect(x - 5, Y - 6, 1, H + 9); g.fillRect(x + W + 4, Y - 6, 1, H + 9); g.fillRect(x - 6, Y - 6, W + 12, 2);   // its edges; the cap's shadow
+        g.fillStyle = hx(base, 1.15); g.fillRect(x - 7, Y - 9, W + 14, 3); };   // the cap
+      const win = (x, Y, W, H, seed, two = true) => { casing(x, Y, W, H); g.fillStyle = hx(base, 1.06); g.fillRect(x - 6, Y + H + 2, W + 12, 3); g.fillStyle = 'rgba(14,20,12,.5)'; g.fillRect(x - 5, Y + H + 5, W + 10, 1);   // the sill board
+        g.fillStyle = frame; g.fillRect(x, Y, W, H);
+        const f = 2.5, tY = Y + H * 0.3, lw = (W - 3 * f) / 2, lh = Y + H - f - tY - 1.5, P = [[x + f, Y + f, W - 2 * f, tY - Y - f - 1], ...(two ? [[x + f, tY + 1.5, lw, lh], [x + 2 * f + lw, tY + 1.5, lw, lh]] : [[x + f, tY + 1.5, W - 2 * f, lh]])];
+        P.forEach((q, i) => { g.fillStyle = '#1c262c'; g.fillRect(...q); reflect(g, ...q, PPM, seed + i, i ? 0 : 0.15); }); GRNGL.push(P);
+        if (gr() < 0.75){ g.fillStyle = 'rgba(236,232,220,.5)'; for (const q of P.slice(1)) g.fillRect(q[0] + 1, q[1] + q[3] * G(0.05, 0.25), q[2] - 2, q[3] * G(0.45, 0.7)); } };   // net curtains over the lower lights
+      const shade = (X, Y, w) => { const s = g.createLinearGradient(0, Y, 0, Y + 16); s.addColorStop(0, 'rgba(12,14,10,.55)'); s.addColorStop(1, 'rgba(12,14,10,0)'); g.fillStyle = s; g.fillRect(X, Y, w, 16); };   // (under the eaves)
+      const cell = (c, fn) => { const X = c[0] * AW, Y = (1 - c[3]) * AH, w = (c[2] - c[0]) * AW, h = (c[3] - c[1]) * AH; clip(g, X, Y, w, h, () => fn(X, Y, w, h, Y + h)); };
+      GRN.win.forEach((c, k) => cell(c, (X, Y, w, h, Yf) => { const SC = h / GH.h; boards(X, Yf, w, h, SC); weather(X, Y, w, h, 7311 + k); plinth(X, Yf, w, SC); win(X + 26, Yf - GH.winTop * SC, 44, 1.5 * SC, 7321 + k * 5); shade(X, Y, w); }));   // (the cell fills the wall, whatever its height)
+      cell(GRN.side, (X, Y, w, h, Yf) => { const SC = h / GH.h; boards(X, Yf, w, h, SC); weather(X, Y, w, h, 7371); plinth(X, Yf, w, SC); const m = v => X + v * PPM, up = v => Yf - v * SC, dw = 0.95 * PPM, dh = (GH.winTop - 0.3) * SC, dy = up(GH.winTop);   // (the door, from its step up to the window's top)
+        win(m(0.72), up(GH.winTop), 46, 1.5 * SC, 7381);   // the window, as those in front
+        const dx = m(GRN.dz); casing(dx, dy, dw, dh); g.fillStyle = '#1e2a1c'; g.fillRect(dx, dy, dw, dh);   // the door, its planks painted as the walls, and as weathered
+        for (let k = 0; k < 5; k++){ g.fillStyle = hx(base, G(0.8, 1.02)); g.fillRect(dx + 2 + k * (dw - 4) / 5, dy + 2, (dw - 4) / 5 - 1, dh - 2); }
+        weather(dx, dy, dw, dh, 7421); g.fillStyle = '#1a1410'; g.fillRect(dx + dw - 8, dy + dh * 0.5, 3, 5); });
+      cell(GRN.gab, (X, Y, w, h, Yf) => { const SC = h / GH.rise; boards(X, Yf, w, h, SC); weather(X, Y, w, h, 7391); win(X + w / 2 - 23, Yf - 2.25 * SC, 46, 1.5 * SC, 7401); });   // (its foot at the eaves; the window the first floor's size)
+      cell(GRN.flat, (X, Y, w, h) => { g.fillStyle = hx(base, 0.9); g.fillRect(X, Y, w, h); stains(g, X, Y, w, h, 7411, [{ col: [150, 150, 134], a: 0.25, size: 6, lo: 0.6, hi: 0.75, stretch: 3 }], 2); });
+      cell(GRN.bare, (X, Y, w, h, Yf) => { boards(X, Yf, w, h, PPM); weather(X, Y, w, h, 7341); plinth(X, Yf, w, PPM); });
+      cell(GRN.dorm, (X, Y, w, h, Yf) => { boards(X, Yf, w, h, PPM); weather(X, Y, w, h, 7351); win(X + 9, Yf - 1.65 * PPM, 42, 1.35 * PPM, 7361); }); } });   // (its foot 10 cm under the roof)
   const atlasEm = tex(AW, AH, g => { g.fillStyle = '#000'; g.fillRect(0, 0, AW, AH);
     for (const [x, Y, W, H] of GL){ g.fillStyle = PK(['#ffcf8a', '#ffd9a0', '#f6c070', '#ffe2b8', '#ffc070']); g.fillRect(x, Y, W, H);
-      g.fillStyle = '#000'; g.fillRect(x + W / 2 - 1.5, Y + H * 0.27, 3, H * 0.73); g.fillRect(x, Y + H * 0.27 - 1.5, W, 3); g.fillRect(x, Y + H * 0.62, W, 2); } });
+      g.fillStyle = '#000'; g.fillRect(x + W / 2 - 1.5, Y + H * 0.27, 3, H * 0.73); g.fillRect(x, Y + H * 0.27 - 1.5, W, 3); g.fillRect(x, Y + H * 0.62, W, 2); }
+    { const er = mkRng(19841210); for (const P of GRNGL){ g.fillStyle = ['#ffcf8a', '#ffd9a0', '#f6c070', '#ffe2b8', '#ffc070'][er() * 5 | 0]; for (const [x, Y, W, H] of P) g.fillRect(x, Y, W, H); } } });   // (the green house's: a window at a time)
   // the meshes' parts, in the world: walls (the picture), roofs (tin, weathered, each its own colour), the garages' flat roofs, the roads
   const A = { p: [], n: [], uv: [], c: [], l: [], i: [] }, RF = { p: [], n: [], uv: [], c: [], i: [] }, GR = { p: [], n: [], i: [] }, RD = { p: [], n: [], uv: [], i: [] }, K = { p: [], n: [], uv: [], c: [], i: [] };
   let F = null;   // the frame of what is being built: its centre, which way it faces (its front +z)
@@ -7503,6 +7548,47 @@ float anN3(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f)
     else { poly(GR, [[xa, yt(za), za], [xb, yt(za), za], [xb, yt(zb), zb], [xa, yt(zb), zb]], nrm); poly(GR, [[xa, hy(za), za], [xb, hy(za), za], [xb, hy(zb), zb], [xa, hy(zb), zb]], [0, -1, 0]); }
     for (const [z, s] of [[za, 1], [zb, -1]]) poly(rust ? RF : GR, [[xa, hy(z), z], [xb, hy(z), z], [xb, yt(z), z], [xa, yt(z), z]], [0, 0, s], [ROOFU, ROOFU, ROOFU, ROOFU], rust ? [rust.r * 0.8, rust.g * 0.8, rust.b * 0.8] : null);
     for (const x of [xa, xb]) poly(rust ? RF : GR, [[x, hy(za), za], [x, hy(zb), zb], [x, yt(zb), zb], [x, yt(za), za]], [Math.sign(x), 0, 0], [ROOFU, ROOFU, ROOFU, ROOFU], rust ? [rust.r * 0.8, rust.g * 0.8, rust.b * 0.8] : null); };
+  // the green house with two dormers (after a photograph): one storey of sage-green clapboard, four windows in front in brown frames; a steep roof
+  // of rusty tin in standing seams, and on its front two gabled dormers, a window in each; in its west end the door, up two steps, a narrow
+  // window by it, a wooden step up to it, and in each gable a window in the attic; boards up its corners; windows at the back too, a chimney
+  // on the back slope.
+  // From numbers of its own. Of the block's it takes the sixteen the grey house that stood here took, so that every house after it stays as it
+  // was; and its footprint, its eaves' length and its chimney's place in the list are the grey house's, so that the grass and the lilacs round
+  // it, every other house's icicles and every other chimney's smoke stay as they were too
+  const greenHouse = (cx, cz, ry, len, dep) => { for (let i = 0; i < 16; i++) br();
+    const gr = mkRng(19841208), G = (a, b) => a + (b - a) * gr(), Hw = GRN.h, hz = dep / 2, rise = GH.rise, t = GH.t, ov = GH.ov, nb = GH.nb, bw = len / nb, tint = [GH.tint, GH.tint, GH.tint], dk = [0.5, 0.5, 0.5];
+    const inCell = (c, fx, fy) => [c[0] + (c[2] - c[0]) * fx, c[1] + (c[3] - c[1]) * fy], RC = C('#615044'), rc = [RC.r, RC.g, RC.b];
+    at(cx, cz, ry); foot(len / 2 + 0.35, dep / 2 + 0.45);
+    for (const s of [1, -1]) for (let i = 0; i < nb; i++){ const xa = s * (-len / 2 + i * bw), xb = s * (-len / 2 + (i + 1) * bw);   // its long sides, four windows each
+      poly(A, [[xa, 0, s * hz], [xb, 0, s * hz], [xb, Hw, s * hz], [xa, Hw, s * hz]], [0, 0, s], cellUV(GRN.win[(i + (s < 0)) % 2], 0, 1, 0, 1), tint, 1 + gr() * 1.15); }
+    for (const s of [1, -1]){ const x = s * len / 2, za = s * hz, zb = -s * hz, q = [[x, Hw, za], [x, Hw, zb], [x, Hw + rise, 0]];   // its ends (from the left as one faces them): the west with the door, the east bare boards; a gable over each
+      if (s < 0) poly(A, [[x, 0, za], [x, 0, zb], [x, Hw, zb], [x, Hw, za]], [s, 0, 0], cellUV(GRN.side, 0, 1, 0, 1), tint, 1 + gr() * 1.15);
+      else for (let j = 0; j < 3; j++){ const z0 = za + (zb - za) * j / 3, z1 = za + (zb - za) * (j + 1) / 3; poly(A, [[x, 0, z0], [x, 0, z1], [x, Hw, z1], [x, Hw, z0]], [s, 0, 0], cellUV(GRN.bare, 0, 1, 0, Hw / 6.6), tint, 0); }
+      poly(A, q, [s, 0, 0], q.map(p => inCell(GRN.gab, (p[2] - za) / (zb - za), (p[1] - Hw) / rise)), tint, 1 + gr() * 1.15); }
+    { const x = -len / 2, xa = x - 0.6, za = -hz + GRN.dz - 0.25, zb = -hz + GRN.dz + 1.2, h = 0.3, st = cellUV(WC(5, 2), 0, 0.6, 0.2, 0.3), sf = cellUV(WC(5, 2), 0, 0.6, 0.2, 0.245);   // a wooden step up to the door, of grey boards
+      poly(A, [[xa, h, za], [x, h, za], [x, h, zb], [xa, h, zb]], [0, 1, 0], st, tint, 0); poly(A, [[xa, 0, za], [xa, 0, zb], [xa, h, zb], [xa, h, za]], [-1, 0, 0], sf, tint, 0);
+      for (const [z, nz] of [[za, -1], [zb, 1]]) poly(A, [[xa, 0, z], [x, 0, z], [x, h, z], [xa, h, z]], [0, 0, nz], sf, tint, 0); }
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]){ const X = sx * len / 2, Z = sz * hz, o = 0.03, b = 0.14, y0 = GH.plinth, cb = cellUV(GRN.flat, 0.1, 0.9, 0.05, 0.95);   // a board up each corner, both ways, from the plinth
+      poly(A, [[X - sx * b, y0, Z + sz * o], [X + sx * o, y0, Z + sz * o], [X + sx * o, Hw, Z + sz * o], [X - sx * b, Hw, Z + sz * o]], [0, 0, sz], cb, tint, 0);
+      poly(A, [[X + sx * o, y0, Z - sz * b], [X + sx * o, y0, Z + sz * o], [X + sx * o, Hw, Z + sz * o], [X + sx * o, Hw, Z - sz * b]], [sx, 0, 0], cb, tint, 0);
+      poly(A, [[X - sx * b, y0, Z], [X - sx * b, y0, Z + sz * o], [X - sx * b, Hw, Z + sz * o], [X - sx * b, Hw, Z]], [-sx, 0, 0], cb, tint, 0);   // (their edges)
+      poly(A, [[X, y0, Z - sz * b], [X + sx * o, y0, Z - sz * b], [X + sx * o, Hw, Z - sz * b], [X, Hw, Z - sz * b]], [0, 0, -sz], cb, tint, 0); }
+    const yT = gable(len, hz, Hw, rise, ov, 0.3, t, RC), zAt = y => hz * (1 - (y - Hw - t) / rise);   // (zAt: where on the front slope its top is y high)
+    // the dormers: a front of boards 1.5 m across, half a metre back from the wall, its foot 10 cm into the roof, 1.85 m to its eaves and a gable
+    // over them; cheeks back to the roof; a roof of the same tin, out 15 cm over the front and the cheeks, back to where it meets the roof's
+    // slope; boarded under, barge boards
+    const zf = hz - GH.dIns, hw = GH.dhw, fh = GH.dfh, rD = GH.drD, tD = 0.08, oD = GH.doD, e = hw + oD, yb = yT(zf) - 0.1, yE = yb + fh, yR = yE + rD, ye = yR - e * rD / hw, zF = zf + oD;
+    for (const dx of [-GH.ddx, GH.ddx]){
+      poly(A, [[dx - hw, yb, zf], [dx + hw, yb, zf], [dx + hw, yE, zf], [dx, yR, zf], [dx - hw, yE, zf]], [0, 0, 1], [[0, 0], [1, 0], [1, fh], [0.5, fh + rD], [0, fh]].map(([fx, y]) => inCell(GRN.dorm, fx, y / 3.3)), tint, 1 + gr() * 1.15);
+      for (const sd of [-1, 1]){ const x = dx + sd * hw, q = [[x, yb, zf], [x, yE, zf], [x, yE, zAt(yE + 0.1)]], xe = dx + sd * e, l = Math.hypot(rD / hw, 1), n = [sd * rD / hw / l, 1 / l, 0];
+        poly(A, q, [sd, 0, 0], q.map(p => inCell(GRN.bare, (zf - p[2]) / 2.4, (0.6 + p[1] - yb) / 6.6)), tint, 0);
+        poly(RF, [[dx, yR + tD, zF], [xe, ye + tD, zF], [xe, ye + tD, zAt(ye + tD)], [dx, yR + tD, zAt(yR + tD)]], n, [ROOFU, ROOFU, ROOFU, ROOFU], rc);
+        poly(A, [[dx, yR, zF], [xe, ye, zF], [xe, ye, zAt(ye)], [dx, yR, zAt(yR)]], n.map(v => -v), cellUV(DARK, 0, 1, 0.56, 0.9), dk, 0);
+        poly(A, [[dx, yR, zF], [xe, ye, zF], [xe, ye + tD, zF], [dx, yR + tD, zF]], [0, 0, 1], cellUV(DARK, 0, 1, 0.5, 0.52), dk, 0);
+        poly(A, [[xe, ye, zF], [xe, ye, zAt(ye)], [xe, ye + tD, zAt(ye + tD)], [xe, ye + tD, zF]], [sd, 0, 0], cellUV(DARK, 0, 1, 0.5, 0.52), dk, 0); } }
+    { const lx = GH.clx, lz = GH.clz, yTop = Math.round((Hw + t + rise + 0.6) * 14) / 14;   // the chimney, behind the ridge
+      chimneyInto(K, W, NW, lx, lz, yT(Math.abs(lz) + 0.3) - 0.2, yTop, [G(0.85, 1), G(0.8, 0.92), G(0.74, 0.86)], true, 0.3, 0.3); CHIMNEYS.push(new V3(...W(lx, yTop + 0.1, lz))); }
+    EAVES.push({ cx, cz, w: len + 0.6, d: dep, ry, h: Hw - rise * ov / hz + 0.02, zf: hz + ov, pk: rise }); WOODS.push([cx, cz, ry, len, dep]); };
   // dirt roads, rutted, their edges ragged into the grass
   const road = (x0, z0, x1, z1, w, y) => { const L = Math.hypot(x1 - x0, z1 - z0), ux = (x1 - x0) / L, uz = (z1 - z0) / L, px = -uz, pz = ux, n = Math.ceil(L / 1.5), o = RD.p.length / 3; ROADS.push([x0, z0, ux, uz, L, w]); LOTROADS.push([x0, z0, ux, uz, L, w]);
     for (let k = 0; k <= n; k++){ const t = k / n * L, hl = w / 2 + R(-0.25, 0.25), hr = w / 2 + R(-0.25, 0.25), cx = x0 + ux * t, cz = z0 + uz * t;   // (u 0 to 1 edge to edge, for the ragged edge)
@@ -7519,7 +7605,7 @@ float anN3(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f)
   wood(60, -71, -Math.PI / 2, 13, 8, 2, 2); brick(63, -105, -Math.PI / 2, 30, 12, 3); wood(59.5, -137, -Math.PI / 2, 10, 7, 1, 0); garages(58, -155, -Math.PI / 2, 4);
   // behind our house: the long garage right across the road from it, its doors to us; beyond it, more
   garages(0, -171, 0, 10, 3.0, 2.35, C('#6e4030'));
-  brick(-27, -175, 0, 12, 10, 2); wood(27, -174, 0, 12, 8, 2, 1); brick(-50.5, -176, 0, 21, 9, 1); wood(43, -175, 0, 10, 7, 1, 3); brick(63, -178, 0, 16, 12, 3); wood(-7, -186, 0, 10, 7, 1, 5);
+  brick(-27, -175, 0, 12, 10, 2); wood(27, -174, 0, 12, 8, 2, 1); brick(-50.5, -176, 0, 21, 9, 1); greenHouse(GH.cx, GH.cz, GH.ry, GH.len, GH.dep); brick(63, -178, 0, 16, 12, 3); wood(-7, -186, 0, 10, 7, 1, 5);
   // into the scene
   const geo = (B, uv, col, lit) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(B.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(B.n, 3));
     if (uv) g.setAttribute('uv', new THREE.Float32BufferAttribute(B.uv, 2)); if (col) g.setAttribute('color', new THREE.Float32BufferAttribute(B.c, 3)); if (lit) g.setAttribute('aLit', new THREE.Float32BufferAttribute(B.l, 1)); g.setIndex(B.i); return g; };
