@@ -11261,6 +11261,7 @@ const BIKE = (() => { const up = new V3(0, 1, 0), X = new V3(1, 0, 0), Z = new V
       hp(new THREE.BoxGeometry(1, 1, 1), 0.105, 0.06, 0, 0.03, 0.06, 0.15, -0.35);   // the front flap turned up
       for (const sd of [-1, 1]) hp(new THREE.BoxGeometry(1, 1, 1), -0.01, 0.075, sd * 0.1, 0.11, 0.035, 0.05, 0); }   // the ear flaps, tied up on top
     return { torso, pelvis, shoulders, head, hair, hat }; })();
+  const showHead = () => { const furM = new THREE.MeshStandardMaterial({ color: '#4a3a2c', roughness: 1 }), hairM = new THREE.MeshStandardMaterial({ color: '#6a4a2a', roughness: 0.9 }); body.head.traverse(o => { if (o.isMesh) o.material = o.parent === body.hat ? furM : o === body.hair ? hairM : skin; }); };   // (the debug views: the head drawn for real, not just as shadow)
   const ik = (a, c, l1, l2, hint) => { const d = c.clone().sub(a), L = Math.min(d.length(), l1 + l2 - 1e-4), dn = d.clone().normalize(), x = (l1 * l1 - l2 * l2 + L * L) / (2 * L), h = Math.sqrt(Math.max(0, l1 * l1 - x * x));
     const side = hint.clone().addScaledVector(dn, -hint.dot(dn)).normalize(); return a.clone().addScaledVector(dn, x).addScaledVector(side, h); };
   // where it leans: against the wall to the right of our entrance (the second, 10-17), the front wheel turned in to the wall
@@ -11473,8 +11474,9 @@ const BIKE = (() => { const up = new V3(0, 1, 0), X = new V3(1, 0, 0), Z = new V
       const cuff = st.summer ? Ap.sA * 0.45 : st.cold ? Ap.sW - 0.022 : Ap.sJ + (Ap.sW - Ap.sJ) * 0.25;
       fillTube(am.clothT, Ap, 0, cuff, st.cold ? 0.011 : 0.006, 0.004); fillTube(am.skinT, Ap, Math.max(0, cuff - 0.04), Ap.sEnd, 0, 0); }
     root.updateMatrixWorld(true);
+    showHead();
     Object.assign(orbitV, { tx: root.position.x, ty: root.position.y + 0.95, tz: root.position.z }); };
-  return { get riding(){ return st.riding; }, get roll(){ return st.roll; }, st, root, mount, dismount, step, parkHere, paint, paintDS, set paintEnv(v){ paintEnv = v; }, bell(){ if (st.riding){ sfx.bell(); bellLever.flick(); } }, update(){ bellLever.update(); if (st.riding) seasonWear(); const kd = 0.25 + 0.75 * env.day; paint.envMapIntensity = paintDS.envMapIntensity = paintEnv * kd; chrome.envMapIntensity = badgeM.envMapIntensity = kd; bandM.envMapIntensity = lvM.envMapIntensity = 0.9 * kd; leather.envMapIntensity = 0.3 * kd; }, stand, body, orbitV, blocked };
+  return { get riding(){ return st.riding; }, get roll(){ return st.roll; }, st, root, mount, dismount, step, parkHere, paint, paintDS, set paintEnv(v){ paintEnv = v; }, bell(){ if (st.riding){ sfx.bell(); bellLever.flick(); } }, update(){ bellLever.update(); if (st.riding) seasonWear(); const kd = 0.25 + 0.75 * env.day; paint.envMapIntensity = paintDS.envMapIntensity = paintEnv * kd; chrome.envMapIntensity = badgeM.envMapIntensity = kd; bandM.envMapIntensity = lvM.envMapIntensity = 0.9 * kd; leather.envMapIntensity = 0.3 * kd; }, stand, body, orbitV, blocked, showHead };
 })();
 
 /* ============================== Hanukkah ============================== */
@@ -13930,6 +13932,7 @@ function frame(){
       BIKE.st.x = sx; BIKE.st.z = sz; BIKE.st.head = sh; BIKE.st.ky = kerbY(sx, sz);
       BIKE.root.position.set(sx, BIKE.st.ky, sz); BIKE.root.rotation.set(0, sh + Math.PI / 2, 0); BIKE.root.updateMatrixWorld(true);
       BIKE.step(0, 0, 0);   // (re-pose and settle at the new spot)
+      BIKE.showHead();
       mode = 'sit';
       BIKE.body.pelvis.position.y = 0.915; BIKE.body.pelvis.scale.set(0.066, 0.072, 0.141);   // (the shape tuned in the sitting view)
       Object.assign(BIKE.orbitV, { tx: sx, ty: 1.05, tz: sz, yaw: 0.7, pitch: 0.12, d: 3.0 });

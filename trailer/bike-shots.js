@@ -211,9 +211,9 @@ function hair(){ if (BK.hair) return BK.hair; const THREE = T.THREE, g = new THR
     U.hPx.value = cam.isPerspectiveCamera ? 2 * Math.tan(cam.fov * Math.PI / 360) / cam.zoom / px.y : 0; U.hTime.value = performance.now() / 1000; };
   g.add(s);
   return BK.hair = g; }
-// the head seen or not; the hat in the cold, the hair otherwise (blown back and up a little by the ride)
+// the head seen or not; the fur hat in the cold, the strand hair in every season (blown back and up a little by the ride)
 function riderHead(seen){ riderSeen(seen); const F = face(), Hm = hair(); if (Hm.parent !== F) F.add(Hm);
-  const cold = T.S < 0.95 || T.S > 3.4; Hm.visible = !cold; for (const m of F.children) if (m.material === HOL.fur) m.visible = cold;
+  const cold = T.S < 0.95 || T.S > 3.4; Hm.visible = true; for (const m of F.children) if (m.material === HOL.fur) m.visible = cold;
   BK.hairU.hWind.value.set(-0.6, 0.8, 0).multiplyScalar(0.004 * Math.min(1, Math.abs(T.BIKE.st.v || 0) / 5)); }
 
 // ---------------------------------------------------------------- spray
