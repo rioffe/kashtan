@@ -461,11 +461,40 @@ function bindOrbit() {
 // ellipsoid, the band torus and the inverted parabolic dome, all in the head's frame, exactly as the
 // shader computes them. Shown as a translucent debug mesh, the dome being the one surface not drawn by
 // the hat itself. Static: the clip is hardcoded in the shader and never depends on the params.
+let clipGroup = null, clipOn = false, clipMat = null;
 function domeY(x, z) {
+  const h = H(), dx = x + 0.008, wob = h.wobble;   // (the vertical axis through the top of the hat: the crown's centre, x -0.008, z 0)
+  return 0.135 - h.domeX * dx * dx - h.domeZ * z * z   // (the crown's own curvature at the top: 0.05 / 0.103^2 in x, 0.05 / 0.09^2 in z)
+    + 0.014 * wob * Math.sin(z * h.wobbleF1 + 1.3) + 0.008 * wob * Math.sin(z * h.wobbleF2 + 0.4) + 0.012 * wob * Math.sin(x * h.wobbleF3 + 0.7);
+}
+function buildDome(mat) {
+  // the dome (an elliptic paraboloid on the vertical axis through the crown's top, its curvature matching the crown's own curve at the top, extended a third of the hat's widest dimension beyond the hat)
+  const d = 0.206 / 3, x0 = -0.111 - d, x1 = 0.095 + d, z0 = -0.09 - d, z1 = 0.09 + d, NX = 260, NZ = 220, dp = [], di = [];
+  for (let k = 0; k <= NZ; k++) for (let i = 0; i <= NX; i++) {
+    const x = x0 + (x1 - x0) * i / NX, z = z0 + (z1 - z0) * k / NZ;
+    dp.push(x, domeY(x, z), z);
+  }
+  for (let k = 0; k < NZ; k++) for (let i = 0; i < NX; i++) {
+    const a0 = k * (NX + 1) + i, b0 = a0 + NX + 1;
+    di.push(a0, b0, a0 + 1, a0 + 1, b0, b0 + 1);
+  }
+  const dg = new THREE.BufferGeometry();
+  dg.setAttribute('position', new THREE.Float32BufferAttribute(dp, 3));
+  dg.setIndex(di); dg.computeVertexNormals();
+  const dome = new THREE.Mesh(dg, mat); dome.renderOrder = 5; dome.name = 'dome';
+  return dome;
+}
+function rebuildDome() {
+  if (!clipGroup) return;
+  const old = clipGroup.getObjectByName('dome');
+  if (old) { clipGroup.remove(old); old.geometry.dispose(); }
+  clipGroup.add(buildDome(clipMat));
+  render();
 }
 function buildClip() {
   if (clipGroup) { scene.remove(clipGroup); disposeGroup(clipGroup); clipGroup = null; }
   clipGroup = new THREE.Group();
+  const mat = clipMat = new THREE.MeshBasicMaterial({ color: '#4fd6c8', transparent: true, opacity: 0.3, side: THREE.DoubleSide, depthWrite: false });
   // the crown ellipsoid (the hat's crown: the ellipsoid the clip is measured against)
   const crown = new THREE.Mesh(new THREE.SphereGeometry(1, 64, 40), mat);
   crown.scale.set(0.103, 0.1, 0.09); crown.position.set(-0.008, 0.03, 0); crown.renderOrder = 5;
@@ -485,6 +514,7 @@ function buildClip() {
   bg.setAttribute('position', new THREE.Float32BufferAttribute(bp, 3));
   bg.setIndex(bi); bg.computeVertexNormals();
   const band = new THREE.Mesh(bg, mat); band.renderOrder = 5; clipGroup.add(band);
+  clipGroup.add(buildDome(mat));
   clipGroup.visible = clipOn;
   scene.add(clipGroup);
 }
