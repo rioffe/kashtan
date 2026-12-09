@@ -1,0 +1,515 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>head &amp; hair debug</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body { margin: 0; background: #17181a; color: #e8e8e8; font: 13px/1.45 system-ui, sans-serif; }
+  #wrap { display: flex; height: 100vh; }
+  #view { flex: 1; position: relative; min-width: 0; background: #1e2024; }
+  #head { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; }
+  #head:active { cursor: grabbing; }
+  #panel { width: 360px; flex-shrink: 0; padding: 14px; overflow-y: auto; background: #202124; border-left: 1px solid #333; }
+  h1 { font-size: 15px; margin: 0 0 2px; font-weight: 600; }
+  .sub { color: #9a9a9a; margin: 0 0 10px; font-size: 12px; }
+  .tabs { display: flex; gap: 4px; margin: 0 0 10px; }
+  .tab { flex: 1; padding: 7px 4px; background: #2e2f31; border: 1px solid #444; border-radius: 6px; color: #c9c9c9; cursor: pointer; font-size: 12.5px; }
+  .tab:hover:not(.toggled) { background: #3a3b3d; }
+  .tab.toggled { background: #d98e3a; border-color: #d98e3a; color: #1a1a1a; font-weight: 600; }
+  .tabpage[hidden] { display: none; }
+  .group { border-top: 1px solid #2e2f31; padding-top: 8px; margin-top: 10px; }
+  .group:first-of-type { border-top: 0; margin-top: 0; padding-top: 0; }
+  .group h2 { font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: #8b8b8b; margin: 0 0 4px; font-weight: 600; }
+  label { display: block; margin: 9px 0 1px; color: #c9c9c9; }
+  label .val { float: right; color: #fff; font-variant-numeric: tabular-nums; }
+  input[type=range] { width: 100%; accent-color: #d98e3a; }
+  input[type=color] { width: 100%; height: 30px; border: 1px solid #444; border-radius: 6px; background: #2e2f31; cursor: pointer; padding: 2px; }
+  .row { display: flex; gap: 8px; margin-top: 12px; }
+  button { flex: 1; padding: 8px 6px; background: #2e2f31; color: #eee; border: 1px solid #444; border-radius: 6px; cursor: pointer; font-size: 12.5px; }
+  button:hover:not(:disabled) { background: #3a3b3d; }
+  button:disabled { opacity: 0.4; cursor: default; }
+  button.primary { background: #d98e3a; border-color: #d98e3a; color: #1a1a1a; font-weight: 600; }
+  button.primary:hover:not(:disabled) { background: #e8a04a; }
+  button.toggled { background: #d98e3a; border-color: #d98e3a; color: #1a1a1a; font-weight: 600; }
+  #status { margin-top: 12px; color: #7fd07f; min-height: 1.2em; font-size: 12px; }
+  #status.busy { color: #e8c27a; }
+  pre#copy { display: none; margin: 10px 0 0; padding: 8px; background: #17181a; border: 1px solid #333; border-radius: 6px; white-space: pre-wrap; font: 10.5px/1.5 ui-monospace, monospace; color: #9fe8c0; max-height: 220px; overflow-y: auto; }
+  #copy.open { display: block; }
+  #game { display: none; }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <div id="view"><canvas id="head"></canvas></div>
+  <div id="panel">
+    <h1>head &amp; hair</h1>
+    <p class="sub">The rider of the bike and holiday films, in its own frame. Drag to orbit, wheel to zoom. Every slider sets a parameter and rebuilds — the films keep the defaults until you copy them back.</p>
+
+    <div class="tabs">
+      <button class="tab toggled" data-tab="head">Head</button>
+      <button class="tab" data-tab="hair">Hair</button>
+      <button class="tab" data-tab="face">Face</button>
+    </div>
+
+    <div class="tabpage" id="tab-head">
+      <div id="headSliders"></div>
+    </div>
+
+    <div class="tabpage" id="tab-hair" hidden>
+      <div id="hairSliders"></div>
+      <div class="group">
+        <h2>Colours</h2>
+        <div id="colourSliders"></div>
+      </div>
+    </div>
+
+    <div class="tabpage" id="tab-face" hidden>
+      <div id="faceSliders"></div>
+    </div>
+
+    <div class="group">
+      <h2>View</h2>
+      <div class="row">
+        <button data-view="front">Front</button>
+        <button data-view="three">Three-quarter</button>
+        <button data-view="side">Side</button>
+        <button data-view="top">Top</button>
+      </div>
+      <div class="row">
+        <button id="hatToggle">Hat</button>
+        <button id="hairToggle" class="toggled">Hair</button>
+        <button id="paintToggle">Painted</button>
+      </div>
+    </div>
+
+    <div class="row">
+      <button class="primary" id="snap">Screenshot</button>
+      <button id="reset">Reset</button>
+    </div>
+    <div class="row">
+      <button id="save">Save</button>
+      <button id="load">Load</button>
+      <button id="copy">Copy params</button>
+    </div>
+    <input type="file" id="loadFile" accept=".json,application/json" hidden>
+    <pre id="copy"></pre>
+    <div id="status">loading the game…</div>
+  </div>
+</div>
+<iframe id="game" src="/index.html?s=0.3&tod=0.36&noui" title="game"></iframe>
+<script>
+const frame = document.getElementById('game');
+const canvas = document.getElementById('head');
+const $ = id => document.getElementById(id);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+let w = null, THREE = null, scene = null, camera = null, renderer = null;
+let faceGroup = null, faceMesh = null, eyeGroup = null, glassesGroup = null, hatMesh = null, hairGroup = null;
+let yaw = -0.55, pitch = 0.18, dist = 0.50;
+let hatOn = false, hairOn = true;
+let rebuildTimer = null;
+
+function status(msg, busy) {
+  const el = $('status');
+  el.textContent = msg;
+  el.classList.toggle('busy', !!busy);
+}
+
+// ── the view ────────────────────────────────────────────────────────────────
+const VIEW = {
+  front:  { yaw: 0.0,   pitch: 0.10, dist: 0.50 },
+  three:  { yaw: -0.55, pitch: 0.18, dist: 0.50 },
+  side:   { yaw: -1.35, pitch: 0.12, dist: 0.50 },
+  top:    { yaw: -0.35, pitch: 1.05, dist: 0.50 },
+};
+function setView(name) {
+  const v = VIEW[name]; if (!v) return;
+  yaw = v.yaw; pitch = v.pitch; dist = v.dist;
+  render();
+}
+function applyCamera() {
+  // the head's frame: x forward, y up, z across. The camera orbits round it.
+  const c = new THREE.Vector3(0, 0.02, 0);
+  camera.position.set(
+    c.x + Math.cos(pitch) * Math.cos(yaw) * dist,
+    c.y + Math.sin(pitch) * dist,
+    c.z + Math.cos(pitch) * Math.sin(yaw) * dist);
+  camera.lookAt(c);
+  camera.updateMatrixWorld();
+}
+function resize() {
+  const r = canvas.parentElement.getBoundingClientRect();
+  const W = Math.max(2, Math.floor(r.width)), H = Math.max(2, Math.floor(r.height));
+  if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H; renderer.setSize(W, H, false); }
+  camera.aspect = W / H; camera.updateProjectionMatrix();
+  render();
+}
+function render() {
+  if (!renderer) return;
+  applyCamera();
+  renderer.render(scene, camera);
+}
+function loop() { requestAnimationFrame(loop); render(); }
+
+// ── the head ───────────────────────────────────────────────────────────────
+function disposeGroup(g) {
+  if (!g) return;
+  const geos = new Set(), mats = new Set();
+  g.traverse(o => {
+    if (o.geometry) geos.add(o.geometry);
+    if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => mats.add(m));
+  });
+  geos.forEach(geo => geo.dispose());
+  mats.forEach(m => {
+    if (m === w.HOL.fur) return;                       // the shared fur material is kept
+    if (m.map && m.map !== w.HOL.eyeTex) m.map.dispose();   // the shared eye texture is kept
+    m.dispose();
+  });
+  g.parent && g.parent.remove(g);
+}
+// the head, built part by part: the face mesh, the eyes and the glasses (static), the hat (static, built only when
+// toggled on) and the hair (rebuilt when its params or the skull's change). The films keep the full face() cache and
+// never call these.
+function buildFaceParts() {
+  faceGroup = new THREE.Group();
+  faceMesh = w.FACE.buildFace();
+  eyeGroup = w.FACE.buildEyes();
+  glassesGroup = w.FACE.buildGlasses();
+  faceGroup.add(faceMesh, eyeGroup, glassesGroup);
+  scene.add(faceGroup);
+}
+function rebuildFaceMesh() {
+  const t0 = performance.now();
+  const old = faceMesh;
+  faceMesh = w.FACE.buildFace();
+  faceGroup.remove(old); disposeGroup(old);
+  faceGroup.add(faceMesh);
+  status(`face in ${(performance.now() - t0).toFixed(0)} ms`);
+  render();
+}
+function rebuildEyes() {
+  const old = eyeGroup;
+  eyeGroup = w.FACE.buildEyes();
+  faceGroup.remove(old); disposeGroup(old);
+  faceGroup.add(eyeGroup);
+  status('eyes rebuilt');
+  render();
+}
+function rebuildGlasses() {
+  const old = glassesGroup;
+  glassesGroup = w.FACE.buildGlasses();
+  faceGroup.remove(old); disposeGroup(old);
+  faceGroup.add(glassesGroup);
+  status('glasses rebuilt');
+  render();
+}
+function buildHat() {
+  if (hatMesh) { scene.remove(hatMesh); disposeGroup(hatMesh); }
+  hatMesh = w.FACE.buildHat();
+  hatMesh.visible = hatOn;
+  scene.add(hatMesh);
+  status('hat built');
+  render();
+}
+function buildHair() {
+  const t0 = performance.now();
+  if (hairGroup) { scene.remove(hairGroup); disposeGroup(hairGroup); }
+  hairGroup = w.HAIR.rebuild();
+  hairGroup.visible = hairOn;
+  scene.add(hairGroup);
+  // the film's wind, so the tips stir like they do in the films
+  w.HAIR.hairU.hWind.value.set(-0.6, 0.8, 0).multiplyScalar(0.004);
+  w.HAIR.hairU.uWind.value = w.HAIR.params.wind;
+  status(`hair in ${(performance.now() - t0).toFixed(0)} ms — ${w.HAIR.lastStrands} strands, ${w.HAIR.lastPoints} points`);
+  render();
+}
+// the rebuilds, by what a parameter touches: the face mesh for the face's geometry, the eyes for the eye radius,
+// the hair for the hair's params (and the skull's, which the hair lies on). The hat and the glasses are static and
+// never rebuilt.
+function rebuild(kind) {
+  if (kind === 'face') rebuildFaceMesh();
+  else if (kind === 'eyes') rebuildEyes();
+  else if (kind === 'glasses') rebuildGlasses();
+  else if (kind === 'hair') { if (hairOn) buildHair(); else status('hair is off — not rebuilt'); }
+  else if (kind === 'skull') { rebuildFaceMesh(); rebuildEyes(); if (F().glassesWithSkull) rebuildGlasses(); if (hairOn) buildHair(); }
+}
+function scheduleRebuild(kind) {
+  status('rebuilding…', true);
+  clearTimeout(rebuildTimer);
+  rebuildTimer = setTimeout(() => rebuild(kind), 250);
+}
+
+// ── sliders ────────────────────────────────────────────────────────────────
+function slider(parent, label, min, max, step, get, set, fmt, kind) {
+  const l = document.createElement('label');
+  const val = document.createElement('span'); val.className = 'val';
+  l.appendChild(document.createTextNode(label));
+  l.appendChild(val);
+  const s = document.createElement('input');
+  s.type = 'range'; s.min = min; s.max = max; s.step = step;
+  s.value = get();
+  val.textContent = fmt ? fmt(get()) : (+get()).toFixed(3);
+  s.addEventListener('input', () => {
+    const x = +s.value; set(x);
+    val.textContent = fmt ? fmt(x) : x.toFixed(3);
+    scheduleRebuild(kind);
+  });
+  l.appendChild(s); parent.appendChild(l);
+  return { set: x => { s.value = x; val.textContent = fmt ? fmt(x) : (+x).toFixed(3); } };
+}
+function colorRow(parent, label, get, set) {
+  const l = document.createElement('label');
+  l.appendChild(document.createTextNode(label));
+  const s = document.createElement('input');
+  s.type = 'color'; s.value = get();
+  s.addEventListener('input', () => { set(s.value); scheduleRebuild('hair'); });
+  l.appendChild(s); parent.appendChild(l);
+  return { set: x => { s.value = x; } };
+}
+
+// instant sliders (no rebuild): the material's roughness/anisotropy and the wind
+function instantSlider(parent, label, min, max, step, get, set, fmt) {
+  const l = document.createElement('label');
+  const val = document.createElement('span'); val.className = 'val';
+  l.appendChild(document.createTextNode(label)); l.appendChild(val);
+  const s = document.createElement('input');
+  s.type = 'range'; s.min = min; s.max = max; s.step = step; s.value = get();
+  val.textContent = fmt ? fmt(get()) : (+get()).toFixed(3);
+  s.addEventListener('input', () => {
+    const x = +s.value; set(x);
+    val.textContent = fmt ? fmt(x) : x.toFixed(3);
+    render();
+  });
+  l.appendChild(s); parent.appendChild(l);
+  return { set: x => { s.value = x; val.textContent = fmt ? fmt(x) : (+x).toFixed(3); } };
+}
+
+const F = () => w.FACE.params, H = () => w.HAIR.params;
+let headControls = [], hairControls = [], colourControls = [], faceControls = [];
+function buildSliders() {
+  const head = $('headSliders'), hair = $('hairSliders'), cols = $('colourSliders'), face = $('faceSliders');
+  faceControls = [
+    slider(face, 'ear scale', 0.5, 2.0, 0.02, () => F().earScale, x => F().earScale = x, x => x.toFixed(2), 'face'),
+    slider(face, 'lip scale', 0.5, 2.0, 0.02, () => F().lipScale, x => F().lipScale = x, x => x.toFixed(2), 'face'),
+    slider(face, 'cheek scale', 0.5, 2.0, 0.02, () => F().cheekScale, x => F().cheekScale = x, x => x.toFixed(2), 'face'),
+    slider(face, 'glasses scale', 0.5, 2.0, 0.02, () => F().glassesScale, x => F().glassesScale = x, x => x.toFixed(2), 'glasses'),
+  ];
+  headControls = [
+    slider(head, 'skull scale', 0.8, 1.2, 0.005, () => F().skullScale, x => F().skullScale = x, x => x.toFixed(3), 'skull'),
+    slider(head, 'skull height', -0.02, 0.02, 0.001, () => F().skullY, x => F().skullY = x, x => x.toFixed(3), 'skull'),
+    slider(head, 'face scale', 0.8, 1.2, 0.005, () => F().faceScale, x => F().faceScale = x, x => x.toFixed(3), 'face'),
+    slider(head, 'chin scale', 0.5, 1.5, 0.02, () => F().chinScale, x => F().chinScale = x, x => x.toFixed(2), 'face'),
+    slider(head, 'nose scale', 0.5, 1.5, 0.02, () => F().noseScale, x => F().noseScale = x, x => x.toFixed(2), 'face'),
+    slider(head, 'eye radius', 0.006, 0.018, 0.0005, () => F().eyeR, x => F().eyeR = x, x => (x * 1000).toFixed(1) + ' mm', 'eyes'),
+  ];
+  hairControls = [
+    slider(hair, 'roots', 100, 1200, 10, () => H().roots, x => H().roots = x, x => Math.round(x), 'hair'),
+    slider(hair, 'spread', 0.004, 0.02, 0.0005, () => H().spread, x => H().spread = x, x => (x * 1000).toFixed(1) + ' mm', 'hair'),
+    slider(hair, 'strands per lock', 0.25, 2.0, 0.05, () => H().perLock, x => H().perLock = x, x => x.toFixed(2) + '×', 'hair'),
+    slider(hair, 'length', 0.5, 1.5, 0.05, () => H().length, x => H().length = x, x => x.toFixed(2) + '×', 'hair'),
+    slider(hair, 'width', 0.5, 2.0, 0.05, () => H().width, x => H().width = x, x => x.toFixed(2) + '×', 'hair'),
+    slider(hair, 'whorl back', -0.12, -0.01, 0.005, () => H().whorl[0], x => H().whorl[0] = x, x => (x * 1000).toFixed(0) + ' mm', 'hair'),
+    slider(hair, 'whorl up', 0.05, 0.15, 0.005, () => H().whorl[1], x => H().whorl[1] = x, x => (x * 1000).toFixed(0) + ' mm', 'hair'),
+    slider(hair, 'whorl side', -0.04, 0.04, 0.002, () => H().whorl[2], x => H().whorl[2] = x, x => (x * 1000).toFixed(0) + ' mm', 'hair'),
+    slider(hair, 'fringe', 0, 2.0, 0.05, () => H().fringe, x => H().fringe = x, x => x.toFixed(2) + '×', 'hair'),
+    slider(hair, 'cap thickness', 0.001, 0.006, 0.0005, () => H().capTh, x => H().capTh = x, x => (x * 1000).toFixed(1) + ' mm', 'hair'),
+    instantSlider(hair, 'roughness', 0.1, 0.8, 0.02, () => H().roughness, x => { H().roughness = x; applyMaterial(); }, x => x.toFixed(2)),
+    instantSlider(hair, 'anisotropy', 0, 1, 0.05, () => H().anisotropy, x => { H().anisotropy = x; applyMaterial(); }, x => x.toFixed(2)),
+    instantSlider(hair, 'wind', 0, 3, 0.1, () => H().wind, x => { H().wind = x; applyWind(); }, x => x.toFixed(1) + '×'),
+  ];
+  colourControls = [
+    colorRow(cols, 'strands: root', () => H().dark, x => H().dark = x),
+    colorRow(cols, 'strands: mid', () => H().mid, x => H().mid = x),
+    colorRow(cols, 'strands: tip', () => H().tip, x => H().tip = x),
+    colorRow(cols, 'cap: dark', () => H().capDark, x => H().capDark = x),
+    colorRow(cols, 'cap: mid', () => H().capMid, x => H().capMid = x),
+  ];
+  const g = document.createElement('div'); g.className = 'row';
+  const gb = document.createElement('button'); gb.id = 'glassesWithSkull'; gb.className = 'toggled'; gb.textContent = 'Glasses w/ skull';
+  g.appendChild(gb); face.appendChild(g);
+}
+function applyMaterial() {
+  if (!hairGroup) return;
+  hairGroup.traverse(o => {
+    if (o.geometry && o.geometry.attributes.tangent) {
+      o.material.roughness = H().roughness;
+      o.material.anisotropy = H().anisotropy;
+      o.material.needsUpdate = true;
+    }
+  });
+}
+function applyWind() {
+  if (!w.HAIR.hairU) return;
+  w.HAIR.hairU.uWind.value = H().wind;
+}
+
+// ── copy params ────────────────────────────────────────────────────────────
+function copyParams() {
+  const f = F(), h = H();
+  const text =
+`// holiday-shots.js — FACE.params
+skullScale: ${f.skullScale.toFixed(3)}, skullY: ${f.skullY.toFixed(3)}, faceScale: ${f.faceScale.toFixed(3)},
+chinScale: ${f.chinScale.toFixed(3)}, noseScale: ${f.noseScale.toFixed(3)}, eyeR: ${f.eyeR.toFixed(5)},
+earScale: ${f.earScale.toFixed(2)}, lipScale: ${f.lipScale.toFixed(2)}, cheekScale: ${f.cheekScale.toFixed(2)},
+glassesScale: ${f.glassesScale.toFixed(2)}, glassesWithSkull: ${f.glassesWithSkull},
+
+// hair.js — HAIR.params
+roots: ${Math.round(h.roots)}, spread: ${h.spread.toFixed(5)}, perLock: ${h.perLock.toFixed(2)}, length: ${h.length.toFixed(2)},
+width: ${h.width.toFixed(2)}, whorl: [${h.whorl.map(v => v.toFixed(3)).join(', ')}],
+dark: '${h.dark}', mid: '${h.mid}', tip: '${h.tip}',
+capDark: '${h.capDark}', capMid: '${h.capMid}', capTh: ${h.capTh.toFixed(5)}, fringe: ${h.fringe.toFixed(2)},
+roughness: ${h.roughness.toFixed(2)}, anisotropy: ${h.anisotropy.toFixed(2)}, wind: ${h.wind.toFixed(1)},`;
+  const pre = $('copy');
+  pre.textContent = text;
+  pre.classList.toggle('open');
+  if (pre.classList.contains('open')) {
+    const ta = document.createElement('textarea');
+    ta.value = text; document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); } catch (e) {}
+    ta.remove();
+    status('copied — paste into holiday-shots.js / hair.js');
+  } else {
+    status('hidden');
+  }
+}
+
+// ── save / load ───────────────────────────────────────────────────────────
+function saveState() {
+  const data = { version: 1, face: JSON.parse(JSON.stringify(F())), hair: JSON.parse(JSON.stringify(H())) };
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'head-hair-state.json';
+  a.click();
+  URL.revokeObjectURL(a.href);
+  status('saved head-hair-state.json');
+}
+async function loadState(file) {
+  const data = JSON.parse(await file.text());
+  if (!data || typeof data !== 'object') throw new Error('not a head/hair state file');
+  if (data.face) Object.assign(F(), data.face);
+  if (data.hair) Object.assign(H(), data.hair);
+  syncSlidersFromParams();
+  rebuildFaceMesh(); rebuildEyes(); rebuildGlasses();
+  if (hairOn) buildHair();
+  status('loaded');
+}
+function syncSlidersFromParams() {
+  headControls.forEach((c, i) => c.set([F().skullScale, F().skullY, F().faceScale, F().chinScale, F().noseScale, F().eyeR][i]));
+  hairControls.forEach((c, i) => c.set([H().roots, H().spread, H().perLock, H().length, H().width, H().whorl[0], H().whorl[1], H().whorl[2], H().fringe, H().capTh, H().roughness, H().anisotropy, H().wind][i]));
+  colourControls.forEach((c, i) => c.set([H().dark, H().mid, H().tip, H().capDark, H().capMid][i]));
+  faceControls.forEach((c, i) => c.set([F().earScale, F().lipScale, F().cheekScale, F().glassesScale][i]));
+  const gb = $('glassesWithSkull'); if (gb) gb.classList.toggle('toggled', F().glassesWithSkull);
+}
+
+// ── screenshot ─────────────────────────────────────────────────────────────
+function screenshot() {
+  render();
+  const a = document.createElement('a');
+  a.download = 'head-hair.png';
+  a.href = canvas.toDataURL('image/png');
+  a.click();
+  status('screenshot saved');
+}
+
+// ── orbit ─────────────────────────────────────────────────────────────────
+function bindOrbit() {
+  let dragging = false, lx = 0, ly = 0;
+  canvas.addEventListener('pointerdown', e => { dragging = true; lx = e.clientX; ly = e.clientY; canvas.setPointerCapture(e.pointerId); });
+  canvas.addEventListener('pointermove', e => {
+    if (!dragging) return;
+    const dx = e.clientX - lx, dy = e.clientY - ly; lx = e.clientX; ly = e.clientY;
+    yaw += dx * 0.008; pitch = Math.max(-0.4, Math.min(1.4, pitch + dy * 0.008));
+    render();
+  });
+  canvas.addEventListener('pointerup', () => { dragging = false; });
+  canvas.addEventListener('pointercancel', () => { dragging = false; });
+  canvas.addEventListener('wheel', e => { e.preventDefault(); dist = Math.max(0.14, Math.min(1.0, dist * (1 + e.deltaY * 0.001))); render(); }, { passive: false });
+}
+
+// ── wiring ─────────────────────────────────────────────────────────────────
+function bindButtons() {
+  document.querySelectorAll('[data-tab]').forEach(b => b.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach(x => x.classList.toggle('toggled', x === b));
+    document.querySelectorAll('.tabpage').forEach(p => p.hidden = p.id !== 'tab-' + b.dataset.tab);
+  }));
+  document.querySelectorAll('[data-view]').forEach(b => b.addEventListener('click', () => setView(b.dataset.view)));
+  $('glassesWithSkull').addEventListener('click', () => {
+    F().glassesWithSkull = !F().glassesWithSkull;
+    $('glassesWithSkull').classList.toggle('toggled', F().glassesWithSkull);
+    rebuildGlasses();
+  });
+  $('hatToggle').addEventListener('click', () => {
+    hatOn = !hatOn;
+    $('hatToggle').classList.toggle('toggled', hatOn);
+    if (hatOn) { if (!hatMesh) buildHat(); else hatMesh.visible = true; }
+    else if (hatMesh) hatMesh.visible = false;
+  });
+  $('hairToggle').addEventListener('click', () => {
+    hairOn = !hairOn;
+    $('hairToggle').classList.toggle('toggled', hairOn);
+    if (hairOn) buildHair();
+    else if (hairGroup) hairGroup.visible = false;
+  });
+  $('paintToggle').addEventListener('click', () => {
+    w.NO_PAINT_HAIR = !w.NO_PAINT_HAIR;
+    $('paintToggle').classList.toggle('toggled', !w.NO_PAINT_HAIR);
+    rebuildFaceMesh();
+  });
+  $('snap').addEventListener('click', screenshot);
+  $('reset').addEventListener('click', () => {
+    Object.assign(F(), { skullScale: 1, skullY: 0, faceScale: 1, chinScale: 1, noseScale: 1, eyeR: 0.0118, earScale: 1, lipScale: 1, cheekScale: 1, glassesScale: 1, glassesWithSkull: true });
+    Object.assign(H(), { roots: 900, spread: 0.0085, perLock: 1.0, length: 1.0, width: 1.0, whorl: [-0.05, 0.1, 0.012], dark: '#0e0b09', mid: '#2b2019', tip: '#4a3829', capDark: '#0c0a08', capMid: '#1c1511', capTh: 0.0026, fringe: 1.0, roughness: 0.42, anisotropy: 0.8, wind: 1.0 });
+    hatOn = false; hairOn = true; w.NO_PAINT_HAIR = true;
+    $('hatToggle').classList.remove('toggled'); $('hairToggle').classList.add('toggled'); $('paintToggle').classList.remove('toggled');
+    syncSlidersFromParams();
+    rebuildFaceMesh(); rebuildEyes(); rebuildGlasses(); buildHair();
+    if (hatMesh) hatMesh.visible = false;
+  });
+  $('save').addEventListener('click', saveState);
+  $('load').addEventListener('click', () => $('loadFile').click());
+  $('loadFile').addEventListener('change', e => {
+    const file = e.target.files[0]; e.target.value = '';
+    if (!file) return;
+    loadState(file).catch(err => status('error loading file: ' + err.message));
+  });
+  $('copy').addEventListener('click', copyParams);
+}
+
+(async () => {
+  try {
+    w = frame.contentWindow;
+    while (!(w && w.__T && w.__T.started)) await sleep(300);
+    const src = await (await fetch('/debug-shots.js')).text();
+    w.eval(src);
+    w.NO_PAINT_HAIR = true;   // (the painted hair is off by default now; the Painted button puts it back)
+    THREE = w.__T.THREE;
+    // the scene: the head, lit like the films
+    scene = new THREE.Scene();
+    camera = new THREE.PerspectiveCamera(40, 1, 0.01, 10);
+    renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+    renderer.setClearColor(0x000000, 0);
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.0;
+    const hemi = new THREE.HemisphereLight(0xcfe3ff, 0x5a5040, 0.9); scene.add(hemi);
+    const sun = new THREE.DirectionalLight(0xfff2dd, 1.6); sun.position.set(2.5, 3, 1.2); scene.add(sun);
+    const fill = new THREE.DirectionalLight(0xdfe8ff, 0.5); fill.position.set(-1.5, 0.5, -2); scene.add(fill);
+    buildSliders();
+    bindButtons();
+    bindOrbit();
+    syncSlidersFromParams();
+    buildFaceParts();
+    if (hairOn) buildHair();
+    if (hatOn) buildHat();
+    window.addEventListener('resize', resize);
+    resize();
+    loop();
+  } catch (e) {
+    status('error: ' + e.message);
+  }
+})();
+</script>
+</body>
+</html>

@@ -123,37 +123,57 @@ var sstep_ = (a, b, x) => { const t = clampV((x - a) / (b - a), 0, 1); return t 
 // (the mouth wider than the nose, whose wings reach 1.7 cm either side: its corners 2.7 cm out, on the face's curve so they show; a good
 // way under the nose, and forward of where it meets the face, so the skin between them faces out to the light instead of down into
 // the nose's shade)
-var FACE = { eye: [0.0705, -0.0215, 0.0302], eyeR: 0.0118, mouthW: 0.027,
-  mouthY: z => -0.0745 + 0.004 * (z / 0.027) ** 2, mouthX: z => 0.0895 - 13 * z * z };   // (where the lips meet: a little smile, round the face)
+var FACE = { mouthW: () => 0.027 * FACE.params.lipScale,
+  mouthY: z => -0.0745 + 0.004 * (z / FACE.mouthW()) ** 2, mouthX: z => 0.0895 - 13 * z * z };   // (where the lips meet: a little smile, round the face)
+// the eye's position, in the head's frame, moving with the skull as it grows (the socket and the glasses follow it)
+FACE.eyePos = () => { const p = FACE.params, s = p.skullScale; return [-0.01 + 0.0805 * s, -0.0215 + p.skullY, 0.0302 * s]; };
+// the ear's position, in the head's frame, moving with the skull as it grows
+FACE.earPos = () => { const p = FACE.params, s = p.skullScale; return [-0.006, -0.025 + p.skullY, 0.067 * s]; };
+// the tunable appearance of the head, set by debug-head-hair.html (the debug page) and copied back into this block when it's liked.
+// Every film uses the defaults, so a film made before the block existed looks exactly as it did. The hair lies on the skull, so a
+// skull tuned here carries the hair with it (hair.js reads this block).
+FACE.params = Object.assign({
+  skullScale: 1.025,  // the skull's radii, as a multiplier
+  skullY: 0.007,      // the skull's centre, up and down (0: where it is)
+  faceScale: 1.0,     // the face's radii, as a multiplier
+  chinScale: 0.94,    // the chin's radii, as a multiplier
+  noseScale: 0.92,    // the nose's radii, as a multiplier
+  eyeR: 0.011,        // the eyes' radius
+  earScale: 0.9,      // the ears' radii, as a multiplier
+  lipScale: 0.9,      // the lips' size, as a multiplier
+  cheekScale: 0.78,   // the cheeks' radii, as a multiplier
+  glassesScale: 1.4,  // the glasses' size, as a multiplier
+  glassesWithSkull: true,   // whether the glasses scale and move with the skull
+}, window.FACE.params || {});
 FACE.nostril = (x, y, az) => ell_(x, y, az, 0.0948, -0.0553, 0.0055, 0.0028, 0.0015, 0.0022);
-FACE.ear = (x, y, az) => ell_(x, y, az, -0.006, -0.025, 0.067, 0.0125, 0.026, 0.0075);
-FACE.socket = (x, y, az) => ell_(x, y, az, 0.0795, -0.022, 0.0302, 0.0095, 0.0049, 0.0132);
-FACE.mouth = (x, y, z) => { const zc = clampV(z, -FACE.mouthW + 0.001, FACE.mouthW - 0.001); return Math.hypot(x - FACE.mouthX(zc), y - FACE.mouthY(zc), z - zc); };
+FACE.ear = (x, y, az) => { const p = FACE.params, s = p.skullScale, e = p.earScale, pos = FACE.earPos(); return ell_(x, y, az, pos[0], pos[1], pos[2], 0.0125 * s * e, 0.026 * s * e, 0.0075 * s * e); };
+FACE.socket = (x, y, az) => { const p = FACE.params, s = p.skullScale, eye = FACE.eyePos(); return ell_(x, y, az, eye[0] + 0.009, eye[1] - 0.0005, eye[2], 0.0095 * s, 0.0049 * s, 0.0132 * s); };
+FACE.mouth = (x, y, z) => { const W = FACE.mouthW(), zc = clampV(z, -W + 0.001, W - 0.001); return Math.hypot(x - FACE.mouthX(zc), y - FACE.mouthY(zc), z - zc); };
 // the lips: each swept along the mouth, round it and up at its corners, its section an ellipse that is tallest and fullest in the
 // middle and thins to the corners. The upper one's top edge in a bow (two peaks either side of a dip under the nose); the lower one
 // fuller, tucked a little behind it; where they meet, a crease
 var el2_ = (X, Y, rx, ry) => { const k0 = Math.hypot(X / rx, Y / ry), k1 = Math.hypot(X / (rx * rx), Y / (ry * ry)); return k1 ? k0 * (k0 - 1) / k1 : -Math.min(rx, ry); };
-FACE.lips = (x, y, z) => { const W = FACE.mouthW, zc = clampV(z, -W, W), az = Math.abs(zc), t = az / W, env = Math.sqrt(Math.max(0, 1 - t ** 4));   // (full most of the way out)
-  const cx = FACE.mouthX(zc), cy = FACE.mouthY(zc), g = (a, s) => Math.exp(-((a / s) ** 2));
-  const hu = 0.0052 * (0.25 + 0.75 * env) * (1 + 0.16 * g(az - 0.0045, 0.003) - 0.2 * g(az, 0.0022)), pu = 0.0036 * (0.3 + 0.7 * env);   // (its height, its depth)
-  const hl = 0.0068 * (0.25 + 0.75 * env), pl = 0.0042 * (0.3 + 0.7 * env);
+FACE.lips = (x, y, z) => { const W = FACE.mouthW(), zc = clampV(z, -W, W), az = Math.abs(zc), t = az / W, env = Math.sqrt(Math.max(0, 1 - t ** 4)), s = FACE.params.lipScale;   // (full most of the way out)
+  const cx = FACE.mouthX(zc), cy = FACE.mouthY(zc), g = (a, ss) => Math.exp(-((a / ss) ** 2));
+  const hu = 0.0052 * s * (0.25 + 0.75 * env) * (1 + 0.16 * g(az - 0.0045 * s, 0.003 * s) - 0.2 * g(az, 0.0022 * s)), pu = 0.0036 * s * (0.3 + 0.7 * env);   // (its height, its depth)
+  const hl = 0.0068 * s * (0.25 + 0.75 * env), pl = 0.0042 * s * (0.3 + 0.7 * env);
   const up = el2_(x - (cx - 0.69 * pu), y - (cy + 0.45 * hu), pu, 0.62 * hu), lo = el2_(x - (cx - 0.59 * pl - 0.0005), y - (cy - 0.5 * hl), pl, 0.62 * hl);
   const d = Math.min(up, lo), dz = Math.abs(z) - az;
   return dz > 0 ? Math.hypot(Math.max(d, 0), dz) + Math.min(d, 0) : d; };
-FACE.sdf = (x, y, z) => { const az = Math.abs(z);
-  let d = ell_(x, y, z, -0.01, 0.014, 0, 0.094, 0.098, 0.072);                                               // the skull
-  d = smin_(d, ell_(x, y, z, 0.036, -0.038, 0, 0.054, 0.064, 0.053), 0.025);                                  // the face
-  d = smin_(d, ell_(x, y, z, 0.06, -0.09, 0, 0.026, 0.022, 0.025), 0.018);                                    // the chin
-  d = smin_(d, cap_(x, y, az, 0.058, -0.094, 0.013, 0.0, -0.074, 0.043, 0.012, 0.014), 0.02);                // the jaw, back to under the ears
-  d = smin_(d, ell_(x, y, az, 0.064, -0.037, 0.034, 0.022, 0.018, 0.02), 0.014);                             // the cheeks
-  d = smin_(d, ell_(x, y, az, 0.056, -0.07, 0.031, 0.02, 0.022, 0.018), 0.015);                              // (and down beside the mouth, a boy's, so it doesn't stand out of the face as a muzzle)
+FACE.sdf = (x, y, z) => { const az = Math.abs(z), p = FACE.params;
+  let d = ell_(x, y, z, -0.01, 0.014 + p.skullY, 0, 0.094 * p.skullScale, 0.098 * p.skullScale, 0.072 * p.skullScale);   // the skull
+  d = smin_(d, ell_(x, y, z, 0.036, -0.038, 0, 0.054 * p.faceScale, 0.064 * p.faceScale, 0.053 * p.faceScale), 0.025);         // the face
+  d = smin_(d, ell_(x, y, z, 0.06, -0.09, 0, 0.026 * p.chinScale, 0.022 * p.chinScale, 0.025 * p.chinScale), 0.018);          // the chin
+  d = smin_(d, cap_(x, y, az, 0.058, -0.094, 0.013, 0.012, -0.082, 0.030, 0.009, 0.007), 0.04);                // the jaw, back to under the ears
+  d = smin_(d, ell_(x, y, az, 0.064, -0.037, 0.034, 0.022 * p.cheekScale, 0.018 * p.cheekScale, 0.02 * p.cheekScale), 0.014);   // the cheeks
+  d = smin_(d, ell_(x, y, az, 0.056, -0.07, 0.031, 0.02 * p.cheekScale, 0.022 * p.cheekScale, 0.018 * p.cheekScale), 0.015);    // (and down beside the mouth, a boy's, so it doesn't stand out of the face as a muzzle)
   d = smin_(d, ell_(x, y, z, 0.0795, -0.064, 0, 0.0095, 0.008, 0.018), 0.006);                               // (the skin over the upper lip, from under the nose out to the lip: no groove across it)
   d = smin_(d, cap_(x, y, z, 0.0765, -0.0045, -0.042, 0.0765, -0.0045, 0.042, 0.009, 0.009), 0.012);         // the brow
-  d = smin_(d, smin_(cap_(x, y, z, 0.083, -0.017, 0, 0.097, -0.044, 0, 0.006, 0.008),                        // the nose: its bridge,
-    smin_(ell_(x, y, z, 0.097, -0.047, 0, 0.0102, 0.009, 0.0098), ell_(x, y, az, 0.0885, -0.0508, 0.0104, 0.0076, 0.0064, 0.0066), 0.006), 0.006), 0.012);   // its tip, its wings (into the face smoothly, no crease under it)
+  d = smin_(d, smin_(cap_(x, y, z, 0.083, -0.017, 0, 0.097, -0.044, 0, 0.006 * p.noseScale, 0.008 * p.noseScale),            // the nose: its bridge,
+    smin_(ell_(x, y, z, 0.097, -0.047, 0, 0.0102 * p.noseScale, 0.009 * p.noseScale, 0.0098 * p.noseScale), ell_(x, y, az, 0.0885, -0.0508, 0.0104, 0.0076 * p.noseScale, 0.0064 * p.noseScale, 0.0066 * p.noseScale), 0.006), 0.006), 0.012);   // its tip, its wings (into the face smoothly, no crease under it)
   d = smin_(d, FACE.lips(x, y, z), 0.003);                                                                    // the lips
   d = smin_(d, FACE.ear(x, y, az), 0.005);                                                                    // the ears
-  d = smax_(d, -ell_(x, y, az, -0.004, -0.028, 0.0735, 0.0075, 0.0145, 0.0035), 0.0025);                     // (the hollow of each)
+  d = smax_(d, -ell_(x, y, az, -0.004, -0.028 + p.skullY, 0.0735 * p.skullScale, 0.0075 * p.skullScale * p.earScale, 0.0145 * p.skullScale * p.earScale, 0.0035 * p.skullScale * p.earScale), 0.0025);   // (the hollow of each)
   d = smin_(d, cap_(x, y, z, -0.014, -0.06, 0, -0.03, -0.19, 0, 0.041, 0.044), 0.03);                        // the neck
   d = smax_(d, -FACE.nostril(x, y, az), 0.0015);                                                              // the nostrils (small, under the nose, out of sight from in front)
   d = smax_(d, -FACE.socket(x, y, az), 0.0035);                                                               // the eyes' openings
@@ -165,7 +185,7 @@ FACE.col = (() => { const SKIN = C3_('#eebfa2'), ROSE = C3_('#e2867a'), LIP = C3
   return (x, y, z) => { const az = Math.abs(z); let c = SKIN;
     c = mixc_(c, ROSE, 0.5 * Math.exp(-((x - 0.072) ** 2 + (y + 0.044) ** 2 + (az - 0.037) ** 2) / (2 * 0.012 ** 2)));   // cheeks red with the cold
     c = mixc_(c, ROSE, 0.3 * Math.exp(-((x - 0.105) ** 2 + (y + 0.048) ** 2 + z * z) / (2 * 0.008 ** 2)));             // and the nose
-    if (x > 0.07 && y < -0.055 && y > -0.092) c = mixc_(c, LIP, 0.88 * sstep_(0.0013, 0.0003, FACE.lips(x, y, z)) * sstep_(FACE.mouthW + 0.0005, FACE.mouthW - 0.0035, az) * sstep_(-0.0566, -0.0586, y));   // the lips, red to their edges (not up to the nose)
+    if (x > 0.07 && y < -0.055 && y > -0.092) c = mixc_(c, LIP, 0.88 * sstep_(0.0013, 0.0003, FACE.lips(x, y, z)) * sstep_(FACE.mouthW() + 0.0005, FACE.mouthW() - 0.0035, az) * sstep_(-0.0566, -0.0586, y));   // the lips, red to their edges (not up to the nose)
     c = mixc_(c, NOSTRIL, sstep_(0.0012, 0.0002, FACE.nostril(x, y, az)));                                                                  // the nostrils, dark in
     c = mixc_(c, MOUTH, 0.8 * sstep_(0.0017, 0.0006, FACE.mouth(x, y, z)));                                                                  // and between them
     if (x > 0.062 && az > 0.01 && az < 0.05){ const u = (az - 0.031) / 0.018, yb = -0.0035 + 0.0038 * (1 - u * u) - 0.001 * u, th = 0.0031 - 0.001 * clampV(u, 0, 1) + 0.0004 * n3_(x, y, z);   // the brows
@@ -174,9 +194,12 @@ FACE.col = (() => { const SKIN = C3_('#eebfa2'), ROSE = C3_('#e2867a'), LIP = C3
       if (y > -0.022) c = mixc_(c, LASH, 0.9 * sstep_(0.0022, 0.0007, Math.abs(so)));                         // the lashes, along the upper lids
       else c = mixc_(c, LID, 0.45 * sstep_(0.0026, 0.0008, Math.abs(so)));                                    // (the lower lids a little pink)
       if (y > -0.022) c = mixc_(c, LID, 0.5 * sstep_(0.0016, 0, Math.abs(ell_(x, y, az, 0.0795, -0.0205, 0.0302, 0.0115, 0.0085, 0.0145)))); }   // (the fold over each eye)
-    // the hair under the hat: the temples, over the ears, the back of the neck
-    const hy = x > 0.06 ? 0.04 : x > 0.03 ? 0.002 : x > -0.035 ? 0.0 - 0.008 * sstep_(0.03, -0.035, x) : -0.008 - 0.048 * sstep_(-0.035, -0.07, x);
-    if (FACE.ear(x, y, az) > 0.002) c = mixc_(c, HAIR, sstep_(hy - 0.002, hy + 0.003, y + 0.002 * n3_(x * 2, y, z)));
+    // the hair under the hat: the temples, over the ears, the back of the neck. The debug page's Painted button
+    // sets window.NO_PAINT_HAIR to leave the skull bare; the films never set it, so they keep this paint.
+    if (!window.NO_PAINT_HAIR){
+      const hy = x > 0.06 ? 0.04 : x > 0.03 ? 0.002 : x > -0.035 ? 0.0 - 0.008 * sstep_(0.03, -0.035, x) : -0.008 - 0.048 * sstep_(-0.035, -0.07, x);
+      if (FACE.ear(x, y, az) > 0.002) c = mixc_(c, HAIR, sstep_(hy - 0.002, hy + 0.003, y + 0.002 * n3_(x * 2, y, z)));
+    }
     return c; }; })();
 // the hat: the crown, the fur band round the head, the front flap turned up against the crown, the ear flaps tied up over the top with
 // their tapes. In the same frame; the crown's middle at (-0.008, 0.03)
@@ -225,44 +248,54 @@ function sdfMesh(sdf, col, box, h, mat, uv){ const THREE = T.THREE, { pos, nor, 
   geo.setAttribute('color', new THREE.Float32BufferAttribute(cs, 3)); if (uv) geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2)); geo.setIndex(idx);
   return new THREE.Mesh(geo, mat); }
 var rng_ = s => () => ((s = (s * 16807) % 2147483647) - 1) / 2147483646;
-// the head, its eyes and its hat, built once
+// the pieces of the head, built separately so the debug page can rebuild only what a parameter touches (the films keep using face(),
+// one cached build of the lot). The face mesh: the sdf mesh of the face, coloured. The hat: the fur hat over the skull, in its own
+// frame, never depending on the face's params. The eyes: a ball each, the iris and pupil painted round its front pole (turned to look
+// ahead), the white a little warm towards the back; the texture is built once and shared. The glasses: a boy's, in dark plastic, the
+// lenses rounded ovals a little wider than tall, close in front of the eyes and following the face round.
+function faceMesh(){ const THREE = T.THREE; return sdfMesh(FACE.sdf, FACE.col, [-0.115, -0.2, -0.1, 0.245, 0.33, 0.2], 0.0012,   // (fine enough for the lips' shape)
+    new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.55, sheen: 0.4, sheenColor: new THREE.Color('#ffcab2'), sheenRoughness: 0.5 })); }
+function hatMesh(){ const THREE = T.THREE; return sdfMesh(HAT.sdf, HAT.col, [-0.15, -0.005, -0.125, 0.29, 0.16, 0.25], 0.0024, furMat(),   // (the box must start behind the band's back at x -0.129, or the mesher clips the band and leaves a hole)
+    (x, y, z) => [(Math.atan2(z, x - HAT.c[0]) / Math.PI + 1) * 5, (y + Math.hypot(x, z) * 0.3) * 30]); }
+function eyeTexture(){ if (HOL.eyeTex) return HOL.eyeTex; const THREE = T.THREE, c = document.createElement('canvas'); c.width = 512; c.height = 256; const x = c.getContext('2d'), H = c.height, r = s => s / 180 * H, rn = rng_(29);
+  const gr = x.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, '#f3efe9'); gr.addColorStop(0.5, '#eee4dc'); gr.addColorStop(1, '#e2c6be'); x.fillStyle = gr; x.fillRect(0, 0, c.width, H);
+  x.fillStyle = '#6e5636'; x.fillRect(0, 0, c.width, r(32)); x.fillStyle = '#3a2c1e'; x.fillRect(0, r(28), c.width, r(4.5));   // the iris, hazel, its rim darker
+  for (let i = 0; i < 260; i++){ const u = rn() * c.width; x.strokeStyle = rn() < 0.5 ? 'rgba(160,130,70,.55)' : 'rgba(40,30,18,.5)'; x.lineWidth = 1 + rn() * 2; x.beginPath(); x.moveTo(u, r(10)); x.lineTo(u + (rn() - 0.5) * 6, r(28)); x.stroke(); }
+  x.fillStyle = '#0c0a09'; x.fillRect(0, 0, c.width, r(11.5));   // the pupil
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return HOL.eyeTex = t; }
+function eyes(){ const THREE = T.THREE, eyeM = new THREE.MeshPhysicalMaterial({ map: eyeTexture(), roughness: 0.3, clearcoat: 1, clearcoatRoughness: 0.04 }), eyeG = new THREE.SphereGeometry(FACE.params.eyeR, 32, 20).rotateZ(-Math.PI / 2);   // (its pole forward)
+  const g = new THREE.Group(), eye = FACE.eyePos(); for (const sd of [-1, 1]){ const e = new THREE.Mesh(eyeG, eyeM); e.position.set(eye[0], eye[1], sd * eye[2]); e.rotation.set(0, sd * 0.05, -0.1); g.add(e); }   // (looking a little down, the road ahead)
+  return g; }
 function face(){ if (HOL.face) return HOL.face; const THREE = T.THREE, g = new THREE.Group(), t0 = performance.now();
-  g.add(sdfMesh(FACE.sdf, FACE.col, [-0.115, -0.2, -0.1, 0.245, 0.33, 0.2], 0.0012,   // (fine enough for the lips' shape)
-    new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.55, sheen: 0.4, sheenColor: new THREE.Color('#ffcab2'), sheenRoughness: 0.5 })));
-  g.add(sdfMesh(HAT.sdf, HAT.col, [-0.13, -0.005, -0.125, 0.27, 0.16, 0.25], 0.0024, furMat(),
-    (x, y, z) => [(Math.atan2(z, x - HAT.c[0]) / Math.PI + 1) * 5, (y + Math.hypot(x, z) * 0.3) * 30]));
-  // the eyes: a ball each, the iris and pupil painted round its front pole (turned to look ahead), the white a little warm towards the back
-  const eyeTex = (() => { const c = document.createElement('canvas'); c.width = 512; c.height = 256; const x = c.getContext('2d'), H = c.height, r = s => s / 180 * H, rn = rng_(29);
-    const gr = x.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, '#f3efe9'); gr.addColorStop(0.5, '#eee4dc'); gr.addColorStop(1, '#e2c6be'); x.fillStyle = gr; x.fillRect(0, 0, c.width, H);
-    x.fillStyle = '#6e5636'; x.fillRect(0, 0, c.width, r(32)); x.fillStyle = '#3a2c1e'; x.fillRect(0, r(28), c.width, r(4.5));   // the iris, hazel, its rim darker
-    for (let i = 0; i < 260; i++){ const u = rn() * c.width; x.strokeStyle = rn() < 0.5 ? 'rgba(160,130,70,.55)' : 'rgba(40,30,18,.5)'; x.lineWidth = 1 + rn() * 2; x.beginPath(); x.moveTo(u, r(10)); x.lineTo(u + (rn() - 0.5) * 6, r(28)); x.stroke(); }
-    x.fillStyle = '#0c0a09'; x.fillRect(0, 0, c.width, r(11.5));   // the pupil
-    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
-  const eyeM = new THREE.MeshPhysicalMaterial({ map: eyeTex, roughness: 0.3, clearcoat: 1, clearcoatRoughness: 0.04 }), eyeG = new THREE.SphereGeometry(FACE.eyeR, 32, 20).rotateZ(-Math.PI / 2);   // (its pole forward)
-  for (const sd of [-1, 1]){ const e = new THREE.Mesh(eyeG, eyeM); e.position.set(FACE.eye[0], FACE.eye[1], sd * FACE.eye[2]); e.rotation.set(0, sd * 0.05, -0.1); g.add(e); }   // (looking a little down, the road ahead)
-  g.add(glasses());
+  g.add(faceMesh()); g.add(hatMesh()); g.add(eyes()); g.add(glasses());
   if (new URLSearchParams(location.search).has('bikelog')) console.log('FACE built in', (performance.now() - t0).toFixed(0), 'ms');
   return HOL.face = g; }
+// the pieces, for the debug page's split rebuild (the films keep using face() and never call these)
+FACE.buildFace = faceMesh; FACE.buildHat = hatMesh; FACE.buildEyes = eyes; FACE.buildGlasses = glasses;
+// the head again, from the params as they stand (the films keep the cache and never call this; the debug page rebuilds its
+// parts separately instead)
+FACE.rebuild = () => { HOL.face = null; return face(); };
 // my glasses: a boy's, in dark plastic, the lenses rounded ovals a little wider than tall, close in front of the eyes and following the
 // face round; the bridge on the nose; the arms straight back, level, to the tops of the ears and down behind them; the lenses thin glass,
 // only their shine showing
-function glasses(){ const THREE = T.THREE, V3 = THREE.Vector3, g = new THREE.Group(), [ex, ey, ez] = FACE.eye;
+function glasses(){ const THREE = T.THREE, V3 = THREE.Vector3, g = new THREE.Group(), p = FACE.params;
+  const s = p.glassesWithSkull ? p.skullScale : 1, k = p.glassesScale * s, eye = FACE.eyePos(), sy = p.skullY;
   const frameM = new THREE.MeshStandardMaterial({ color: '#1b1613', roughness: 0.32 });
   const lensM = new THREE.MeshPhysicalMaterial({ color: '#eef4f8', transparent: true, opacity: 0.12, roughness: 0.04, clearcoat: 1, clearcoatRoughness: 0.02, depthWrite: false });
-  const A = 0.0196, B = 0.0152, X0 = 0.0912, cz = ez + 0.0008, cy = ey + 0.0008;   // (half the lens across, half up and down; its middle: 9 mm before the eye)
-  const at = (sd, th, k = 1) => { const c = Math.cos(th), s = Math.sin(th), z = sd * (cz + k * A * Math.sign(c) * Math.abs(c) ** 0.8), y = cy + k * B * Math.sign(s) * Math.abs(s) ** 0.8;
+  const A = 0.015 * k, B = 0.0125 * k, X0 = eye[0] + 0.0175 * s, cz = eye[2] + 0.0008, cy = eye[1] + 0.0008;   // (half the lens across, half up and down; its middle: 17 mm before the eye)
+  const at = (sd, th, k2 = 1) => { const c = Math.cos(th), s2 = Math.sin(th), z = sd * (cz + k2 * A * Math.sign(c) * Math.abs(c) ** 0.8), y = cy + k2 * B * Math.sign(s2) * Math.abs(s2) ** 0.8;
     const o = Math.abs(z) - cz; return new V3(X0 - o * 0.3 - Math.max(0, o) ** 2 * 6 + (y - cy) * 0.1, y, z); };   // (the outer side further back, round the face; the top tipped out a little)
   for (const sd of [-1, 1]){ const ring = []; for (let i = 0; i < 72; i++) ring.push(at(sd, i / 72 * Math.PI * 2));
-    g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(ring, true), 120, 0.0015, 8, true), frameM));
+    g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(ring, true), 120, 0.0009 * k, 8, true), frameM));
     const pos = [...at(sd, 0, 0).toArray()], idx = []; for (let i = 0; i < 72; i++){ pos.push(...at(sd, i / 72 * Math.PI * 2, 0.96).toArray()); idx.push(0, 1 + i, 1 + (i + 1) % 72); }
     const lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); lg.setIndex(idx); lg.computeVertexNormals();
     const lens = new THREE.Mesh(lg, lensM); lens.renderOrder = 3; g.add(lens);
     // the arm: from the hinge at the rim's outer side, a little above the middle, straight back to the top of the ear and down behind it
     const h = at(sd, 0.3), Z = v => sd * v;
-    g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([h, new V3(h.x - 0.006, h.y + 0.0003, Z(Math.abs(h.z) + 0.0025)), new V3(0.045, -0.011, Z(0.0635)),
-      new V3(0.012, -0.0075, Z(0.0722)), new V3(-0.007, -0.0045, Z(0.0745)), new V3(-0.017, -0.014, Z(0.0722)), new V3(-0.021, -0.029, Z(0.068))]), 48, 0.0013, 6, false), frameM)); }
-  const bl = at(-1, Math.PI * 0.82), br = at(1, Math.PI * 0.18);   // the bridge, between the rims' inner sides, arched over the nose and resting on it
-  g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([bl, new V3(X0 + 0.0015, cy + 0.0065, -0.0045), new V3(X0 + 0.0015, cy + 0.0065, 0.0045), br]), 24, 0.0015, 6, false), frameM));
+    g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([h, new V3(h.x - 0.006 * s, h.y + 0.0003, Z(Math.abs(h.z) + 0.0025)), new V3(0.045, -0.011 + sy, Z(0.0635 * s)),
+      new V3(0.012, -0.0075 + sy, Z(0.0722 * s)), new V3(-0.007, -0.0045 + sy, Z(0.0745 * s)), new V3(-0.017, -0.014 + sy, Z(0.0722 * s)), new V3(-0.021, -0.029 + sy, Z(0.068 * s))]), 48, 0.0009 * k, 6, false), frameM)); }
+  const bl = at(-1, Math.PI * 0.82), br = at(1, Math.PI * 0.82);   // the bridge, between the rims' inner sides, arched over the nose and resting on it
+  g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([bl, new V3(X0 + 0.0015, cy + 0.0065, -0.0045), new V3(X0 + 0.0015, cy + 0.0065, 0.0045), br]), 24, 0.0011 * k, 6, false), frameM));
   return g; }
 // the fur: a short pile, lighter at the tips, in a picture (multiplying the vertices' colour) and its bump
 function furMat(){ if (HOL.fur) return HOL.fur; const THREE = T.THREE, S = 256;
