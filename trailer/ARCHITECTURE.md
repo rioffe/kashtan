@@ -63,7 +63,7 @@ The driver decides everything once and writes it down. The scripts read only thi
 | `xf`, `total` | the default crossfade and the exact length |
 | `shots[]` | per shot: `name`, `frames`, `dur`, `start` (on the trailer's timeline), `xf` (fade in from the previous shot), `move` (fraction of the shot over which the camera moves; after that it holds), `card` |
 | `cards[]` | per caption: `card`, `in`, `out`, `fade` (seconds on the trailer's timeline) |
-| `shotFiles` | (holiday promo and the films after it) the shot files to load, in order: `['shots.js', 'holiday-shots.js']`; A Year on the Orlyonok adds `bike-shots.js` after them; My Room loads `['shots.js', 'room-shots.js']`, The Four Seasons `['shots.js', 'seasons-shots.js']`. Absent means `shots.js` alone |
+| `shotFiles` | (holiday promo and the films after it) the shot files to load, in order: `['shots.js', 'holiday-shots.js', 'hair.js']`; A Year on the Orlyonok adds `bike-shots.js` after them; My Room loads `['shots.js', 'room-shots.js']`, The Four Seasons `['shots.js', 'seasons-shots.js']`. Absent means `shots.js` alone |
 | `gameMusic` | (holiday promo) `false`: the sound pass turns the game's own music off and lets its sound come up for 5.5 s before recording |
 | `music` | (holiday promo, A Life of a Cat, Happy Hanukkah!, Five Blocks Out, the landmarks, the yard's films, A Year on the Orlyonok, My Room, The Four Seasons) `bpm`, `bars`, `tail` and `out` (The Four Seasons: its `notes`, `sections`, `total` and `soundfont` instead) for `music.mjs`, `cat-music.mjs`, `hanukkah-music.mjs`, `arch-music.mjs`, `landmark-music.mjs`, `yard-music.mjs`, `bike-music.mjs`, `room-music.mjs` or `seasons-music.mjs` (and `beats` to a bar; `film`, for the landmarks and the yard's films) |
 | `shots[].bar0`, `.lead` | (holiday promo, A Year on the Orlyonok) the bar a shot starts on, and how many seconds before that bar its first frame is (half a dissolve) |
@@ -360,7 +360,7 @@ bottom (a spire, a gable) stays in. A tall frame at the 16:9 lens would be tunne
 | where the trailer hooks into the game | `anchor` in `build_site()` |
 | the holiday promo's shots, in bars | `EDIT`, `CARDS` in `make_holiday.py` |
 | its snowmen, the ride's path and timing, its cameras | `SPOTS`, `RIDE_PTS`, `RIDE_KEYS`, `HSHOTS` in `holiday-shots.js` |
-| the rider's face and hat, the trees in the windows | `FACE`, `HAT`, `XMAS` in `holiday-shots.js` |
+| the rider's face and hat, the trees in the windows | `FACE`, `HAT`, `XMAS` in `holiday-shots.js`; the strand hair in `hair.js` |
 | the holiday card's words, by language | `HOLIDAY` in `cards.mjs` |
 | its music | `music.mjs` (the score and the instruments) |
 | Happy Hanukkah!'s shots, in bars, and its words | `EDIT`, `CARDS` in `make_hanukkah.py`; `HANUKKAHW` in `cards.mjs` |
@@ -380,7 +380,7 @@ bottom (a spire, a gable) stays in. A tall frame at the 16:9 lens would be tunne
 | each flower's season, the tree's year, the cameras | `YSHOTS` in `yard-shots.js` |
 | their music | `yard-music.mjs` (the pastoral; the piano and strings) |
 | A Year on the Orlyonok: its shots, in bars, and its words | `FILM` in `make_bike.py`; `BIKEW` in `cards.mjs` |
-| its rides, the rider's hair, the spray, the cameras | `mkRide`, `hair`, `spray` and `BSHOTS` in `bike-shots.js` |
+| its rides, the spray, the cameras | `mkRide`, `spray` and `BSHOTS` in `bike-shots.js`; the strand hair in `hair.js` |
 | its music | `bike-music.mjs` |
 | My Room: its shots, in bars, and its words | `FILM` in `make_room.py`; `ROOMW` in `cards.mjs` |
 | the room, its treasures, the seasons, the cameras | `room()`, `RM`, `RSHOTS` in `room-shots.js` |

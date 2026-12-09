@@ -1,4 +1,5 @@
-// The holiday promo's shots (make_holiday.py), run after shots.js, whose helpers they use (V, look, vmix, ease, mix, world, near, A).
+// The holiday promo's shots (make_holiday.py), run after shots.js, whose helpers they use (V, look, vmix, ease, mix, world, near, A);
+// where the rider is seen (hair.js loaded), the strand hair of hair.js goes over the face too.
 // The cut is counted in bars of its music (music.mjs: Jingle Bells at 144 a minute, so a bar is 5/3 s, 50 frames at 30 fps):
 // two bars of intro, the verse's eight while the snowmen go up, the chorus's sixteen for the ride, four for the end card.
 // Each shot's plan entry (SHOT_BEGIN's second argument) says on which bar it starts (bar0) and how far ahead of it, for a dissolve (lead),
@@ -97,10 +98,13 @@ function onBike(on){ const B = T.BIKE, cam = T.camera, fov = cam.fov, nr = cam.n
     HOL.wheels = objs.filter(([o, z]) => Math.abs((o.rotation.z - z) + 3 / 0.2915 * 0.1) < 0.05).map(([o, z]) => (o.rotation.z = z, o));
     Object.assign(st, keep);
     B.root.traverse(o => { if (o.isGroup && o.children.length === 5 && o.children.every(c => c.isMesh && c.material && c.material.colorWrite === false)) o.userData.hat = true; }); } }
-// the rider seen from outside: a face and a fur hat on his head (in the game the head is only a shadow, an egg with a nose and a hat of
+// the rider seen from outside: a face, a strand of hair and a fur hat on his head (in the game the head is only a shadow, an egg with a nose and a hat of
 // boxes, so it never gets in the eye's way; that goes on casting the shadow, the face and the hat drawn where it is)
 function riderSeen(on){ let hatG = null; T.BIKE.root.traverse(o => { if (o.userData.hat) hatG = o; });
-  const F = face(); if (hatG && F.parent !== hatG.parent) hatG.parent.add(F); F.visible = on; }
+  const F = face(), Hm = hair(); if (hatG && F.parent !== hatG.parent) hatG.parent.add(F);
+  if (Hm.parent !== F) F.add(Hm);
+  F.visible = on;
+  const cold = T.S < 0.95 || T.S > 3.4; for (const m of F.children) if (m.material === HOL.fur) m.visible = cold; }
 
 // ---------------------------------------------------------------- my face
 // A twelve-year-old's head, in the head's own frame (x forward, y up, z across; the eye the game sees through at x 0.058, y -0.018):
@@ -443,6 +447,6 @@ var HSHOTS = [
     cam: u => look(vmix(V(-6.6, 1.55, -128.6), V(-7.6, 3.2, -126.4), ease(u)), vmix(V(4, 1.4, -142), V(4, 2.4, -142), ease(u))) },
 ];
 SHOTS = SHOTS.concat(HSHOTS);
-window.SHOT_BEGIN = async (i, s) => { if (s) CUR = s; const sh = SHOTS[i]; xmasTrees(); face();   // (the trees put up and the face made before the first shot: the sound pass keeps time)
+window.SHOT_BEGIN = async (i, s) => { if (s) CUR = s; const sh = SHOTS[i]; xmasTrees(); face(); if (typeof hair === 'function') hair();   // (the trees put up and the face and the hair made before the first shot: the sound pass keeps time)
   await sh.setup(); window.__camLock = A() && sh.acam ? () => sh.acam(U.u, U.f) : sh.cam ? () => sh.cam(U.u, U.f) : null; };
 window.SHOT_END = () => { T.keys.clear(); T.mode = 'free'; near(0.1); };   // (the bike stays mounted from one shot of the ride to the next)

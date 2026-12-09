@@ -217,8 +217,8 @@ beat. Then the ride on the Orlyonok: round the chestnut, weaving the three befor
 down it between the eight. The end card, Happy Holidays and then Play Kashtan for more fun, comes over the yard at
 dusk, full of snowmen, the windows lit, New Year trees in a few of them, and snow falling.
 
-It uses the trailer's machinery with its own shots (`holiday-shots.js`, loaded after `shots.js`) and its own
-music (`music.mjs`). Its intermediate files go in `work/holiday/`.
+It uses the trailer's machinery with its own shots (`holiday-shots.js`, loaded after `shots.js`), the strand hair in
+`hair.js` and its own music (`music.mjs`). Its intermediate files go in `work/holiday/`.
 
 - **The music.** Jingle Bells (James Lord Pierpont, 1857, public domain), arranged for the cut and played on
   synthesized instruments in Chrome's Web Audio, offline. So it's the same every run and sits on the cut's bars to the
@@ -253,7 +253,8 @@ music (`music.mjs`). Its intermediate files go in `work/holiday/`.
 - **Seen from outside**, the rider has a face. In the game his head is only a shadow (an egg with a nose, and a hat
   of boxes), colour-masked so it never gets in the eye's way, and it stays that way, casting the shadow. Over it go
   a twelve-year-old's head and an ushanka with its ear flaps tied up over the top (`FACE`, `HAT` in
-  `holiday-shots.js`). Each is one smooth surface, a signed distance field meshed by surface nets as the game meshes
+  `holiday-shots.js`), with the strand hair of `hair.js` over it in every season (the fur hat in the cold, under 0.95 or
+  over 3.4). Each is one smooth surface, a signed distance field meshed by surface nets as the game meshes
   the torso, coloured in its vertices: the cheeks and nose red with the cold, the lips red and full, the brows, the lashes, the
   black hair under the hat, the hat's fur darker on the crown than on the band and flaps. The eyes are glossy balls
   of their own, hazel, looking a little down the road, behind my glasses (round dark plastic rims close before
@@ -563,8 +564,8 @@ the trunk, close enough to fill the frame, the lens widening as it pulls back to
 - **The rides are the game's own bike**, moved along a spline through each shot's points at the speeds it gives
   (`mkRide` in `bike-shots.js`): the steering and the lean come from the curve and the speed, the cranks go round while it
   pedals and stop as it coasts or slows, the freewheel ticks and the bell rings in the sound pass. Seen from outside the
-  rider has the holiday promo's face (`holiday-shots.js`) with its fur hat in the cold and short black hair otherwise, and
-  the game dresses him for the season.
+  rider has the holiday promo's face (`holiday-shots.js`) with its fur hat in the cold and the strand hair of `hair.js`
+  in every season, and the game dresses him for the season.
 - **Spray**: through a puddle (the game's own, found from its meshes) the front wheel throws a fan of water and the back
   wheel a tail, and a splash is heard; on a wet road a fine tail comes off the back wheel; in the snow, a little powder.
   Each drop is worked out from where and when it was thrown, so any frame can be drawn on its own.
@@ -752,6 +753,7 @@ movements bar by bar, the motifs and the orchestra.
 | `lib.mjs` | Shared helpers: finds puppeteer and Chrome, opens the game, and the virtual clock's shim (`SHIM`) that `render.mjs` and `photo-prints.mjs` put in the page. |
 | `make_holiday.py` | The holiday promo's driver: its edit in bars (`EDIT`), its end card (`CARDS`), its language (`--lang`). It plans the cut and runs the same scripts, plus `music.mjs`, then mixes the game's sound under the music. |
 | `holiday-shots.js` | The holiday promo's shots: the snowmen, the ride, the bike posed along it, the rider's face, the trees in the windows. Loaded after `shots.js`, whose helpers it uses. |
+| `hair.js` | The strand hair over the face (`BHAIR`, `hairStrands`, `hairMat`, `hair`): the locks, the strands and the cap, in the head's frame. Loaded after `holiday-shots.js`, which defines the face it lies on. |
 | `music.mjs` | The holiday promo's music, Jingle Bells, synthesized offline into `work/holiday/music.wav`. |
 | `make_hanukkah.py` | Happy Hanukkah!'s driver: its edit in bars (`EDIT`), its words (`CARDS`), its language (`--lang`). |
 | `hanukkah-shots.js` | Happy Hanukkah!'s shots, and its menorah, candles, dreidel, kopecks, latkes and tin sill. Loaded after `cat-shots.js`. |
@@ -769,7 +771,7 @@ movements bar by bar, the motifs and the orchestra.
 | `yard-shots.js` | The yard's shots: each flower in its season, the tree through its year, the shots that run the season on. Loaded after `shots.js`. |
 | `yard-music.mjs` | Their music: the gardens' pastoral for oboe, flute, clarinet, harp and strings; the chestnut's piano and strings, into `work/FILM/music.wav`. |
 | `make_bike.py` | A Year on the Orlyonok's driver: its tempo, its edit in bars and its words (`FILM`). |
-| `bike-shots.js` | Its shots: the rides (`mkRide`), the rider's hair, the spray, the seasons and the cameras. Loaded after `shots.js` and `holiday-shots.js`. |
+| `bike-shots.js` | Its shots: the rides (`mkRide`), the spray, the seasons and the cameras. Loaded after `shots.js`, `holiday-shots.js` and `hair.js`. |
 | `bike-music.mjs` | Its music: the ride's tune for flute, clarinet, strings, piano, celesta, glockenspiel, harp, plucked bass and soft drums, into `work/bike/music.wav`; with `--midi`, the same notes into `work/bike/midi-events.json` for FluidSynth (`--synth fluidsynth`). |
 | `make_room.py` | My Room's driver: its tempo, its edit in bars and its words (`FILM`). |
 | `room-shots.js` | Its shots: the room in the game's window mode, the treasures where the game's close views find them, the seasons and the cameras. Loaded after `shots.js`. |
