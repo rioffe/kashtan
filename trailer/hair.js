@@ -29,6 +29,12 @@ HAIR.params = Object.assign({
   fringe: 1,                   // how far the fringe comes down, as a multiplier
   roughness: 0.42, anisotropy: 0.8,   // the strands' material
   wind: 1.0,                   // the tips stirring in the wind, as a multiplier
+  domeX: 11.9,                 // the hat's dome: curvature in x, the crown's own curvature at the top
+  domeZ: 18.0,                 // the hat's dome: curvature in z, the crown's own curvature at the top
+  wobble: 0.65,                // the dome edge's wobble, as a multiplier
+  wobbleF1: 0,                 // the dome edge's wobble frequency, z (fine)
+  wobbleF2: 430,               // the dome edge's wobble frequency, z (coarse)
+  wobbleF3: 430,               // the dome edge's wobble frequency, x
 }, window.HAIR.params || {});
 // the head's skull the hair lies on: the face's own, so a skull tuned in the debug page carries the hair with it
 function skull(){ const p = (window.FACE && FACE.params) || {}, s = p.skullScale ?? 1;
@@ -144,18 +150,17 @@ function hairMat(U){ const THREE = T.THREE, m = new THREE.MeshPhysicalMaterial({
       .replace('#include <begin_vertex>', `float hd = max(-(modelViewMatrix * vec4(hP, 1.0)).z, 1e-3), hw = aHair.x, hwU = max(hw, 0.3 * hPx * hd);
         vHA = hw / hwU; vHS = hs; vHP = aHair.z; vHSide = normalMatrix * hS; vHPos = hP;
         vec3 transformed = hP + hS * hs * hwU;`);
-    sh.fragmentShader = 'uniform float uHat;\nuniform vec3 uSkirtC;\nuniform vec3 uSkirtR;\n' + vary + sh.fragmentShader
+    sh.fragmentShader = 'uniform float uHat;\nuniform float uDomeX;\nuniform float uDomeZ;\nuniform float uWob;\nuniform float uWobF1;\nuniform float uWobF2;\nuniform float uWobF3;\nuniform vec3 uSkirtC;\nuniform vec3 uSkirtR;\n' + vary + sh.fragmentShader
       .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
         if (vHP > vHA * 4.0) discard;
-        if (uHat > 0.5) {   // (the hat on: a strand is dropped where it is out of the hat -- crown or band -- and above the hat's inverted parabolic dome, its peak at the crown and dropping steeply just outside the hat in front of the face and behind at the nape; below it the hair hangs as it does with the hat off)
+        if (uHat > 0.5) {   // (the hat on: a strand is dropped where it is out of the hat -- crown or band -- and above the hat's inverted parabolic dome, its peak at the crown and dropping steeply, on the crown's own curvature at the top, round the vertical axis through the crown's top; below it the hair hangs as it does with the hat off)
           vec3 hh = vHPos - vec3(-0.008, 0.03, 0.0);
           float crown = (hh.x/0.103)*(hh.x/0.103) + (hh.y/0.1)*(hh.y/0.1) + (hh.z/0.09)*(hh.z/0.09) - 1.0;
           float nr = sqrt((hh.x/0.101)*(hh.x/0.101) + (vHPos.z/0.088)*(vHPos.z/0.088));
           float band = sqrt(((nr - 1.0)*0.094)*((nr - 1.0)*0.094) + (vHPos.y - 0.031)*(vHPos.y - 0.031)) - 0.019;
-          float t = clamp((vHPos.x - 0.08) / 0.02, 0.0, 1.0), kf = 2.2*t*t*(3.0-2.0*t);
-          t = clamp((vHPos.x + 0.11) / -0.03, 0.0, 1.0); float kb = 2.5*t*t*(3.0-2.0*t);   // (the drop falls behind the nape, where the hair already ends, so the nape hangs with its own ragged edge)
-          float dome = 0.135 - 2.2*(vHPos.x + 0.01)*(vHPos.x + 0.01) - kf - kb
-            + 0.014*sin(vHPos.z*210.0+1.3) + 0.008*sin(vHPos.z*470.0+0.4) + 0.012*sin(vHPos.x*260.0+0.7);   // (the wobble as big as the strands' own rag, so the cut falls as a ragged hair edge, not a smooth arc)
+          float dx = vHPos.x + 0.008;   // (the vertical axis through the top of the hat: the crown's centre, x -0.008, z 0)
+          float dome = 0.135 - uDomeX*dx*dx - uDomeZ*vHPos.z*vHPos.z   // (the crown's own curvature at the top: 0.05 / 0.103^2 in x, 0.05 / 0.09^2 in z)
+            + 0.014*uWob*sin(vHPos.z*uWobF1+1.3) + 0.008*uWob*sin(vHPos.z*uWobF2+0.4) + 0.012*uWob*sin(vHPos.x*uWobF3+0.7);   // (the wobble as big as the strands' own rag, so the cut falls as a ragged hair edge, not a smooth arc)
           if (min(crown, band) > 0.0 && (vHPos.y > 0.012 || vHPos.y > dome)) discard; }`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
         normal = normalize(normal + normalize(vHSide) * vHS * 0.35);`)   // (a little round, across the ribbon)
@@ -168,7 +173,7 @@ function hair(){ if (HAIR.hair) return HAIR.hair; const THREE = T.THREE, g = new
   const { A, idx } = hairStrands(), geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(A.pos, 3)); geo.setAttribute('tangent', new THREE.BufferAttribute(A.dir, 4)); geo.setAttribute('aOut', new THREE.BufferAttribute(A.out, 3));
   geo.setAttribute('uv', new THREE.BufferAttribute(A.uv, 2)); geo.setAttribute('aHair', new THREE.BufferAttribute(A.hw, 3)); geo.setAttribute('color', new THREE.BufferAttribute(A.col, 3)); geo.setIndex(idx);
-  const U = HAIR.hairU = { hCam: { value: new THREE.Vector3() }, hPx: { value: 0.001 }, hWind: { value: new THREE.Vector3() }, hTime: { value: 0 }, uWind: { value: HAIR.params.wind }, uHat: { value: 0 }, uSkirtC: { value: new THREE.Vector3() }, uSkirtR: { value: new THREE.Vector3() } }, px = new THREE.Vector2();
+  const U = HAIR.hairU = { hCam: { value: new THREE.Vector3() }, hPx: { value: 0.001 }, hWind: { value: new THREE.Vector3() }, hTime: { value: 0 }, uWind: { value: HAIR.params.wind }, uHat: { value: 0 }, uDomeX: { value: HAIR.params.domeX }, uDomeZ: { value: HAIR.params.domeZ }, uWob: { value: HAIR.params.wobble }, uWobF1: { value: HAIR.params.wobbleF1 }, uWobF2: { value: HAIR.params.wobbleF2 }, uWobF3: { value: HAIR.params.wobbleF3 }, uSkirtC: { value: new THREE.Vector3() }, uSkirtR: { value: new THREE.Vector3() } }, px = new THREE.Vector2();
   const s = new THREE.Mesh(geo, hairMat(U)); s.frustumCulled = false; s.receiveShadow = true;
   s.onBeforeRender = (ren, sc, cam) => { s.worldToLocal(U.hCam.value.setFromMatrixPosition(cam.matrixWorld)); ren.getDrawingBufferSize(px);
     U.hPx.value = cam.isPerspectiveCamera ? 2 * Math.tan(cam.fov * Math.PI / 360) / cam.zoom / px.y : 0; U.hTime.value = performance.now() / 1000;

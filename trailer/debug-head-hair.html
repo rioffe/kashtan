@@ -60,6 +60,10 @@
     <div class="tabpage" id="tab-hair" hidden>
       <div id="hairSliders"></div>
       <div class="group">
+        <h2>Dome (hat-on clip)</h2>
+        <div id="domeSliders"></div>
+      </div>
+      <div class="group">
         <h2>Colours</h2>
         <div id="colourSliders"></div>
       </div>
@@ -81,6 +85,7 @@
         <button id="hatToggle">Hat</button>
         <button id="hairToggle" class="toggled">Hair</button>
         <button id="paintToggle">Painted</button>
+        <button id="clipToggle">Clip</button>
       </div>
     </div>
 
@@ -286,7 +291,7 @@ function instantSlider(parent, label, min, max, step, get, set, fmt) {
 }
 
 const F = () => w.FACE.params, H = () => w.HAIR.params;
-let headControls = [], hairControls = [], colourControls = [], faceControls = [];
+let headControls = [], hairControls = [], colourControls = [], faceControls = [], domeControls = [];
 function buildSliders() {
   const head = $('headSliders'), hair = $('hairSliders'), cols = $('colourSliders'), face = $('faceSliders');
   faceControls = [
@@ -318,6 +323,15 @@ function buildSliders() {
     instantSlider(hair, 'anisotropy', 0, 1, 0.05, () => H().anisotropy, x => { H().anisotropy = x; applyMaterial(); }, x => x.toFixed(2)),
     instantSlider(hair, 'wind', 0, 3, 0.1, () => H().wind, x => { H().wind = x; applyWind(); }, x => x.toFixed(1) + '×'),
   ];
+  const dome = $('domeSliders');
+  domeControls = [
+    instantSlider(dome, 'curvature x', 0.5, 14, 0.1, () => H().domeX, x => { H().domeX = x; applyDome(); }, x => x.toFixed(2)),
+    instantSlider(dome, 'curvature z', 0.5, 18, 0.1, () => H().domeZ, x => { H().domeZ = x; applyDome(); }, x => x.toFixed(2)),
+    instantSlider(dome, 'wobble', 0, 3, 0.05, () => H().wobble, x => { H().wobble = x; applyDome(); }, x => x.toFixed(2) + '×'),
+    instantSlider(dome, 'wobble freq z (fine)', 0, 800, 10, () => H().wobbleF1, x => { H().wobbleF1 = x; applyDome(); }, x => Math.round(x)),
+    instantSlider(dome, 'wobble freq z (coarse)', 0, 800, 10, () => H().wobbleF2, x => { H().wobbleF2 = x; applyDome(); }, x => Math.round(x)),
+    instantSlider(dome, 'wobble freq x', 0, 800, 10, () => H().wobbleF3, x => { H().wobbleF3 = x; applyDome(); }, x => Math.round(x)),
+  ];
   colourControls = [
     colorRow(cols, 'strands: root', () => H().dark, x => H().dark = x),
     colorRow(cols, 'strands: mid', () => H().mid, x => H().mid = x),
@@ -339,6 +353,17 @@ function applyMaterial() {
     }
   });
 }
+function applyDome() {
+  if (w.HAIR.hairU) {
+    w.HAIR.hairU.uDomeX.value = H().domeX;
+    w.HAIR.hairU.uDomeZ.value = H().domeZ;
+    w.HAIR.hairU.uWob.value = H().wobble;
+    w.HAIR.hairU.uWobF1.value = H().wobbleF1;
+    w.HAIR.hairU.uWobF2.value = H().wobbleF2;
+    w.HAIR.hairU.uWobF3.value = H().wobbleF3;
+  }
+  rebuildDome();
+}
 function applyWind() {
   if (!w.HAIR.hairU) return;
   w.HAIR.hairU.uWind.value = H().wind;
@@ -359,7 +384,9 @@ roots: ${Math.round(h.roots)}, spread: ${h.spread.toFixed(5)}, perLock: ${h.perL
 width: ${h.width.toFixed(2)}, whorl: [${h.whorl.map(v => v.toFixed(3)).join(', ')}],
 dark: '${h.dark}', mid: '${h.mid}', tip: '${h.tip}',
 capDark: '${h.capDark}', capMid: '${h.capMid}', capTh: ${h.capTh.toFixed(5)}, fringe: ${h.fringe.toFixed(2)},
-roughness: ${h.roughness.toFixed(2)}, anisotropy: ${h.anisotropy.toFixed(2)}, wind: ${h.wind.toFixed(1)},`;
+roughness: ${h.roughness.toFixed(2)}, anisotropy: ${h.anisotropy.toFixed(2)}, wind: ${h.wind.toFixed(1)},
+domeX: ${h.domeX.toFixed(2)}, domeZ: ${h.domeZ.toFixed(2)}, wobble: ${h.wobble.toFixed(2)},
+wobbleF1: ${Math.round(h.wobbleF1)}, wobbleF2: ${Math.round(h.wobbleF2)}, wobbleF3: ${Math.round(h.wobbleF3)},`;
   const pre = $('copy');
   pre.textContent = text;
   pre.classList.toggle('open');
@@ -400,6 +427,7 @@ function syncSlidersFromParams() {
   hairControls.forEach((c, i) => c.set([H().roots, H().spread, H().perLock, H().length, H().width, H().whorl[0], H().whorl[1], H().whorl[2], H().fringe, H().capTh, H().roughness, H().anisotropy, H().wind][i]));
   colourControls.forEach((c, i) => c.set([H().dark, H().mid, H().tip, H().capDark, H().capMid][i]));
   faceControls.forEach((c, i) => c.set([F().earScale, F().lipScale, F().cheekScale, F().glassesScale][i]));
+  domeControls.forEach((c, i) => c.set([H().domeX, H().domeZ, H().wobble, H().wobbleF1, H().wobbleF2, H().wobbleF3][i]));
   const gb = $('glassesWithSkull'); if (gb) gb.classList.toggle('toggled', F().glassesWithSkull);
 }
 
@@ -426,6 +454,46 @@ function bindOrbit() {
   canvas.addEventListener('pointerup', () => { dragging = false; });
   canvas.addEventListener('pointercancel', () => { dragging = false; });
   canvas.addEventListener('wheel', e => { e.preventDefault(); dist = Math.max(0.14, Math.min(1.0, dist * (1 + e.deltaY * 0.001))); render(); }, { passive: false });
+}
+
+// ── the hat-on clip surfaces ──────────────────────────────────────────────
+// The surfaces the strand hair is clipped against when the hat is on (hair.js's uHat clip): the crown
+// ellipsoid, the band torus and the inverted parabolic dome, all in the head's frame, exactly as the
+// shader computes them. Shown as a translucent debug mesh, the dome being the one surface not drawn by
+// the hat itself. Static: the clip is hardcoded in the shader and never depends on the params.
+function domeY(x, z) {
+}
+function buildClip() {
+  if (clipGroup) { scene.remove(clipGroup); disposeGroup(clipGroup); clipGroup = null; }
+  clipGroup = new THREE.Group();
+  // the crown ellipsoid (the hat's crown: the ellipsoid the clip is measured against)
+  const crown = new THREE.Mesh(new THREE.SphereGeometry(1, 64, 40), mat);
+  crown.scale.set(0.103, 0.1, 0.09); crown.position.set(-0.008, 0.03, 0); crown.renderOrder = 5;
+  clipGroup.add(crown);
+  // the band torus (the hat's fur band, round the head)
+  const a = 0.101, b = 0.088, tube = 0.019, cx = -0.008, y0 = 0.031, TN = 96, TP = 48, bp = [], bi = [];
+  for (let i = 0; i <= TN; i++) for (let j = 0; j <= TP; j++) {
+    const th = i / TN * Math.PI * 2, ph = j / TP * Math.PI * 2;
+    const nr = 1 + (tube / 0.094) * Math.cos(ph);
+    bp.push(cx + a * nr * Math.cos(th), y0 + tube * Math.sin(ph), b * nr * Math.sin(th));
+  }
+  for (let i = 0; i < TN; i++) for (let j = 0; j < TP; j++) {
+    const k = i * (TP + 1) + j;
+    bi.push(k, k + TP + 1, k + 1, k + 1, k + TP + 1, k + TP + 2);
+  }
+  const bg = new THREE.BufferGeometry();
+  bg.setAttribute('position', new THREE.Float32BufferAttribute(bp, 3));
+  bg.setIndex(bi); bg.computeVertexNormals();
+  const band = new THREE.Mesh(bg, mat); band.renderOrder = 5; clipGroup.add(band);
+  clipGroup.visible = clipOn;
+  scene.add(clipGroup);
+}
+function toggleClip() {
+  clipOn = !clipOn;
+  $('clipToggle').classList.toggle('toggled', clipOn);
+  if (!clipGroup) buildClip();
+  clipGroup.visible = clipOn;
+  render();
 }
 
 // ── wiring ─────────────────────────────────────────────────────────────────
@@ -457,14 +525,16 @@ function bindButtons() {
     $('paintToggle').classList.toggle('toggled', !w.NO_PAINT_HAIR);
     rebuildFaceMesh();
   });
+  $('clipToggle').addEventListener('click', toggleClip);
   $('snap').addEventListener('click', screenshot);
   $('reset').addEventListener('click', () => {
     Object.assign(F(), { skullScale: 1, skullY: 0, faceScale: 1, chinScale: 1, noseScale: 1, eyeR: 0.0118, earScale: 1, lipScale: 1, cheekScale: 1, glassesScale: 1, glassesWithSkull: true });
-    Object.assign(H(), { roots: 900, spread: 0.0085, perLock: 1.0, length: 1.0, width: 1.0, whorl: [-0.05, 0.1, 0.012], dark: '#0e0b09', mid: '#2b2019', tip: '#4a3829', capDark: '#0c0a08', capMid: '#1c1511', capTh: 0.0026, fringe: 1.0, roughness: 0.42, anisotropy: 0.8, wind: 1.0 });
+    Object.assign(H(), { roots: 900, spread: 0.0085, perLock: 1.0, length: 1.0, width: 1.0, whorl: [-0.05, 0.1, 0.012], dark: '#0e0b09', mid: '#2b2019', tip: '#4a3829', capDark: '#0c0a08', capMid: '#1c1511', capTh: 0.0026, fringe: 1.0, roughness: 0.42, anisotropy: 0.8, wind: 1.0, domeX: 11.9, domeZ: 18.0, wobble: 0.65, wobbleF1: 0, wobbleF2: 430, wobbleF3: 430 });
     hatOn = false; hairOn = true; w.NO_PAINT_HAIR = true;
-    $('hatToggle').classList.remove('toggled'); $('hairToggle').classList.add('toggled'); $('paintToggle').classList.remove('toggled');
+    $('hatToggle').classList.remove('toggled'); $('hairToggle').classList.add('toggled'); $('paintToggle').classList.remove('toggled'); $('clipToggle').classList.remove('toggled');
+    clipOn = false; if (clipGroup) clipGroup.visible = false;
     syncSlidersFromParams();
-    rebuildFaceMesh(); rebuildEyes(); rebuildGlasses(); buildHair();
+    rebuildFaceMesh(); rebuildEyes(); rebuildGlasses(); buildHair(); applyDome();
     if (hatMesh) hatMesh.visible = false;
   });
   $('save').addEventListener('click', saveState);
