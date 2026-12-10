@@ -4996,19 +4996,31 @@ function updateVines(){
   const sr = mkRng(1212), srn = (a, b) => a + sr() * (b - a);
   const P = [], B = [], idx = [];
   const add = (pos, base, ind) => { const o = P.length / 3; P.push(...pos); B.push(...base); for (const i of ind) idx.push(i + o); };
-  // a ridge of snow along the top of a branch: a domed, lumpy, tapered bolster
-  const ridge = (A, Bp, r, M) => {
-    const a = new V3(A[0], A[1], A[2]), b = new V3(Bp[0], Bp[1], Bp[2]); if (M){ a.applyMatrix4(M); b.applyMatrix4(M); }
-    const d = b.clone().sub(a), L = d.length(); if (L < 0.02) return; const u = d.clone().divideScalar(L), level = 1 - Math.abs(u.y); if (level < 0.4) return;
+  // a ridge of snow along the top of a branch: a domed, lumpy bolster laid on the bark, its edges down on the bark either side (62° round
+  // from the top). Where the branch carries on into its next stretch (j0, j1: a joint), the ridge runs on past the end, under the next
+  // one's, thinning as that one thickens, so there is no gap between them and no open end; where it does not (a tip, or where a branch
+  // leaves another), it stops at the end, thinned to a film on the bark, so nothing hangs out over the air. So from the side or from
+  // below it never shows as a sheet with the sky under it
+  const ridge = (a, b, r, j0, j1) => {
+    const d = b.clone().sub(a), L = d.length(), u = d.clone().divideScalar(L), level = 1 - Math.abs(u.y);
     const side = new V3().crossVectors(new V3(0, 1, 0), u).normalize(), up = new V3().crossVectors(u, side).normalize(); if (up.y < 0) up.negate();
-    const T = Math.min(0.13, (0.018 + 0.6 * r) * level * srn(0.75, 1.2)), W = r * 1.22 + 0.008, K = 6, NL = Math.max(2, Math.ceil(L / 0.25)), pos = [], base = [], ind = [];
-    for (let i = 0; i <= NL; i++){ const t = i / NL, taper = Math.pow(Math.sin(Math.PI * (0.06 + 0.88 * t)), 0.35) * (0.85 + 0.3 * sr()), c = a.clone().addScaledVector(u, t * L).addScaledVector(up, r * 0.75);
-      for (let k = 0; k <= K; k++){ const ph = k / K * Math.PI, x = Math.cos(ph) * W * (0.6 + 0.4 * taper), y = Math.sin(ph) * T * taper;
-        const v = c.clone().addScaledVector(side, x).addScaledVector(up, y); pos.push(v.x, v.y, v.z); const bb = c.clone().addScaledVector(side, x * 0.85).addScaledVector(up, -r * 0.3); base.push(bb.x, bb.y, bb.z); } }
+    const T = Math.min(0.13, (0.018 + 0.6 * r) * level * srn(0.75, 1.2)), R = r * 1.01, sx = R * Math.sin(1.08), cy = R * Math.cos(1.08), ej = Math.min(0.3 * L, r + 0.03);
+    const e0 = j0 ? ej : 0, e1 = j1 ? ej : 0, LX = L + e0 + e1, w0 = j0 ? 2 * ej : LX / 2, w1 = j1 ? 2 * ej : LX / 2;   // (how far in from each end it thins)
+    const K = 8, NL = Math.max(2, Math.ceil(LX / 0.25)), pos = [], base = [], ind = [], ramp = s => Math.pow(Math.sin(Math.PI / 2 * Math.min(1, s)), 0.4);
+    for (let i = 0; i <= NL; i++){ const t = i / NL, taper = ramp(t * LX / w0) * ramp((1 - t) * LX / w1) * (0.85 + 0.3 * sr()), c = a.clone().addScaledVector(u, -e0 + t * LX);
+      for (let k = 0; k <= K; k++){ const ph = k / K * Math.PI, x = Math.cos(ph) * sx, y = cy + Math.sin(ph) * (R - cy + T * taper);   // (a half-ellipse from rim to rim: on or just outside the bark everywhere)
+        const v = c.clone().addScaledVector(side, x).addScaledVector(up, y); pos.push(v.x, v.y, v.z); const bb = c.clone().addScaledVector(side, x * 0.75).addScaledVector(up, Math.min(y, R) * 0.75); base.push(bb.x, bb.y, bb.z); } }   // (with no snow: inside the bark)
     for (let i = 0; i < NL; i++) for (let k = 0; k < K; k++){ const q = i * (K + 1) + k; ind.push(q, q + 1, q + K + 1, q + 1, q + K + 2, q + K + 1); }   // (wound to face outwards, up)
     add(pos, base, ind); };
   treeG.updateMatrixWorld(true);
-  for (const g of SNOWSEGS) ridge(g, g.slice(3, 6), g[6], g[7] === 1 ? treeG.matrixWorld : null);
+  // each stretch in the world, if it is long and level enough to hold snow; a joint where one starts at the very point another ends and
+  // carries on near enough straight (a fork's new branch leaves at an angle, so its root stays a free end)
+  const segW = SNOWSEGS.map(g => { const a = new V3(g[0], g[1], g[2]), b = new V3(g[3], g[4], g[5]); if (g[7] === 1){ a.applyMatrix4(treeG.matrixWorld); b.applyMatrix4(treeG.matrixWorld); }
+    const L = a.distanceTo(b), u = b.clone().sub(a).divideScalar(L || 1); return { a, b, r: g[6], u, ok: L >= 0.02 && 1 - Math.abs(u.y) >= 0.4 }; }).filter(s => s.ok);
+  const key = v => Math.round(v.x * 1e3) + ',' + Math.round(v.y * 1e3) + ',' + Math.round(v.z * 1e3), starts = new Map();
+  for (const s of segW){ const k = key(s.a); if (!starts.has(k)) starts.set(k, []); starts.get(k).push(s); }
+  for (const s of segW) for (const n of starts.get(key(s.b)) || []) if (n.u.dot(s.u) > 0.9) s.j1 = n.j0 = true;
+  for (const s of segW) ridge(s.a, s.b, s.r, s.j0, s.j1);
   // a blanket on a pitched roof: the roof's triangle grown by T on both slopes, with a rounded cornice along each eave, and closed: back
   // underneath along the roof itself, and capped at both gables, so from the side or from under the eaves it shows its thickness and
   // never anything under it; with no snow it sinks out of sight into the roof
