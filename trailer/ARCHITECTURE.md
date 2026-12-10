@@ -366,6 +366,10 @@ bottom (a spire, a gable) stays in. A tall frame at the 16:9 lens would be tunne
 | Happy Hanukkah!'s shots, in bars, and its words | `EDIT`, `CARDS` in `make_hanukkah.py`; `HANUKKAHW` in `cards.mjs` |
 | the menorah, the candles, the dreidel, the latkes, and each night's cameras | `menorah`, `candles`, `dreidel`, `latkes`, `HSHOTS_HN` in `hanukkah-shots.js` |
 | its music | `hanukkah-music.mjs` |
+| Carnival in Kashtan's shots, in bars, and its words | `EDIT`, `CARDS` in `make_carnival.py`; `CARNIVALW` in `cards.mjs` |
+| the snowmen's dances and costumes, the cats' tracks, the cameras | `manP`, `DRESS`, `buildTracks`, `CSHOTS` in `carnival-shots.js` |
+| the cats' coats, their extra clips | `packCoats` in `carnival-shots.js`; `CLIPS` in `cat_clips.py` (Blender, on the pack) |
+| its music | `carnival_music.py` (the score itself is the ABC in `carnival-script.md`) |
 | A Life of a Cat's shots, in bars, and its words | `EDIT`, `CARDS` in `make_cat.py`; `CATW` in `cards.mjs` |
 | what the cat does in each shot, and the cameras | `CSHOTS` in `cat-shots.js` |
 | its music | `cat-music.mjs` |

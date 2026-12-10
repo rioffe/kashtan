@@ -18,6 +18,7 @@ current ones. The music is generative, so it's never quite the same twice.
 | YouTube copy of the 4K cut | see [For YouTube](#for-youtube) |
 | holiday promo, 1080p, 51 s | `python3 make_holiday.py`, `--lang ru` or `--lang lv` for the end card in Russian or Latvian (see [The holiday promo](#the-holiday-promo)) |
 | Happy Hanukkah!, 1080p, 57 s | `python3 make_hanukkah.py`, `--lang ru` or `--lang lv` for the words in Russian or Latvian (see [Happy Hanukkah!](#happy-hanukkah)) |
+| Carnival in Kashtan, 1080p, 114 s | `python3 make_carnival.py`, `--lang ru` or `--lang lv` for the words in Russian or Latvian (see [Carnival in Kashtan](#carnival-in-kashtan)) |
 | A Life of a Cat, 1080p, 65 s | `python3 make_cat.py`, `--lang ru` or `--lang lv` for the words in Russian or Latvian (see [A Life of a Cat](#a-life-of-a-cat)) |
 | Five Blocks Out, 1080p, 90 s | `python3 make_arch.py`, `--lang ru` or `--lang lv` likewise (see [Five Blocks Out](#five-blocks-out)) |
 | St. Gertrude's, 1080p, 107 s; the Great Choral Synagogue, 98 s | `python3 make_landmarks.py --film church` or `--film synagogue` (see [The landmarks](#the-landmarks)) |
@@ -349,6 +350,66 @@ tongue (`hnLickNew`).
   behind glass). With `--synth fluidsynth` the violin, clarinet, accordion and bass are played
   through FluidSynth (`hanukkah-music.mjs --midi`), and the drum, the match, the dreidels and the coin, the web synth's
   own, are mixed in (`hanukkah-music.mjs --fx`).
+
+## Carnival in Kashtan
+
+```sh
+python3 make_carnival.py                        # -> kashtan-carnival-en-1920x1080-landscape-114s.mp4
+python3 make_carnival.py --lang ru              # the words in Russian (lv: Latvian) -> kashtan-carnival-ru-...
+python3 make_carnival.py --size 720p --stills   # look at its shots first (work/carnival/stills/)
+python3 make_carnival.py --shots cv-dress,cv-freeze   # only these shots, cut together, with their own stretches of the music
+python3 make_carnival.py --music-only           # just the music -> work/carnival/music.wav
+```
+
+New Year's Eve 1984 in the yard, 1:54, 24 shots, as the script in `carnival-script.md` has it. At midnight the
+chimes come through the windows, my window opens and a popper fills the yard with confetti and streamers. The snowmen
+wake and dance a polka: the three before the door, then the whole yard; the eight from the lane in a kicking chorus
+line, the yard's eight spinning in pairs, and the little one late on every hop until his carrot nose flies off. Our
+cat catches it in the air from a garage roof, and five cats run the roofs and leap across the eight snowmen's heads
+like a xylophone. To a waltz, the cats carry garlands from the chestnut to the house, lanterns and jam jars light up
+along the garages, the cats dress the chestnut (ours hangs the carrot from a twig and carries the red star to the top),
+and on bar 81 the tree lights up. The sixteen waltz round it; our cat sits on the twig by my window and looks in.
+Sparklers at every window, streamers, a galop; then everything freezes, the carrot drops back onto the little one's
+face, and the end card says Happy New Year! 1985.
+
+It uses the trailer's machinery and the holiday promo's helpers (`holiday-shots.js`: its sixteen snowmen at `SPOTS`,
+its trees in the windows), with its own shots (`carnival-shots.js`) and music (`carnival_music.py`). Its intermediate
+files go in `work/carnival/`.
+
+- **A bar is a second.** The polka and the galop are 2/4 at 120, the waltz 3/4 at 180, so the edit (`EDIT` in
+  `make_carnival.py`) and everything in the shots is timed in seconds that are also bars: every hop, landing, light
+  and freeze falls on a beat. The performance is a pure function of that time (`perform(t)` in `carnival-shots.js`),
+  so any frame can be drawn alone.
+- **The snowmen** are the game's own (`makeSnowman`), built whole, then posed by hand: hops with squash and stretch on
+  the bottom ball, a tilt, a lean, the arms on a hinge, a blink. Each one's dance (`manP`) is written out bar by bar;
+  their costumes are made when the film loads (`costume`, `DRESS`).
+- **The cats** are the game's new cat (`models/cat.glb`), loaded five times: ours (black, white socks and
+  shirt-front), a ginger tabby, a brown tabby, a white one and a tortoiseshell. The four others wear the coats of the
+  pack the model is made from (`models/catsimple/`, which no repository holds: the tortoiseshell is its black with its
+  ginger in patches), and the game's fur takes its colour from them; without the pack they are ours repainted. Besides
+  the game's clips they have 22 more of the pack's (a crouched creep, leaps up, idles), which `cat_clips.py` has Blender
+  write into `work/cat-clips.glb` when it is missing or older than the pack or the script; like the pack, it is never
+  committed. Each cat runs on a track of poses, walks and leaps (`trk`, `buildTracks`), its clips played at the track's
+  time.
+- **In the chestnut the cats keep to the bark.** They climb by the game's own ways up the tree (`treeWays`), walked in
+  steps of 12 cm held out of the wood (`onBark`); where a way rounds the crotch, among the limbs crowded there, and where
+  one crouches or clings, the cat is lifted out of any limb its head or body is in (`unstick`). They sit on the level
+  stretch of a limb with the most room round it, across it (`flatSeat`), let down onto the bark under their paws and
+  leaned to it (`settle`).
+- **Ours opens its mouth on the carrot and the star** (`jaw`, as the game's meow does), the carrot down between its
+  teeth. The star (`makeStar`) is faceted red glass in gold wire along every edge, ridge and crease, with a gold coil
+  under it that sits over the topmost twig; ours carries it by a notch, a point either side of its muzzle.
+- **No one walks through anyone.** The lane's eight come into the row as a train, each on the one path, and the
+  sixteen's walk into the ring (`ringWalk`) is planned a twentieth of a hop at a time: each steps towards its place and
+  gives way to the others, the trunk and the benches.
+- **The music** is the score in the script, read from its ABC: the lead line and the chords, arranged for a band of
+  General MIDI instruments (clarinet, accordion, tuba, trumpet, trombone, flute, bassoon, pizzicato strings, xylophone,
+  glockenspiel, celesta, strings, horns, harp, timpani, the drum kit with sleigh bells and woodblock) and played by
+  FluidSynth through the MuseScore General SoundFont (`brew install fluid-synth`; the SoundFont is downloaded once into
+  `work/soundfont/`). The slide whistle is a whistle bent two octaves; the chimes, the cheer and the glasses are played
+  the same way and then muffled, as if through the double windows. The snow crunches under every snowman's landing (the
+  Brush kit, louder the more land together), from the landing times written out in `LANDINGS`, so it falls on the
+  sample. The game's own night (the wind, the town far off) is mixed in under it.
 
 ## A Life of a Cat
 
@@ -758,6 +819,11 @@ movements bar by bar, the motifs and the orchestra.
 | `make_hanukkah.py` | Happy Hanukkah!'s driver: its edit in bars (`EDIT`), its words (`CARDS`), its language (`--lang`). |
 | `hanukkah-shots.js` | Happy Hanukkah!'s shots, and its menorah, candles, dreidel, kopecks, latkes and tin sill. Loaded after `cat-shots.js`. |
 | `hanukkah-music.mjs` | Happy Hanukkah!'s music, Maoz Tzur and Oy Chanukah for a klezmer band, into `work/hanukkah/music.wav`; `--midi` for FluidSynth, `--fx` for the drum and the sounds alone. |
+| `make_carnival.py` | Carnival in Kashtan's driver: its edit in bars (`EDIT`), its words (`CARDS`), its language (`--lang`). |
+| `carnival-shots.js` | Carnival in Kashtan's shots: the snowmen's dances and costumes, the five cats and their tracks, the confetti, streamers, garlands, lanterns, sparklers and the chestnut's dress and lights, all a function of the time. Loaded after `holiday-shots.js`. |
+| `carnival_music.py` | Carnival in Kashtan's music: the score in `carnival-script.md`, arranged and played through FluidSynth into `work/carnival/music.wav`. |
+| `cat_clips.py` | Blender, on the cat's pack: writes 22 more of its clips into `work/cat-clips.glb` for Carnival in Kashtan's cats (never committed). |
+| `carnival-script.md` | Carnival in Kashtan's script: the shots bar by bar, the score, the words. |
 | `make_cat.py` | A Life of a Cat's driver: its edit in bars (`EDIT`), its words (`CARDS`), its language (`--lang`). |
 | `cat-shots.js` | A Life of a Cat's shots: the cat put down, its steps queued, driven by the music's clock. Loaded after `holiday-shots.js`. |
 | `cat-music.mjs` | A Life of a Cat's music, an original waltz, synthesized offline into `work/cat/music.wav`; with `--midi`, the same notes into `work/cat/midi-events.json` for FluidSynth (`--synth fluidsynth`). |

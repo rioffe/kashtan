@@ -397,7 +397,8 @@ function xmasTrees(){ if (HOL.trees) return HOL.trees; const THREE = T.THREE, PP
       n.fillStyle = '#000'; for (const [x, y, bw, bh] of bars) n.fillRect(x, y, bw, bh); }
     const tex = (c, srgb = true) => { const t = new THREE.CanvasTexture(c); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
     const x0 = w.cx - w.w / 2 - T.BW / 2, geo = new THREE.PlaneGeometry(w.w, w.h);
-    const panel = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: tex(dc), emissiveMap: tex(nc), emissive: 0xffffff, emissiveIntensity: 0, roughness: 0.9 }));
+    // (drawn nearer than it is, so far off, where the depth is coarse, the wall a centimetre behind it never shows through it in flickers)
+    const panel = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: tex(dc), emissiveMap: tex(nc), emissive: 0xffffff, emissiveIntensity: 0, roughness: 0.9, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }));
     panel.position.set(x0 + w.w / 2, w.yb + w.h / 2, T.BZ + 0.012); panel.receiveShadow = true; group.add(panel);
     panel.onBeforeRender = () => { panel.material.emissiveIntensity = T.buildingFront.emissiveIntensity; };   // (lit as the front's windows are)
     // the bulbs: each a bright point in a soft glow of its colour, cut by the frame; a layer for each group
@@ -408,7 +409,7 @@ function xmasTrees(){ if (HOL.trees) return HOL.trees; const THREE = T.THREE, PP
       if (k === 0 && X.top !== 'spire'){ const R = S(0.16), c = X.top === 'gold' ? '255,200,90' : '255,60,40', gr = b.createRadialGradient(tx, topY - S(0.05), 0, tx, topY - S(0.05), R);   // (the star lit from inside)
         gr.addColorStop(0, `rgba(${c},.9)`); gr.addColorStop(0.3, `rgba(${c},.35)`); gr.addColorStop(1, `rgba(${c},0)`); b.fillStyle = gr; b.fillRect(tx - R, topY - S(0.05) - R, 2 * R, 2 * R); }
       b.globalCompositeOperation = 'destination-out'; b.fillStyle = '#000'; for (const [x, y, bw, bh] of bars) b.fillRect(x, y, bw, bh);
-      const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: tex(bc), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+      const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: tex(bc), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -8 }));
       m.position.copy(panel.position); m.position.z += 0.003 * (k + 1); m.renderOrder = 2; group.add(m);
       const [per, way] = X.tw, ph = k * Math.PI * 2 / 3;
       m.onBeforeRender = () => { const t = performance.now() / 1000, lit = Math.min(1, T.buildingFront.emissiveIntensity / 1.6);
