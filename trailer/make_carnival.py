@@ -9,6 +9,7 @@ everything freezes as the little one gets his carrot back. To an original score,
     python3 make_carnival.py --shots cv-dress,cv-freeze   # only these shots, cut together
     python3 make_carnival.py --music-only             # just the music -> work/carnival/music.wav
     python3 make_carnival.py --size 5160x2160 --fps 60 --best   # the 2.39:1 master, 10-bit HEVC
+    python3 make_carnival.py --size 1080x1920 --fps 60   # for YouTube Shorts: portrait, the shots reframed for it (TALLCAM in carnival-shots.js)
 
 It uses the trailer's machinery (make_trailer.py, render.mjs, audio.mjs, cards.mjs), the holiday promo's helpers (holiday-shots.js) and the
 game's new cat (models/cat.glb, five of it: ours, and four in the cat pack's own coats, from models/catsimple/ where it is to hand; more of the

@@ -359,6 +359,7 @@ python3 make_carnival.py --lang ru              # the words in Russian (lv: Latv
 python3 make_carnival.py --size 720p --stills   # look at its shots first (work/carnival/stills/)
 python3 make_carnival.py --shots cv-dress,cv-freeze   # only these shots, cut together, with their own stretches of the music
 python3 make_carnival.py --music-only           # just the music -> work/carnival/music.wav
+python3 make_carnival.py --size 1080x1920 --fps 60   # for YouTube Shorts: portrait, the words in the tall layout
 ```
 
 New Year's Eve 1984 in the yard, 1:54, 24 shots, as the script in `carnival-script.md` has it. At midnight the
@@ -380,6 +381,12 @@ files go in `work/carnival/`.
   `make_carnival.py`) and everything in the shots is timed in seconds that are also bars: every hop, landing, light
   and freeze falls on a beat. The performance is a pure function of that time (`perform(t)` in `carnival-shots.js`),
   so any frame can be drawn alone.
+- **The tall frame.** A phone's 1080x1920 sees far less across than 16:9, and the carnival is full of things side by
+  side. Every camera is made for the wide frame; in a tall one its lens is made 1.3 times taller, and where people
+  stand side by side (the pairs, the row, the little one and his partner) it is drawn back along its own line of sight
+  until the tall frame keeps that much of the wide one's width (`TALLW`). Four shots have a tall camera of their own
+  (`TALLCAM`): the three at the door seen along their row, the catch rising to look down the roofs, the cats coming at
+  us along the garages one behind another, and the xylophone going with our cat along the heads.
 - **The snowmen** are the game's own (`makeSnowman`), built whole, then posed by hand: hops with squash and stretch on
   the bottom ball, a tilt, a lean, the arms on a hinge, a blink. Each one's dance (`manP`) is written out bar by bar;
   their costumes are made when the film loads (`costume`, `DRESS`).

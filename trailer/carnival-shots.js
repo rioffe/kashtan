@@ -1011,10 +1011,48 @@ var FILL = { 'cv-catch': 3, 'cv-roofs': 5, 'cv-xylo': 2, 'cv-thirds': 2.5, 'cv-t
 // (the near plane: 4 cm for the close ones; the wide ones, with nothing near the lens, further out, for the depth's precision far off, where
 // the window trees' panels lie a centimetre off the house's wall)
 var NEAR = { 'cv-lane': 0.15, 'cv-lights': 0.15, 'cv-end': 0.15, 'cv-house': 0.15, 'cv-sparklers': 0.12 };
-var CVSHOTS = CSHOTS.map(([name, bar, fov, cam]) => ({ name, bar, warm: 30, fill: FILL[name] || 0, setup(){ world({ ...NIGHT, fov }); near(NEAR[name] || 0.04); }, cam }));
+// a phone's tall frame (1080x1920, for Shorts) sees far less across than 16:9: each camera, as made for the wide frame, has its lens made
+// TALL_G times taller (TALLG[name] for its own), and where the shot's people stand side by side (the three at the door, a pair, the
+// row, five cats along the roofs) is drawn back along its own line of sight until it keeps TALLW[name] of the wide frame's width at
+// what it looks at; TALLY[name] lifts the aim (in metres there), TALLUP[name] the camera. The cameras are the wide ones still: this is all done after them, but
+// for the shots in TALLCAM, which have a tall camera of their own. (TALLW, TALLY, TALLG may be functions of the time; TALLG's of the
+// wide lens and the time, giving the tall lens)
+var TALL_G = 1.3, TALLW = {}, TALLG = {}, TALLY = {}, TALLUP = {}, TALLCAM = {};
+var lookAt_ = null;   // (the last look's target: what the tall frame draws back from)
+if (!look.tall){ const look0 = look; look = (p, q) => { lookAt_ = q; return look0(p, q); }; look.tall = true; }
+function tallCam(name, c, t){ const f = T.camera.fov, G = TALLG[name], fT = typeof G === 'function' ? G(f, t) : Math.min(75, f * (G || TALL_G)), tn = a => Math.tan(a * Math.PI / 360);
+  T.camera.fov = fT; T.camera.updateProjectionMatrix(); const q = lookAt_, w = typeof TALLW[name] === 'function' ? TALLW[name](t) : TALLW[name] || 0,
+    dy = typeof TALLY[name] === 'function' ? TALLY[name](t) : TALLY[name] || 0, up = typeof TALLUP[name] === 'function' ? TALLUP[name](t) : TALLUP[name] || 0;
+  if (!q || (!w && !dy && !up)) return c;
+  const p = c[0], D = p.distanceTo(q), D2 = Math.max(D, D * w * (16 / 9) * (16 / 9) * tn(f) / tn(fT));
+  return look(q.clone().add(p.clone().sub(q).multiplyScalar(D2 / D)).add(V(0, up, 0)), q.clone().add(V(0, dy, 0))); }
+// (the pairs, the little one and his partner, the row from the side, the chain, the galop and the freeze drawn back; the first pair less, as a
+// snowman stands behind its camera; our cat in the fork by my window as the wide frame has it, half the frame high; at the lane's mouth,
+// as it turns onto the yard, up over the gardens' fence)
+Object.assign(TALLW, { 'cv-spin': t => t < 30 ? 0.45 : 0.7, 'cv-little': 0.7, 'cv-thirds': 0.75, 'cv-trunk': 0.5, 'cv-galop': 0.4, 'cv-freeze': 0.4 });
+TALLG['cv-window'] = 1;
+var laneTurn = t => s01((t - LANE_TURN[0]) / (LANE_TURN[1] - LANE_TURN[0]));
+TALLY['cv-lane'] = t => 0.6 * laneTurn(t); TALLUP['cv-lane'] = t => 1.5 * laneTurn(t);
+// the three at the door, 10 m apart in a row across the yard: from the yard's far side, along their row, the pirate nearest, the hussar,
+// the crown, the lit door between them
+TALLCAM['cv-three'] = (t, u) => { T.camera.fov = 52; T.camera.updateProjectionMatrix(); return look(vmix(V(-8.8, 1.3, -137.6), V(-8.3, 1.3, -137.9), u), V(0.2, 1.4, -142.5)); };
+// the catch: on our cat as it lands with the carrot; then up over the roofs and down along them, so the five sit one beyond another
+var CATCH_CAMT = V(-9.4, 4.6, -126.0), CATCH_AIMT = V(-13.2, 2.6, -115.0), CATCH_FOVT = 38;
+TALLCAM['cv-catch'] = (t, u) => { const k = ease(clampV((t - CATCH_IN[0]) / (CATCH_IN[1] - CATCH_IN[0]), 0, 1)); T.camera.fov = mix(48, CATCH_FOVT, k); T.camera.updateProjectionMatrix();
+  const c = catSmooth(CV.cats[0], t, 0.5, 39.9), w = vmix(V(-11.9, 3.25, -120.2), V(-12.3, 2.85, -119.2), s01((t - 40.6) / 0.8)), q = c ? vmix(w, c.clone().add(V(0, 0.25, 0)), 0.6) : w;
+  return look(vmix(vmix(V(-9.2, 2.75, -122.6), V(-9.45, 2.8, -122.3), u), CATCH_CAMT, k), vmix(q, CATCH_AIMT, k)); };
+// over the garages: from ahead of them and above, the five coming along the roofs at us, down the frame, ours nearest with the carrot
+TALLCAM['cv-roofs'] = (t, u) => { const zc = (catZ(0, t) + catZ(2, t)) / 2; T.camera.fov = 40; T.camera.updateProjectionMatrix(); return look(V(-11.3, 6.0, zc - 8.5), V(-13.2, 2.6, zc)); };
+// the xylophone: with our cat along the heads, three snowmen across
+TALLCAM['cv-xylo'] = (t, u) => { const q = catSmooth(CV.cats[0], t, 1.2, 52.01), X = clampV(q ? q.x : 1, 1.5, 8.7); T.camera.fov = 54; T.camera.updateProjectionMatrix();
+  return look(V(X + 0.3, 1.35, -131.0), V(X, 1.75, -137.4)); };
+var CVSHOTS = CSHOTS.map(([name, bar, fov, cam]) => ({ name, bar, fov, warm: 30, fill: FILL[name] || 0, setup(){ world({ ...NIGHT, fov, tallFov: fov }); near(NEAR[name] || 0.04); }, cam }));
 SHOTS = SHOTS.concat(CVSHOTS);
 var tNow = () => CUR.bar0 - (CUR.lead || 0) + (A() ? Math.max(0, U.u) * CUR.dur : Math.max(0, U.f) * CUR.dur / Math.max(1, CUR.frames || 1));   // (frame f is f/fps into the shot; the sound pass, in real time, gives only u)
 window.SHOT_BEGIN = async (i, s) => { if (s) CUR = s; const sh = SHOTS[i]; await sh.setup(); await carnivalReady();
   if (!CV.fill){ CV.fill = new T.THREE.PointLight('#d8e0ff', 0, 16, 1.3); T.scene.add(CV.fill); }
-  window.__camLock = () => { const t = tNow(); perform(t); const c = sh.cam(t, U.u); CV.fill.position.copy(c[0]).add(V(0, 0.6, 0)); CV.fill.intensity = sh.fill || 0; return c; }; };
+  window.__camLock = () => { const t = tNow(); perform(t); if (sh.fov){ T.camera.fov = sh.fov; T.camera.updateProjectionMatrix(); } lookAt_ = null;   // (the wide lens; a camera may change it)
+    const own = tall() && TALLCAM[sh.name]; if (own){ T.camera.fov = Math.min(75, sh.fov * TALL_G); T.camera.updateProjectionMatrix(); }   // (its own tall camera may change it)
+    let c = own ? own(t, U.u) : sh.cam(t, U.u); if (tall() && sh.fov && !own) c = tallCam(sh.name, c, t);
+    CV.fill.position.copy(c[0]).add(V(0, 0.6, 0)); CV.fill.intensity = sh.fill || 0; return c; }; };
 window.SHOT_END = () => { T.keys.clear(); T.mode = 'free'; near(0.1); };
