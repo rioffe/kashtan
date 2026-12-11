@@ -76,7 +76,7 @@ five about the yard (`D1`–`D5`) join in. One wears bunny ears (every boy's kin
 beard and a red paper hat. One wears a crown of paper snowflakes and tangerine-peel buttons. One wears a saucepan
 cosmonaut's helmet. The last is the smallest and lopsided, the one I built, in nothing but a paper eye mask. They all hop
 on every downbeat, highest on the high G at b16. Behind them the lane's eight come hopping up the lane two hops to a bar,
-each in a long striped scarf.
+each in a long striped scarf, his buttons lit in its two colours.
 
 **5 · b21–28 · 0:20–0:28 · The chorus line.** The lane's eight (`L1`–`L8`) have lined up shoulder to shoulder across the
 yard, with the bare chestnut behind them, and they kick. Having no legs, they tilt their bottom balls left on beat 1 and
@@ -99,13 +99,15 @@ yet, and on beat 2 its carrot nose flies off, spinning up into the snowfall. *Sl
 **8 · b41–44 · 0:40–0:44 · The catch.** The carrot spins up past the garages' eaves. **b41, beat 1:** our cat (black,
 with white paws and a white shirt-front) leaps off the garage roof and catches it in its teeth (*a stab: D minor*). It
 lands on the roof's edge with the carrot crosswise in its mouth and looks into the lens. *A muted trumpet: mi-aou (b42,
-beat 2).* Behind it along the garage roofs, four more pairs of eyes light up green in the dark: the cats of Stabu iela, a
-ginger tom, a grey tabby, a white cat and a tortoiseshell. The pizzicato bass starts to walk.
+beat 2).* The view draws back along the roofs and closes in until all five are in it, ours nearest. Then behind it, along
+the garage roofs, four more pairs of eyes light up green in the dark: the cats of Stabu iela, a ginger tom, a grey tabby, a
+white cat and a tortoiseshell. The pizzicato bass starts to walk.
 
 **9 · b45–52 · 0:44–0:52 · Over the garages.** The five come along the garage roofs in single file, tails up, in step
 with the pizzicato. *The cats' tune: flute and bassoon in octaves, tiptoeing in D minor.* At every gap between the
 garages they leap roof to roof, one after another, a slide whistle under each leap (b48, b52). The ginger lands heavily,
-and the roof booms on a timpani note (b49). The view is a long lens from the gardens' side, the chestnut ahead of them.
+and the roof booms on a timpani note (b49). The view is a long lens from the gardens' side, a little above them, keeping
+the ginger in the middle: ours ahead of it, the tabby behind.
 
 **10 · b53–56 · 0:52–0:56 · The snowmen's xylophone.** Our cat leaps from the last roof onto the lane's eight, who stand
 in their row, and **plays the call on their heads**. Each head is a note of F major, from the lowest at the left to the
@@ -125,7 +127,8 @@ landing.
 **12 · b61–64 · 1:00–1:04 · Up the chestnut.** All four run the row from the left in a chain, one head a sixteenth,
 the whole scale in a second (b61). Then they spring up the trunk after ours, limb to limb, the harp and the
 glockenspiel running up with them (b62). The five settle on the bare branches against the snowfall. The celesta
-twinkles (b63), and on the held note (b64) the whole yard holds its breath. The view tilts up the trunk with them.
+twinkles (b63), and on the held note (b64) the whole yard holds its breath. The view tilts up the trunk with them. They
+climb close to the bark, claws in; the white cat sits in the middle of a fork.
 
 ### III · The chestnut's waltz · bars 65–96 · 1:04–1:36 · B♭ major, 3/4
 
@@ -136,8 +139,9 @@ starts under them. Seen from high above, from my window, the garlands draw lines
 
 **14 · b69–76 · 1:08–1:16 · The lane.** *The waltz: violins and celesta. Its first bar is the call: so —, mi fa so.* The
 view travels up the last stretch of the lane towards the yard. A paper lantern hangs on every garage door, and each one
-lights as we pass it, one a bar. Along the gardens' fences, jam jars with candles in them come on. At the lane's mouth
-the view turns onto the yard: the snowmen hopping to their places round the chestnut, still dark, full of cats.
+lights as we pass it, one a bar. Along the gardens' fences, jam jars with candles in them come on. When the last lantern,
+a red one, is lit (b75), the view turns at the lane's mouth onto the yard: the snowmen hopping to their places round the
+chestnut, still dark, full of cats.
 
 **15 · b77–80 · 1:16–1:20 · Dressing the tree.** Close in the branches, the cats hang the decorations, one a beat, each
 on a glockenspiel note:
@@ -165,7 +169,8 @@ tree above. **At b89**, on the high note again, it cranes up the trunk through t
 beside it, and the yard opens out below: the ring, the garlands, and the lanterns down the lane to Stabu.
 
 **18 · b93–96 · 1:32–1:36 · From my window.** Seen from my window, the lit chestnut fills the frame, close enough to
-touch. On the limb that reaches towards the window, our cat turns and looks at me. *The waltz winds down to a held C. On
+touch. In the fork of the limb that reaches towards the window our cat sits and looks in at me, and the view closes in
+on it until it fills half the frame. *The waltz winds down to a held C. On
 b96 a snare roll starts, and the snowmen below crouch.*
 
 ### IV · The galop · bars 97–104 · 1:36–1:44 · F major, 2/4
@@ -191,7 +196,7 @@ and a cheer far off in the town. **b107:** in the lit tree the carrot slips off 
 
 **24 · b109–112 · 1:48–1:54 · End card.** The view is wide over the yard and the lit chestnut, the frozen carnival,
 snow falling. *The celesta, the glockenspiel and the strings play the call slowly: so —, mi fa, so —, then the last
-chord.* The cards: **Happy New Year!** with **1985** under it, then **Play Kashtan for more fun!** **b112, beat 2:** on
+chord.* The cards: **Merry Christmas and Happy New Year!**, then **Play Kashtan for more fun!** **b112, beat 2:** on
 the lowest limb our cat pats a bauble with a forepaw, and it chimes. The chord rings two more seconds under the snow.
 Black.
 
@@ -269,11 +274,11 @@ films.
 
 ## The words
 
-| | title (over b6–8) | under it | end card (b109) | | |
-|---|---|---|---|---|---|
-| en | Carnival in Kashtan | Rīga, 31 December 1984. | Happy New Year! | 1985 | Play Kashtan for more fun! |
-| ru | Карнавал в «Каштане» | Рига, 31 декабря 1984 года. | С Новым годом! | 1985 | Играйте в «Каштан» — будет ещё веселее! |
-| lv | Karnevāls „Kastaņā“ | Rīga, 1984. gada 31. decembris. | Laimīgu Jauno gadu! | 1985 | Spēlējiet „Kastaņu“ — būs vēl jautrāk! |
+| | title (over b6–8) | under it | end card (b109) | |
+|---|---|---|---|---|
+| en | Carnival in Kashtan | Rīga, 31 December 1984. | Merry Christmas and Happy New Year! | Play Kashtan for more fun! |
+| ru | Карнавал в «Каштане» | Рига, 31 декабря 1984 года. | С Рождеством и Новым годом! | Играйте в «Каштан» — будет ещё веселее! |
+| lv | Karnevāls „Kastaņā“ | Rīga, 1984. gada 31. decembris. | Priecīgus Ziemassvētkus un laimīgu Jauno gadu! | Spēlējiet „Kastaņu“ — būs vēl jautrāk! |
 
 (The last line in each language is the holiday promo's own, `HOLIDAY.play` in `cards.mjs`.)
 

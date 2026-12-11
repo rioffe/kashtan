@@ -368,9 +368,9 @@ line, the yard's eight spinning in pairs, and the little one late on every hop u
 cat catches it in the air from a garage roof, and five cats run the roofs and leap across the eight snowmen's heads
 like a xylophone. To a waltz, the cats carry garlands from the chestnut to the house, lanterns and jam jars light up
 along the garages, the cats dress the chestnut (ours hangs the carrot from a twig and carries the red star to the top),
-and on bar 81 the tree lights up. The sixteen waltz round it; our cat sits on the twig by my window and looks in.
+and on bar 81 the tree lights up. The sixteen waltz round it; our cat sits in the fork by my window and looks in.
 Sparklers at every window, streamers, a galop; then everything freezes, the carrot drops back onto the little one's
-face, and the end card says Happy New Year! 1985.
+face, and the end card says Merry Christmas and Happy New Year!
 
 It uses the trailer's machinery and the holiday promo's helpers (`holiday-shots.js`: its sixteen snowmen at `SPOTS`,
 its trees in the windows), with its own shots (`carnival-shots.js`) and music (`carnival_music.py`). Its intermediate
@@ -409,7 +409,10 @@ files go in `work/carnival/`.
   `work/soundfont/`). The slide whistle is a whistle bent two octaves; the chimes, the cheer and the glasses are played
   the same way and then muffled, as if through the double windows. The snow crunches under every snowman's landing (the
   Brush kit, louder the more land together), from the landing times written out in `LANDINGS`, so it falls on the
-  sample. The game's own night (the wind, the town far off) is mixed in under it.
+  sample. The game's own sound is left out (`--ambient`, default 0): on a winter night it is only the wind, a steady hiss
+  the mix's leveller lifts in the quiet parts (the chimes, the freeze), and the music carries the snow and the windows
+  itself. (`filter_wind.py` is no help here: with nothing but the wind in that track, what it subtracts leaves only
+  its own residue.)
 
 ## A Life of a Cat
 

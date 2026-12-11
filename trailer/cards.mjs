@@ -44,12 +44,12 @@ export const HANUKKAHW = {
     n4: 'Ceturtais vakars. Latkes — no veco kundžu kartupeļiem.', shin: 'Šin. Liec vienu iekšā.', n5: 'Piecas.', n6: 'Sešas.', n7: 'Septiņas.', n8: 'Astotais vakars.',
     gimel: 'Gimel: ņem visu. Iesācējam veicas.', last: 'Maijā kastaņa iededz savas sveces.<br>Decembrī mēs iededzam savējās.' } } };
 function hanw(){ return HANUKKAHW[plan.lang] || HANUKKAHW.en; }
-// Carnival in Kashtan's words (make_carnival.py --lang): its title and where and when, over the popper's confetti; the end card the greeting, the
-// year, and the holiday promo's own last line
+// Carnival in Kashtan's words (make_carnival.py --lang): its title and where and when, over the popper's confetti; the end card the greeting
+// and the holiday promo's own last line
 export const CARNIVALW = {
-  en: { title: 'Carnival in Kashtan', when: 'Rīga, 31 December 1984.', hello: 'Happy New Year!' },
-  ru: { title: 'Карнавал в «Каштане»', when: 'Рига, 31 декабря 1984 года.', hello: 'С Новым годом!' },
-  lv: { title: 'Karnevāls „Kastaņā“', when: 'Rīga, 1984. gada 31. decembris.', hello: 'Laimīgu Jauno gadu!' } };
+  en: { title: 'Carnival in Kashtan', when: 'Rīga, 31 December 1984.', hello: 'Merry Christmas and Happy New Year!' },
+  ru: { title: 'Карнавал в «Каштане»', when: 'Рига, 31 декабря 1984 года.', hello: 'С Рождеством и Новым годом!' },
+  lv: { title: 'Karnevāls „Kastaņā“', when: 'Rīga, 1984. gada 31. decembris.', hello: 'Priecīgus Ziemassvētkus un laimīgu Jauno gadu!' } };
 function carw(){ return CARNIVALW[plan.lang] || CARNIVALW.en; }
 // Five Blocks Out's words (make_arch.py --lang): its title; each house's style, named as a label under it; the game's own lines about the
 // workshop roofs and the tall house's roof; the end card the game's own title
@@ -219,11 +219,11 @@ export const CARDS = {
   // Happy Hanukkah! (make_hanukkah.py): a line for each night, the greeting at the end
   ...Object.fromEntries(Object.entries(hanw().lines).map(([k, t]) => ['hn-' + k, '<div class="lowshade"></div>' + cap(t)])),
   'hn-end': `<div class="hshade"></div><div class="hol"><h2>${hanw().hello}</h2><div class="play">${hanw().name}</div><div class="url">rioffe.github.io/kashtan</div></div>`,
-  // Carnival in Kashtan (make_carnival.py): the title and the date over the confetti; at the end the greeting and the year, then (a second
-  // card laid out alike, coming in after it) the promo's line and the address
+  // Carnival in Kashtan (make_carnival.py): the title and the date over the confetti; at the end the greeting, then (a second card laid
+  // out alike, coming in after it) the promo's line and the address
   'cv-title': `<div class="tshade"></div><div class="ctitle"><h2>${carw().title}</h2><div class="when">${carw().when}</div></div>`,
-  'cv-end': `<div class="hshade"></div><div class="hol"><h2>${carw().hello}</h2><div class="yr">1985</div><div class="play off">${hol().play}</div><div class="url off">rioffe.github.io/kashtan</div></div>`,
-  'cv-play': `<div class="hol"><h2 class="off">${carw().hello}</h2><div class="yr off">1985</div><div class="play">${hol().play}</div><div class="url">rioffe.github.io/kashtan</div></div>`,
+  'cv-end': `<div class="hshade"></div><div class="hol"><h2 class="cvh">${carw().hello}</h2><div class="play off">${hol().play}</div><div class="url off">rioffe.github.io/kashtan</div></div>`,
+  'cv-play': `<div class="hol"><h2 class="cvh off">${carw().hello}</h2><div class="play">${hol().play}</div><div class="url">rioffe.github.io/kashtan</div></div>`,
   // A Life of a Cat (make_cat.py): the title high over the dawn, the game's lines as captions, the game's own title at the end
   'cat-title': `<div class="ctitle"><h2>${catw().title}</h2></div>`,
   ...Object.fromEntries(catw().lines.map((l, i) => ['cat-' + (i + 1), i === 0 ? capLong(l) : cap(l)])),
@@ -297,7 +297,7 @@ const CSS_WIDE = `
   .hol h2{font-family:'Cormorant Garamond',Georgia,serif;font-style:italic;font-weight:600;font-size:150px;line-height:1;margin:0 0 22px;color:#fff7ea;
     text-shadow:0 0 34px rgba(232,194,122,.45),0 2px 20px rgba(0,0,0,.7)}
   .hol .play{font-family:'Cormorant Garamond',Georgia,serif;font-style:italic;font-size:56px;line-height:1.2;text-shadow:0 2px 18px rgba(0,0,0,.85),0 0 3px rgba(0,0,0,.6)}
-  .hol .yr{font-family:'Cormorant Garamond',Georgia,serif;font-style:italic;font-weight:600;font-size:96px;line-height:1.05;margin:-4px 0 10px;color:#e8c27a;text-shadow:0 2px 18px rgba(0,0,0,.85),0 0 3px rgba(0,0,0,.6)}
+  .hol h2.cvh{font-size:128px;line-height:1.04;text-wrap:balance;max-width:1500px;margin-left:auto;margin-right:auto}
   .hol .url{margin-top:26px;text-shadow:0 2px 14px rgba(0,0,0,.8)}
   .ctitle{position:absolute;left:0;right:0;top:15%;text-align:center}
   .ctitle h2{font-family:'Cormorant Garamond',Georgia,serif;font-style:italic;font-weight:600;font-size:124px;line-height:1;margin:0;color:#fff7ea;
@@ -341,7 +341,7 @@ const CSS_TALL = `
   .hol h2{font-family:'Cormorant Garamond',Georgia,serif;font-style:italic;font-weight:600;font-size:132px;line-height:1.02;margin:0 0 26px;color:#fff7ea;text-wrap:balance;
     text-shadow:0 0 34px rgba(232,194,122,.45),0 2px 20px rgba(0,0,0,.7)}
   .hol .play{font-family:'Cormorant Garamond',Georgia,serif;font-style:italic;font-size:62px;line-height:1.2;text-wrap:balance;text-shadow:0 2px 20px rgba(0,0,0,.9),0 0 4px rgba(0,0,0,.7)}
-  .hol .yr{font-family:'Cormorant Garamond',Georgia,serif;font-style:italic;font-weight:600;font-size:104px;line-height:1.05;margin:-4px 0 12px;color:#e8c27a;text-shadow:0 2px 20px rgba(0,0,0,.9),0 0 4px rgba(0,0,0,.7)}
+  .hol h2.cvh{font-size:112px}
   .hol .url{margin-top:30px;text-shadow:0 2px 14px rgba(0,0,0,.8)}
   .ctitle{position:absolute;left:90px;right:90px;top:16vh;text-align:center}
   .ctitle h2{font-family:'Cormorant Garamond',Georgia,serif;font-style:italic;font-weight:600;font-size:118px;line-height:1.05;margin:0;color:#fff7ea;text-wrap:balance;

@@ -119,7 +119,11 @@ function stripeMat(cols){ return cvMat('#ffffff', { map: canvasTex(128, 16, (x, 
 // a snowman as dressed: his costume made and hung on him (unseen until his time), the lane's long striped scarves made ready
 function dressMan(k){ const sm = men()[k]; if (sm.dressed) return sm; sm.dressed = true; const cb = smBase(sm), r = cb.balls[2].s.x, [kind] = DRESS[k];
   if (kind !== 'scarf'){ sm.hat = costume(kind, r); sm.hat.visible = false; sm.g.add(sm.hat); sm.top = sm.hat.userData.top; }
-  if (SCARF[k]){ const m = stripeMat(SCARF[k]); sm.items.find(I => I.kind === 'scarf').m.traverse(o => { if (o.isMesh){ o.userData.m0 = o.material; o.userData.m1 = m; } }); }
+  if (SCARF[k]){ const m = stripeMat(SCARF[k]); sm.items.find(I => I.kind === 'scarf').m.traverse(o => { if (o.isMesh){ o.userData.m0 = o.material; o.userData.m1 = m; } });
+    // (and his buttons lit in his scarf's colours, one and the other down his front: each colour at its fullest, so a blue one shines as
+    // a white one does)
+    sm.items.filter(I => I.kind === 'button').forEach((I, j) => { const col = SCARF[k][j % 2], e = new T.THREE.Color(col); e.multiplyScalar(1 / Math.max(e.r, e.g, e.b));
+      I.glow = col; I.m.userData.m0 = I.m.material; I.m.userData.m1 = new T.THREE.MeshStandardMaterial({ color: '#1a1a1a', roughness: 0.35, emissive: e, emissiveIntensity: 1, toneMapped: false }); }); }
   if (k === 'D4') sm.items.filter(I => I.kind === 'button').forEach(I => { I.m.userData.m0 = I.m.material; I.m.userData.m1 = cvMat('#ff8a1f', { roughness: 0.6 }); });   // (tangerine peel for buttons)
   if (k === LITTLE) sm.kScale = 0.8;
   return sm; }
@@ -303,7 +307,10 @@ async function catsLoad(){ if (CV.cats) return CV.cats; const THREE = T.THREE;
     // the mouth, for the carrot, the garlands' ends and the star: a frame between the lips, on the head bone (whose +y runs out to the
     // nose and +z up through the skull: the lips 6.8 cm out and 1.8 cm down, found on the model), square to the cat as it stands at rest
     scene.updateMatrixWorld(true); const mouth = new THREE.Object3D(); B.head.matrixWorld.clone().invert().decompose(new THREE.Vector3(), mouth.quaternion, mouth.scale); mouth.position.set(0, 0.068, -0.018); B.head.add(mouth);
-    cats.push({ i: ci, coat, root, M, mesh, B, mixer, A, eye, mouth, on: new Set(), track: [] }); }
+    // (the jaw held open, jaw: the mouth's bone as it rests, turned 0.3 rad about the head's side-to-side axis, as the game's meow opens it)
+    const hq = B.head.getWorldQuaternion(new THREE.Quaternion()), Lx = new THREE.Vector3(0, 1, 0).cross(new THREE.Vector3(0, 1, 0).applyQuaternion(hq)).normalize();
+    const jawOpen = new THREE.Quaternion().setFromAxisAngle(Lx.applyQuaternion(B.mouth.parent.getWorldQuaternion(new THREE.Quaternion()).invert()), 0.3).multiply(B.mouth.quaternion);
+    cats.push({ i: ci, coat, root, M, mesh, B, mixer, A, eye, mouth, jawOpen, on: new Set(), track: [] }); }
   return CV.cats = cats; }
 // the four others' coats: the pack's own (the film is made beside it, in models/catsimple/, which no repository holds: the ginger
 // tabby, the brown tabby and the white of its six), with their painted fur, the ragged edges and the whiskers cut out by the alpha, and
@@ -382,8 +389,9 @@ function catAt(c, t){ const S = c.track; if (!S.length){ c.root.visible = false;
   c.mixer.update(0);
   if (s.k === 'pose' && !s.pitch && r.p.y > 1.5 && Math.hypot(r.p.x - T.TREE.x, r.p.z - T.TREE.z) < 9) settle(c);
   if (s.clear || s.k === 'cling' || s.k === 'leap') unstick(c);
+  if ((s.k === 'go' && s.ups) || s.k === 'cling') hug(c);
   jaw(c, t); }
-// a cat posed up the chestnut, down onto the bark under its paws, as the game's cat is (catOnBark): the bark found straight under its fore
+// a cat posed up the chestnut, down onto the bark under its paws (onto the snow lying on it, 1 cm into it), as the game's cat is (catOnBark): the bark found straight under its fore
 // and its hind paws, it leans with the slope (0.2 rad at most) and comes down onto whichever pair would go in deeper, the others a little
 // clear; a sitting cat can lean no further without its haunches going into the bark behind it, so the seats are where the limbs level out
 var _rc = null, _bark = null;
@@ -392,7 +400,9 @@ function barkMeshes(){ if (_bark) return _bark; const THREE = T.THREE, M = new T
 function settle(c){ const THREE = T.THREE, R = c.root, B = c.B; _rc = _rc || new THREE.Raycaster();
   const mid = (a, b) => a.getWorldPosition(new THREE.Vector3()).add(b.getWorldPosition(new THREE.Vector3())).multiplyScalar(0.5);
   const under = p => { _rc.set(new THREE.Vector3(p.x, p.y + 0.3, p.z), new THREE.Vector3(0, -1, 0)); _rc.far = 0.9;   // (the first bark under the paw: not a branch over it)
-    for (const h of _rc.intersectObjects(barkMeshes(), false)) if (h.point.y <= p.y + 0.12) return h.point.y; return null; };
+    for (const h of _rc.intersectObjects(barkMeshes(), false)) if (h.point.y <= p.y + 0.12){ const b = h.point.y, sn = snowUnder(p.x, p.y + 0.25, p.z, 0.6);
+      return sn !== null && sn > b - 0.02 && sn - b < 0.25 ? Math.max(b, sn - ROOF_IN) : b; }   // (and the snow lying on it, the paw 1 cm in)
+    return null; };
   let lean = 0; for (let it = 0; it < 3; it++){ R.updateMatrixWorld(true);
     const pF = mid(B.claw_fL, B.claw_fR), pH = mid(B.claw_bL, B.claw_bR), bF = under(pF), bH = under(pH); if (bF === null || bH === null) return;
     const eF = pF.y - bF - 0.016, eH = pH.y - bH - 0.016, d = Math.max(0.12, Math.hypot(pF.x - pH.x, pF.z - pH.z));   // (a paw's middle 16 mm over what it stands on)
@@ -402,8 +412,20 @@ function settle(c){ const THREE = T.THREE, R = c.root, B = c.B; _rc = _rc || new
 // a cat climbing out of the chestnut's wood: its head and body (not its paws, which hold on) out of any limb or branch they are in,
 // the whole cat moved, by the deepest, a few times over
 var TREEB = ['head', 'ear_2L', 'ear_2R', 'mustacheL', 'mustacheR', 'neck', 'spine_02', 'spine_03', 'spine_04', 'spine_05', 'Spine_base', 'hip_bL', 'hip_bR', 'shoulder_bladeL', 'shoulder_bladeR'], _segW = null;
+function barkSegs(){ return _segW || (_segW = T.tree.segs.filter(g => Math.max(g.r0, g.r1) > 0.03).map(g => ({ a: g.a.clone().add(T.TREE), b: g.b.clone().add(T.TREE), r0: g.r0, r1: g.r1 }))); }
+// a cat climbing the chestnut, or clinging to it: its body in to the bark as drawn (along its up, the bark's normal), its back HUG_BODY off
+// it, as a cat climbing holds itself close, its paws gripping at most HUG_IN into it. The ways up are laid on the limbs' round skeleton,
+// which on some sides stands 10-15 cm proud of the drawn bark (the trunk is not round), and the run holds its body high on straight legs:
+// up the trunk, seen side on, that left it standing off the bark on stilts
+function hug(c){ const THREE = T.THREE, R = c.root, P = new THREE.Vector3(), up = new THREE.Vector3(), dn = new THREE.Vector3(); _rc = _rc || new THREE.Raycaster();
+  R.updateMatrixWorld(true); up.set(0, 1, 0).applyQuaternion(R.quaternion); dn.copy(up).negate();
+  const over = names => names.map(n => { c.B[n].getWorldPosition(P); _rc.set(P.addScaledVector(up, 0.4), dn); _rc.far = 1.2; const h = _rc.intersectObjects(barkMeshes(), false)[0]; return h ? h.distance - 0.4 : null; }).filter(v => v !== null);
+  const paws = over(['claw_fL', 'claw_fR', 'claw_bL', 'claw_bR']), back = over(['neck', 'spine_03', 'spine_05', 'Spine_base']); if (paws.length < 2 || back.length < 2) return;
+  const d = Math.min(Math.min(...back) - HUG_BODY, Math.min(...paws) + HUG_IN); if (d > 0.005 && d < 0.6) R.position.addScaledVector(dn, d);
+  R.updateMatrixWorld(true); }
+var HUG_BODY = 0.12, HUG_IN = 0.08;
 function unstick(c){ const THREE = T.THREE, R = c.root, P = new THREE.Vector3();
-  const S = _segW || (_segW = T.tree.segs.filter(g => Math.max(g.r0, g.r1) > 0.03).map(g => ({ a: g.a.clone().add(T.TREE), b: g.b.clone().add(T.TREE), r0: g.r0, r1: g.r1 })));
+  const S = barkSegs();
   for (let it = 0; it < 4; it++){ R.updateMatrixWorld(true); let worst = null;
     for (const n of TREEB){ c.B[n].getWorldPosition(P); const m = n === 'head' ? 0.06 : /^(ear|mus)/.test(n) ? 0.01 : 0.07;   // (the body's half thickness round its bones)
       for (const g of S){ const ab = g.b.clone().sub(g.a), f = clampV(P.clone().sub(g.a).dot(ab) / ab.lengthSq(), 0, 1), q = g.a.clone().addScaledVector(ab, f), d = P.distanceTo(q) - (g.r0 + (g.r1 - g.r0) * f) - m;
@@ -414,13 +436,38 @@ function unstick(c){ const THREE = T.THREE, R = c.root, P = new THREE.Vector3();
 // head's side to side axis); c.jaw: [opening, open, closing, shut]
 var tnow_ = 0;
 function jawK(c, t){ let k = 0; for (const [a, b, e, f] of c.jaw || []) k = Math.max(k, s01((t - a) / (b - a)) * (1 - s01((t - e) / (f - e)))); return k; }
+// (held: the clip's own mouth, which opens and shuts as it runs and leaps, given over to the one open pose, so it holds still on what it carries)
 function jaw(c, t){ tnow_ = t; const k = jawK(c, t); if (k < 1e-3) return;
-  const THREE = T.THREE, B = c.B, hq = B.head.getWorldQuaternion(new THREE.Quaternion()), F = new THREE.Vector3(0, 1, 0).applyQuaternion(hq), L = new THREE.Vector3(0, 1, 0).cross(F).normalize();
-  const pq = B.mouth.parent.getWorldQuaternion(new THREE.Quaternion()), q = new THREE.Quaternion().setFromAxisAngle(L, 0.3 * k);
-  B.mouth.quaternion.premultiply(pq.clone().invert().multiply(q).multiply(pq)); B.mouth.updateMatrixWorld(true); }
+  c.B.mouth.quaternion.slerp(c.jawOpen, k); c.B.mouth.updateMatrixWorld(true); }
 
 // ---------------------------------------------------------------- the cats' parts
-var roof = (x, z) => V(x, T.catSurf(x, z), z);
+// (a roof's top as the night has it: the snow as drawn on it, the paws 1 cm into it, no more. The tracks are laid before the snow comes,
+// and the game's catSurf follows the snow as it lies at the time, as a flat depth, and sinks its cat 3 cm into it)
+var ROOF_IN = 0.01;
+function snowTop(x, z){ const u = T.snowU, s = u.value; u.value = 1; const y = T.catSurf(x, z); u.value = s; const sn = snowUnder(x, y + 0.5, z, 1.0);
+  return (sn !== null ? sn : y + 0.03) - ROOF_IN; }
+// the snow as drawn, filed by 0.5 m square on the ground (its triangles, each in every square under it), for a look straight down
+var _sg = null, SG = 0.5;
+function snowGrid(){ if (_sg) return _sg; const g = T.snowLayer.geometry, P = g.attributes.position, I = g.index, M = T.snowLayer.matrixWorld, n = I ? I.count / 3 : P.count / 3;
+  const xyz = new Float32Array(P.count * 3), v = new T.THREE.Vector3(); T.snowLayer.updateMatrixWorld(true);
+  for (let i = 0; i < P.count; i++){ v.fromBufferAttribute(P, i).applyMatrix4(M); xyz[3 * i] = v.x; xyz[3 * i + 1] = v.y; xyz[3 * i + 2] = v.z; }
+  const cells = new Map();
+  for (let t = 0; t < n; t++){ const a = I ? I.getX(3 * t) : 3 * t, b = I ? I.getX(3 * t + 1) : 3 * t + 1, c = I ? I.getX(3 * t + 2) : 3 * t + 2;
+    const xs = [xyz[3 * a], xyz[3 * b], xyz[3 * c]], zs = [xyz[3 * a + 2], xyz[3 * b + 2], xyz[3 * c + 2]];
+    const i0 = Math.floor(Math.min(...xs) / SG), i1 = Math.floor(Math.max(...xs) / SG), j0 = Math.floor(Math.min(...zs) / SG), j1 = Math.floor(Math.max(...zs) / SG);
+    if ((i1 - i0 + 1) * (j1 - j0 + 1) > 400) continue;   // (the ground's own, metres across: the ground is not looked at here)
+    for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++){ const k = i * 100003 + j; let L = cells.get(k); if (!L) cells.set(k, L = []); L.push(a, b, c); } }
+  return _sg = { xyz, cells }; }
+// the snow's top straight under (x, y0, z) (null: none within `far`)
+function snowUnder(x, y0, z, far = 1){ const G = snowGrid(), L = G.cells.get(Math.floor(x / SG) * 100003 + Math.floor(z / SG)); if (!L) return null; const X = G.xyz; let best = null;
+  for (let q = 0; q < L.length; q += 3){ const a = 3 * L[q], b = 3 * L[q + 1], c = 3 * L[q + 2];
+    const x1 = X[a], z1 = X[a + 2], x2 = X[b], z2 = X[b + 2], x3 = X[c], z3 = X[c + 2], d = (z2 - z3) * (x1 - x3) + (x3 - x2) * (z1 - z3); if (Math.abs(d) < 1e-12) continue;
+    const l1 = ((z2 - z3) * (x - x3) + (x3 - x2) * (z - z3)) / d, l2 = ((z3 - z1) * (x - x3) + (x1 - x3) * (z - z3)) / d, l3 = 1 - l1 - l2;
+    if (l1 < -1e-6 || l2 < -1e-6 || l3 < -1e-6) continue; const y = l1 * X[a + 1] + l2 * X[b + 1] + l3 * X[c + 1];
+    if (y <= y0 && y >= y0 - far && (best === null || y > best)) best = y; }
+  return best; }
+
+var roof = (x, z) => V(x, snowTop(x, z), z);
 var GB = [-126.3, -122.9, -119.5, -116.1, -112.7, -109.3, -105.9];   // (between one garage's roof and the next: a step up or down, leapt)
 // the chestnut's ways up (the game's own, for its cat): five, one out along each limb. [the climb up the bark, then along the limb], each
 // point with the bark's or the limb's normal
@@ -441,11 +488,20 @@ function flatSeat(w, face = V(0, 0, -1)){ const L = treeWays()[w].limb; let bi =
   for (let i = Math.floor(L.length / 2); i < L.length - 1; i++){ const sl = Math.acos(Math.min(1, L[i].n.y)), p = L[i].p, up = L[i].n.clone().lerp(V(0, 1, 0), 0.6).normalize();
     const sc = Math.min(room(p.clone().addScaledVector(up, 0.14)), room(p.clone().addScaledVector(up, 0.3))) - (sl > 0.52 ? 1 : 0.15 * sl); if (sc > bs){ bs = sc; bi = i; } }
   const S = seat(w, bi / (L.length - 1)), across = V(-S.fwd.z, 0, S.fwd.x); if (across.dot(face) < 0) across.negate(); S.along = S.fwd; S.fwd = across; return S; }
+// the middle of the fork a limb's flat seat is at (the white one's sits on the fork's lip, its tail over the side): between the limbs
+// leaving it, a little in, square to `face`; settle lets it down onto the bark
+var FORK_IN = 0.09;
+function forkSeat(w, face){ const S = flatSeat(w), G = T.tree.segs; let F = null;
+  for (const g of G){ const e = g.b.clone().add(T.TREE); if (e.distanceTo(S.p) > 0.5 || (F && e.distanceTo(S.p) >= F.e.distanceTo(S.p))) continue;
+    const kids = G.filter(h => h.a.distanceTo(g.b) < 1e-6); if (kids.length >= 2) F = { e, kids }; }
+  if (!F) return S; const bis = F.kids.reduce((a, h) => a.add(h.b.clone().sub(h.a).normalize()), V(0, 0, 0)).setY(0).normalize();
+  return Object.assign(S, { p: F.e.clone().addScaledVector(bis, FORK_IN).add(V(0, 0.38, 0)), up: V(0, 1, 0), fwd: face.clone().setY(0).normalize() }); }
 // up the bark from the point nearest h high, then out along a limb to its i'th point
 // (where the way steps from the trunk onto the limb, round the crotch, the limbs leave the trunk crowded together and a cat's body goes
 // into the ones beside it: catAt lifts it out of them, clear)
-function climb(tr, t0, t1, wBark, h, wLimb, i){ const W = treeWays(), B = W[wBark].bark.filter(b => b.p.y >= h - 0.2), L = W[wLimb].limb.slice(0, i + 1);
-  const [pts, ups] = onBark([...B.map(b => b.p), ...L.map(l => l.p)], [...B.map(b => b.n), ...L.map(l => l.n)]);
+// (and with `last`, on from there to that: a seat off the way, as the white one's in the middle of its fork)
+function climb(tr, t0, t1, wBark, h, wLimb, i, last){ const W = treeWays(), B = W[wBark].bark.filter(b => b.p.y >= h - 0.2), L = W[wLimb].limb.slice(0, i + 1);
+  const [pts, ups] = onBark([...B.map(b => b.p), ...L.map(l => l.p), ...(last ? [last] : [])], [...B.map(b => b.n), ...L.map(l => l.n), ...(last ? [V(0, 1, 0)] : [])]);
   tr.go(t0, pts, 'Run_F_IP', { ups, dur: t1 - t0, clear: true }); return pts[pts.length - 1]; }
 // a way over the bark kept on it: in steps of 12 cm at most, each pushed out of whatever limb it would be inside (where the way steps
 // from the trunk onto a limb, 0.9 m across the crotch at once, a straight line goes through the limbs beside it), on it, the bark's
@@ -496,12 +552,12 @@ function onHeads(tr, notes, h = 0.3){ for (let j = 0; j < notes.length; j++){ co
 var GARL = [{ cat: 1, way: 2, t: 64, to: () => GUTTER(7.4) },                // ginger: to the house's gutter, by my window
   { cat: 3, way: 1, t: 65, to: () => GUTTER(15.2) },                         // the white one: to the gutter further along
   { cat: 2, way: 3, t: 66, to: () => V(-3.75, 1.15, -126.55) },              // the tabby: to the corner of the gardens' fence, at the lane's end
-  { cat: 4, way: 0, t: 67, to: () => V(19.4, T.catSurf(19.4, -139.2), -139.2) }];   // the tortoiseshell: to the workshops' roof
+  { cat: 4, way: 0, t: 67, to: () => roof(19.4, -139.2) }];   // the tortoiseshell: to the workshops' roof
 
 function buildTracks(){ if (CV.tracked) return; CV.tracked = true; const C = CV.cats, THREE = T.THREE; ROWHITS.length = 0;
   C.forEach(c => c.jaw = []); C[0].jaw.push([39.9, 40.25, 77.3, 77.6], [77.85, 78.1, 79.7, 79.95]);   // (ours: the carrot, caught to hung; the star, taken up to tossed)
   const yawTo = (a, b) => Math.atan2(b.x - a.x, b.z - a.z);
-  const [tux, ginger, tabby, white, tortie] = C.map(trk), cam8 = V(-8.6, 2.2, -124.2);
+  const [tux, ginger, tabby, white, tortie] = C.map(trk), cam8 = CATCH_CAM;
   // ---- our cat. Waiting on a garage roof; the leap for the carrot (bar 41); a look into the lens; at the head of the file north along the roofs
   const r0 = roof(-12.9, -118.4), land = roof(-12.05, -120.75);
   tux.hide(0).pose(35.5, r0, yawTo(r0, V(-8, 0, -123)), 'Sit_loop_1', { off: 0.7 }).pose(39.58, r0, yawTo(r0, land) - 0.6, 'JumpStart_F_IP', { rate: 1 })
@@ -534,7 +590,7 @@ function buildTracks(){ if (CV.tracked) return; CV.tracked = true; const C = CV.
     c.leap(last[0], dn, 0.35, { dur: 0.45 }); const g = treeWays()[wb].ground;
     c.go(last[0] + 0.45, [dn, around, g], 'Run_F_IP', { dur: tUp - last[0] - 0.45 - 0.05 });
     const b = barkAt(wb, 1.9); c.leap(tUp - 0.05, b.p, 0.3, { dur: 0.3 }).cling(tUp + 0.25, b.p, b.n);
-    const s = flatSeat(wl); climb(c, tUp + 0.4, tUp + 1.7, wb, 1.9, wl, s.i); c.pose(tUp + 1.7, s.p, 0, 'Sit_loop_1', { fwd: s.fwd, up: s.up, off: wb }); }
+    const s = c === white ? forkSeat(wl, V(0.15, 0, -1)) : flatSeat(wl); climb(c, tUp + 0.4, tUp + 1.7, wb, 1.9, wl, s.i, c === white ? s.p : null); c.pose(tUp + 1.7, s.p, 0, 'Sit_loop_1', { fwd: s.fwd, up: s.up, off: wb }); }
   // ---- the garlands (bars 65-68): from the limbs' ends out to the gutter, the fences and the workshops' roof, one a bar, each its end in its teeth
   for (const G of GARL){ const c = [tux, ginger, tabby, white, tortie][G.cat], L = treeWays()[G.way].limb, end = L[L.length - 1];
     const toP = G.to(); G.from = end.p.clone().add(V(0, 0.05, 0));
@@ -563,13 +619,14 @@ function buildTracks(){ if (CV.tracked) return; CV.tracked = true; const C = CV.
   const top = CV.top, steps = CV.starSteps; tux.pose(78.3, perch.p, 0, 'JumpStart_F_IP', { fwd: steps[0].clone().sub(perch.p).setY(0), up: sitUp });
   let from = perch.p; steps.forEach((p, j) => { tux.leap(78.67 + j / 3, p, 0.35, { dur: 1 / 3, from }); from = p; });
   const starSeat = CV.starSeat; tux.pose(79.67, starSeat, 0, ATK_R, { fwd: top.clone().sub(starSeat).setY(0).normalize() }).pose(80.15, starSeat, 0, 'Sit_loop_1', { fwd: V(0.2, 0, 1) });   // (it reaches up and tosses the star onto the top)
-  // ---- the ring (bars 85-92): ours by the star; the rest in the branches. Then (bar 93) on the limb towards my window, turning to look at me
-  const win = seat(2, 0.98), winP = CV.winTwig, me = V(5.4, 8.95, -150), away = yawTo(winP, V(12, 0, -137.2));   // (the twig nearest my window)
-  tux.pose(92, winP, away, 'Sit_loop_1', { up: win.up, turn: [93.2, 93.9, yawTo(winP, me)] });
+  // ---- the ring (bars 85-92): ours by the star; the rest in the branches. Then (bar 93) in the fork of the limb towards my window, three
+  // branches meeting under it, looking in at me (still: the view closes in on it)
+  const winP = CV.winFork, me = V(5.4, 8.95, -150);
+  tux.pose(92, winP, yawTo(winP, me), 'Sit_loop_1');
   // ---- the galop: up at the streamers (bar 99); ours running the ring's heads (bars 103-104), in mid-leap when the band stops
   for (const [i, s] of Object.entries(seats)){ const c = [tux, ginger, tabby, white, tortie][i], tl = 98.55 + i * 0.09, hi = s.p.clone().add(V(0, 0.9, 0));
     c.pose(96, s.p, 0, 'Sit_loop_1', { fwd: s.fwd, up: s.up, off: i }).leap(tl, hi, 0.25, { dur: 0.33 }).leap(tl + 0.33, s.p, 0.1, { dur: 0.33 }).pose(tl + 0.66, s.p, 0, 'Sit_loop_1', { fwd: s.fwd, up: s.up, off: i }); }
-  tux.pose(96, winP, yawTo(winP, me), 'Sit_loop_1', { up: win.up }).leap(98.6, winP.clone().add(V(0, 1.0, 0.4)), 0.2, { dur: 0.35 }).leap(98.95, winP, 0.1, { dur: 0.35 }).pose(99.3, winP, yawTo(winP, me), 'Sit_loop_1', { up: win.up });
+  tux.pose(96, winP, yawTo(winP, me), 'Sit_loop_1').leap(98.6, winP.clone().add(V(0, 1.0, 0.4)), 0.2, { dur: 0.35 }).leap(98.95, winP, 0.1, { dur: 0.35 }).pose(99.3, winP, yawTo(winP, me), 'Sit_loop_1');
   { const i0 = RINGK.indexOf('D3'), seq = [0, -1, -2, -3, -4, -3, -2, -1, 0, 1].map(d => RINGK[(i0 + d + 16) % 16]), at = j => j ? 102.125 + (j - 1) * 0.25 : 102;
     tux.leap(101.98, headTop(seq[0], 102), 0.01, { from: headTop(seq[0], 102).add(V(0, 0.3, 0)), dur: 0.02 });
     for (let j = 0; j + 1 < seq.length; j++) tux.leap(at(j), headTop(seq[j + 1], at(j + 1)), j ? 0.4 : 0.15, { dur: at(j + 1) - at(j) }); }
@@ -579,12 +636,20 @@ function buildTracks(){ if (CV.tracked) return; CV.tracked = true; const C = CV.
   ROWHITS.sort((a, b) => a[0] - b[0]); }
 
 // ================================================================ the things: carried, hung, lit, thrown
-var GUTTER = x => V(x, 10.62, -149.72);
+var GUTTER = x => { const sn = snowUnder(x, 11.6, -149.72, 2); return V(x, sn !== null ? sn - ROOF_IN : 10.62, -149.72); };   // (on the snow at the eaves, 1 cm in)
 var ONCE = new Set(['JumpStart_F_IP', 'JumpLand_F_IP', 'Sit_start', 'Sit_end', 'JumpUp1_end_IP', 'JumpUp3_end_IP', 'JumpStart_place_IP', 'JumpLand_Place', 'CrouchIdle_start', 'CrouchIdle_end', 'Co_attack_F', 'Co_attack_L', 'Co_attack_R']);   // (clips played once and held, not looped; the paw's swipes too: see catsLoad)
 var ATK_R = 'Attack_R', ATK_L = 'Attack_L';
 var glowTex = () => CV.glowTex || (CV.glowTex = canvasTex(64, 64, (x, w, h) => { const g = x.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2);
   g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.18, 'rgba(255,255,255,0.75)'); g.addColorStop(0.45, 'rgba(255,255,255,0.18)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, w, h); }));
 // a cloud of glowing points, each its own colour (black: not there): additive, never in the depth buffer
+// the lane's eight's lit buttons: a little light round each, in its colour, while he is dressed; every colour as bright as the others
+// (a white or a yellow light is many times a blue or a purple one: each brought to the same brightness, BTN_LIGHT)
+var BTN_HALO = 0.4, BTN_LIGHT = 0.3;
+function buttonsAt(){ const THREE = T.THREE; if (!CV.btn){ const L = []; for (const k in SCARF) for (const I of men()[k].items) if (I.glow){ const c = new THREE.Color(I.glow);
+      c.multiplyScalar(1 / (0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b)); L.push({ g: men()[k].g, I, c }); }
+    CV.btn = { L, G: glows(L.length, BTN_HALO), P: new THREE.Vector3() }; }
+  const B = CV.btn; B.L.forEach((b, i) => { const on = b.g.visible && b.I.m.visible !== false && b.I.m.material === b.I.m.userData.m1 ? BTN_LIGHT : 0; b.I.m.getWorldPosition(B.P);
+    B.G.set(i, B.P, b.c.r * on, b.c.g * on, b.c.b * on); }); B.G.done(); }
 function glows(n, size){ const THREE = T.THREE, g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3)); g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
   const m = new THREE.PointsMaterial({ size, map: glowTex(), vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, sizeAttenuation: true, toneMapped: false });
   const P = new THREE.Points(g, m); P.frustumCulled = false; P.renderOrder = 5; T.scene.add(P); P.n = n;
@@ -604,7 +669,12 @@ function carrotPlan(){ if (CV.carrot) return; const THREE = T.THREE, sm = men()[
   const N = CV.noseOn.p, P = new THREE.Vector3(); let best = null, bd = 1e9;
   for (const [si, s] of T.tree.segs.entries()){ if (s.depth < 2) continue; for (let k = 0; k <= 6; k++){ P.copy(s.a).lerp(s.b, k / 6).add(T.TREE); if (P.y > 10.5 || P.y < 6) continue; const d = Math.hypot(P.x - N.x, P.z - N.z) + 0.05 * (P.y - 6); if (d < bd){ bd = d; best = P.clone(); CV.twigAt = [si, k / 6]; } } }
   CV.twig = best; CV.hangP = V(N.x, best.y - 0.32, N.z);
-  { const H = T.HOME; let b = null, d0 = 1e9; for (const s of T.tree.segs){ if (s.r1 < 0.05) continue; for (let k = 0; k <= 4; k++){ P.copy(s.a).lerp(s.b, k / 4).add(T.TREE); const d = P.distanceTo(H); if (d < d0){ d0 = d; b = P.clone(); } } } CV.winTwig = b.add(V(0, 0.07, 0)); }
+  { const H = T.HOME; let b = null, d0 = 1e9; for (const s of T.tree.segs){ if (s.r1 < 0.05) continue; for (let k = 0; k <= 4; k++){ P.copy(s.a).lerp(s.b, k / 4).add(T.TREE); const d = P.distanceTo(H); if (d < d0){ d0 = d; b = P.clone(); } } } CV.winTwig = b.add(V(0, 0.07, 0));
+    // (and the fork nearest that, where three or more of the tree's stretches meet: a seat with wood under every paw, a little out of
+    // it towards my window, on top of the thickest of them; settle lets the cat down onto it)
+    const ends = new Map(), key = v => v.toArray().map(x => x.toFixed(3)).join(); for (const s of T.tree.segs) for (const v of [s.a, s.b]){ const k = key(v); const e = ends.get(k) || { p: v.clone().add(T.TREE), n: 0, r: 0 }; e.n++; e.r = Math.max(e.r, v === s.a ? s.r0 : s.r1); ends.set(k, e); }
+    let f = null; for (const e of ends.values()) if (e.n >= 3 && (!f || e.p.distanceTo(CV.winTwig) < f.p.distanceTo(CV.winTwig))) f = e;
+    CV.winFork = f.p.clone().add(V(5.4, 0, -150).sub(f.p).setY(0).normalize().multiplyScalar(WINF_OUT)).add(V(0, f.r + 0.01, 0)); }
   const th = new THREE.Mesh(new THREE.CylinderGeometry(0.003, 0.003, 1, 4), new THREE.MeshBasicMaterial({ color: '#d8d0c0' })); th.visible = false; T.scene.add(th); CV.thread = th;
   // the star (makeStar); and the way up the crown to the top (three leaps, on ti, do, re)
   let top = null; for (const tp of T.tree.tips){ const p = tp.p.clone().add(T.TREE); if (!top || p.y > top.y) top = p; } CV.top = top;
@@ -617,6 +687,7 @@ function carrotPlan(){ if (CV.carrot) return; const THREE = T.THREE, sm = men()[
 // wire coil widening downwards, that it sits on the topmost twig by. In its own frame: in the xy plane, a point up (+y), its middle the
 // origin, the coil down along -y. Carried with the notch at the upper right (O[9]) in the teeth, the two points beside it up either side of
 // the muzzle (hold), the star hanging below the chin, tipped out forwards
+var WINF_OUT = 0.08;   // (how far out of the fork by my window, towards it, ours sits)
 var STAR = { ro: 0.2, ri: 0.078, h: 0.034, wire: 0.0042 };
 function makeStar(){ const THREE = T.THREE, { ro, ri, h, wire } = STAR, O = [], v3 = (x, y, z) => new THREE.Vector3(x, y, z);
   for (let i = 0; i < 10; i++){ const a = Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? ri : ro; O.push(v3(r * Math.cos(a), r * Math.sin(a), 0)); }
@@ -755,7 +826,8 @@ function garlandsAt(t){ const THREE = T.THREE; for (const g of garlandsMake()){ 
 
 // ---------------------------------------------------------------- the lane (bars 69-76): paper lanterns on the garage doors, jam jars with candles
 var LANE_CAM = t => -96 - 3.4 * (t - 68);   // (the camera's way up the lane, z: a garage a bar; out of its mouth at the end, onto the yard)
-var LANE_LIT = -105.5;   // (the z of the lantern lit on the shot's first bar, 9.5 m ahead of the camera; the ones nearer it are lit already)
+var LANE_LIT = -105.5;
+var LANE_TURN = [74.3, 75.95];   // (the turn onto the yard: once the last lantern, a red one, is lit, on bar 75)   // (the z of the lantern lit on the shot's first bar, 9.5 m ahead of the camera; the ones nearer it are lit already)
 function laneMake(){ if (CV.lane) return CV.lane; const THREE = T.THREE, L = CV.lane = { lant: [], jars: [] }, r = rngC(69);
   const LC = ['#e8402a', '#f2c040', '#f4efe2', '#e8402a', '#f08a2a'];
   for (const g of T.GARAGES){ if (g.z > -75 || g.z < -126) continue; const col = LC[L.lant.length % LC.length];
@@ -841,7 +913,7 @@ function eyeAt(i, t){ if (i === 0) return 1.0; const on = 42.35 + 0.25 * (i - 1)
 function tails(t){ if (t < 84 || t > 96) return; for (const c of CV.cats){ if (c.i === 0) continue; const k = s01((t - 84) / 0.5) * (1 - s01((t - 95.5) / 0.5)), a = 0.45 * k * Math.sin((t - 84) * Math.PI * 2 + c.i);
     for (const [n, w] of [['tail_01', 0.35], ['tail_02', 0.3], ['tail_03', 0.25]]){ const b = c.B[n]; if (b) b.rotateZ(a * w); } } }
 function perform(t){ const tt = Math.min(t, FREEZE);
-  dance(t);
+  dance(t); buttonsAt();
   for (const c of CV.cats){ catAt(c, tt); c.eye.value = eyeAt(c.i, t); } tails(tt);
   carrotAt(t); starAt(t); treeAt(t); garlandsAt(tt); laneAt(t); confettiAt(tt); streamersAt(tt); sparkAt(t);
   T.WINLIT.value = 0.8;
@@ -855,6 +927,9 @@ var hd = (k, t, dy = -0.3) => headTop(k, t).add(V(0, dy, 0));
 // the middle of the cats' file over the roofs at t (from their tracks, smoothed: a camera that follows them without their steps)
 var fileZ = t => { let s = 0, n = 0; for (let k = -4; k <= 4; k++){ const tk = Math.min(51.4, t + k * 0.15); for (const c of CV.cats){ const S = c.track; let i = 0; while (i < S.length - 1 && tk >= S[i + 1].t0) i++;
   const r = segAt(S[i], tk); if (r.vis && r.p.y > 1.5){ s += r.p.z; n++; } } } return n ? s / n : -118; };
+// (one cat's way along the roofs, smoothed over a second: what the long lens follows)
+var catZ = (i, t) => { let s = 0, n = 0; for (let k = -4; k <= 4; k++){ const tk = Math.min(51.4, t + k * 0.15), S = CV.cats[i].track; let j = 0; while (j < S.length - 1 && tk >= S[j + 1].t0) j++;
+  const r = segAt(S[j], tk); if (r.vis && r.p.y > 1.5){ s += r.p.z; n++; } } return n ? s / n : -118; };
 var CSHOTS = [
   // 0 · Midnight. The house from the chestnut's side, pushing in towards my window; the chimes; the window, the popper (bar 5)
   ['cv-house', 0, 50, (t, u) => look(vmix(V(8.6, 1.9, -127.6), V(6.6, 4.3, -136.2), ease(u)), vmix(V(6.0, 6.2, -150), V(5.5, 8.2, -150), ease(u)))],
@@ -876,9 +951,11 @@ var CSHOTS = [
   ['cv-little', 36, 44, (t, u) => { const k = ease(clampV((t - 37.4) / 1.9, 0, 1)), p = vmix(V(-8.65, 1.2, -127.0), V(-8.1, 1.05, -125.35), k), d3 = hd('D3', t, -0.35);
     const q0 = vmix(V(-8.4, 1.45, -123.3), d3, k), q = t < 39.45 ? q0 : vmix(q0, CV.carrot.position.clone(), s01((t - 39.45) / 0.35)); return look(p, q); }],
   // II · The cats. The catch: our cat off the garage roof, the carrot in its teeth; a look into the lens; the others' eyes behind it
-  ['cv-catch', 40, 40, (t, u) => look(vmix(V(-9.2, 2.75, -122.6), V(-9.45, 2.8, -122.3), u), vmix(V(-11.9, 3.25, -120.2), V(-12.3, 2.85, -119.2), s01((t - 40.6) / 0.8)))],
-  // over the garages, in single file, from the gardens' side, a long lens
-  ['cv-roofs', 44, 36, (t, u) => { const zc = fileZ(t); return look(V(-8.0, 2.75, zc + 3.2), V(-13, 2.85, zc - 0.6)); }],
+  // (sat down with it, ours looks into the lens as it draws back along the roofs and closes in, all five in it before their eyes light)
+  ['cv-catch', 40, 40, (t, u) => { const k = ease(clampV((t - CATCH_IN[0]) / (CATCH_IN[1] - CATCH_IN[0]), 0, 1)); T.camera.fov = mix(40, CATCH_FOV, k); T.camera.updateProjectionMatrix();
+    return look(vmix(vmix(V(-9.2, 2.75, -122.6), V(-9.45, 2.8, -122.3), u), CATCH_CAM, k), vmix(vmix(V(-11.9, 3.25, -120.2), V(-12.3, 2.85, -119.2), s01((t - 40.6) / 0.8)), CATCH_AIM, k)); }],
+  // over the garages, in single file, from the gardens' side, a long lens: the ginger in the middle, ours ahead of it, the tabby behind
+  ['cv-roofs', 44, 36, (t, u) => { const zc = catZ(1, t); return look(V(-5.5, 4.9, zc + 1.5), V(-13.3, 3.05, zc)); }],   // (high enough to look over the snowman in the lane)
   // the snowmen's xylophone: square on to the row, the trunk at its right
   ['cv-xylo', 52, 50, (t, u) => look(vmix(V(5.2, 1.55, -127.4), V(5.4, 1.6, -127.9), u), V(5.5, 1.45, -137.4))],
   // four paws, eight heads
@@ -890,8 +967,9 @@ var CSHOTS = [
   // III · The waltz. The garlands strung, seen from my window
   ['cv-garlands', 64, 56, (t, u) => look(vmix(V(1.0, 13.2, -148.6), V(1.6, 13.6, -148.0), u), V(9.4, 3.2, -134.5))],
   // up the lane, the lanterns lighting as we pass them, a garage a bar; the jars; the chestnut at the end, dark, full of cats
-  // (up the lane, the lanterns lit as it comes to them; at its mouth turning onto the yard, to the snowmen on their way to the ring)
-  ['cv-lane', 68, 50, (t, u) => { const z = LANE_CAM(t), k = s01((t - 71.5) / 4.3); T.camera.fov = mix(50, 38, k); T.camera.updateProjectionMatrix();
+  // (up the lane, the lanterns lit as it comes to them; the last red one lit, at its mouth turning onto the yard, to the snowmen on
+  // their way to the ring)
+  ['cv-lane', 68, 50, (t, u) => { const z = LANE_CAM(t), k = s01((t - LANE_TURN[0]) / (LANE_TURN[1] - LANE_TURN[0])); T.camera.fov = mix(50, 38, k); T.camera.updateProjectionMatrix();
     return look(V(-7.6, 1.75, z), vmix(V(-9.2, 1.8, z - 20), V(6.5, 1.3, -135.5), k)); }],
   // dressing the tree, close in the branches; the carrot hung; the star carried up
   // (level with it, so the black cat is seen against the snowy roof of the workshops as it hangs the carrot, and the carrot on its thread;
@@ -907,8 +985,8 @@ var CSHOTS = [
       return look(p, V(RINGC.x + Math.sin(a + 0.9) * 5.2, 1.9, RINGC.z + Math.cos(a + 0.9) * 5.2)); }
     const k = ease(clampV((t - 88) / 3.6, 0, 1)), p0 = V(RINGC.x + Math.sin(a) * 2.55, 0.75, RINGC.z + Math.cos(a) * 2.55), p1 = V(11.6, 17.4, -124.8);
     return look(vmix(p0, p1, k), vmix(V(RINGC.x + Math.sin(a + 0.9) * 5.2, 1.9 + 6 * k, RINGC.z + Math.cos(a + 0.9) * 5.2), CV.top.clone().add(V(0, -2.2, -2.5)), k)); }],
-  // from my window, our cat on the limb towards it, turning to look at me
-  ['cv-window', 92, 24, (t, u) => { const c = CV.cats[0].root.position; T.camera.fov = mix(24, 13, ease(clampV(u, 0, 1))); T.camera.updateProjectionMatrix(); return look(vmix(V(5.4, 9.0, -149.5), V(5.45, 9.05, -149.2), u), c.clone().add(V(0, 0.25, 0))); }],
+  // from my window, our cat in the fork of the limb towards it, looking in at me: the view closes in on it
+  ['cv-window', 92, 24, (t, u) => { const c = CV.cats[0].root.position; T.camera.fov = mix(24, 8.8, ease(clampV(u, 0, 1))); T.camera.updateProjectionMatrix(); return look(vmix(V(5.4, 9.0, -149.5), V(5.45, 9.05, -149.2), u), c.clone().add(V(0, 0.225, 0))); }],   // (at the last, the cat half the frame high)
   // IV · The galop. The house, a sparkler in every window
   ['cv-sparklers', 96, 58, (t, u) => look(vmix(V(3.2, 1.7, -129.8), V(3.0, 1.9, -131.0), u), V(0.6, 5.6, -150))],
   // streamers from the windows across the yard; the cats up at them
@@ -928,6 +1006,7 @@ var CSHOTS = [
   ['cv-end', 108, 50, (t, u) => look(vmix(V(-9.4, 6.4, -116.6), V(-10.0, 7.0, -114.6), ease(u)), V(5.5, 4.6, -139))],
 ];
 // how much light the camera carries (a soft fill from where it looks, for the cats in the dark)
+var CATCH_IN = [41.35, 42.25], CATCH_CAM = V(-9.0, 3.3, -125.5), CATCH_AIM = V(-13.6, 2.6, -114.4), CATCH_FOV = 15.5;   // (the catch's close-in: when, from where, at what)
 var FILL = { 'cv-catch': 3, 'cv-roofs': 5, 'cv-xylo': 2, 'cv-thirds': 2.5, 'cv-trunk': 7, 'cv-garlands': 0, 'cv-dress': 9, 'cv-little': 1.5, 'cv-spin': 2, 'cv-ring': 2, 'cv-heads': 3, 'cv-galop': 2, 'cv-freeze': 2, 'cv-window': 12 };
 // (the near plane: 4 cm for the close ones; the wide ones, with nothing near the lens, further out, for the depth's precision far off, where
 // the window trees' panels lie a centimetre off the house's wall)

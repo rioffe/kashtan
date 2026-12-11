@@ -119,7 +119,8 @@ def main():
     ap.add_argument('--silent', action='store_true', help='no sound at all')
     mt.poster_args(ap)
     ap.add_argument('--music-only', action='store_true', help='only make the music (work/carnival/music.wav)')
-    ap.add_argument('--ambient', type=float, default=2.0, help="how loud the game's own sound is under the music (the wind, the town far off)")
+    ap.add_argument('--ambient', type=float, default=0.0, help="how loud the game's own sound is under the music (default 0: none, as on a "
+                    "winter night it is only the wind, a steady hiss the mix lifts in the quiet parts; the music has its own snow and windows)")
     ap.add_argument('--out', help='output file (default: kashtan-carnival-LANG-WxH-LAYOUT-Ns.mp4 here)')
     ap.add_argument('--work', default=os.path.join(HERE, 'work', 'carnival'), help='folder for the intermediate files')
     ap.add_argument('--port', type=int, default=0, help='port to serve the game on (default: any free one)')
@@ -196,9 +197,13 @@ def main():
             print('\nmusic')
             make_music()
             print('\nsound')
-            mt.node('audio.mjs', work)
-            subprocess.run(['ffmpeg', '-loglevel', 'error', '-y', '-i', os.path.join(work, 'audio.webm'), '-c:a', 'pcm_s16le',
-                            os.path.join(work, 'audio.wav')], check=True)
+            if a.ambient > 0:   # (the game's own sound, recorded in real time)
+                mt.node('audio.mjs', work)
+                subprocess.run(['ffmpeg', '-loglevel', 'error', '-y', '-i', os.path.join(work, 'audio.webm'), '-c:a', 'pcm_s16le',
+                                os.path.join(work, 'audio.wav')], check=True)
+            else:   # (none: silence in its place, for the mix)
+                subprocess.run(['ffmpeg', '-loglevel', 'error', '-y', '-f', 'lavfi', '-i', 'anullsrc=r=48000:cl=stereo', '-t', f'{total + 1:.3f}',
+                                '-c:a', 'pcm_s16le', os.path.join(work, 'audio.wav')], check=True)
         if cards:
             print('\nwords')
             mt.node('cards.mjs', work)
