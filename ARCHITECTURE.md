@@ -72,23 +72,23 @@ The script runs from top to bottom, and the sections below are in that order.
 | 7729   | St. Gertrude's                            | the church, its square and lindens, `CHURCH_CLOCK` |
 | 8341   | the Great Choral Synagogue                | the synagogue, its yard, railing and lindens; its middle doors (`SYN.door`) |
 | 9137   | the synagogue: inside                     | `IN`, `SYN.floor`, `SYN.inner`; `SYN.build` (the hall, made on the first visit); `SYN.enter`, `leave`, `stairs`, `walkIn`, `update`; the three taps on it are under *camera & controls* |
-| 10060  | smoke from the chimneys                   | `CHSMOKE` |
-| 10116  | weather                                   | clouds, rain, puddles, `updateWeather` |
-| 10242  | icicles                                   | |
-| 10284  | particles & creatures                     | `class Fall`, snowfall, fireflies, falling leaves, chestnuts, birds, the fire; fallen leaves and `LEAFCOV` |
-| 10837  | the neighbourhood cat                     | `cat`; the cat modelled here (`catOldBuild`, built only for `?oldcat` or when the model does not load), the mouse and the sparrow; the model (`catModel`, `cmPlay`, `catModelPre`, `catModelPost`); `POSES`, `catEpisode`, `catRoute`, `updateCat`, `catOldBody` |
-| 11734  | my Orlyonok                               | the bicycle, `BIKE` |
-| 12475  | Hanukkah                                  | `HK`: the menorah, its candles and flames, the latkes, the dreidel and the kopecks, made on the first three taps on the sill in December; `hkTap`, `hkCatIn`, `hkFeedAt`, `hkHold`, `hkUpdate`; `roomWin`, `hkView`: my window seen through from the yard |
-| 13171  | New Year trees in the windows             | `XMAS`, `xmasTrees`, `xmasAt`: the holiday film's trees in four windows, mid-December to mid-January |
-| 13261  | season & time                             | `S`, `TOD`, the sun over Rīga, `SP()`, colour keys, `WEATHERS`, `updateEnv`, `updateSeasonal` |
-| 13421  | camera & controls                         | `mode`, input handlers, `setMode`, `goBack`, climbing, jumping, the tall house's roof |
-| 13634  | interactions                              | `shake` (kick the trunk), `roast` |
-| 13656  | audio                                     | `sfx` |
-| 13826  | UI / languages                            | `I18N`, `tr`, `caption`, the button bar, HUD, `syncButtons`, `syncCtx` |
-| 14168  | touch                                     | the stick and buttons |
-| 14186  | my Zenit                                  | `FILMS`; the darkroom, `develop` (run in a worker by `DARKROOM`); `PHOTOS` (IndexedDB); `photoCaption`, `photoSettings`; `ZENIT`: carrying it, the finder, the dials and the exposure, the depth pass, `capture`, the lab; `ALBUM` |
-| 14681  | begin                                     | the Begin button |
-| 14690  | main loop                                 | `walkStep`, the shaders compiled ahead (`compileFor`, `inSight`, `WARM`, `warmShaders`), `freeCanvases`, `frame()`, the URL debug harness, start-up |
+| 10098  | smoke from the chimneys                   | `CHSMOKE` |
+| 10154  | weather                                   | clouds, rain, puddles, `updateWeather` |
+| 10280  | icicles                                   | |
+| 10322  | particles & creatures                     | `class Fall`, snowfall, fireflies, falling leaves, chestnuts, birds, the fire; fallen leaves and `LEAFCOV` |
+| 10875  | the neighbourhood cat                     | `cat`; the cat modelled here (`catOldBuild`, built only for `?oldcat` or when the model does not load), the mouse and the sparrow; the model (`catModel`, `cmPlay`, `catModelPre`, `catModelPost`); `POSES`, `catEpisode`, `catRoute`, `updateCat`, `catOldBody` |
+| 11772  | my Orlyonok                               | the bicycle, `BIKE` |
+| 12513  | Hanukkah                                  | `HK`: the menorah, its candles and flames, the latkes, the dreidel and the kopecks, made on the first three taps on the sill in December; `hkTap`, `hkCatIn`, `hkFeedAt`, `hkHold`, `hkUpdate`; `roomWin`, `hkView`: my window seen through from the yard |
+| 13209  | New Year trees in the windows             | `XMAS`, `xmasTrees`, `xmasAt`: the holiday film's trees in four windows, mid-December to mid-January |
+| 13299  | season & time                             | `S`, `TOD`, the sun over Rīga, `SP()`, colour keys, `WEATHERS`, `updateEnv`, `updateSeasonal` |
+| 13459  | camera & controls                         | `mode`, input handlers, `setMode`, `goBack`, climbing, jumping, the tall house's roof |
+| 13672  | interactions                              | `shake` (kick the trunk), `roast` |
+| 13694  | audio                                     | `sfx` |
+| 13864  | UI / languages                            | `I18N`, `tr`, `caption`, the button bar, HUD, `syncButtons`, `syncCtx` |
+| 14206  | touch                                     | the stick and buttons |
+| 14224  | my Zenit                                  | `FILMS`; the darkroom, `develop` (run in a worker by `DARKROOM`); `PHOTOS` (IndexedDB); `photoCaption`, `photoSettings`; `ZENIT`: carrying it, the finder, the dials and the exposure, the depth pass, `capture`, the lab; `ALBUM` |
+| 14719  | begin                                     | the Begin button |
+| 14728  | main loop                                 | `walkStep`, the shaders compiled ahead (`compileFor`, `inSight`, `WARM`, `warmShaders`), `freeCanvases`, `frame()`, the URL debug harness, start-up |
 
 ## Lifecycle
 
@@ -120,7 +120,11 @@ frame, and the picture stops until they are all done. So the first frame is not 
 2. It runs `freeCanvases()` while they compile. That function collects every canvas texture used by a material in the scene,
    uploads each to the GPU with `renderer.initTexture`, then shrinks its canvas to 1×1 so the browser can free the pixels. That
    is what lets a phone hold the town (see [Devices and memory](#devices-and-memory)). The cost is that the textures can't be
-   uploaded again, so if the WebGL context is lost (iOS does this to pages in the background) the page reloads itself.
+   uploaded again, so if the WebGL context is lost (iOS does this to pages in the background) the page reloads itself, but once a
+   minute at most (the time is kept in `sessionStorage`). A browser whose graphics have gone bad loses every new context within
+   seconds of the first frame, and the page would reload for ever, flickering on the title card: Safari did, after a week open
+   (its GPU process at 2.7 GB), with versions of the game it had run that morning. A second loss within the minute shows a
+   caption over everything instead, to quit the browser and open it again.
 3. It sets `firstUp`. Later frames run as usual but skip the render until the shaders are ready (or 5 s have passed).
 
 ### Shaders compiled ahead
@@ -441,7 +445,7 @@ matter, because by then the world is built.
 - **The landmarks.** St. Gertrude's and the synagogue are each built from a plan in local (u, v) metres around their middles.
   The synagogue's u runs along it, +u to its front (the portals, facing east up the street), v across it; `SYN.cx`, `SYN.cz` is
   its middle. Its middle doors are real (`SYN.door`: two leaves on hinges, `SYN.door.g`), and it has an inside, built only when it
-  is first wanted (`SYN.build`, about 110 ms, into its own group `SYN.G`: 67 meshes, some 420,000 vertices, 21 textures,
+  is first wanted (`SYN.build`, about 110 ms, into its own group `SYN.G`: 67 meshes, some 420,000 vertices, 22 textures,
   their canvases freed as soon as it is built). The constants are in `IN`: the floors (`FL`, the gallery's `GF`), the walls'
   inner faces (`UI`, `WI`), the colonnades' line (`CV`), the entrance gallery's front (`CU`), the vestibule's partition (`PU`), the
   stairs' halls (`SU`). It reads the outside rather than repeating it: the windows' openings in the walls are `HOLES` (pushed by
@@ -500,6 +504,14 @@ matter, because by then the world is built.
   the galleries' ceilings (0.4 m, with a gilt astragal under their frieze); the nave's sits on an architrave over the colonnades; a
   beaded crown runs round the nave's ceiling over the cove. The dentils are one `InstancedMesh` of boxes, kept clear of the corners;
   on a phone there are none under the soffits. The painted friezes run under the cornices.
+
+  The mahogany is French-polished, dark and glossy (the pews and benches, the galleries' fronts and their lattice, the bimah, the ark,
+  the doors). Its picture (`mahT`) is a warm brown near chocolate, the grain fine and straight, with pores and a soft ribbon figure;
+  `lac` makes it a clear coat near a mirror over the wood's own faint dull sheen (on a phone, one glossier sheen, cheaper). What the
+  coat mirrors is `envLac`, the hall drawn roughly round a point among the pews: the ivory ceiling, rings of candles, the windows bright
+  down both sides, the ark's blue niche, the galleries' dark fronts, the pews and the aisles; so the ark's columns carry long streaks of
+  window light and the pews' rails show the windows. Both have their own random numbers, so the rest of the build draws as before. A
+  box of the wood that lies long (a rail, a seat, a board) takes its grain along it, one that stands takes it up (`bx`).
 
   The glass in the nave's ceiling is a laylight made with the windows: the sheet's painter draws it (`L`, never on the sheet itself)
   with the windows' own glass colours (`SG`), their leading and their figures: their Star of David large in the middle, a ring of their
@@ -1031,7 +1043,7 @@ An iPhone once ran out of memory loading the page (commit `0795c05`). The fixes 
 
 - textures are uploaded and their canvases released on the first frame (`freeCanvases`);
 - geometry source arrays are emptied once used (`spent`), and the town further out's attribute arrays are let go once uploaded;
-- the page reloads when the context is lost.
+- the page reloads when the context is lost (once a minute at most).
 
 The town further out holds about 87 MB of geometry on the GPU and 13 MB in JavaScript (its streets, pavements and lamps,
 in the town's meshes); it added about 0.2 s to loading and 0.1 to 0.3 ms to a frame on an M5 Max.

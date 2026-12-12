@@ -9197,7 +9197,11 @@ float anN3(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f)
     const ir = mkRng(18710904), irn = (a, b) => a + (b - a) * ir(), fx = (x) => x.toFixed(3);
     const IWL = acc(), IPL = acc(), ICE = acc(), ISO = acc(), IFL = acc(), IPT = acc(), IPK = acc(), IGD = acc(), IWD = acc(), IAK = acc(), IPR = acc(), ILT = acc(),
       IVL = acc(), IPC = acc(), ITB = acc(), INI = acc(), IIN = acc(), IGL = acc(), IBU = acc(), IRD = acc(), IGB = acc();
-    const bx = (B, u0, u1, y0, y1, v0, v1) => prism(B, rect(Math.min(u0, u1), Math.max(u0, u1), Math.min(v0, v1), Math.max(v0, v1)), y0, y1, true, true);
+    // a box; of the mahogany, its grain along it if it lies long (a rail, a board, a bench's seat and back), up it if it stands (a pier, a post)
+    const WOODB = new Set([IWD, IAK, IPR]);
+    const bx = (B, u0, u1, y0, y1, v0, v1) => { const k0 = B.p.length / 3; prism(B, rect(Math.min(u0, u1), Math.max(u0, u1), Math.min(v0, v1), Math.max(v0, v1)), y0, y1, true, true);
+      const du = Math.abs(u1 - u0), dv = Math.abs(v1 - v0); if (!WOODB.has(B) || Math.abs(y1 - y0) >= Math.max(du, dv)) return;
+      for (let k = k0, uv = B.uv; k < B.p.length / 3; k++) if (Math.abs(B.n[3 * k + 1]) < 0.5 || du > dv){ const t = uv[2 * k]; uv[2 * k] = uv[2 * k + 1]; uv[2 * k + 1] = t; } };   // (the sides' u runs round, their v up; the top's u, v are the hall's)
     const flat = (B, pts, y, up, uvf = (u, v) => [u, v]) => poly(B, pts.map(([u, v]) => P(u, y, v)), pts.map(([u, v]) => uvf(u, v)), up);
     const put = (B, g, u, y, v) => { g.translate(CX + u, y, CZ + v); addGeo(B, g); };
     const lathe = (prof, seg = 16) => new THREE.LatheGeometry(prof.map(([r, y]) => V2(Math.max(r, 1e-4), y)), seg);
@@ -9327,6 +9331,38 @@ float anN3(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f)
       for (let x = 8; x < w; x += 22){ const c = ['#6d8fd0', '#d8a040', '#c04a3a', '#89b0e0'][(x / 22 | 0) % 4]; g.fillStyle = c; g.fillRect(x, h * 0.3, 9, h * 0.13); g.fillRect(x, h * 0.12, 8, h * 0.1); }
       for (let k = 0; k < 14; k++){ const x = ir() * w, y = h * irn(0.15, 0.4), gr2 = g.createRadialGradient(x, y, 0, x, y, 10); gr2.addColorStop(0, 'rgba(255,236,190,1)'); gr2.addColorStop(1, 'rgba(255,220,160,0)'); g.fillStyle = gr2; g.fillRect(x - 10, y - 10, 20, 20); } });
     envIn.mapping = THREE.EquirectangularReflectionMapping;
+    // the mahogany, French-polished (the pews and benches, the galleries' fronts, the ark, the bimah, the doors): dark, a brown near
+    // chocolate, warm; its grain fine and straight, its pores in short dark dashes, a ribbon figure in long soft stripes lighter and darker. Tiles
+    // 0.6 by 1.2 m, as the doors' wood did; its own numbers, so the build's are as they were
+    const mahT = (() => { const r = mkRng(1941), rn = (a, b) => a + (b - a) * r(), W = PHONE ? 256 : 512, k = W / 512;
+      return tex(W, 2 * W, (g, w, h) => { g.fillStyle = '#4c2e1e'; g.fillRect(0, 0, w, h);
+        const band = (x, bw, wob, ph, col) => { g.fillStyle = col; for (const o of [-w, 0, w]){ g.beginPath();   // (wrapped both ways)
+          for (let y = 0; y <= h; y += 16) g.lineTo(o + x + wob * Math.sin(TAU * 2 * y / h + ph), y);
+          for (let y = h; y >= 0; y -= 16) g.lineTo(o + x + bw + wob * Math.sin(TAU * 2 * y / h + ph + 0.6), y); g.fill(); } };
+        for (let i = 0; i < 22; i++) band(r() * w, rn(14, 60) * k, rn(2, 10) * k, rn(0, TAU), r() < 0.5 ? `rgba(118,74,48,${rn(0.08, 0.2).toFixed(2)})` : `rgba(26,14,8,${rn(0.08, 0.22).toFixed(2)})`);
+        for (let i = 0; i < 240; i++) band(r() * w, rn(0.6, 1.8) * k, rn(1, 4) * k, rn(0, TAU), `rgba(24,12,7,${rn(0.12, 0.32).toFixed(2)})`);   // (the grain)
+        for (let i = 0; i < 40; i++) band(r() * w, rn(0.8, 2) * k, rn(1, 4) * k, rn(0, TAU), `rgba(140,92,62,${rn(0.08, 0.2).toFixed(2)})`);
+        g.fillStyle = 'rgba(18,9,5,0.4)'; for (let i = 0; i < 2600 * k * k; i++) g.fillRect(r() * w, r() * h, k, rn(3, 10) * k);   // (the pores)
+      }, { repeat: [1 / 0.6, 1 / 1.2] }); })();
+    // what the polish mirrors: the hall itself, roughly, as from among the pews: the ivory ceiling, the chandeliers' rings of candles, the
+    // windows down either side (bright by day: their glass is lit from behind), the pale walls; the ark's blue niche at the back, the
+    // galleries' dark fronts at the front; below, the pews and the pale aisles and floor. Its own numbers too. (Equirectangular: the
+    // middle is +x, toward the doors; a quarter in from either edge are the side walls)
+    const envLac = tex(1024, 512, (g, w, h) => { const r = mkRng(1942), rn = (a, b) => a + (b - a) * r(), Y = (e) => h * (0.5 - e / 180), X = (az) => w * (0.5 + az / 360);
+      const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#efe7dc'); gr.addColorStop(0.28, '#e0d5c7'); gr.addColorStop(0.47, '#cbbca8'); gr.addColorStop(0.5, '#7a6a5a');
+      gr.addColorStop(0.52, '#2e1a12'); gr.addColorStop(0.8, '#2a1710'); gr.addColorStop(0.9, '#8c8276'); gr.addColorStop(1, '#bdb4a8'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+      g.strokeStyle = 'rgba(150,130,110,0.25)'; g.lineWidth = 3; for (let x = 0; x < w; x += 32){ g.beginPath(); g.moveTo(x, 0); g.lineTo(x, Y(50)); g.stroke(); }   // (the coffers' beams)
+      for (let e = 55; e < 90; e += 7){ g.beginPath(); g.moveTo(0, Y(e)); g.lineTo(w, Y(e)); g.stroke(); }
+      for (const az of [0, 180, -180]){ g.fillStyle = '#1e2c58'; g.fillRect(X(az) - 60, Y(32), 120, Y(-2) - Y(32)); }   // (the ark's niche; the galleries' front over the doors)
+      g.fillStyle = '#3a1c12'; g.fillRect(X(-40), Y(30), X(40) - X(-40), Y(20) - Y(30)); for (const s of [-1, 1]) g.fillRect(X(s > 0 ? 40 : -140), Y(34), X(140) - X(40), Y(27) - Y(34));
+      for (const s of [-1, 1]) for (let i = 0; i < 7; i++){ const az = s * (45 + i * 15), x = X(az), ww = 16 - Math.abs(i - 3) * 2;   // (the windows: below the galleries and over them)
+        for (const [e0, e1] of [[6, 24], [40, 50]]){ const y0 = Y(e1), y1 = Y(e0); g.fillStyle = '#fbf3e0'; g.beginPath(); g.moveTo(x - ww / 2, y1); g.lineTo(x - ww / 2, y0 + ww / 2); g.arc(x, y0 + ww / 2, ww / 2, Math.PI, 0); g.lineTo(x + ww / 2, y1); g.fill();
+          for (let j = 0; j < 6; j++){ g.fillStyle = ['rgba(240,170,160,.5)', 'rgba(150,190,235,.5)', 'rgba(240,200,110,.5)'][j % 3]; g.fillRect(x - ww / 2 + r() * ww * 0.6, y0 + ww / 2 + r() * (y1 - y0 - ww), ww * 0.35, (y1 - y0) * 0.12); } } }
+      for (const [az, e, n, R] of [[0, 62, 1, 60], [180, 62, 1, 60], [-180, 62, 1, 60], [0, 80, 1, 400]])   // (the chandeliers: rings of candles)
+        for (let i = 0; i < 48; i++){ const a = TAU * i / 48, x = X(az) + Math.cos(a) * R, y = Y(e) + Math.sin(a) * R * 0.12; for (const o of [-w, 0, w]){ const gr2 = g.createRadialGradient(x + o, y, 0, x + o, y, 5); gr2.addColorStop(0, 'rgba(255,244,214,1)'); gr2.addColorStop(1, 'rgba(255,230,180,0)'); g.fillStyle = gr2; g.fillRect(x + o - 5, y - 5, 10, 10); } }
+      g.fillStyle = 'rgba(16,8,5,0.5)'; for (let e = -8; e > -50; e -= 4) g.fillRect(0, Y(e), w, 2);   // (the pews' rows)
+      for (const az of [0, 180, -180]){ g.fillStyle = 'rgba(210,200,186,0.55)'; g.fillRect(X(az) - 22, Y(-4), 44, h - Y(-4)); } });   // (the aisle)
+    envLac.mapping = THREE.EquirectangularReflectionMapping;
 
     // ---- how it is lit (see the header): the day's light come in (from the sky's, through coloured glass), a little less under the galleries
     // and low down; the lamps (SL.P: points, x y z and power; SL.S: rows of lamps along x, at y and z, from x0 to x1, SL.SP their power a
@@ -9367,16 +9403,18 @@ float anN3(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f)
     const wallM = M({ map: wallT, roughness: 0.92 }), plainM = M({ map: plasterT, color: 0xe8e5f6, roughness: 0.88 }), ceilM = M({ map: ceilT, roughness: 0.9 }), softM = M({ map: softT, roughness: 0.9 }),
       floorM = M({ map: floorT, roughness: 0.3, envMap: envIn, envMapIntensity: 0.55 }), platM = M({ map: platT, roughness: 0.28, envMap: envIn, envMapIntensity: 0.55 }), plankM = M({ map: plankT, roughness: 0.6, envMap: envIn, envMapIntensity: 0.25 }),
       colM = M({ map: colT, roughness: 0.34, envMap: envIn, envMapIntensity: 0.5 }), goldM = M({ color: 0xd2b06a, metalness: 0.9, roughness: 0.3, envMap: envIn, envMapIntensity: 1.0 }),
-      woodM = M({ map: woodT, color: 0xc4a48c, roughness: 0.55, envMap: envIn, envMapIntensity: 0.35 }), 
-      latM = M({ map: latT, alphaTest: 0.5, roughness: 0.7 }), velM = M({ map: velT, roughness: 0.95 }), parocM = M({ map: parocT, roughness: 0.85 }), tabM = M({ map: tabT, roughness: 0.4 }),
+      latM = M({ map: latT, alphaTest: 0.5, roughness: 0.25, envMap: envLac, envMapIntensity: 1.0 }), velM = M({ map: velT, roughness: 0.95 }), parocM = M({ map: parocT, roughness: 0.85 }), tabM = M({ map: tabT, roughness: 0.4 }),
       nicheM = M({ map: nicheT, roughness: 0.8 }), inscM = M({ map: inscT, roughness: 0.5 });
     // the dado: the columns' marble, as on the lower columns (0.74 m and 2 m to a tile), laid along the wall by x + z (the walls run along
     // x or z), multiplied into the wall's picture
     shaderChain(wallM, 'synDado', (sh) => { sh.uniforms.uDado = { value: colT };
       sh.fragmentShader = 'uniform sampler2D uDado;\n' + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
   if (vSynW.y < ${fx(DADO)}) diffuseColor.rgb *= texture2D(uDado, vec2((vSynW.x + vSynW.z) / 0.74, vSynW.y * 0.5)).rgb;`); });
-    const arkM = synLit(new THREE.MeshPhysicalMaterial({ map: woodT, color: 0xb08a80, roughness: 0.42, clearcoat: 0.8, clearcoatRoughness: 0.18, envMap: envIn, envMapIntensity: 0.6, side: THREE.DoubleSide, fog: false }));
-    const parM = synLit(new THREE.MeshPhysicalMaterial({ map: woodT, color: 0x9a6458, roughness: 0.45, clearcoat: 0.6, clearcoatRoughness: 0.22, envMap: envIn, envMapIntensity: 0.55, side: THREE.DoubleSide, fog: false }));   // (the galleries' fronts: the same mahogany, a shade deeper)
+    // the polish: a clear coat, near a mirror, over the wood's own dull sheen, faint (on a phone, one sheen, glossier). The pews and the rest one
+    // shade; the ark and the doors a little warmer, the stars on the galleries' fronts with them; the fronts a little deeper
+    const lac = (color) => synLit(PHONE ? new THREE.MeshStandardMaterial({ map: mahT, color, roughness: 0.22, envMap: envLac, envMapIntensity: 1.0, side: THREE.DoubleSide, fog: false })
+      : new THREE.MeshPhysicalMaterial({ map: mahT, color, roughness: 0.6, specularIntensity: 0.3, clearcoat: 1, clearcoatRoughness: 0.06, envMap: envLac, envMapIntensity: 1.0, side: THREE.DoubleSide, fog: false }));
+    const woodM = lac(0xf2ece6), arkM = lac(0xfff8f0), parM = lac(0xe2d8d0);
     const bulbM = new THREE.MeshBasicMaterial({ color: 0xfff0d0, fog: false }), globeM = new THREE.MeshBasicMaterial({ color: 0xfff4e4, fog: false }), redM = new THREE.MeshBasicMaterial({ color: 0xff2a10, fog: false });
     // the glass again, seen from in here: its colours the light come through it (the sky's; the sun's, more, in the windows it shines on);
     // its stone lit as the rest of the inside is
@@ -14088,6 +14126,7 @@ const I18N = {   // English → [Russian, Latvian]
   'The dreidel: nun, gimel, hei and shin. Tap it three times to spin it; ↩︎ to go back.': ['Ханукальный волчок: нун, гимель, хей и шин. Коснись его трижды — запустить; ↩︎ — назад.', 'Dreidels: nun, gimel, hei un šin. Pieskaries tam trīsreiz, lai to iegrieztu; ↩︎ — atpakaļ.'],
   'A few kopecks to play the dreidel for: a one, a two, a three, a five and a ten; Esc to go back.': ['Горстка копеек, чтобы играть в волчок: копейка, две, три, пять и гривенник; Esc — назад.', 'Sauja kapeiku dreidela spēlei: viena, divas, trīs, piecas un desmit kapeikas; Esc — atpakaļ.'],
   'A few kopecks to play the dreidel for: a one, a two, a three, a five and a ten; ↩︎ to go back.': ['Горстка копеек, чтобы играть в волчок: копейка, две, три, пять и гривенник; ↩︎ — назад.', 'Sauja kapeiku dreidela spēlei: viena, divas, trīs, piecas un desmit kapeikas; ↩︎ — atpakaļ.'],
+  "The browser's pictures have stopped working. Quit the browser altogether, open it again, and come back.": ['Браузер перестал рисовать. Закрой его совсем, открой снова и возвращайся.', 'Pārlūks vairs nezīmē. Aizver to pavisam, atver no jauna un nāc atpakaļ.'],
   'Kis-kis-kis… but the cat stayed where it was, on my sill by the candles.': ['Кис-кис-кис… но кот остался где был — на моём подоконнике, у свечей.', 'Kis-kis-kis… bet kaķis palika, kur bija, — uz manas palodzes pie svecēm.'],
 };
 const MONTHS = { ru: ['Декабрь', 'Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь', 'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь'],
@@ -14757,8 +14796,15 @@ function freeCanvases(root = scene){ const byCanvas = new Map();   // (root: wha
     if (!byCanvas.has(im)) byCanvas.set(im, new Set()); byCanvas.get(im).add(t); };
   root.traverse(o => { for (const m of (Array.isArray(o.material) ? o.material : o.material ? [o.material] : [])){ for (const k in m) see(m[k]); if (m.uniforms) for (const k in m.uniforms) see(m.uniforms[k] && m.uniforms[k].value); } });
   for (const [c, ts] of byCanvas){ for (const t of ts) renderer.initTexture(t); c.width = c.height = 1; } }
-// the canvases let go, the pictures cannot be sent again: if the GPU's context is lost (iOS does it to a page in the background), start again
-renderer.domElement.addEventListener('webglcontextlost', () => { if (canvasesFreed) setTimeout(() => location.reload(), 200); });
+// the canvases let go, the pictures cannot be sent again: if the GPU's context is lost (iOS does it to a page in the background), start again.
+// But once a minute at most: a browser whose graphics have gone bad (Safari's, after days open) loses each new context within seconds of
+// the first frame, and the page would reload for ever, flickering. Then say so, over everything, and stay
+let lostSaid = false;
+renderer.domElement.addEventListener('webglcontextlost', () => { if (!canvasesFreed) return;
+  let last = 0; try { last = +sessionStorage.getItem('kashtan-lost') || 0; } catch (e) {}
+  if (Date.now() - last > 60000){ try { sessionStorage.setItem('kashtan-lost', Date.now()); } catch (e) {} setTimeout(() => location.reload(), 200); return; }
+  if (lostSaid) return; lostSaid = true; Object.assign($('caption').style, { zIndex: 40, top: '22px', bottom: 'auto' });
+  caption("The browser's pictures have stopped working. Quit the browser altogether, open it again, and come back.", 1e6); });
 function frame(){
   requestAnimationFrame(frame);
   const dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime; timeU.value = t;
