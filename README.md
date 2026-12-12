@@ -25,7 +25,12 @@ Out through the gateway is the town: five blocks of Rīga's Art Nouveau every wa
 see, unmended since the war, with cobbled streets, pavements, street lamps on wires, smoke from the chimneys in the heating season
 and windows lit by the hour. The sun stands where it stood over Rīga in 1984. At the end of the cobbled street behind ours is St.
 Gertrude's Old Church among its lindens; three blocks south across Stabu is the Great Choral Synagogue, and as you come near it
-the music gives way to a violin playing *Oyfn Pripetshik*.
+the music gives way to a violin playing *Oyfn Pripetshik*. Tap it three times and its middle doors open (see *Three-tap
+secrets*). It was burned in July 1941 and no
+photograph of its prayer hall survives, so the hall is pieced together from the choral synagogues of its time: Liepāja's, of the
+same years, for the dark mahogany ark between paired columns, the brass chandeliers and the latticed galleries; Rīga's Peitav shul
+for the coffered ceiling, pale blue and gilt, and the ring of lamps over the bimah; and what is written of this one, three aisles,
+the bimah in the middle of them, the choir by the ark and no organ.
 
 Two more things are yours. Leaning against the wall to the right of our entrance is the Orlyonok, the bicycle my parents finally
 bought me when I was twelve: click it and ride round the yard and out into the streets. Up in my room are the desk lamp, the Easter
@@ -104,6 +109,11 @@ Tap (or click) three times in quick succession, about a second for all three:
 - **The tall house across Stabu from the gateway:** while walking (not on the bike), tap the six-storey house three
   times. You go up the stairs, through the attic and out by the hatch onto its roof, with all of Rīga round you and our
   chestnut over the roofs. Walk its tin slopes round the chimneys and dormers; **Esc** / ↩︎ brings you back down to its door.
+- **The Great Choral Synagogue:** while walking, from across its yard or the street, tap the synagogue three times. Its
+  middle doors swing open and you walk in, through the vestibule into the prayer hall. Walk down the aisle between the pews,
+  up the steps of the bimah in the middle, and to the ark at the far end on its platform; at either end of the front, stand
+  facing the door in the corner and you go up the women's stairs to the gallery (and down again the same way). **Esc** / ↩︎
+  takes you back out to the steps, or walk out through the open doors; they shut behind you.
 - **My windowsill in December:** in my room, tap the sill three times and it is set for Hanukkah: a brass menorah with
   the shamash and the first night's candle and a plate of latkes with sour cream on the sill, a dreidel and a few kopecks on
   my table. Click any of them to look closer, as at the things on my table. Then tap the menorah three times to stand

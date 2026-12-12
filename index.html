@@ -853,7 +853,7 @@ const churchCell = (gx, gz) => gx === -3 && (gz === -4 || gz === -3);
 // the Great Choral Synagogue: the block three south of the tall house across Stabu given over to it and its yard (its houses built all the
 // same and taken away, as the church's are: see buildBlock; its pavements, kerbs and lamps round it as any block's); cx, cz: its middle
 // (in the middle of it: across, exactly; along, the building with its front steps, a metre and a half clear of the railing either end)
-const SYN = { gx: 0, gz: 3, x0: bx0(0), x1: bx0(0) + BLOCK, z0: bz0(3), z1: bz0(3) + BLOCK, cx: bx0(0) + 20.4, cz: bz0(3) + BLOCK / 2, yp: KERB_H + 0.003, portals: [], gate: [0, 0], trees: [],   /* (yp: the yard's paving) */ pl: { hu: 16.2, hv: 1.3, vc: 17.1, r: 0.6 } };   // (pl: the planters the lindens stand in, along each long side)
+const SYN = { gx: 0, gz: 3, x0: bx0(0), x1: bx0(0) + BLOCK, z0: bz0(3), z1: bz0(3) + BLOCK, cx: bx0(0) + 20.4, cz: bz0(3) + BLOCK / 2, yp: KERB_H + 0.003, portals: [], gate: [0, 0], trees: [], door: { v: 0, target: 0 },   /* (yp: the yard's paving; door: the middle one, open or shut, see the inside) */ pl: { hu: 16.2, hv: 1.3, vc: 17.1, r: 0.6 } };   // (pl: the planters the lindens stand in, along each long side)
 const synCell = (gx, gz) => gx === SYN.gx && gz === SYN.gz;
 for (const s of [-1, 1]) for (const u of [-14, -4.7, 4.7, 14]) SYN.trees.push([SYN.cx + u, SYN.cz + s * 17.1]);   // (its lindens: four in a straight row along each long side, midway between the wall and the railing)
 // how high its front steps are at (x, z) (0 off them); and whether one may stand at (x, z), m clear of things, in its yard: in through the
@@ -866,6 +866,7 @@ const synWalk = (x, z, m) => { const lx = x - SYN.x0, lz = z - SYN.z0, inside = 
   const dE = inside ? Math.min(lx, BLOCK - lx, lz, BLOCK - lz) : Math.hypot(Math.max(0, -lx, lx - BLOCK), Math.max(0, -lz, lz - BLOCK));
   if (dE < m + 0.25 && !(Math.abs(x - SYN.x1) < m + 0.3 && z > SYN.gate[0] + m && z < SYN.gate[1] - m)) return false;   // (the railing, but for its gate)
   const u = x - SYN.cx, v = z - SYN.cz, av = Math.abs(v);
+  { const r = SYN.inner ? SYN.inner(u, v, m) : null; if (r !== null) return r; }   // (in it, and through its middle doorway: see the inside)
   if (av < 12.25 + m && (Math.abs(u) < 18 + m || (av < 4.5 + m && Math.abs(u) < 18.8 + m))) return false;   // (the building)
   if (u < 0 && av < 2.85 + m && u > -19.12 - m) return false;   // (the pilasters round the back's middle window, further out)
   for (const Q of SYN.portals){ const d = u - Q.u0, dv = Math.abs(v - Q.v);   // (its portals' blocks of stone, but for their doorways)
@@ -4831,6 +4832,7 @@ function surf(x, z){
   for (const I of INDS){ if (Math.abs(x - I.cx) < I.hw && z > I.z0 - 0.35 && z < I.z1 + 0.35){ const y = I.H + I.peak * (1 - Math.abs(x - I.cx) / I.hw); if (y > h){ h = y; surfKind = 'tin'; } } }
   for (const s of SHEDS){ if (x > s.x0 && x < s.x1 && z > s.z0 && z < s.z1){ const y = 2.25 - (z - s.zc) * 0.12; if (y > h){ h = y; surfKind = 'tar'; } } }
   if (Math.hypot(x + 27, z + 98) < 1.35){ h = 24; surfKind = 'tin'; }
+  if (SYN.built && x > SYN.x0 && x < SYN.x1 && z > SYN.z0 && z < SYN.z1){ const y = SYN.floor(x - SYN.cx, z - SYN.cz); if (y !== null){ surfKind = SYN.kind; return y; } }   // (the synagogue's floors inside: see the inside)
   if (x > SYN.x1 - 9 && x < SYN.x1 && z > SYN.z0 && z < SYN.z1){ const y = synStepY(x, z); if (y > h) h = y; }   // (the synagogue's front steps)
   if (z > LANE_END - 0.3 && z < STABU_FRONT + 0.3 && x > -76.3 && x < 86.3 && (x < GATE_X0 + 0.3 || x > GATE_X1 - 0.3) && !(x > WOOD.x0 - 0.3 && x < WOOD.x1 + 0.3 && (z < WOOD.zb - 0.3 || z > WOOD.zf + 0.3))){ h = 40; surfKind = 'tin'; }   // the houses on Stabu iela
   return h;
@@ -8569,7 +8571,9 @@ float anN3(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f)
       box: (B, t0, t1, y0, y1, d0, d1, top = true, bot = true) => prism(B, [L(t0, d0), L(t1, d0), L(t1, d1), L(t0, d1)], y0, y1, top, bot),
       ext: (B, shape, t, y, d, depth, curve = 8) => { const g = new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: false, curveSegments: curve }); g.applyMatrix4(M(t, y, d)); addGeo(B, g); },
       geo: (B, g, t, y, d) => { g.applyMatrix4(M(t, y, d)); addGeo(B, g); },
-      pic: (k, t, w, y0, y1, d = 0.02) => { const [[a0, b0], [a1, b1]] = reg(k); poly(WN, [at(t - w / 2, y0, d), at(t + w / 2, y0, d), at(t + w / 2, y1, d), at(t - w / 2, y1, d)], [[a0, b0], [a1, b0], [a1, b1], [a0, b1]]); } }; };
+      pic: (k, t, w, y0, y1, d = 0.02) => { const [[a0, b0], [a1, b1]] = reg(k), q = [at(t - w / 2, y0, d), at(t + w / 2, y0, d), at(t + w / 2, y1, d), at(t - w / 2, y1, d)], uv = [[a0, b0], [a1, b0], [a1, b1], [a0, b1]];
+        poly(WN, q, uv); PICS.push({ q, uv, nu, nv, y0, y1 }); } }; };   // (PICS: the same glass seen from inside, see the inside)
+  const PICS = [];
   // an arch's outline, w wide springing at ys (k: 0.5 round, more for pointed), grown by g, from its left foot over to its right
   const archPts = (w, ys, k, g, n = 12) => { const r = Math.max(0.5, k) * w, cL = -w / 2 + r, R = r + g, th = Math.acos(Math.min(1, -cL / R)), left = [];
     for (let i = 0; i <= n; i++){ const a = Math.PI + (th - Math.PI) * i / n; left.push([cL + R * Math.cos(a), ys + R * Math.sin(a)]); }
@@ -8652,8 +8656,18 @@ float anN3(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f)
   const FP = [[18, -12.25], [18, -4.5], [18.8, -4.5], [18.8, 4.5], [18, 4.5], [18, 12.25], [11, 12.25], [11, 12], [-11, 12], [-11, 12.25], [-18, 12.25], [-18, 4.5], [-18.8, 4.5], [-18.8, -4.5], [-18, -4.5], [-18, -12.25], [-11, -12.25], [-11, -12], [11, -12], [11, -12.25]];
   const FA = [[18, -12.25], [18, 12.25], [11, 12.25], [11, 12], [-11, 12], [-11, 12.25], [-18, 12.25], [-18, -12.25], [-11, -12.25], [-11, -12], [11, -12], [11, -12.25]];
   const MIDF = rect(17.7, 18.8, -4.5, 4.5), MIDR = rect(-18.8, -17.7, -4.5, 4.5);
-  prism(PB, off(FP, 0.12), 0, H.pl, false); prism(TM, off(FP, 0.18), H.pl, H.pl + 0.22, false); band(TM, off(FP, 0.18), FP, H.pl + 0.22, 1); band(TM, off(FP, 0.18), off(FP, 0.12), H.pl, -1);   // the plinth, its cap
-  const HOLES = [];   // (the windows' openings in the walls: [u, v, nu, nv, their outline [x, y] across the wall, centred on them]: see the walls, below)
+  // the plinth, its cap: round the building, but for the middle doorway of the front, which opens down to the hall's floor (DR its half-width:
+  // see the portals and the inside); its ends there are in the portal's block of stone
+  const DR = 1.25, atDoor = (a, b) => a[0] > 18.5 && Math.abs(a[0] - b[0]) < 1e-6 && Math.min(a[1], b[1]) < -DR && Math.max(a[1], b[1]) > DR;
+  { const walls = (B, pts, y0, y1) => { const Q = ccw(pts) ? pts.slice().reverse() : pts; let s = 0;
+      for (let k = 0; k < Q.length; k++){ const a = Q[k], b = Q[(k + 1) % Q.length], L = Math.hypot(b[0] - a[0], b[1] - a[1]);
+        if (atDoor(a, b)){ const sg = Math.sign(b[1] - a[1]); wall(B, a[0], a[1], a[0], -sg * DR, y0, y1, s); wall(B, b[0], sg * DR, b[0], b[1], y0, y1, s + Math.abs(sg * DR - a[1])); }
+        else wall(B, a[0], a[1], b[0], b[1], y0, y1, s); s += L; } };
+    const ring = (B, outer, inner, y, up) => { for (let k = 0; k < outer.length; k++){ const a = outer[k], b = outer[(k + 1) % outer.length], c = inner[(k + 1) % inner.length], d = inner[k];
+      const q = (A, B_, C_, D_) => poly(B, [P(A[0], y, A[1]), P(B_[0], y, B_[1]), P(C_[0], y, C_[1]), P(D_[0], y, D_[1])], [[0, 0], [1, 0], [1, 0.5], [0, 0.5]], up);
+      if (atDoor(a, b)){ const sg = Math.sign(b[1] - a[1]); q(a, [a[0], -sg * DR], [d[0], -sg * DR], d); q([b[0], sg * DR], b, c, [c[0], sg * DR]); } else q(a, b, c, d); } };
+    walls(PB, off(FP, 0.12), 0, H.pl); walls(TM, off(FP, 0.18), H.pl, H.pl + 0.22); ring(TM, off(FP, 0.18), FP, H.pl + 0.22, 1); ring(TM, off(FP, 0.18), off(FP, 0.12), H.pl, -1); }
+  const HOLES = [], DOORWAY = [];   // (the windows' openings in the walls: [u, v, nu, nv, their outline [x, y] across the wall, centred on them]: see the walls, below; DOORWAY: the middle door's, from the floor)
   for (const M_ of [MIDF, MIDR]) prism(WL, M_, H.co, H.ca, true);
   // the cornice: dentils, a bed moulding, modillions, the corona, its wash; the same a storey of 1.2 m higher on the middle bays
   const MODS = [], DENS = [];
@@ -8696,7 +8710,7 @@ float anN3(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f)
   const deepWin = (f, k, c, y0, w, h, d0, o = {}) => { const R = w / 2, yc = y0 + h - R;
     // (the opening cut in the wall, the glass 0.34 back from the frame's face, as it was; the frame itself flat on the wall, as the old
     // photographs show them: an architrave standing out 0.1 m, a bead round it)
-    opening(f, c, d0, [[-R, y0], ...archPts(w, yc, 0.5, 0), [R, y0]]); f.pic(k, c, w, y0, y0 + h, d0 - 0.24);
+    opening(f, c, d0, [[-R, y0], ...archPts(w, yc, 0.5, 0), [R, y0]]); HOLES[HOLES.length - 1].push({ w, h, y0 }); f.pic(k, c, w, y0, y0 + h, d0 - 0.24);   // (its measures: the same window inside, see the inside)
     archFrame(f, TM, c, y0, w, h, 0.5, 0.22, 0.1, d0); archFrame(f, TM, c, y0, w + 0.44, h + 0.22, 0.5, 0.06, 0.14, d0);
     if (o.topLeaves !== false){ keystone(f, c, y0 + h - 0.12, y0 + h + 0.34, 0.26, 0.38, d0, 0.18); leaves(f, c, y0 + h + 0.38, d0 + 0.12, 0.2); }   // (none under the band's hoods)
     for (const sd of [-1, 1]) leaves(f, c + sd * (R + 0.2), yc + 0.02, d0 + 0.1, 0.15);
@@ -8733,11 +8747,14 @@ float anN3(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f)
     // attic, hollows sweeping down from it into the attic's top, its round window, its rings, the garland under it; behind it a little barrel
     // vault running back into the roof
     for (const u of [-14.5, 0, 14.5]){ const t = T(u), d0 = D(u), { Y, R } = drum(f, t, H.at, d0, GSIDE);
-      { const g = new THREE.CylinderGeometry(R + 0.04, R + 0.04, 6.0, 28, 1, true, Math.PI / 2, Math.PI), uv = g.attributes.uv, arc = Math.PI * (R + 0.04);   // (its tin in sheets running along it, a seam every half metre, as the roof's run down it)
-        for (let q = 0; q < uv.count; q++) uv.setXY(q, uv.getX(q) * arc, uv.getY(q) * 6.0); f.geo(RF, g.rotateX(Math.PI / 2), t, Y, d0 - 0.45 - 3.0);
+      // (it runs back until its crown dies into the roof, and no further: not into the hall's cove inside; the walls under it, less far, as
+      // far as the roof hides them)
+      const dEnd = (SYN.roofE - (Y + R + 0.04)) / SYN.roofK - 12 - 0.01, LV = d0 - 0.45 - dEnd;
+      { const g = new THREE.CylinderGeometry(R + 0.04, R + 0.04, LV, 28, 1, true, Math.PI / 2, Math.PI), uv = g.attributes.uv, arc = Math.PI * (R + 0.04);   // (its tin in sheets running along it, a seam every half metre, as the roof's run down it)
+        for (let q = 0; q < uv.count; q++) uv.setXY(q, uv.getX(q) * arc, uv.getY(q) * LV); f.geo(RF, g.rotateX(Math.PI / 2), t, Y, (d0 - 0.45 + dEnd) / 2);
         const dm = (SYN.roofE - (Y + R + 0.04)) / SYN.roofK - (12 + D(u) - d0) + 0.15, cap = new THREE.CylinderGeometry(0.06, 0.06, d0 - 0.45 - dm, 8);   // (the crown's roll, from the drum back to where the crown dies into the roof)
         f.geo(IR, cap.rotateX(Math.PI / 2), t, Y + R + 0.08, (d0 - 0.45 + dm) / 2); }
-      f.box(WL, t - R - 0.04, t + R + 0.04, H.at - 0.3, Y, d0 - 6.45, d0 - 0.4, false, false); }
+      f.box(WL, t - R - 0.04, t + R + 0.04, H.at - 0.3, Y, -4.0, d0 - 0.4, false, false); }
     for (const u of [-14.5, 14.5]) for (const sd of [-1, 1]) palmette(f, T(u + sd * 2.45), H.at + 0.12, D(u) - 0.2, 0.62); }   // (palmettes either side of the corner dormers)
 
   // ---- the end bays' gables, after the model: each between two piers (a block on the attic, a sunk panel in its face, a cap of three
@@ -8776,7 +8793,7 @@ float anN3(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f)
   // the end bays' side windows, after the photograph: deep in a segmental-headed architrave (so the window sits well back in the wall), leaves
   // at its shoulders and on its keystone; under it a sill on two consoles, a carved apron between them
   const sideWindow = (f, c, y0, d0) => { const w = 2.2, h = 3.5, rise = 0.45;
-    opening(f, c, d0, [[-w / 2, y0], ...segPts(w, h, rise, 0).map(([x, y]) => [x, y + y0]), [w / 2, y0]]); f.pic('W5', c, w, y0, y0 + h, d0 - 0.26);
+    opening(f, c, d0, [[-w / 2, y0], ...segPts(w, h, rise, 0).map(([x, y]) => [x, y + y0]), [w / 2, y0]]); HOLES[HOLES.length - 1].push({ w, h, y0, rise }); f.pic('W5', c, w, y0, y0 + h, d0 - 0.26);
     segBand(f, c, y0, w, h, rise, 0, 0.22, 0.1, d0); segBand(f, c, y0, w, h, rise, 0.22, 0.28, 0.14, d0);
     keystone(f, c, y0 + h - 0.1, y0 + h + 0.38, 0.3, 0.42, d0, 0.18); leaves(f, c, y0 + h + 0.42, d0 + 0.12, 0.22);
     for (const sd of [-1, 1]) leaves(f, c + sd * (w / 2 + 0.2), y0 + h - rise + 0.02, d0 + 0.1, 0.17);
@@ -8812,8 +8829,10 @@ float anN3(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f)
   // the doors, after the model: solid, of lacquered dark wood. Over the transom the half-round, its edge moulded, a ring in it round a carved
   // Star of David; under it two leaves, each of two panels in its frame (the upper round-headed and tall, the lower square), the fields raised
   // and bevelled; a bead where the leaves meet; on their meeting stiles old iron lever handles. The wood a deep red-brown, polished
-  const door3D = (f, c, y0, w, hO, dz) => { const r = w / 2, ys = y0 + hO - r, Hl = ys - 0.1 - y0, rc = 0.32 * r, yc = ys + 0.16 + rc;
-    f.ext(DWD, shp([[-r, 0], ...archPts(w, ys - y0, 0.5, 0), [r, 0]]), c, y0, dz, 0.08, 18);   // (the slab)
+  const door3D = (f, c, y0, w, hO, dz, lv = null) => { const r = w / 2, ys = y0 + hO - r, Hl = ys - 0.1 - y0, rc = 0.32 * r, yc = ys + 0.16 + rc;
+    const LD = (sd) => lv ? lv[sd < 0 ? 0 : 1].D : DWD, LI = (sd) => lv ? lv[sd < 0 ? 0 : 1].I : IRN, LK = (sd) => lv ? lv[sd < 0 ? 0 : 1].K : KH;   // (lv: the leaves built apart, to swing open)
+    if (lv){ f.ext(DWD, shp([[-r, Hl], ...archPts(w, ys - y0, 0.5, 0), [r, Hl]]), c, y0, dz, 0.08, 18); for (const sd of [-1, 1]) f.box(LD(sd), c + Math.min(0, sd * r), c + Math.max(0, sd * r), y0, y0 + Hl, dz, dz + 0.08); }   // (the slab: its head fixed, each leaf's own under it)
+    else f.ext(DWD, shp([[-r, 0], ...archPts(w, ys - y0, 0.5, 0), [r, 0]]), c, y0, dz, 0.08, 18);   // (the slab)
     const ring = (yy, ri, ro, depth, d) => { const pts = []; for (let i = 0; i <= 28; i++){ const a = Math.PI * i / 28; pts.push([Math.cos(a) * ro, yy + Math.sin(a) * ro]); } for (let i = 28; i >= 0; i--){ const a = Math.PI * i / 28; pts.push([Math.cos(a) * ri, yy + Math.sin(a) * ri]); } f.ext(DWD, shp(pts), c, 0, d, depth); };
     ring(ys, r - 0.11, r, 0.05, dz + 0.08); ring(ys, r - 0.17, r - 0.14, 0.03, dz + 0.08);
     f.box(DWD, c - r, c + r, ys - 0.1, ys + 0.07, dz + 0.08, dz + 0.14); f.box(DWD, c - r, c + r, ys + 0.07, ys + 0.11, dz + 0.08, dz + 0.11);   // (the transom)
@@ -8824,20 +8843,20 @@ float anN3(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f)
     for (const sd of [-1, 1]){ const x0 = sd < 0 ? -r : 0, x1 = sd < 0 ? 0 : r, px0 = sd < 0 ? -r + so : sm, px1 = sd < 0 ? -sm : r - so, pw = px1 - px0, py0 = ph + rm, py1 = Hl - rt;
       const lowP = (i) => [[px0 + i, rb + i], [px1 - i, rb + i], [px1 - i, ph - i], [px0 + i, ph - i]], upP = (i) => { const p = new THREE.Shape(), rr = pw / 2 - i, cx = (px0 + px1) / 2; p.moveTo(px0 + i, py0 + i); p.lineTo(px1 - i, py0 + i); p.lineTo(px1 - i, py1 - pw / 2); p.absarc(cx, py1 - pw / 2, rr, 0, Math.PI, false); p.lineTo(px0 + i, py0 + i); return p; };
       const fr = shp([[x0, 0], [x1, 0], [x1, Hl], [x0, Hl]]), hl = new THREE.Path(lowP(0).map(([a, b]) => V2(a, b))); fr.holes.push(hl); const hu = new THREE.Path(); hu.curves = upP(0).curves; fr.holes.push(hu);
-      f.ext(DWD, fr, c, y0, dz + 0.08, 0.04, 14);   // (the leaf's frame, the panels' openings in it)
-      const fld = (sh) => { const g = new THREE.ExtrudeGeometry(sh, { depth: 0.012, bevelEnabled: true, bevelThickness: 0.016, bevelSize: 0.035, bevelSegments: 1, curveSegments: 14 }); f.geo(DWD, g, c, y0, dz + 0.096); };
+      f.ext(LD(sd), fr, c, y0, dz + 0.08, 0.04, 14);   // (the leaf's frame, the panels' openings in it)
+      const fld = (sh) => { const g = new THREE.ExtrudeGeometry(sh, { depth: 0.012, bevelEnabled: true, bevelThickness: 0.016, bevelSize: 0.035, bevelSegments: 1, curveSegments: 14 }); f.geo(LD(sd), g, c, y0, dz + 0.096); };
       fld(shp(lowP(0.06))); fld(upP(0.06));   // (the raised fields)
       const x = c + sd * 0.062, yh = y0 + 1.16;   // (the handle, old iron: a long plate riveted at its corners, a notched rosette on it, the lever out of
       // its hub, a collar, swelling to a ball at its end and turned away from the meeting stiles; a keyhole under it)
-      f.box(IRN, x - 0.045, x + 0.045, y0 + 0.74, y0 + 1.25, dz + 0.12, dz + 0.133);
-      for (const [px, py] of [[-0.03, 0.77], [0.03, 0.77], [-0.03, 1.22], [0.03, 1.22]]) f.geo(IRN, new THREE.SphereGeometry(0.008, 6, 4), x + px, y0 + py, dz + 0.134);
-      f.geo(IRN, new THREE.CylinderGeometry(0.043, 0.045, 0.014, 18).rotateX(Math.PI / 2), x, yh, dz + 0.136); for (let q = 0; q < 10; q++){ const a = q * TAU / 10; f.geo(IRN, new THREE.SphereGeometry(0.008, 5, 4), x + Math.cos(a) * 0.04, yh + Math.sin(a) * 0.04, dz + 0.142); }
-      f.geo(IRN, new THREE.CylinderGeometry(0.016, 0.02, 0.05, 10).rotateX(Math.PI / 2), x, yh, dz + 0.165); f.geo(IRN, new THREE.SphereGeometry(0.027, 12, 8), x, yh, dz + 0.195);
-      f.geo(IRN, new THREE.CylinderGeometry(0.018, 0.018, 0.022, 10).rotateZ(-sd * Math.PI / 2), x + sd * 0.036, yh, dz + 0.195);
-      f.geo(IRN, new THREE.CylinderGeometry(0.018, 0.012, 0.12, 10).rotateZ(-sd * Math.PI / 2), x + sd * 0.107, yh, dz + 0.195);
-      f.geo(IRN, new THREE.CylinderGeometry(0.019, 0.019, 0.01, 10).rotateZ(-sd * Math.PI / 2), x + sd * 0.171, yh, dz + 0.195); f.geo(IRN, new THREE.SphereGeometry(0.016, 10, 8), x + sd * 0.188, yh, dz + 0.195);
-      f.geo(KH, new THREE.CylinderGeometry(0.013, 0.013, 0.004, 10).rotateX(Math.PI / 2), x, y0 + 0.93, dz + 0.134); f.box(KH, x - 0.007, x + 0.007, y0 + 0.88, y0 + 0.93, dz + 0.132, dz + 0.136); }
-    f.box(DWD, c - 0.018, c + 0.018, y0, ys - 0.1, dz + 0.12, dz + 0.15);   // (the bead where they meet)
+      f.box(LI(sd), x - 0.045, x + 0.045, y0 + 0.74, y0 + 1.25, dz + 0.12, dz + 0.133);
+      for (const [px, py] of [[-0.03, 0.77], [0.03, 0.77], [-0.03, 1.22], [0.03, 1.22]]) f.geo(LI(sd), new THREE.SphereGeometry(0.008, 6, 4), x + px, y0 + py, dz + 0.134);
+      f.geo(LI(sd), new THREE.CylinderGeometry(0.043, 0.045, 0.014, 18).rotateX(Math.PI / 2), x, yh, dz + 0.136); for (let q = 0; q < 10; q++){ const a = q * TAU / 10; f.geo(LI(sd), new THREE.SphereGeometry(0.008, 5, 4), x + Math.cos(a) * 0.04, yh + Math.sin(a) * 0.04, dz + 0.142); }
+      f.geo(LI(sd), new THREE.CylinderGeometry(0.016, 0.02, 0.05, 10).rotateX(Math.PI / 2), x, yh, dz + 0.165); f.geo(LI(sd), new THREE.SphereGeometry(0.027, 12, 8), x, yh, dz + 0.195);
+      f.geo(LI(sd), new THREE.CylinderGeometry(0.018, 0.018, 0.022, 10).rotateZ(-sd * Math.PI / 2), x + sd * 0.036, yh, dz + 0.195);
+      f.geo(LI(sd), new THREE.CylinderGeometry(0.018, 0.012, 0.12, 10).rotateZ(-sd * Math.PI / 2), x + sd * 0.107, yh, dz + 0.195);
+      f.geo(LI(sd), new THREE.CylinderGeometry(0.019, 0.019, 0.01, 10).rotateZ(-sd * Math.PI / 2), x + sd * 0.171, yh, dz + 0.195); f.geo(LI(sd), new THREE.SphereGeometry(0.016, 10, 8), x + sd * 0.188, yh, dz + 0.195);
+      f.geo(LK(sd), new THREE.CylinderGeometry(0.013, 0.013, 0.004, 10).rotateX(Math.PI / 2), x, y0 + 0.93, dz + 0.134); f.box(LK(sd), x - 0.007, x + 0.007, y0 + 0.88, y0 + 0.93, dz + 0.132, dz + 0.136); }
+    f.box(LD(1), c - 0.018, c + 0.018, y0, ys - 0.1, dz + 0.12, dz + 0.15);   // (the bead where they meet)
   };
   const portal = (f, c, w, hO, d0, tall = false) => { const y0 = H.fl, r = w / 2, ys = y0 + hO - r, yT = y0 + hO, k = w / 2.1, D = 0.85, df = d0 + D;
     // (the hood: the doorway's own radius, its inner crown 1.52 m over the door's top, on every portal; it springs from the band, or, on the
@@ -8851,7 +8870,13 @@ float anN3(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f)
       f.box(TM, lo, hi, y0, yE, d0, df - 0.12, false); panel(f, lo + 0.09, hi - 0.09, y0 + 0.4, BAND.yb - 0.3, df - 0.12); f.box(TM, lo - 0.04, hi + 0.04, y0, y0 + 0.28, d0, df - 0.06);
       const b0 = Math.min(c + sd * PW, c + sd * (PX + 0.08)), b1 = Math.max(c + sd * PW, c + sd * (PX + 0.08)); f.box(TM, b0, b1, (BAND.yb + BAND.yt) / 2, BAND.yt, d0, df + 0.14); f.box(TM, b0, b1, BAND.yb, (BAND.yb + BAND.yt) / 2, d0, df + 0.07); }
     doorLamp(f, c, A.cy + A.Ri - 0.1, df, yT + 0.23 * k + 0.15);   // (hanging down to just over the arch's frame)
-    door3D(f, c, y0, w, hO, d0 + 0.2);   // (in front of the plinth's cap, which runs behind it)
+    // (in front of the plinth's cap, which runs behind it. The middle one opens, its leaves swinging in on their hinges at the jambs: see
+    // SYN.door; its doorway cut down through the wall to the floor inside, see the walls)
+    if (tall){ const lv = [0, 1].map(() => ({ D: acc(), I: acc(), K: acc() })); door3D(f, c, y0, w, hO, d0 + 0.2, lv);
+      SYN.door.lv = lv.map((L, k) => { const sd = k ? 1 : -1, th = c + sd * (r - 0.012), [hu, hv] = f.L(th, d0 + 0.2), [cu, cv] = f.L(c, d0 + 0.2), du = cu - hu, dv = cv - hv;
+        return { ...L, x: CX + hu, z: CZ + hv, s: Math.sign(f.nv * du - f.nu * dv) }; });   // (s: which way it turns to swing inwards)
+      DOORWAY.push([...f.L(c, d0), f.nu, f.nv, [[-r, y0], ...archPts(w, ys, 0.5, 0), [r, y0]]]); SYN.door.r = r; SYN.door.ys = ys; SYN.door.y0 = y0; }
+    else door3D(f, c, y0, w, hO, d0 + 0.2);
     for (const sd of [-1, 1]){ const xj = c + sd * r;   // (the coffers: ribs across the jambs and along their edges, ribs round the soffit)
       for (let y = y0 + 0.05; y < ys - 0.1; y += 0.42) f.box(TM, xj - sd * 0.05, xj, y, y + 0.07, d0 + 0.42, df - 0.1);
       f.box(TM, xj - sd * 0.05, xj, y0, ys, d0 + 0.34, d0 + 0.42); f.box(TM, xj - sd * 0.05, xj, y0, ys, df - 0.12, df - 0.04); }
@@ -8918,7 +8943,11 @@ float anN3(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f)
   // ---- the walls, from the plinth's top to the cornice, each face with the openings of its windows cut in it
   { const sg = ccw(FP) ? 1 : -1;
     for (let k = 0; k < FP.length; k++){ const a = FP[k], b = FP[(k + 1) % FP.length], L = Math.hypot(b[0] - a[0], b[1] - a[1]), du = (b[0] - a[0]) / L, dv = (b[1] - a[1]) / L, nu = sg * dv, nv = -sg * du;
-      const mu = (a[0] + b[0]) / 2, mv = (a[1] + b[1]) / 2, f = face(mu, mv, nu, nv), sh = shp([[-L / 2, H.pl], [L / 2, H.pl], [L / 2, H.co], [-L / 2, H.co]]);
+      const mu = (a[0] + b[0]) / 2, mv = (a[1] + b[1]) / 2, f = face(mu, mv, nu, nv), on = ([u, v, hu, hv]) => hu * nu + hv * nv > 0.9 && Math.abs((u - mu) * nu + (v - mv) * nv) < 0.05;
+      let outl = [[-L / 2, H.pl], [L / 2, H.pl], [L / 2, H.co], [-L / 2, H.co]];
+      for (const D of DOORWAY) if (on(D)){ const t = (D[0] - mu) * nv - (D[1] - mv) * nu, up = D[4].filter(([, y]) => y > H.pl + 0.01).map(([x, y]) => [t + x, y]);   // (the doorway: up from the wall's foot)
+        outl = [[-L / 2, H.pl], [up[0][0], H.pl], ...up, [up[up.length - 1][0], H.pl], [L / 2, H.pl], [L / 2, H.co], [-L / 2, H.co]]; }
+      const sh = shp(outl);
       for (const [u, v, hu, hv, ol] of HOLES) if (hu * nu + hv * nv > 0.9 && Math.abs((u - mu) * nu + (v - mv) * nv) < 0.05){ const t = (u - mu) * nv - (v - mv) * nu; if (Math.abs(t) < L / 2) sh.holes.push(new THREE.Path(ol.map(([x, y]) => V2(t + x, y)).reverse())); }
       f.geo(WL, new THREE.ShapeGeometry(sh), 0, 0, 0); } }
 
@@ -9021,13 +9050,18 @@ float anN3(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f)
   #endif`)
         .replace('#include <lights_fragment_maps>', `#include <lights_fragment_maps>
   iblIrradiance = vec3(0.0); radiance *= gm * (0.35 + 1.3 * paneK * paneK);`); });   // (the sky mirrored in the glass alone; the stone lit as before)
-    const wm = mk(WN, winM, false);   // (lit inside when it is dark, from dusk to eleven at night, as for the evening's prayers and after)
-    wm.onBeforeRender = () => { const h = TOD * 24, eve = clamp((h - 15) / 0.5) * clamp((23 - h) / 0.75); glow.value = 1.5 * LAMP.k.value * eve; }; }
+    const wm = SYN.winM = mk(WN, winM, false);   // (lit inside when it is dark: from dusk to eleven at night, as for the evening's prayers and after, and whenever its doors stand open: see SYN.update)
+    wm.onBeforeRender = () => { glow.value = 1.5 * LAMP.k.value * SYN.litOut; }; }
   mk(GD, lampLit(new THREE.MeshStandardMaterial({ color: 0xd8b55e, metalness: 0.75, roughness: 0.3, envMap: synEnv, envMapIntensity: 0.9 })));
-  mk(DWD, lampLit(new THREE.MeshPhysicalMaterial({ map: woodT, roughness: 0.5, clearcoat: 0.7, clearcoatRoughness: 0.22, envMap: synEnv, envMapIntensity: 0.5, side: THREE.DoubleSide })));   // (polished; both sides drawn, as everything built of boxes here must be: see prism)
+  const dwdM = lampLit(new THREE.MeshPhysicalMaterial({ map: woodT, roughness: 0.5, clearcoat: 0.7, clearcoatRoughness: 0.22, envMap: synEnv, envMapIntensity: 0.5, side: THREE.DoubleSide }));
+  mk(DWD, dwdM);   // (polished; both sides drawn, as everything built of boxes here must be: see prism)
   mk(DWK, lampLit(new THREE.MeshPhysicalMaterial({ map: woodT, color: 0xa0948c, roughness: 0.7, clearcoat: 0.2, clearcoatRoughness: 0.5, envMap: synEnv, envMapIntensity: 0.3, side: THREE.DoubleSide })));
-  mk(IRN, lampLit(new THREE.MeshStandardMaterial({ map: ironT, metalness: 0.5, roughness: 0.66, envMap: synEnv, envMapIntensity: 0.6, side: THREE.DoubleSide })), false);   // (old iron; too small to cast a shadow the map could hold)
-  mk(KH, new THREE.MeshStandardMaterial({ color: 0x0b0a09, roughness: 0.9, side: THREE.DoubleSide }), false);
+  const irnM = lampLit(new THREE.MeshStandardMaterial({ map: ironT, metalness: 0.5, roughness: 0.66, envMap: synEnv, envMapIntensity: 0.6, side: THREE.DoubleSide })), khM = new THREE.MeshStandardMaterial({ color: 0x0b0a09, roughness: 0.9, side: THREE.DoubleSide });
+  mk(IRN, irnM, false); mk(KH, khM, false);   // (old iron; too small to cast a shadow the map could hold)
+  // (the middle doors' leaves, each on its hinge, to swing in: see SYN.door)
+  SYN.door.g = SYN.door.lv.map(L => { const g = new THREE.Group(); g.position.set(L.x, 0, L.z); scene.add(g);
+    for (const [B, m, c] of [[L.D, dwdM, true], [L.I, irnM, false], [L.K, khM, false]]){ const o = mk(B, m, c); scene.remove(o); o.geometry.translate(-L.x, 0, -L.z); g.add(o); }
+    return g; });
   { const glM = new THREE.MeshStandardMaterial({ color: 0xf4ecda, roughness: 0.25, emissive: 0xffc27a, emissiveIntensity: 0 }), gm = mk(GLB, glM, false);   // (the door lamps' globes: lit as the street lamps are)
     gm.onBeforeRender = () => { glM.emissiveIntensity = 1.6 * LAMP.k.value * LAMP.b.value; }; }
   mk(STP, lampLit(soak(wetRoof(snowify(new THREE.MeshStandardMaterial({ map: stepT, roughness: 0.9, side: THREE.DoubleSide }), 1), 1, false), 0.3)));   // (the steps and the planters: wet in the rain)
@@ -9075,7 +9109,569 @@ float anN3(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f)
     const g = new THREE.ExtrudeGeometry(shp(pts), { depth: 0.16, bevelEnabled: false }); g.rotateY(-Math.PI / 2); g.translate(0.08, 0, 0); return g; })();
   { const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), Vp = new V3(), S1 = new V3(1, 1, 1);
     for (const [geo, list] of [[consoleGeo, MODS], [new THREE.BoxGeometry(0.1, 0.12, 0.12), DENS]]){ const im = new THREE.InstancedMesh(geo, trimM, list.length);
-      list.forEach(([x, y, z, ry], k) => im.setMatrixAt(k, M.compose(Vp.set(x, y, z), Q.setFromAxisAngle(UPS, ry), S1))); im.castShadow = im.receiveShadow = true; scene.add(im); } } }
+      list.forEach(([x, y, z, ry], k) => im.setMatrixAt(k, M.compose(Vp.set(x, y, z), Q.setFromAxisAngle(UPS, ry), S1))); im.castShadow = im.receiveShadow = true; scene.add(im); } }
+
+  // ======================= the inside =======================
+  // No photograph of the prayer hall survives. What is here follows the synagogues of its time and kind, and what was written of this one:
+  // the choral synagogues of the Russian Empire (the pews facing the ark; the choir by it; the women's galleries in the hall itself, open, a
+  // low lattice on their parapets; no organ), Liepāja's, of the same years (its ark of dark mahogany between paired columns under an arched
+  // crown, the parochet black and gold; brass candle chandeliers on long chains; galleries on marbled columns, their fronts panelled dark
+  // red-brown and gilt; the bimah railed with turned balusters in little arcades; lamp standards and menorahs before the ark), Rīga's Peitav
+  // shul of 1905 (the coffered ceiling, pale blue and gilt, the Star of David and the twelve tribes' rounds in its middle; the great ring of
+  // candle lamps over the bimah; white octagonal tiles), and Dreimane's account of this one: three aisles, the bimah in the middle of them,
+  // the ark closing the hall, the ark, the windows and the columns made splendid. The ark stands in the back's middle bay (in Rīga, in the
+  // east wall; here the front, with its doors, faces east, as the photographs have it), on a raised platform, the choir in stalls either side
+  // of it. Built when it is first wanted (three taps on the building: see SYN.enter), into a group of its own, shown only while the middle
+  // door stands open or I am in it. Lit by its own light: a few lamps worked out in the shader (see synLit), the day come in through the
+  // coloured glass, and the sun through the windows by the shadows, as everywhere
+  const IN = { FL: H.fl, GF: 7.6, GS: 7.2, GC: 15.0, EN: 15.2, CE: 17.2, WI: 11.3, UI: 17.3, CV: 6.8, CU: 12.8, PU: 14.3, SU: 15.5, BW: -16.55, ND: 17.97, NW: 3.7, NS: 10.7, PT: H.fl + 0.85, BT: H.fl + 0.51, SD: 8.45,
+    COLS: [-13.0, -9.3, -5.625, -1.875, 1.875, 5.625, 9.3], PIERS: [-13.125, -9.375, -5.625, -1.875, 1.875, 5.625, 9.375, 13.125] };   // (the floors; the walls' inner faces; the colonnades' line; the entrance gallery's front; the vestibule's partition; the women's stairs' halls; the wall over the ark, over its cornice; how far back the ark's niche goes (short of the cornice outside, run on behind the middle bay), its half-width and where its arch springs; the ark's platform, the bimah; the stairs' doors; the columns along the sides; the piers between the side windows)
+  IN.CP = [...[...IN.COLS, IN.CU].flatMap(u => [[u, IN.CV], [u, -IN.CV]]), [IN.CU, 2.27], [IN.CU, -2.27]];   // (the columns, both storeys)
+  IN.PEWS = [];   // ([u0, u1, |v|0, |v|1, the first row, rows]: the blocks of pews)
+  for (const [rows, v0, v1] of [[[[-11.3, 8], [4.6, 8]], 1.5, 5.9], [[[-2.85, 7]], 2.6, 5.9], [[[-12.25, 9], [-2.85, 7], [4.6, 8]], 8.1, 10.6]])
+    for (const [u, n] of rows) IN.PEWS.push([u - 0.36, u + 0.95 * (n - 1) + 0.36, v0, v1, u, n]);
+  // what one stands on in it (null: not in it); and whether one may stand at (u, v), m clear (null: not in it, the yard's rules). Up on the
+  // gallery if that is where the eye is
+  const upNow = () => camera.position.y > 6.5;
+  SYN.floor = (u, v) => { if (!SYN.built) return null; const av = Math.abs(v), au = Math.abs(u);
+    if (!((u > -IN.UI && u < IN.UI && av < IN.WI) || (u >= IN.UI && u < 19.0 && av < 1.25))) return null;
+    if (upNow()){ SYN.kind = 'wood'; return IN.GF; }
+    SYN.kind = 'stone';
+    if (u < -13.4 && av < 6.6) return IN.PT;   // (the ark's platform, and its steps)
+    if (u < -12.2 && av < 2.5) return IN.FL + 0.17 * Math.ceil((-12.2 - u) / 0.3 - 1e-6);
+    SYN.kind = 'wood';
+    if (au < 2.1 && av < 1.7) return IN.BT;   // (the bimah, and its steps)
+    if (au < 2.7 && av < 0.75) return IN.FL + (au < 2.4 ? 0.34 : 0.17);
+    SYN.kind = 'stone'; return IN.FL; };
+  SYN.inner = (u, v, m) => { if (!SYN.built) return null; const av = Math.abs(v), au = Math.abs(u), up = upNow();
+    const inBox = u > -IN.UI && u < IN.UI && av < IN.WI, inDoor = u >= IN.UI && u < 19.35 && av < 1.25;
+    if (!inBox && !inDoor) return null;
+    if (inDoor || u > IN.UI - m - 0.05) return SYN.door.v > 0.85 && av < 0.75 && !up;   // (out through the front wall by the doorway, the doors open)
+    if (av > IN.WI - m || u < -IN.UI + m) return false;
+    if (up){   // (the gallery: along behind its parapet, and across the front by the stairs' doors)
+      if (!((av > IN.CV + 0.1 + m && av < 8.3 - m) || u > IN.CU + 0.1 + m) || u > (av < 5.85 + m ? IN.PU : IN.SU) - m) return false;
+      for (const [cu, cv] of IN.CP) if (Math.hypot(u - cu, v - cv) < 0.28 + m) return false;
+      return true; }
+    if (u > IN.PU - m && av < 5.85 + m) return av < 5.6 - m && !(u < IN.PU + 0.25 + m && av > 1.1 - m);   // (the vestibule, through the partition's doorway)
+    if (u > IN.SU - m) return false;   // (the stairs' halls, shut)
+    for (const [cu, cv] of IN.CP) if (Math.hypot(u - cu, v - cv) < 0.34 + m) return false;   // (the columns)
+    if (au < 2.1 + m && av < 1.7 + m) return (av < 0.75 - m || (au < 1.98 - m && av < 1.58 - m)) && !(au < 0.55 + m && av < 0.75 + m);   // (the bimah: up its steps and in, round its desk)
+    for (const [u0, u1, v0, v1] of IN.PEWS) if (u > u0 - m && u < u1 + m && av > v0 - m && av < v1 + m) return false;
+    if (u < -13.32 + m){   // (the ark's platform: its rail beside the steps and along its sides; on it the ark, the menorahs, the choir's stalls, the amud, the pulpit)
+      if (av > 6.52 - m && av < 6.68 + m) return false;
+      if (u > -13.48 - m && av > 2.5 - m && av < 6.68 + m) return false;
+      if (u < -13.4 && av < 6.6){ if (u < -16.3 + m && av < 3.45 + m) return false;
+        if (av > 4.85 - m && u < -14.0 + m) return false;
+        if (Math.hypot(u + 16.55, av - 4.1) < 0.3 + m || Math.hypot(u + 13.85, av - 2.2) < 0.18 + m) return false;
+        if (Math.abs(u + 14.5) < 0.38 + m && Math.abs(v + 1.5) < 0.32 + m) return false;
+        if (Math.hypot(u + 14.1, v - 3.9) < 0.45 + m) return false; } }
+    return true; };
+
+  SYN.built = false; SYN.lit = 0; SYN.inside = false; SYN.up = false; SYN.kind = 'stone';
+  SYN.build = () => { if (SYN.built) return; SYN.built = true;
+    const { FL, GF, GS, GC, EN, CE, WI, UI, CV, CU, PU, SU, PT, BT, SD } = IN;
+    const G = SYN.G = new THREE.Group(); G.visible = false; scene.add(G);
+    const ir = mkRng(18710904), irn = (a, b) => a + (b - a) * ir(), fx = (x) => x.toFixed(3);
+    const IWL = acc(), IPL = acc(), ICE = acc(), ISO = acc(), IFL = acc(), IPT = acc(), IPK = acc(), IMB = acc(), IGD = acc(), IWD = acc(), IAK = acc(), IPR = acc(), ILT = acc(),
+      IVL = acc(), IPC = acc(), ITB = acc(), INI = acc(), IIN = acc(), IGL = acc(), IBU = acc(), IRD = acc(), IGB = acc();
+    const bx = (B, u0, u1, y0, y1, v0, v1) => prism(B, rect(Math.min(u0, u1), Math.max(u0, u1), Math.min(v0, v1), Math.max(v0, v1)), y0, y1, true, true);
+    const flat = (B, pts, y, up, uvf = (u, v) => [u, v]) => poly(B, pts.map(([u, v]) => P(u, y, v)), pts.map(([u, v]) => uvf(u, v)), up);
+    const put = (B, g, u, y, v) => { g.translate(CX + u, y, CZ + v); addGeo(B, g); };
+    const lathe = (prof, seg = 16) => new THREE.LatheGeometry(prof.map(([r, y]) => V2(Math.max(r, 1e-4), y)), seg);
+    const rod = (B, a, b, r, seg = 5) => { const d = new V3().subVectors(b, a), L = d.length(), g = new THREE.CylinderGeometry(r, r, L, seg, 1, true);
+      g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(UPS, d.normalize())); g.translate((a.x + b.x) / 2 + CX, (a.y + b.y) / 2, (a.z + b.z) / 2 + CZ); addGeo(B, g); };   // (a and b local: u, y, v)
+    const L3 = (u, y, v) => new V3(u, y, v);
+    const quadN = (B, q, ns, uv) => { const a = q[0], b = q[1], c = q[2], gx = (b[1] - a[1]) * (c[2] - a[2]) - (b[2] - a[2]) * (c[1] - a[1]), gy = (b[2] - a[2]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[2] - a[2]), gz = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+      if (gx * ns[0][0] + gy * ns[0][1] + gz * ns[0][2] < 0){ q = q.slice().reverse(); ns = ns.slice().reverse(); uv = uv.slice().reverse(); }   // (drawn both sides: the side its normals face is the front)
+      const o = B.p.length / 3; q.forEach((p, k) => { B.p.push(p[0], p[1], p[2]); const n = ns[k], l = Math.hypot(n[0], n[1], n[2]); B.n.push(n[0] / l, n[1] / l, n[2] / l); B.uv.push(uv[k][0], uv[k][1]); }); B.i.push(o, o + 1, o + 2, o, o + 2, o + 3); };
+    // (a box along u or along v: a0..a1 along it, c0..c1 across)
+    const BX = (B, ax, a0, a1, c0, c1, y0, y1) => ax === 'v' ? bx(B, c0, c1, y0, y1, a0, a1) : bx(B, a0, a1, y0, y1, c0, c1);
+
+    // ---- its pictures
+    // the walls (3.75 m, floor to entablature): cream, a dado of marbling and its rail, a stencilled frieze under the galleries and under
+    // their ceilings
+    const wallT = tex(512, 2048, (g, w, h) => { const Y = (y) => (EN - y) / (EN - FL) * h, X = (m) => m / 3.75 * w;
+      g.fillStyle = '#ede2c8'; g.fillRect(0, 0, w, h);
+      for (let i = 0; i < 2400; i++){ g.fillStyle = ir() < 0.5 ? `rgba(150,124,88,${irn(0.012, 0.04)})` : `rgba(255,250,236,${irn(0.02, 0.06)})`; g.beginPath(); g.ellipse(ir() * w, ir() * h, irn(3, 18), irn(2, 11), ir() * 3, 0, TAU); g.fill(); }
+      const band = (y0, y1, c) => { g.fillStyle = c; g.fillRect(0, Y(y1), w, Y(y0) - Y(y1)); };
+      const marble = (y0, y1) => { band(y0, y1, '#bfa48c'); const a = Y(y1), b = Y(y0);
+        for (let i = 0; i < 90; i++){ g.strokeStyle = ir() < 0.55 ? `rgba(96,66,48,${irn(0.12, 0.35)})` : `rgba(240,226,206,${irn(0.15, 0.4)})`; g.lineWidth = irn(0.6, 2.4); g.beginPath(); let x = ir() * w, y = a + ir() * (b - a); g.moveTo(x, y); for (let k = 0; k < 7; k++){ x += irn(-46, 46); y += irn(-10, 10); g.lineTo(x, y); } g.stroke(); }
+        for (let x = 0; x < w; x += X(1.25)){ g.fillStyle = 'rgba(70,46,30,.35)'; g.fillRect(x, a, 2, b - a); } };
+      marble(FL, 3.0); band(3.0, 3.08, '#6e4a2c'); band(3.08, 3.12, '#c9a14a'); band(GF, GF + 0.06, '#c9a14a');
+      const frieze = (y0, y1) => { const a = Y(y1), b = Y(y0), hh = b - a, cy = (a + b) / 2, sw = (x) => cy + Math.sin(x / w * TAU * 4) * hh * 0.2;   // (blue, a running scroll of gold on it, red rosettes in its turns)
+        g.fillStyle = '#3f5f8a'; g.fillRect(0, a, w, hh); g.fillStyle = '#c9a14a'; g.fillRect(0, a, w, 5); g.fillRect(0, b - 5, w, 5); g.fillStyle = '#7a2a22'; g.fillRect(0, a + 6, w, 3); g.fillRect(0, b - 9, w, 3);
+        g.strokeStyle = '#d8b25a'; g.lineWidth = 4; g.beginPath(); for (let x = 0; x <= w; x += 2) x ? g.lineTo(x, sw(x)) : g.moveTo(x, sw(x)); g.stroke();
+        for (let k = 0; k < 8; k++){ const x = (k + 0.25) * w / 8, y = cy - Math.sin((k + 0.25) / 8 * TAU * 4) * hh * 0.12;   // (in the scroll's turns)
+          g.fillStyle = '#a8322a'; g.beginPath(); g.arc(x, y, hh * 0.13, 0, TAU); g.fill(); g.fillStyle = '#ecd393'; g.beginPath(); g.arc(x, y, hh * 0.05, 0, TAU); g.fill(); } };
+      frieze(6.5, GS); frieze(14.2, GC);
+    }, { repeat: [1 / 3.75, 1 / (EN - FL)] }); wallT.offset.y = -FL / (EN - FL);
+    // the nave's ceiling, in one: coffers, cream and gilt, their fields pale blue, a rosette in each; in the middle, over the bimah, the
+    // medallion: the sky, the Star of David, the twelve tribes' rounds about it; a meander round the edge (drawn in metres, u along it)
+    const CW = 11.4 - IN.BW, CD = 10.8, C0 = IN.BW;
+    const ceilT = tex(2048, 1024, (g, w, h) => { g.setTransform(w / CW, 0, 0, h / CD, -C0 * w / CW, CD / 2 * h / CD);
+      g.fillStyle = '#f2e9d6'; g.fillRect(C0, -CD / 2, CW, CD);
+      const ros = (x, y, r, c1, c2) => { for (let k = 0; k < 8; k++){ const a = k * TAU / 8; g.fillStyle = c1; g.beginPath(); g.ellipse(x + Math.cos(a) * r * 0.55, y + Math.sin(a) * r * 0.55, r * 0.45, r * 0.2, a, 0, TAU); g.fill(); } g.fillStyle = c2; g.beginPath(); g.arc(x, y, r * 0.3, 0, TAU); g.fill(); };
+      const cs = 1.35, nU = Math.floor((CW - 0.8) / cs), nV = Math.floor((CD - 0.8) / cs), u0 = C0 + (CW - nU * cs) / 2, v0 = -nV * cs / 2;
+      for (let i = 0; i < nU; i++) for (let j = 0; j < nV; j++){ const ua = u0 + i * cs, va = v0 + j * cs, uc = ua + cs / 2, vc = va + cs / 2;
+        if (Math.hypot(uc, vc) < 3.95) continue;
+        g.fillStyle = '#d6c9ac'; g.fillRect(ua + 0.08, va + 0.08, cs - 0.16, cs - 0.16); g.fillStyle = '#fbf6e8'; g.fillRect(ua + 0.12, va + 0.12, cs - 0.24, cs - 0.24);
+        g.fillStyle = '#a3bcd8'; g.fillRect(ua + 0.22, va + 0.22, cs - 0.44, cs - 0.44); g.strokeStyle = '#c9a14a'; g.lineWidth = 0.025; g.strokeRect(ua + 0.22, va + 0.22, cs - 0.44, cs - 0.44);
+        ros(uc, vc, 0.24, '#c9a14a', '#a8322a'); }
+      g.strokeStyle = '#c9a14a'; g.lineWidth = 0.05; g.strokeRect(C0 + 0.15, -CD / 2 + 0.15, CW - 0.3, CD - 0.3);
+      for (let x = C0 + 0.25; x < C0 + CW - 0.3; x += 0.3){ g.lineWidth = 0.025; g.strokeStyle = '#b48d3c'; for (const y of [-CD / 2 + 0.22, CD / 2 - 0.22]){ g.beginPath(); g.moveTo(x, y - 0.05); g.lineTo(x + 0.15, y - 0.05); g.lineTo(x + 0.15, y + 0.05); g.lineTo(x + 0.3, y + 0.05); g.stroke(); } }   // (a meander, along the long sides)
+      // the medallion
+      const disc = (r, c) => { g.fillStyle = c; g.beginPath(); g.arc(0, 0, r, 0, TAU); g.fill(); }, ring = (r, lw, c) => { g.strokeStyle = c; g.lineWidth = lw; g.beginPath(); g.arc(0, 0, r, 0, TAU); g.stroke(); };
+      disc(3.85, '#fbf6e8'); ring(3.8, 0.08, '#c9a14a'); disc(3.6, '#6f93c2'); ring(3.62, 0.04, '#d8b25a'); ring(3.25, 0.03, '#d8b25a');
+      for (let k = 0; k < 12; k++){ const a = k * TAU / 12 + TAU / 24, x = Math.cos(a) * 2.95, y = Math.sin(a) * 2.95; g.fillStyle = '#c9a14a'; g.beginPath(); g.arc(x, y, 0.36, 0, TAU); g.fill(); g.fillStyle = k % 2 ? '#a8322a' : '#2f4f86'; g.beginPath(); g.arc(x, y, 0.3, 0, TAU); g.fill(); ros(x, y, 0.2, '#ecd393', '#ecd393'); }
+      const tri = (a0, r) => { g.beginPath(); for (let q = 0; q < 3; q++){ const a = a0 + q * TAU / 3; q ? g.lineTo(Math.cos(a) * r, Math.sin(a) * r) : g.moveTo(Math.cos(a) * r, Math.sin(a) * r); } g.closePath(); };
+      g.fillStyle = '#e1c46e'; tri(0, 2.35); g.fill(); tri(Math.PI, 2.35); g.fill(); g.fillStyle = '#4a6fa6'; tri(0, 1.95); g.fill(); tri(Math.PI, 1.95); g.fill();
+      g.strokeStyle = '#f3dc95'; g.lineWidth = 0.04; tri(0, 2.35); g.stroke(); tri(Math.PI, 2.35); g.stroke();
+      disc(0.95, '#f3e8cc'); ring(0.95, 0.05, '#c9a14a'); ros(0, 0, 0.8, '#c9a14a', '#a8322a');
+      for (let i = 0; i < 9000; i++){ g.fillStyle = `rgba(${ir() < 0.5 ? '120,100,70' : '255,255,245'},${irn(0.01, 0.04)})`; g.fillRect(C0 + ir() * CW, -CD / 2 + ir() * CD, irn(0.02, 0.1), irn(0.02, 0.1)); } });
+    // the galleries' soffits and ceilings: small coffers (0.6 m), pale blue, a gilt boss in each (tile 2.4 m)
+    const softT = tex(512, 512, (g, w, h) => { g.fillStyle = '#f3ead6'; g.fillRect(0, 0, w, h); const c = w / 4;
+      for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++){ const x = i * c, y = j * c; g.fillStyle = '#d8ccb0'; g.fillRect(x + 12, y + 12, c - 24, c - 24); g.fillStyle = '#a9c0da'; g.fillRect(x + 18, y + 18, c - 36, c - 36);
+        g.strokeStyle = '#c9a14a'; g.lineWidth = 3; g.strokeRect(x + 18, y + 18, c - 36, c - 36); g.fillStyle = '#c9a14a'; g.beginPath(); g.arc(x + c / 2, y + c / 2, 11, 0, TAU); g.fill(); } }, { repeat: [1 / 2.4, 1 / 2.4] });
+    // the floor: white octagons, a black square where four meet (0.3 m; tile 1.2 m)
+    const floorT = tex(512, 512, (g, w, h) => { g.fillStyle = '#2a2826'; g.fillRect(0, 0, w, h); const c = w / 4, k = c / (2 + Math.SQRT2);
+      for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++){ const x = i * c, y = j * c, t = irn(0.94, 1.02); g.fillStyle = `rgb(${236 * t | 0},${231 * t | 0},${220 * t | 0})`;
+        g.beginPath(); g.moveTo(x + k, y + 1.5); g.lineTo(x + c - k, y + 1.5); g.lineTo(x + c - 1.5, y + k); g.lineTo(x + c - 1.5, y + c - k); g.lineTo(x + c - k, y + c - 1.5); g.lineTo(x + k, y + c - 1.5); g.lineTo(x + 1.5, y + c - k); g.lineTo(x + 1.5, y + k); g.closePath(); g.fill();
+        for (let q = 0; q < 14; q++){ g.fillStyle = `rgba(${ir() < 0.5 ? '160,150,136' : '255,255,250'},${irn(0.05, 0.14)})`; g.beginPath(); g.ellipse(x + c * irn(0.25, 0.75), y + c * irn(0.25, 0.75), irn(3, 16), irn(1, 4), ir() * 3, 0, TAU); g.fill(); } }
+      g.fillStyle = 'rgba(255,255,255,.06)'; for (let i = 0; i <= 4; i++) for (let j = 0; j <= 4; j++){ g.beginPath(); g.moveTo(i * c - k + 3, j * c); g.lineTo(i * c, j * c - k + 3); g.lineTo(i * c + k - 3, j * c); g.lineTo(i * c, j * c + k - 3); g.closePath(); g.fill(); } }, { repeat: [1 / 1.2, 1 / 1.2] });
+    // the ark's platform: chequered marble, white and a dark red-grey (0.5 m; tile 1 m)
+    const platT = tex(256, 256, (g, w, h) => { for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++){ const dark = (i + j) % 2; g.fillStyle = dark ? '#6a4a46' : '#ebe5da'; g.fillRect(i * 128, j * 128, 128, 128);
+        for (let q = 0; q < 16; q++){ g.strokeStyle = dark ? `rgba(200,170,160,${irn(0.1, 0.3)})` : `rgba(120,110,100,${irn(0.08, 0.22)})`; g.lineWidth = irn(0.5, 2); g.beginPath(); let x = i * 128 + ir() * 128, y = j * 128 + ir() * 128; g.moveTo(x, y); for (let s = 0; s < 4; s++){ x += irn(-30, 30); y += irn(-30, 30); g.lineTo(x, y); } g.stroke(); }
+        g.fillStyle = 'rgba(0,0,0,.25)'; g.fillRect(i * 128, j * 128, 128, 2); g.fillRect(i * 128, j * 128, 2, 128); } }, { repeat: [1, 1] });
+    // the galleries' floors: oak boards along them (0.15 m; tile 1.2 m)
+    const plankT = tex(256, 256, (g, w, h) => { const b = h / 8; for (let j = 0; j < 8; j++){ const t = irn(0.85, 1.08); g.fillStyle = `rgb(${150 * t | 0},${108 * t | 0},${68 * t | 0})`; g.fillRect(0, j * b, w, b);
+        for (let q = 0; q < 10; q++){ g.strokeStyle = `rgba(70,44,22,${irn(0.1, 0.3)})`; g.lineWidth = irn(0.5, 1.5); g.beginPath(); const y = j * b + ir() * b; g.moveTo(0, y); for (let x = 0; x <= w; x += 32) g.lineTo(x, y + Math.sin(x * 0.05 + q) * 1.5); g.stroke(); }
+        g.fillStyle = 'rgba(40,24,12,.6)'; g.fillRect(0, j * b, w, 1.5); const x = ir() * w; g.fillRect(x, j * b, 1.5, b); } }, { repeat: [1 / 1.2, 1 / 1.2] });
+    // the columns: scagliola, a warm grey marbling, veined
+    const marbT = tex(512, 512, (g, w, h) => { g.fillStyle = '#c4b19a'; g.fillRect(0, 0, w, h);
+      for (let i = 0; i < 40; i++){ const gr = g.createRadialGradient(0, 0, 0, 0, 0, 1); gr.addColorStop(0, `rgba(${ir() < 0.5 ? '150,120,100' : '226,214,196'},${irn(0.2, 0.45)})`); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.save(); g.translate(ir() * w, ir() * h); g.scale(irn(30, 120), irn(30, 90)); g.fillStyle = gr; g.fillRect(-1, -1, 2, 2); g.restore(); }
+      for (let i = 0; i < 70; i++){ g.strokeStyle = ir() < 0.6 ? `rgba(92,70,58,${irn(0.2, 0.5)})` : `rgba(245,236,222,${irn(0.25, 0.5)})`; g.lineWidth = irn(0.6, 2.6); g.beginPath(); let x = ir() * w, y = ir() * h; g.moveTo(x, y); for (let k = 0; k < 9; k++){ x += irn(-30, 30); y += irn(10, 40); g.lineTo(x, y); } g.stroke(); } }, { repeat: [2, 1] });
+    // the lattice on the parapets: thin slats crossing, open between (0.6 m by 0.4)
+    const latT = tex(256, 160, (g, w, h) => { g.clearRect(0, 0, w, h); g.strokeStyle = '#3a1a12'; g.lineWidth = 7;
+      for (let x = -h; x < w + h; x += 32){ g.beginPath(); g.moveTo(x, 0); g.lineTo(x + h, h); g.stroke(); g.beginPath(); g.moveTo(x + h, 0); g.lineTo(x, h); g.stroke(); }
+      g.fillStyle = '#3a1a12'; g.fillRect(0, 0, w, 10); g.fillRect(0, h - 10, w, 10); g.strokeStyle = '#c9a14a'; g.lineWidth = 2; g.beginPath(); g.moveTo(0, 11); g.lineTo(w, 11); g.stroke(); }, { repeat: [1 / 0.6, 1 / 0.4] });
+    // the parochet: velvet, near black-blue; a crown in gold, "Crown of the Torah" under it; a gold border; the valance over it, fringed
+    const parocT = tex(512, 768, (g, w, h) => { g.fillStyle = '#121a33'; g.fillRect(0, 0, w, h);
+      for (let i = 0; i < 4000; i++){ g.fillStyle = `rgba(${ir() < 0.5 ? '0,0,0' : '70,90,140'},${irn(0.03, 0.1)})`; g.fillRect(ir() * w, ir() * h, irn(1, 3), irn(4, 18)); }
+      const vh = h * 0.13, gold = '#d6b058'; g.fillStyle = '#0d1428'; g.fillRect(0, 0, w, vh); g.fillStyle = gold; g.fillRect(0, vh - 10, w, 6); g.fillRect(0, 6, w, 5);
+      for (let x = 2; x < w; x += 7){ g.fillRect(x, vh - 4, 3, 22); }   // (the valance's fringe)
+      for (let k = 0; k < 6; k++){ const cx = (k + 0.5) * w / 6, cy = vh * 0.5; g.beginPath(); g.arc(cx, cy, 13, 0, TAU); g.lineWidth = 3; g.strokeStyle = gold; g.stroke(); }
+      g.strokeStyle = gold; g.lineWidth = 8; g.strokeRect(22, vh + 30, w - 44, h - vh - 84); g.lineWidth = 2; g.strokeRect(36, vh + 44, w - 72, h - vh - 112);
+      const cx = w / 2, cy = vh + 170; g.fillStyle = gold;   // (the crown: its band, its points, a ball on each, the arches over)
+      g.fillRect(cx - 90, cy, 180, 26); for (let k = 0; k < 5; k++){ const x = cx - 80 + k * 40; g.beginPath(); g.moveTo(x - 16, cy); g.lineTo(x, cy - 52 - (k === 2 ? 14 : 0)); g.lineTo(x + 16, cy); g.closePath(); g.fill(); g.beginPath(); g.arc(x, cy - 58 - (k === 2 ? 14 : 0), 8, 0, TAU); g.fill(); }
+      g.lineWidth = 6; g.strokeStyle = gold; g.beginPath(); g.ellipse(cx, cy, 90, 60, 0, Math.PI, TAU); g.stroke(); g.fillStyle = '#8a2c24'; for (let k = 0; k < 4; k++){ g.beginPath(); g.arc(cx - 60 + k * 40, cy + 13, 6, 0, TAU); g.fill(); }
+      g.fillStyle = gold; g.font = `bold 64px "Times New Roman", "Arial Hebrew", serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('כתר תורה', cx, cy + 90);
+      for (const sx of [-1, 1]){ g.save(); g.translate(cx + sx * 140, h - 190); for (let q = 0; q < 2; q++){ g.beginPath(); for (let s = 0; s < 3; s++){ const a = -Math.PI / 2 + q * Math.PI + s * TAU / 3; s ? g.lineTo(Math.cos(a) * 34, Math.sin(a) * 34) : g.moveTo(Math.cos(a) * 34, Math.sin(a) * 34); } g.closePath(); g.lineWidth = 5; g.stroke(); } g.restore(); }
+      g.fillStyle = gold; g.fillRect(0, h - 40, w, 6); for (let x = 2; x < w; x += 7) g.fillRect(x, h - 36, 3, 36); });
+    // the words over the ark, gold on blue round its arch: "Know before Whom you stand"
+    // (the strip runs round the arch from its right foot, over the top, to its left, its top outwards: the letters one by one from the right,
+    // spaced out along four fifths of it, as Hebrew reads, a gilt lozenge between the words, their bodies about its middle (the lamed's
+    // stroke up to the gilt); its pixels about square on the band)
+    const inscT = tex(3072, 96, (g, w, h) => { g.fillStyle = '#23406e'; g.fillRect(0, 0, w, h); g.fillStyle = '#c9a14a'; g.fillRect(0, 0, w, 6); g.fillRect(0, h - 6, w, 6);
+      g.fillStyle = '#e4c46c'; g.font = `bold 116px "Times New Roman", "Arial Hebrew", "Noto Serif Hebrew", serif`; g.textAlign = 'center'; g.textBaseline = 'alphabetic';
+      const words = ['דע', 'לפני', 'מי', 'אתה', 'עומד'], cell = 118, gap = 170; let x = (w + words.join('').length * cell + (words.length - 1) * gap) / 2;
+      const lozenge = (cx, r) => { g.beginPath(); g.moveTo(cx, h / 2 - r); g.lineTo(cx + r * 0.7, h / 2); g.lineTo(cx, h / 2 + r); g.lineTo(cx - r * 0.7, h / 2); g.closePath(); g.fill(); };
+      words.forEach((wd, k) => { for (const ch of wd){ g.fillText(ch, x - cell / 2, h / 2 + 26); x -= cell; } if (k < words.length - 1){ lozenge(x - gap / 2, 13); x -= gap; } });
+      for (const cx of [60, w - 60]){ g.beginPath(); g.arc(cx, h / 2, 14, 0, TAU); g.fill(); } }, { repeat: [1, 1] });
+    // the Tablets of the Law, white marble, their ten letters in gold (the outline's own measures: 1 m by 0.85)
+    const tabT = tex(256, 224, (g, w, h) => { g.fillStyle = '#efe9dd'; g.fillRect(0, 0, w, h); g.fillStyle = 'rgba(150,140,120,.25)'; for (let i = 0; i < 30; i++){ g.fillRect(ir() * w, ir() * h, irn(4, 30), 1); }
+      g.fillStyle = '#b8892e'; g.font = `bold 30px "Times New Roman", "Arial Hebrew", serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
+      'אבגדה'.split('').forEach((c, k) => g.fillText(c, w * 0.74, h * (0.36 + k * 0.125))); 'וזחטי'.split('').forEach((c, k) => g.fillText(c, w * 0.26, h * (0.36 + k * 0.125))); }, { repeat: [1, 1 / 0.85] }); tabT.offset.x = 0.5;
+    // the niche behind the ark: the sky, deep blue, little gold stars (tile 1.2 m)
+    const nicheT = tex(256, 256, (g, w, h) => { g.fillStyle = '#1c2e58'; g.fillRect(0, 0, w, h); g.fillStyle = '#e0bd62';
+      for (let i = 0; i < 26; i++){ const x = ir() * w, y = ir() * h, r = irn(2, 5); g.beginPath(); for (let q = 0; q < 12; q++){ const a = q * TAU / 12, rr = q % 2 ? r * 0.45 : r; q ? g.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr) : g.moveTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); } g.closePath(); g.fill(); } }, { repeat: [1 / 1.2, 1 / 1.2] });
+    const velT = tex(64, 64, (g, w, h) => { g.fillStyle = '#741522'; g.fillRect(0, 0, w, h); for (let i = 0; i < 400; i++){ g.fillStyle = `rgba(${ir() < 0.5 ? '30,0,6' : '200,80,90'},${irn(0.04, 0.12)})`; g.fillRect(ir() * w, ir() * h, 1, irn(2, 6)); } }, { repeat: [2, 2] });
+    // and what the polished things mirror: the hall round them, cream, its coloured windows, its lamps
+    const envIn = tex(512, 256, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#e9dcc0'); gr.addColorStop(0.3, '#d9c8a6'); gr.addColorStop(0.5, '#b8a483'); gr.addColorStop(0.55, '#6a5848'); gr.addColorStop(1, '#4a4038'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+      for (let x = 8; x < w; x += 22){ const c = ['#6d8fd0', '#d8a040', '#c04a3a', '#89b0e0'][(x / 22 | 0) % 4]; g.fillStyle = c; g.fillRect(x, h * 0.3, 9, h * 0.13); g.fillRect(x, h * 0.12, 8, h * 0.1); }
+      for (let k = 0; k < 14; k++){ const x = ir() * w, y = h * irn(0.15, 0.4), gr2 = g.createRadialGradient(x, y, 0, x, y, 10); gr2.addColorStop(0, 'rgba(255,236,190,1)'); gr2.addColorStop(1, 'rgba(255,220,160,0)'); g.fillStyle = gr2; g.fillRect(x - 10, y - 10, 20, 20); } });
+    envIn.mapping = THREE.EquirectangularReflectionMapping;
+
+    // ---- how it is lit (see the header): the day's light come in (from the sky's, through coloured glass), a little less under the galleries
+    // and low down; the lamps (SL.P: points, x y z and power; SL.S: rows of lamps along x, at y and z, from x0 to x1, SL.SP their power a
+    // metre), each soft, turned to them or not; in place of the light of the yard's sky, which does not come in. The sun as everywhere
+    const SL = SYN.SL = { day: { value: new THREE.Color() }, lampC: { value: new THREE.Color() }, envK: { value: 1 }, P: { value: [] }, S: { value: [] }, SP: { value: [] } };
+    const W4 = (u, y, v, p) => new THREE.Vector4(CX + u, y, CZ + v, p);
+    SL.P.value = [W4(0, 10.4, 0, 190), W4(-8.0, 9.7, 0, 90), W4(8.0, 9.7, 0, 90), W4(-14.2, 5.6, 0, 45), W4(15.8, 5.9, 0, 14)];
+    SL.S.value = [[5.3, WI - 0.3], [5.3, -(WI - 0.3)], [11.3, WI - 0.3], [11.3, -(WI - 0.3)]].map(([y, v]) => new THREE.Vector4(y, CZ + v, CX - 13.6, CX + 13.6)); SL.SP.value = [2.4, 2.4, 2.0, 2.0];
+    const synLit = (mat) => shaderChain(mat, 'synLit', (sh) => {
+      Object.assign(sh.uniforms, { uSynDay: SL.day, uSynLampC: SL.lampC, uSynEnvK: SL.envK, uSynP: SL.P, uSynS: SL.S, uSynSP: SL.SP });
+      sh.vertexShader = 'varying vec3 vSynW;\n' + sh.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
+  { vec4 sw = vec4(transformed, 1.0);
+  #ifdef USE_INSTANCING
+    sw = instanceMatrix * sw;
+  #endif
+    vSynW = (modelMatrix * sw).xyz; }`);
+      sh.fragmentShader = 'uniform vec3 uSynDay; uniform vec3 uSynLampC; uniform float uSynEnvK; uniform vec4 uSynP[5]; uniform vec4 uSynS[4]; uniform float uSynSP[4]; varying vec3 vSynW;\n' + sh.fragmentShader.replace('#include <lights_fragment_end>', `
+  #if defined( RE_IndirectDiffuse )
+  { vec3 nW = normalize(inverseTransformDirection(normal, viewMatrix)), w = vSynW; float lu = w.x - (${fx(CX)}), lv = abs(w.z - (${fx(CZ)}));
+    float gal = max(smoothstep(6.4, 7.4, lv), smoothstep(12.4, 13.4, lu)) * (1.0 - smoothstep(6.9, 7.3, w.y));
+    float occ = (1.0 - 0.45 * gal) * (0.8 + 0.2 * smoothstep(1.8, 4.5, w.y));
+    vec3 lamp = vec3(0.0);
+    for (int k = 0; k < 5; k++){ vec3 d = uSynP[k].xyz - w; float d2 = dot(d, d); lamp += uSynP[k].w * (0.3 + 0.7 * max(dot(nW, d * inversesqrt(d2)), 0.0)) / (d2 + 2.0); }
+    for (int k = 0; k < 4; k++){ vec4 S = uSynS[k]; vec2 q = vec2(S.x - w.y, S.y - w.z); float r = sqrt(dot(q, q) + 0.4), a = atan((S.w - w.x) / r) - atan((S.z - w.x) / r);
+      vec3 l = normalize(vec3(clamp(w.x, S.z, S.w) - w.x, q.x, q.y)); lamp += uSynSP[k] * a / r * (0.3 + 0.7 * max(dot(nW, l), 0.0)); }
+    irradiance = uSynDay * (0.78 + 0.22 * nW.y) * occ + uSynLampC * lamp;
+    iblIrradiance = vec3(0.0);
+  }
+  #endif
+  #if defined( RE_IndirectSpecular )
+  radiance *= uSynEnvK;
+  #endif
+  #ifdef USE_CLEARCOAT
+  clearcoatRadiance *= uSynEnvK;
+  #endif
+  #include <lights_fragment_end>`); });
+    const M = (o) => synLit(new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, fog: false, ...o }));
+    const wallM = M({ map: wallT, roughness: 0.92 }), plainM = M({ map: plasterT, color: 0xfff4e2, roughness: 0.88 }), ceilM = M({ map: ceilT, roughness: 0.9 }), softM = M({ map: softT, roughness: 0.9 }),
+      floorM = M({ map: floorT, roughness: 0.3, envMap: envIn, envMapIntensity: 0.55 }), platM = M({ map: platT, roughness: 0.28, envMap: envIn, envMapIntensity: 0.55 }), plankM = M({ map: plankT, roughness: 0.6, envMap: envIn, envMapIntensity: 0.25 }),
+      marbM = M({ map: marbT, roughness: 0.26, envMap: envIn, envMapIntensity: 0.7 }), goldM = M({ color: 0xd9ad55, metalness: 0.9, roughness: 0.3, envMap: envIn, envMapIntensity: 1.0 }),
+      woodM = M({ map: woodT, color: 0xc4a48c, roughness: 0.55, envMap: envIn, envMapIntensity: 0.35 }), 
+      latM = M({ map: latT, alphaTest: 0.5, roughness: 0.7 }), velM = M({ map: velT, roughness: 0.95 }), parocM = M({ map: parocT, roughness: 0.85 }), tabM = M({ map: tabT, roughness: 0.4 }),
+      nicheM = M({ map: nicheT, roughness: 0.8 }), inscM = M({ map: inscT, roughness: 0.5 });
+    const arkM = synLit(new THREE.MeshPhysicalMaterial({ map: woodT, color: 0xb08a80, roughness: 0.42, clearcoat: 0.8, clearcoatRoughness: 0.18, envMap: envIn, envMapIntensity: 0.6, side: THREE.DoubleSide, fog: false }));
+    const parM = synLit(new THREE.MeshPhysicalMaterial({ map: woodT, color: 0x9a6458, roughness: 0.45, clearcoat: 0.6, clearcoatRoughness: 0.22, envMap: envIn, envMapIntensity: 0.55, side: THREE.DoubleSide, fog: false }));   // (the galleries' fronts: the same mahogany, a shade deeper)
+    const bulbM = new THREE.MeshBasicMaterial({ color: 0xfff0d0, fog: false }), globeM = new THREE.MeshBasicMaterial({ color: 0xfff4e4, fog: false }), redM = new THREE.MeshBasicMaterial({ color: 0xff2a10, fog: false });
+    // the glass again, seen from in here: its colours the light come through it (the sky's; the sun's, more, in the windows it shines on);
+    // its stone lit as the rest of the inside is
+    const GI = { sky: { value: new THREE.Color() }, sun: { value: new THREE.Color() }, dir: { value: new V3() } };
+    const glassM = synLit(new THREE.MeshStandardMaterial({ map: atlas, alphaTest: 0.5, roughness: 0.7, side: THREE.DoubleSide, fog: false }));
+    shaderChain(glassM, 'synGlassIn', (sh) => { Object.assign(sh.uniforms, { uGlassMask: { value: glassMask }, uGSky: GI.sky, uGSun: GI.sun, uGDir: GI.dir });
+      sh.fragmentShader = 'uniform sampler2D uGlassMask; uniform vec3 uGSky; uniform vec3 uGSun; uniform vec3 uGDir;\n' + sh.fragmentShader
+        .replace('#include <map_fragment>', `#include <map_fragment>
+  float gm = texture2D(uGlassMask, vMapUv).r; vec3 glassCol = diffuseColor.rgb * diffuseColor.rgb; diffuseColor.rgb *= 1.0 - 0.97 * gm;`)
+        .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+  { vec3 nO = -normalize(inverseTransformDirection(normal, viewMatrix)); totalEmissiveRadiance += glassCol * gm * (uGSky + uGSun * pow(max(dot(nO, uGDir), 0.0), 1.5)); }`); });
+
+    // ---- the shell: the walls' inner faces, each window cut in them where it is cut outside (HOLES), a reveal out to its glass, the glass
+    // again on this side, a moulded frame and a sill round it; the ark's niche in the back's middle bay; the doorway through the front
+    const tOn = (f, u, v) => { const [u0, v0] = f.L(0); return (u - u0) * f.nv - (v - v0) * f.nu; };
+    const holesOn = (f, L, y1, keep = () => true) => HOLES.filter(H_ => H_[5] && H_[2] * -f.nu + H_[3] * -f.nv > 0.9).map(H_ => ({ t: tOn(f, H_[0], H_[1]), ol: H_[4], m: H_[5] }))
+      .filter(o => Math.abs(o.t) < L / 2 && o.m.y0 > FL && o.m.y0 + o.m.h < y1 && keep(o));
+    const reveal = (f, B, t, ol, d1, sill = true) => { for (let k = 0; k < ol.length; k++){ if (!sill && k === ol.length - 1) continue; const [x1, y1] = ol[k], [x2, y2] = ol[(k + 1) % ol.length], L = Math.hypot(x2 - x1, y2 - y1);
+      poly(B, [f.at(t + x1, y1, 0), f.at(t + x2, y2, 0), f.at(t + x2, y2, d1), f.at(t + x1, y1, d1)], [[0, 0], [L, 0], [L, -d1], [0, -d1]]); } };
+    const glassIn = (f, t, y0, y1, dAt = null) => { const [u0, v0] = f.L(0);   // (dAt: set at that depth instead, from the face)
+      const p = PICS.find(p => p.nu * -f.nu + p.nv * -f.nv > 0.9 && Math.abs(tOn(f, (p.q[0][0] + p.q[1][0]) / 2 - CX, (p.q[0][2] + p.q[1][2]) / 2 - CZ) - t) < 0.15 && p.y0 < y1 && p.y1 > y0);
+      if (!p) return -0.4; const d = (p.q[0][0] - CX - u0) * f.nu + (p.q[0][2] - CZ - v0) * f.nv, sh = dAt === null ? 0.012 : dAt - d;
+      poly(IGL, p.q.map(q => [q[0] + f.nu * sh, q[1], q[2] + f.nv * sh]), p.uv);
+      return d; };   // (the glass's depth behind the face)
+    const windowIn = (f, o, B = IPL) => { const { t, ol, m } = o, dg = glassIn(f, t, m.y0, m.y0 + m.h);
+      reveal(f, B, t, off(ol, -0.012), dg + 0.006);
+      if (m.rise){ const so = segPts(m.w, m.h, m.rise, 0.16), si = segPts(m.w, m.h, m.rise, 0); f.ext(IPL, shp([[-m.w / 2 - 0.16, 0], ...so, [m.w / 2 + 0.16, 0], [m.w / 2, 0], ...si.reverse(), [-m.w / 2, 0]]), t, m.y0, 0, 0.04); }
+      else archFrame(f, IPL, t, m.y0, m.w, m.h, 0.5, 0.16, 0.04, 0);
+      f.box(IPL, t - m.w / 2 - 0.14, t + m.w / 2 + 0.14, m.y0 - 0.08, m.y0, 0, 0.11); };
+    const wallIn = (f, L, y1, holes, notch, cut = []) => { let outl = [[-L / 2, FL], [L / 2, FL], [L / 2, y1], [-L / 2, y1]];
+      if (notch){ const up = notch.filter(([, y]) => y > FL + 0.01); outl = [[-L / 2, FL], [up[0][0], FL], ...up, [up[up.length - 1][0], FL], [L / 2, FL], [L / 2, y1], [-L / 2, y1]]; }
+      const sh = shp(outl); for (const o of holes) sh.holes.push(new THREE.Path(o.ol.map(([x, y]) => V2(o.t + x, y))));
+      for (const c of cut) sh.holes.push(new THREE.Path(c.map(([x, y]) => V2(x, y))));
+      f.geo(IWL, new THREE.ShapeGeometry(sh, 12), 0, 0, 0); for (const o of holes) windowIn(f, o); };
+    { const fS = face(0, WI, 0, -1), fN = face(0, -WI, 0, 1), fB = face(-UI, 0, 1, 0), fF = face(UI, 0, -1, 0);
+      wallIn(fS, 2 * UI, GC, holesOn(fS, 2 * UI, GC)); wallIn(fN, 2 * UI, GC, holesOn(fN, 2 * UI, GC));
+      // (the piers between the windows: a sunk strip in each, lined in gilt, a boss at either end, under the galleries and up in them)
+      for (const f of [fS, fN]) for (const u of IN.PIERS) for (const [y0, y1] of [[3.4, 6.3], [8.9, 13.9]]){ const t = tOn(f, u, 0);
+        f.box(IPL, t - 0.32, t + 0.32, y0, y1, 0, 0.02); for (const [a, b, c, d] of [[-0.27, 0.27, 0.05, 0.08], [-0.27, 0.27, y1 - y0 - 0.08, y1 - y0 - 0.05], [-0.27, -0.24, 0.08, y1 - y0 - 0.08], [0.24, 0.27, 0.08, y1 - y0 - 0.08]]) f.box(IGD, t + a, t + b, y0 + c, y0 + d, 0.02, 0.03, true, false);
+        for (const y of [y0 + 0.45, y1 - 0.45]){ f.geo(IGD, new THREE.SphereGeometry(0.07, 10, 6).scale(1, 1, 0.5), t, y, 0.03); f.geo(IRD, new THREE.SphereGeometry(0.028, 8, 6), t, y, 0.062); } }
+      const NW = IN.NW, NS = IN.NS, ND = IN.ND, niche = [[-NW, PT], ...archPts(2 * NW, NS, 0.5, 0), [NW, PT]];   // (the niche: its half-width, where its arch springs, how far back)
+      wallIn(fB, 2 * WI, EN, holesOn(fB, 2 * WI, EN, o => Math.abs(o.t) > NW), null, [niche]);
+      const D = DOORWAY[0];
+      wallIn(fF, 2 * WI, GC, holesOn(fF, 2 * WI, GC, o => Math.abs(o.t) < 5.6), D[4]);
+      reveal(fF, IPL, 0, D[4], -(D[0] - UI), false); flat(IFL, rect(UI, D[0] - 0.02, -1.25, 1.25), FL, 1);   // (the doorway, through to the portal's landing, which begins 2 cm inside its face)
+      archFrame(fF, IPL, 0, FL, 2 * SYN.door.r, SYN.door.ys + SYN.door.r - FL, 0.5, 0.24, 0.06, 0);
+      // the niche: its floor the platform's, its sides, its arch's soffit; its back the sky, blue and starred, the window over the ark in it;
+      // a gilt frame round it, the words round its arch, pilasters either side
+      flat(IPT, rect(-ND, -UI, -NW, NW), PT, 1);
+      for (const s of [-1, 1]) wall(IPL, -ND, s * NW, -UI, s * NW, PT, NS);
+      for (let i = 0; i < 28; i++){ const a0 = Math.PI * i / 28, a1 = Math.PI * (i + 1) / 28, p = (a, u) => P(u, NS + NW * Math.sin(a), NW * Math.cos(a)), n = (a) => [0, -Math.sin(a), -Math.cos(a)];
+        quadN(IPL, [p(a0, -ND), p(a1, -ND), p(a1, -UI), p(a0, -UI)], [n(a0), n(a1), n(a1), n(a0)], [[a0 * NW, 0], [a1 * NW, 0], [a1 * NW, 0.85], [a0 * NW, 0.85]]); }
+      const fNB = face(-ND, 0, 1, 0), nh = holesOn(fB, 2 * NW, 15, o => Math.abs(o.t) < NW && o.m.y0 > 8);
+      { const sh = shp(niche); for (const o of nh) sh.holes.push(new THREE.Path(o.ol.map(([x, y]) => V2(o.t + x, y)))); fNB.geo(INI, new THREE.ShapeGeometry(sh, 16), 0, 0, 0);
+        for (const o of nh){ glassIn(fNB, o.t, o.m.y0, o.m.y0 + o.m.h, -0.012); archFrame(fNB, IPL, o.t, o.m.y0, o.m.w, o.m.h, 0.5, 0.2, 0.05, 0); archFrame(fNB, IGD, o.t, o.m.y0, o.m.w + 0.42, o.m.h + 0.21, 0.5, 0.07, 0.07, 0); } }   // (its glass set in the niche's back, close: behind that, the cornice outside runs on behind the middle bay)
+      archFrame(fB, IGD, 0, PT, 2 * NW, NS + NW - PT, 0.5, 0.1, 0.05, 0);
+      for (let i = 0; i < 48; i++){ const a0 = Math.PI * i / 48, a1 = Math.PI * (i + 1) / 48, r0 = NW + 0.12, r1 = NW + 0.5, p = (a, r) => fB.at(r * Math.cos(a), NS + r * Math.sin(a), 0.012);
+        poly(IIN, [p(a0, r0), p(a1, r0), p(a1, r1), p(a0, r1)], [[1 - a0 / Math.PI, 0], [1 - a1 / Math.PI, 0], [1 - a1 / Math.PI, 1], [1 - a0 / Math.PI, 1]]); }
+      for (let i = 0; i < 48; i++){ const a0 = Math.PI * i / 48, a1 = Math.PI * (i + 1) / 48, p = (a, r, d) => fB.at(r * Math.cos(a), NS + r * Math.sin(a), d);   // (a gilt bead round the words)
+        poly(IGD, [p(a0, NW + 0.5, 0.03), p(a1, NW + 0.5, 0.03), p(a1, NW + 0.57, 0.03), p(a0, NW + 0.57, 0.03)], [[0, 0], [1, 0], [1, 1], [0, 1]]); }
+      for (const s of [-1, 1]){ const t0 = s * 4.0, t1 = s * 4.6; fB.box(IPL, Math.min(t0, t1), Math.max(t0, t1), PT, NS - 0.4, 0, 0.14); fB.box(IGD, Math.min(t0, t1) - 0.04, Math.max(t0, t1) + 0.04, NS - 0.4, NS - 0.1, 0, 0.18); fB.box(IPL, Math.min(t0, t1) - 0.06, Math.max(t0, t1) + 0.06, PT, PT + 0.3, 0, 0.18); } }
+    // the floors: the hall's tiled; the galleries' boards over their soffits, their fronts dark wood, a gilt bead along them
+    flat(IFL, rect(-UI, UI, -WI, WI), FL, 1);
+    for (const s of [-1, 1]){ const r = rect(-UI, CU - 0.12, s > 0 ? CV - 0.12 : -WI, s > 0 ? WI : -(CV - 0.12)); flat(ISO, r, GS, -1); flat(IPK, r, GF, 1);
+      wall(IWD, -UI, s * (CV - 0.12), CU - 0.12, s * (CV - 0.12), GS, GF); bx(IGD, -UI, CU - 0.12, GS, GS + 0.05, s * (CV - 0.16), s * (CV - 0.12)); bx(IGD, -UI, CU - 0.12, GF - 0.05, GF, s * (CV - 0.16), s * (CV - 0.12)); }
+    { const r = rect(CU - 0.12, UI, -WI, WI); flat(ISO, r, GS, -1); flat(IPK, r, GF, 1); wall(IWD, CU - 0.12, -(CV - 0.12), CU - 0.12, CV - 0.12, GS, GF);
+      bx(IGD, CU - 0.16, CU - 0.12, GS, GS + 0.05, -(CV - 0.12), CV - 0.12); bx(IGD, CU - 0.16, CU - 0.12, GF - 0.05, GF, -(CV - 0.12), CV - 0.12); }
+    // the galleries' ceilings; the entablature over the colonnades (and along the back wall); the cove up from it to the nave's ceiling
+    for (const s of [-1, 1]){ flat(ISO, rect(-UI, CU + 0.25, s > 0 ? CV + 0.25 : -WI, s > 0 ? WI : -(CV + 0.25)), GC, -1);
+      bx(IPL, -UI, CU + 0.25, 14.6, EN, s * (CV - 0.25), s * (CV + 0.25)); bx(IPL, -UI, CU + 0.35, EN - 0.12, EN, s * (CV - 0.35), s * (CV + 0.35)); bx(IGD, -UI, CU - 0.25, 14.82, 14.9, s * (CV - 0.27), s * (CV - 0.25)); }
+    flat(ISO, rect(CU + 0.25, UI, -WI, WI), GC, -1);
+    bx(IPL, CU - 0.25, CU + 0.25, 14.6, EN, -(CV - 0.25), CV - 0.25); bx(IPL, CU - 0.35, CU + 0.35, EN - 0.12, EN, -(CV - 0.35), CV - 0.35); bx(IGD, CU - 0.27, CU - 0.25, 14.82, 14.9, -(CV - 0.27), CV - 0.27);
+    // (at the back no cove: the wall over the ark stands up straight to the ceiling from a deep cornice, in front of the gables' piers outside)
+    // (broken over the ark's arch: cut round the band of words, which rises into it to the deep cornice over it, the gilt bead stopping either side)
+    { const RA = IN.NW + 0.57, a0 = Math.asin((14.6 - IN.NS) / RA), arc = [];
+      for (let i = 0; i <= 32; i++){ const a = Math.PI - a0 - (Math.PI - 2 * a0) * i / 32; arc.push([RA * Math.cos(a), IN.NS + RA * Math.sin(a)]); }
+      face(-UI, 0, 1, 0).ext(IPL, shp([[-(CV - 0.25), 14.6], ...arc, [CV - 0.25, 14.6], [CV - 0.25, EN], [-(CV - 0.25), EN]]), 0, 0, 0, 0.25);
+      const vb = Math.sqrt(RA * RA - (14.82 - IN.NS) ** 2) + 0.02; for (const s of [-1, 1]) bx(IGD, -UI + 0.25, -UI + 0.27, 14.82, 14.9, s * vb, s * (CV - 0.27)); }
+    bx(IPL, -UI, IN.BW, 14.98, EN, -(CV - 0.25), CV - 0.25); bx(IGD, IN.BW - 0.02, IN.BW + 0.01, 15.12, 15.18, -(CV - 0.25), CV - 0.25);
+    { const n = 12, R = (k) => { const a = k / n * Math.PI / 2, d = 1.15 * (1 - Math.cos(a)); return [rect(IN.BW, CU - 0.25 - d, -(CV - 0.25 - d), CV - 0.25 - d), EN + 2.0 * Math.sin(a)]; };
+      const nh = (k) => 2 * Math.cos(k / n * Math.PI / 2), ny = (k) => -1.15 * Math.sin(k / n * Math.PI / 2), ce = (IN.BW + CU - 0.25) / 2;
+      for (let k = 0; k < n; k++){ const [o, y0] = R(k), [i, y1] = R(k + 1);
+        for (let e = 0; e < 4; e++){ const a0 = o[e], a1 = o[(e + 1) % 4], b0 = i[e], b1 = i[(e + 1) % 4], L = Math.hypot(a1[0] - a0[0], a1[1] - a0[1]);
+          let ix = -(a1[1] - a0[1]) / L, iz = (a1[0] - a0[0]) / L; if (ix * (ce - (a0[0] + a1[0]) / 2) - iz * (a0[1] + a1[1]) / 2 < 0){ ix = -ix; iz = -iz; }   // (its edge's way in, towards the middle)
+          const back = Math.abs(a0[0] - IN.BW) < 1e-6 && Math.abs(a1[0] - IN.BW) < 1e-6, N0 = back ? [ix, 0, iz] : [ix * nh(k), ny(k), iz * nh(k)], N1 = back ? N0 : [ix * nh(k + 1), ny(k + 1), iz * nh(k + 1)];
+          quadN(IPL, [P(a0[0], y0, a0[1]), P(a1[0], y0, a1[1]), P(b1[0], y1, b1[1]), P(b0[0], y1, b0[1])], [N0, N0, N1, N1], [[0, 0], [L, 0], [L, 0.5], [0, 0.5]]); } }
+      const [top] = R(n); flat(ICE, top, CE, -1, (u, v) => [(u - C0) / CW, (v + CD / 2) / CD]);
+      for (const [rr, y] of [[R(0)[0], EN + 0.02], [top, CE - 0.02]]) band(IGD, off(rr, 0.03), off(rr, -0.03), y, -1); }
+
+    // ---- the columns: two storeys of them, round the nave on three sides; below marbled, on pedestals, gilt bases and capitals; above the
+    // same, slighter, rising from the galleries' fronts
+    const capital = (u, v, y, r0, r1, h) => { put(IGD, lathe([[r0, 0], [r0 + 0.02, 0.04], [r0 + 0.03, h * 0.45], [r1 - 0.02, h * 0.8], [r1, h * 0.86], [r1, h]], 16), u, y, v);
+      for (let k = 0; k < 8; k++){ const a = k * TAU / 8, g = new THREE.SphereGeometry(1, 6, 4); g.scale(0.05, h * 0.36, 0.035); g.rotateY(-a); put(IGD, g, u + Math.cos(a) * (r0 + 0.03), y + h * 0.4, v + Math.sin(a) * (r0 + 0.03)); } };
+    for (const [u, v] of IN.CP){
+      bx(IMB, u - 0.33, u + 0.33, FL, FL + 0.5, v - 0.33, v + 0.33); bx(IMB, u - 0.36, u + 0.36, FL + 0.5, FL + 0.56, v - 0.36, v + 0.36);
+      put(IGD, lathe([[0.31, 0], [0.31, 0.05], [0.27, 0.08], [0.29, 0.12], [0.25, 0.17], [0.235, 0.2]], 16), u, FL + 0.56, v);
+      { const L = GS - 0.5 - (FL + 0.76); put(IMB, lathe([[0.235, 0], [0.238, L * 0.3], [0.225, L * 0.7], [0.215, L]], 16), u, FL + 0.76, v); }
+      capital(u, v, GS - 0.5, 0.215, 0.34, 0.38); bx(IGD, u - 0.37, u + 0.37, GS - 0.12, GS, v - 0.37, v + 0.37);
+      bx(IWD, u - 0.27, u + 0.27, GF, 8.69, v - 0.27, v + 0.27); bx(IGD, u - 0.3, u + 0.3, 8.69, 8.75, v - 0.3, v + 0.3);
+      put(IGD, lathe([[0.25, 0], [0.25, 0.04], [0.21, 0.07], [0.23, 0.1], [0.19, 0.15], [0.185, 0.18]], 16), u, 8.75, v);
+      { const L = 14.15 - 8.93; put(IMB, lathe([[0.185, 0], [0.188, L * 0.3], [0.177, L * 0.7], [0.168, L]], 16), u, 8.93, v); }
+      capital(u, v, 14.15, 0.168, 0.28, 0.4); bx(IGD, u - 0.31, u + 0.31, 14.52, 14.6, v - 0.31, v + 0.31); }
+    // the galleries' fronts: the panelling, a handrail on it, the lattice over that, a rail over the lattice
+    for (const s of [-1, 1]){ bx(IPR, -UI, CU, GF, 8.65, s * 6.66, s * 6.84); bx(IWD, -UI, CU, 8.65, 8.73, s * 6.6, s * 6.9);
+      poly(ILT, [P(-UI, 8.73, s * 6.75), P(CU, 8.73, s * 6.75), P(CU, 9.13, s * 6.75), P(-UI, 9.13, s * 6.75)], [[-UI, 8.73], [CU, 8.73], [CU, 9.13], [-UI, 9.13]]); bx(IWD, -UI, CU, 9.13, 9.18, s * 6.71, s * 6.79); }
+    bx(IPR, CU - 0.09, CU + 0.09, GF, 8.65, -6.84, 6.84); bx(IWD, CU - 0.15, CU + 0.15, 8.65, 8.73, -6.9, 6.9);
+    poly(ILT, [P(CU, 8.73, -6.84), P(CU, 8.73, 6.84), P(CU, 9.13, 6.84), P(CU, 9.13, -6.84)], [[-6.84, 8.73], [6.84, 8.73], [6.84, 9.13], [-6.84, 9.13]]); bx(IWD, CU - 0.04, CU + 0.04, 9.13, 9.18, -6.84, 6.84);
+    // their panelling, on the side to the hall, bay by bay between the columns' pedestals: a moulded base and a frieze rail, a gilt bead on
+    // each; between them a frame of rails and stiles, raised panels in it, a gilt bead round each, and in the middle one, square, the Star of
+    // David carved in mahogany, its two triangles laid one over the other, in a ring. A bay over 3.6 m has two panels either side of it, others one
+    { const starG = [Math.PI / 2, -Math.PI / 2].map(a0 => { const tri = (r) => [0, 1, 2].map(k => V2(Math.cos(a0 + k * TAU / 3) * r, Math.sin(a0 + k * TAU / 3) * r)), sh = new THREE.Shape(tri(0.2));
+          sh.holes.push(new THREE.Path(tri(0.2 - 2 * 0.032))); return new THREE.ExtrudeGeometry(sh, { depth: 0.008, bevelEnabled: true, bevelThickness: 0.007, bevelSize: 0.007, bevelSegments: 3 }); }),
+        ringG = new THREE.TorusGeometry(0.23, 0.014, 8, 56);
+      const raised = (f, t0, t1, y0, y1, d1, ins) => { const o = [[t0, y0], [t1, y0], [t1, y1], [t0, y1]], i = o.map(([t, y]) => [t + (t < (t0 + t1) / 2 ? ins : -ins), y + (y < (y0 + y1) / 2 ? ins : -ins)]);
+        for (let k = 0; k < 4; k++){ const q = [o[k], o[(k + 1) % 4], i[(k + 1) % 4], i[k]]; poly(IPR, q.map(([t, y], j) => f.at(t, y, j < 2 ? 0 : d1)), q); }
+        poly(IPR, i.map(([t, y]) => f.at(t, y, d1)), i); };   // (a panel raised from its frame's opening: bevelled up to its field)
+      const bay = (f, tc, W) => { const t0 = tc - W / 2, t1 = tc + W / 2, yb = GF + 0.155, yt = 8.505, R = 0.07, ST = 0.08, y0 = yb + R, y1 = yt - R, Hp = y1 - y0, n = W > 3.6 ? 2 : 1, ws = (W - 2 * ST - 2 * n * ST - Hp) / (2 * n);
+        f.box(IPR, t0, t1, GF, GF + 0.14, 0, 0.045); f.box(IGD, t0, t1, GF + 0.14, yb, 0, 0.036); f.box(IPR, t0, t1, 8.52, 8.65, 0, 0.035); f.box(IGD, t0, t1, yt, 8.52, 0, 0.032);
+        f.box(IPR, t0, t1, yb, y0, 0, 0.03); f.box(IPR, t0, t1, y1, yt, 0, 0.03);
+        let t = t0; f.box(IPR, t, t + ST, y0, y1, 0, 0.03); t += ST;
+        [...Array(n).fill(ws), Hp, ...Array(n).fill(ws)].forEach((w, k) => { const a = t, b = t + w, g = 0.012;
+          raised(f, a, b, y0, y1, 0.022, 0.05);
+          f.box(IGD, a, b, y0, y0 + g, 0, 0.034); f.box(IGD, a, b, y1 - g, y1, 0, 0.034); f.box(IGD, a, a + g, y0 + g, y1 - g, 0, 0.034); f.box(IGD, b - g, b, y0 + g, y1 - g, 0, 0.034);
+          if (k === n){ const c = (a + b) / 2, cy = (y0 + y1) / 2; f.geo(IAK, starG[0].clone(), c, cy, 0.029); f.geo(IAK, starG[1].clone(), c, cy, 0.035); f.geo(IAK, ringG.clone(), c, cy, 0.022); }   // (carved in the ark's lighter, polished mahogany)
+          t = b; f.box(IPR, t, t + ST, y0, y1, 0, 0.03); t += ST; }); };
+      for (const s of [-1, 1]){ const f = face(0, s * 6.66, 0, -s); let a = -UI;   // (along the sides, from the back wall: the face's t runs along u, its sign with s)
+        for (const u of [...IN.COLS, CU]){ const b = u - 0.27; bay(f, s > 0 ? -(a + b) / 2 : (a + b) / 2, b - a); a = u + 0.27; } }
+      { const f = face(CU - 0.09, 0, -1, 0), vs = [-CV, -2.27, 2.27, CV]; for (let k = 0; k < 3; k++){ const a = vs[k] + 0.27, b = vs[k + 1] - 0.27; bay(f, (a + b) / 2, b - a); } } }   // (across the front: t along v)
+    latT.offset.y = -8.73 / 0.4;
+
+    // ---- the benches up there, in three tiers rising to the walls, facing the nave; along the front, facing the ark. A bench: along ax
+    // (from a0 to a1), its seat's middle at c across, on a floor at y, its sitter looking dir (±1) across; its back, a ledge behind that for
+    // the row behind, its ends
+    const bench = (B, ax, a0, a1, c, y, dir) => { const r = c - dir * 0.21;
+      BX(B, ax, a0 + 0.05, a1 - 0.05, c - 0.21, c + 0.21, y + 0.41, y + 0.45); BX(B, ax, a0 + 0.05, a1 - 0.05, r - 0.03, r + 0.03, y + 0.45, y + 0.96);
+      BX(B, ax, a0 + 0.05, a1 - 0.05, r - dir * 0.03, r - dir * 0.17, y + 0.8, y + 0.83);
+      for (const e of [a0, a1 - 0.06]) BX(B, ax, e, e + 0.06, c + dir * 0.23, r - dir * 0.2, y, y + 1.0); };
+    for (let i = 0; i < 3; i++){ const y = GF + 0.24 * (i + 1);
+      for (const s of [-1, 1]){ const r = rect(-UI, CU - 0.05, s > 0 ? 8.3 + i : -(9.3 + i), s > 0 ? 9.3 + i : -(8.3 + i)); prism(IWD, r, GF, y, false, false); flat(IPK, r, y, 1);
+        for (const [a0, a1] of [[-17.0, -9.4], [-9.2, -1.6], [-1.4, 6.2], [6.4, 12.6]]) bench(IWD, 'u', a0, a1, s * (8.3 + i + 0.5), y, -s); }
+      const r = rect(PU + i, PU + i + 1, -5.6, 5.6); prism(IWD, r, GF, y, false, false); flat(IPK, r, y, 1);
+      for (const [a0, a1] of [[-5.4, -0.4], [0.4, 5.4]]) bench(IWD, 'v', a0, a1, PU + i + 0.5, y, -1); }
+
+    // ---- the vestibule under the front gallery, the partition between it and the hall (its doorway open, the inner doors folded back against
+    // it); the women's stairs either side in halls of their own in the front corners (their own doors in from the street), their doors into
+    // the hall shut, on both floors
+    for (const s of [-1, 1]){ bx(IWL, SU, SU + 0.25, FL, GC, s * 5.6, s * WI); bx(IWL, PU, SU, FL, GS, s * 5.6, s * 5.85); bx(IWL, SU + 0.25, UI, FL, GS, s * 5.6, s * 5.85); bx(IWL, SU + 0.25, UI, GF, GC, s * 5.6, s * 5.85);
+      for (const y of [FL, GF]){ const v = s * SD;   // (a stair's door: its frame, its leaf, its panels, its handle)
+        bx(IPL, SU - 0.07, SU, y, y + 2.95, v - 0.8, v - 0.64); bx(IPL, SU - 0.07, SU, y, y + 2.95, v + 0.64, v + 0.8); bx(IPL, SU - 0.08, SU, y + 2.79, y + 2.97, v - 0.86, v + 0.86);
+        bx(IAK, SU - 0.04, SU, y, y + 2.79, v - 0.64, v + 0.64);
+        for (const [y0, y1] of [[0.25, 1.15], [1.4, 2.55]]) for (const sd of [-1, 1]) bx(IAK, SU - 0.065, SU - 0.04, y + y0, y + y1, v + (sd < 0 ? -0.54 : 0.06), v + (sd < 0 ? -0.06 : 0.54));
+        put(IGD, new THREE.SphereGeometry(0.035, 10, 8), SU - 0.1, y + 1.05, v + 0.5); } }
+    { const f = face(PU, 0, -1, 0), dw = 1.1, ds = 4.4;
+      f.ext(IWL, shp([[-5.6, FL], [-dw, FL], ...archPts(2 * dw, ds, 0.5, 0), [dw, FL], [5.6, FL], [5.6, GS], [-5.6, GS]]), 0, 0, -0.25, 0.25, 12);
+      archFrame(f, IPL, 0, FL, 2 * dw, ds + dw - FL, 0.5, 0.18, 0.05, 0);
+      for (const sd of [-1, 1]){ const v0 = sd * (dw + 0.22), v1 = sd * (2 * dw + 0.22); bx(IAK, PU - 0.11, PU - 0.06, FL, ds - 0.1, v0, v1);
+        for (const [y0, y1] of [[0.3, 1.2], [1.45, 2.4]]) bx(IAK, PU - 0.135, PU - 0.11, FL + y0, FL + y1, Math.min(v0, v1) + 0.12, Math.max(v0, v1) - 0.12); }
+      rod(IGD, L3(15.8, GS, 0), L3(15.8, 6.12, 0), 0.01); put(IGD, lathe([[0, 0], [0.08, 0.02], [0.1, 0.08], [0.05, 0.12]], 12), 15.8, 6.0, 0); put(IGB, new THREE.SphereGeometry(0.2, 16, 12), 15.8, 5.86, 0); }
+
+    // ---- the ark's platform, up four steps between its rails; the bimah, up two steps at either end, railed with turned balusters in little
+    // arcades, a globe lamp on each corner post, its desk under red velvet
+    const baluster = lathe([[0.042, 0], [0.042, 0.04], [0.028, 0.08], [0.048, 0.2], [0.052, 0.28], [0.03, 0.4], [0.024, 0.48], [0.038, 0.53], [0.038, 0.58]], 8);
+    const rail = (ua, va, ub, vb, y, h, arcs) => { const L = Math.hypot(ub - ua, vb - va), n = Math.max(1, Math.round(L / 0.15)), alongU = Math.abs(ub - ua) > Math.abs(vb - va), sp = L / n, hb = h - 0.15 - (arcs ? sp / 2 : 0);
+      for (let i = 0; i < n; i++){ const k = (i + 0.5) / n, u = ua + (ub - ua) * k, v = va + (vb - va) * k; put(IAK, baluster.clone().scale(1, hb / 0.58, 1), u, y + 0.07, v);
+        if (arcs && i < n - 1){ const g = new THREE.TorusGeometry(sp / 2, 0.011, 4, 10, Math.PI); if (!alongU) g.rotateY(Math.PI / 2); put(IAK, g, u + (ub - ua) / n / 2, y + 0.07 + hb, v + (vb - va) / n / 2); } }   // (the little arcades, from baluster to baluster, up under the rail)
+      const box = (y0, y1, w) => alongU ? bx(IAK, Math.min(ua, ub), Math.max(ua, ub), y0, y1, va - w, va + w) : bx(IAK, ua - w, ua + w, y0, y1, Math.min(va, vb), Math.max(va, vb));
+      box(y, y + 0.07, 0.05); box(y + h - 0.08, y + h, 0.07); };
+    const post = (u, v, y, h, ball = true) => { bx(IAK, u - 0.08, u + 0.08, y, y + h, v - 0.08, v + 0.08); bx(IGD, u - 0.095, u + 0.095, y + h, y + h + 0.03, v - 0.095, v + 0.095); if (ball) put(IGD, new THREE.SphereGeometry(0.06, 10, 8), u, y + h + 0.09, v); };
+    { const PLR = rect(-UI, -13.4, -6.6, 6.6); prism(IWD, PLR, FL, PT, false, false); flat(IPT, PLR, PT, 1); bx(IGD, -13.43, -13.39, PT - 0.05, PT - 0.004, -6.61, 6.61);
+      for (let k = 1; k <= 4; k++){ const r = rect(-13.4 + 0.3 * (k - 1), -13.4 + 0.3 * k, -2.5, 2.5), y = PT - 0.17 * k; prism(IWD, r, FL, y, false, false); flat(IPT, r, y, 1); }
+      for (const s of [-1, 1]){ rail(-13.46, s * 2.56, -13.46, s * 6.54, PT, 0.9, false); rail(-UI, s * 6.6, -13.46, s * 6.6, PT, 0.9, false);
+        post(-13.46, s * 2.56, PT, 0.98, false); post(-13.46, s * 6.6, PT, 0.98); } }
+    { const BU = 2.1, BV = 1.7; prism(IWD, rect(-BU, BU, -BV, BV), FL, BT, false, false); flat(IPK, rect(-BU, BU, -BV, BV), BT, 1); bx(IGD, -BU - 0.02, BU + 0.02, BT - 0.05, BT - 0.004, -BV - 0.02, BV + 0.02);
+      for (const s of [-1, 1]) for (const k of [0, 1]){ const a = BU + 0.3 * k, b = BU + 0.3 * (k + 1), r = rect(s > 0 ? a : -b, s > 0 ? b : -a, -0.75, 0.75), y = BT - 0.17 * (k + 1); prism(IWD, r, FL, y, false, false); flat(IPK, r, y, 1); }
+      for (const s of [-1, 1]){ rail(-BU + 0.06, s * (BV - 0.06), BU - 0.06, s * (BV - 0.06), BT, 0.95, true); rail(s * (BU - 0.06), 0.81, s * (BU - 0.06), BV - 0.13, BT, 0.95, true); rail(s * (BU - 0.06), -(BV - 0.13), s * (BU - 0.06), -0.81, BT, 0.95, true);
+        post(s * (BU - 0.06), 0.75, BT, 1.02); post(s * (BU - 0.06), -0.75, BT, 1.02);
+        for (const t of [-1, 1]){ const u = s * (BU - 0.06), v = t * (BV - 0.06); put(IAK, lathe([[0.08, 0], [0.08, 1.0], [0.06, 1.05], [0.05, 1.2], [0.035, 1.3], [0.035, 1.85], [0.06, 1.9], [0.06, 1.96]], 8), u, BT, v);
+          put(IGD, lathe([[0.03, 0], [0.09, 0.03], [0.1, 0.08], [0.06, 0.11]], 12), u, BT + 1.95, v); put(IGB, new THREE.SphereGeometry(0.15, 16, 12), u, BT + 2.18, v); } }
+      bx(IAK, -0.5, 0.5, BT, BT + 0.84, -0.68, 0.68);   // (the desk, its velvet over its sloping top and hanging down its sides, a gold fringe)
+      poly(IVL, [P(-0.56, BT + 1.0, -0.74), P(-0.56, BT + 1.0, 0.74), P(0.56, BT + 0.88, 0.74), P(0.56, BT + 0.88, -0.74)], [[0, 0], [1.5, 0], [1.5, 1.1], [0, 1.1]], 1);
+      for (const [a, b] of [[[-0.56, -0.74], [0.56, -0.74]], [[0.56, -0.74], [0.56, 0.74]], [[0.56, 0.74], [-0.56, 0.74]], [[-0.56, 0.74], [-0.56, -0.74]]]){ const ya = BT + 1.0 - (a[0] + 0.56) / 1.12 * 0.12, yb = BT + 1.0 - (b[0] + 0.56) / 1.12 * 0.12;
+        poly(IVL, [P(a[0], ya, a[1]), P(b[0], yb, b[1]), P(b[0], BT + 0.62, b[1]), P(a[0], BT + 0.62, a[1])], [[0, 0], [1, 0], [1, 0.4], [0, 0.4]]); }
+      bx(IGD, -0.57, 0.57, BT + 0.57, BT + 0.62, -0.75, 0.75); }
+
+    // ---- the pews, facing the ark: each a seat, its back, a desk behind it for the row behind (its shelf, its front), its scrolled ends
+    const pewEnd = (() => { const s = new THREE.Shape(); s.moveTo(-0.36, 0); s.lineTo(0.36, 0); s.lineTo(0.36, 0.88); s.quadraticCurveTo(0.32, 1.04, 0.14, 1.05); s.quadraticCurveTo(0.03, 1.06, 0.0, 0.98);
+      s.lineTo(-0.08, 0.66); s.quadraticCurveTo(-0.2, 0.57, -0.33, 0.62); s.quadraticCurveTo(-0.38, 0.6, -0.36, 0.52); s.lineTo(-0.36, 0); return s; })();
+    const pewEndG = new THREE.ExtrudeGeometry(pewEnd, { depth: 0.06, bevelEnabled: false, curveSegments: 4 });
+    for (const [, , va, vb, u0, n] of IN.PEWS) for (let i = 0; i < n; i++) for (const s of [-1, 1]){ const uc = u0 + 0.95 * i, lo = s > 0 ? va : -vb, hi = s > 0 ? vb : -va;
+      bx(IWD, uc - 0.34, uc + 0.06, FL + 0.42, FL + 0.46, lo + 0.06, hi - 0.06); bx(IWD, uc + 0.06, uc + 0.11, FL + 0.46, FL + 1.0, lo + 0.06, hi - 0.06);
+      bx(IWD, uc + 0.11, uc + 0.35, FL + 0.84, FL + 0.87, lo + 0.06, hi - 0.06); bx(IWD, uc + 0.32, uc + 0.36, FL + 0.55, FL + 0.91, lo + 0.06, hi - 0.06); bx(IWD, uc + 0.11, uc + 0.32, FL + 0.55, FL + 0.58, lo + 0.06, hi - 0.06);
+      bx(IWD, uc - 0.33, uc - 0.3, FL + 0.08, FL + 0.42, lo + 0.06, hi - 0.06);
+      for (const e of [lo, hi - 0.06]) put(IWD, pewEndG.clone(), uc, FL, e); }
+
+    // ---- the ark, in the niche on a dais of two steps: its cabinet of mahogany, the parochet before it; a pair of columns either side on a
+    // pedestal, gilt bases and capitals; over them the entablature and the arched crown, the Star of David in it; the Tablets of the Law on its top
+    const AD = PT + 0.34, extU = (B, s, depth, u, y, v) => { const g = new THREE.ExtrudeGeometry(s, { depth, bevelEnabled: false, curveSegments: 18 }); g.rotateY(Math.PI / 2); put(B, g, u, y, v); };
+    bx(IAK, -IN.ND, -16.3, PT, PT + 0.17, -3.45, 3.45); bx(IAK, -IN.ND, -16.6, PT + 0.17, AD, -3.4, 3.4); bx(IGD, -16.33, -16.29, PT + 0.12, PT + 0.165, -3.46, 3.46);
+    bx(IAK, -IN.ND, -17.15, AD, 7.0, -1.6, 1.6);
+    { const y0 = AD + 0.1, y1 = 7.0, yv = 6.45, N = 56, U = (v, y) => -17.08 + (y < yv ? 0.035 * Math.sin(v * 11) * Math.min(1, (yv - y) / 0.2) : 0.05);
+      for (let i = 0; i < N; i++){ const va = -1.42 + 2.84 * i / N, vb = -1.42 + 2.84 * (i + 1) / N;
+        for (const [ya, yb] of [[y0, yv - 0.2], [yv - 0.2, yv], [yv, y1]]) poly(IPC, [P(U(va, ya), ya, va), P(U(vb, ya), ya, vb), P(U(vb, yb), yb, vb), P(U(va, yb), yb, va)].reverse(),
+          [[(1.42 - va) / 2.84, (ya - y0) / (y1 - y0)], [(1.42 - vb) / 2.84, (ya - y0) / (y1 - y0)], [(1.42 - vb) / 2.84, (yb - y0) / (y1 - y0)], [(1.42 - va) / 2.84, (yb - y0) / (y1 - y0)]].reverse()); } }   // (seen from the hall, +v is on the left)
+    for (const s of [-1, 1]){ bx(IAK, -IN.ND, -17.25, AD, 7.15, s * 1.6, s * 3.0); bx(IAK, -17.25, -16.65, AD, AD + 0.79, s * 1.65, s * 2.95);
+      bx(IGD, -17.28, -16.62, AD + 0.79, AD + 0.85, s * 1.62, s * 2.98); bx(IGD, -17.28, -16.62, AD, AD + 0.06, s * 1.62, s * 2.98);
+      for (const vc of [1.95, 2.65]){ const v = s * vc; put(IGD, lathe([[0.17, 0], [0.17, 0.04], [0.15, 0.07], [0.16, 0.1], [0.135, 0.13]], 14), -16.95, AD + 0.85, v);
+        put(IAK, lathe([[0.135, 0], [0.138, 0.9], [0.12, 6.8 - AD - 0.98]], 14), -16.95, AD + 0.98, v); capital(-16.95, v, 6.8, 0.12, 0.2, 0.35); bx(IGD, -17.17, -16.73, 7.12, 7.17, v - 0.22, v + 0.22); } }
+    bx(IAK, -IN.ND, -16.68, 7.15, 7.42, -3.05, 3.05); bx(IAK, -IN.ND, -16.72, 7.42, 7.62, -3.0, 3.0); bx(IGD, -16.74, -16.7, 7.47, 7.57, -2.95, 2.95);
+    bx(IAK, -IN.ND, -16.5, 7.62, 7.8, -3.2, 3.2); bx(IGD, -16.53, -16.49, 7.74, 7.795, -3.21, 3.21);
+    { const ring = (r0, r1) => { const s = new THREE.Shape(); s.moveTo(r1, 0); s.absarc(0, 0, r1, 0, Math.PI, false); s.lineTo(-r0, 0); s.absarc(0, 0, r0, Math.PI, 0, true); s.lineTo(r1, 0); return s; };
+      const half = (r) => { const s = new THREE.Shape(); s.moveTo(r, 0); s.absarc(0, 0, r, 0, Math.PI, false); s.lineTo(r, 0); return s; };
+      extU(IAK, ring(1.45, 1.75), 0.45, -17.1, 7.8, 0); extU(IAK, half(1.46), 0.05, -17.08, 7.8, 0);
+      { const g = new THREE.TorusGeometry(1.77, 0.035, 6, 36, Math.PI); g.rotateY(Math.PI / 2); put(IGD, g, -16.64, 7.8, 0); }
+      { const g = new THREE.TorusGeometry(1.44, 0.025, 6, 36, Math.PI); g.rotateY(Math.PI / 2); put(IGD, g, -16.64, 7.8, 0); }
+      extU(IGD, star(0.6, 0.62), 0.05, -17.04, 8.5, 0);
+      const tab = (x0, g = 0) => { const s = new THREE.Shape(); s.moveTo(x0 - g, -g); s.lineTo(x0 + 0.48 + g, -g); s.lineTo(x0 + 0.48 + g, 0.6); s.absarc(x0 + 0.24, 0.6, 0.24 + g, 0, Math.PI, false); s.lineTo(x0 - g, -g); return s; };
+      extU(IGD, [tab(-0.49, 0.04)], 0.04, -16.98, 9.57, 0); extU(IGD, [tab(0.01, 0.04)], 0.04, -16.985, 9.57, 0); extU(ITB, [tab(-0.49), tab(0.01)], 0.06, -16.96, 9.57, 0); }   // (the shapes' x seen from the hall to the right: see extU)
+    // the eternal light, red, hanging before the ark; the menorahs either side of it; the lamp standards at the head of the steps
+    rod(IGD, L3(-15.6, CE, 0), L3(-15.6, 7.32, 0), 0.008); for (let k = 0; k < 3; k++){ const a = k * TAU / 3; rod(IGD, L3(-15.6, 7.32, 0), L3(-15.6 + Math.cos(a) * 0.16, 7.05, Math.sin(a) * 0.16), 0.005); }
+    put(IGD, lathe([[0, 0], [0.06, 0.01], [0.13, 0.06], [0.17, 0.15], [0.16, 0.2], [0.175, 0.23]], 16), -15.6, 6.83, 0); put(IGD, lathe([[0.03, 0], [0.03, 0.08], [0.06, 0.12], [0, 0.16]], 8), -15.6, 6.7, 0);
+    put(IRD, new THREE.SphereGeometry(0.085, 14, 10).scale(1, 1.35, 1), -15.6, 7.1, 0);
+    const candle = (u, y, v) => { put(IGD, lathe([[0, 0], [0.035, 0.005], [0.045, 0.03], [0.04, 0.045]], 8), u, y, v); put(IPL, new THREE.CylinderGeometry(0.016, 0.016, 0.1, 8), u, y + 0.09, v); const b = new THREE.SphereGeometry(0.022, 8, 6); b.scale(1, 1.5, 1); put(IBU, b, u, y + 0.17, v); };
+    for (const s of [-1, 1]){ const u = -16.55, v = s * 4.1, yc = PT + 1.78;
+      put(IGD, lathe([[0.3, 0], [0.3, 0.05], [0.18, 0.12], [0.1, 0.2], [0.06, 0.3], [0.04, 0.45], [0.065, 0.5], [0.04, 0.56], [0.035, 1.7], [0.06, 1.74], [0.045, 1.78]], 16), u, PT, v);
+      for (const r of [0.2, 0.4, 0.6]){ const g = new THREE.TorusGeometry(r, 0.02, 6, 24, Math.PI); g.rotateZ(Math.PI); g.rotateY(Math.PI / 2); put(IGD, g, u, yc, v); }
+      for (const dv of [-0.6, -0.4, -0.2, 0, 0.2, 0.4, 0.6]) candle(u, yc, v + dv);
+      put(IGD, lathe([[0.15, 0], [0.15, 0.05], [0.08, 0.11], [0.05, 0.3], [0.035, 0.42], [0.055, 0.47], [0.03, 1.75], [0.05, 1.8], [0.06, 1.85], [0.04, 1.9]], 12), -13.85, PT, s * 2.2);
+      put(IGB, new THREE.SphereGeometry(0.16, 16, 12), -13.85, PT + 2.06, s * 2.2); }
+    // the amud, the cantor's desk, before the ark; the pulpit at the platform's corner; the choir's stalls either side, two rows facing across
+    bx(IAK, -14.8, -14.25, PT, PT + 0.95, -1.8, -1.2);
+    poly(IVL, [P(-14.84, PT + 1.12, -1.84), P(-14.84, PT + 1.12, -1.16), P(-14.21, PT + 1.0, -1.16), P(-14.21, PT + 1.0, -1.84)], [[0, 0], [0.7, 0], [0.7, 0.6], [0, 0.6]], 1);
+    bx(IVL, -14.84, -14.82, PT + 0.75, PT + 1.12, -1.84, -1.16); bx(IGD, -14.86, -14.82, PT + 0.71, PT + 0.76, -1.85, -1.15);
+    put(IAK, new THREE.CylinderGeometry(0.42, 0.36, 1.05, 6), -14.1, PT + 0.525, 3.9); put(IGD, new THREE.CylinderGeometry(0.44, 0.44, 0.04, 6), -14.1, PT + 1.07, 3.9);
+    { const g = new THREE.CylinderGeometry(0.3, 0.3, 0.05, 6); g.rotateZ(0.25); put(IVL, g, -14.1, PT + 1.14, 3.9); }
+    for (const s of [-1, 1]){ const r = rect(-17.0, -14.0, s > 0 ? 5.55 : -6.5, s > 0 ? 6.5 : -5.55); prism(IAK, r, PT, PT + 0.2, false, false); flat(IPT, r, PT + 0.2, 1);
+      bench(IAK, 'u', -16.95, -14.05, s * 5.15, PT, -s); bench(IAK, 'u', -16.95, -14.05, s * 5.98, PT + 0.2, -s);
+      bx(IAK, -16.95, -14.05, PT, PT + 0.82, s * 4.72, s * 4.8); poly(IAK, [P(-16.95, PT + 0.82, s * 4.62), P(-14.05, PT + 0.82, s * 4.62), P(-14.05, PT + 1.0, s * 4.88), P(-16.95, PT + 1.0, s * 4.88)], [[0, 0], [3, 0], [3, 0.3], [0, 0.3]]); }
+
+    // ---- the lamps: the great ring over the bimah, its candle lamps, a smaller ring under it, the Star of David in its middle, a crown over
+    // it, on chains from a rose in the ceiling; the brass chandeliers in tiers over the pews, on long chains; candle sconces on the walls,
+    // under the galleries and up in them
+    { const y0 = 10.4, R = 1.7, y2 = y0 - 0.42, R2 = 1.05, top = y0 + 2.3;
+      put(IGD, new THREE.TorusGeometry(R, 0.05, 8, 96).rotateX(Math.PI / 2), 0, y0, 0); put(IGD, new THREE.TorusGeometry(R + 0.07, 0.02, 6, 96).rotateX(Math.PI / 2), 0, y0 - 0.1, 0);
+      put(IGD, new THREE.TorusGeometry(R - 0.07, 0.02, 6, 96).rotateX(Math.PI / 2), 0, y0 + 0.08, 0); put(IGD, new THREE.TorusGeometry(R2, 0.035, 8, 64).rotateX(Math.PI / 2), 0, y2, 0);
+      for (let i = 0; i < 36; i++){ const a = i * TAU / 36; candle(Math.cos(a) * R, y0 + 0.05, Math.sin(a) * R); }
+      for (let i = 0; i < 18; i++){ const a = (i + 0.5) * TAU / 18; candle(Math.cos(a) * R2, y2 + 0.035, Math.sin(a) * R2); }
+      for (let i = 0; i < 6; i++){ const a = i * TAU / 6; rod(IGD, L3(Math.cos(a) * R2, y2, Math.sin(a) * R2), L3(Math.cos(a) * 0.12, y0 - 0.2, Math.sin(a) * 0.12), 0.012); rod(IGD, L3(Math.cos(a) * R, y0, Math.sin(a) * R), L3(Math.cos(a) * 0.08, top, Math.sin(a) * 0.08), 0.008);
+        rod(IGD, L3(Math.cos(a) * R, y0, Math.sin(a) * R), L3(Math.cos(a) * R2, y2, Math.sin(a) * R2), 0.012); }
+      put(IGD, lathe([[0, 0], [0.1, 0.05], [0.16, 0.2], [0.12, 0.34], [0.05, 0.4], [0.06, 0.6], [0.0, 0.75]], 16), 0, y0 - 0.45, 0);
+      for (const a of [0, Math.PI / 2]){ const g = new THREE.ExtrudeGeometry(star(0.42, 0.62), { depth: 0.03, bevelEnabled: false }); g.translate(0, 0, -0.015); g.rotateY(a); put(IGD, g, 0, y0 + 0.45, 0); }
+      put(IGD, new THREE.TorusGeometry(0.55, 0.025, 6, 48).rotateX(Math.PI / 2), 0, y0 + 0.95, 0);
+      for (let i = 0; i < 12; i++){ const a = i * TAU / 12, g = new THREE.ConeGeometry(0.05, 0.2, 6); put(IGD, g, Math.cos(a) * 0.55, y0 + 1.07, Math.sin(a) * 0.55); }
+      put(IGD, lathe([[0.1, 0], [0.1, 0.06], [0.03, 0.12], [0.03, 0.3]], 12), 0, top - 0.06, 0); rod(IGD, L3(0, top + 0.24, 0), L3(0, CE, 0), 0.015);
+      put(IGD, new THREE.CylinderGeometry(0.55, 0.62, 0.06, 32), 0, CE - 0.03, 0); }
+    const chand = (u, y0) => { put(IGD, lathe([[0, -0.6], [0.07, -0.55], [0.2, -0.36], [0.24, -0.2], [0.2, -0.04], [0.08, 0.06], [0.05, 0.25], [0.085, 0.38], [0.05, 0.5], [0.04, 1.1], [0.075, 1.2], [0.05, 1.35], [0.03, 1.55], [0, 1.6]], 16), u, y0, 0);
+      for (const [r, y, n] of [[0.95, y0 + 0.02, 8], [0.6, y0 + 0.6, 8]]) for (let i = 0; i < n; i++){ const a = (i + (r < 0.9 ? 0.5 : 0)) * TAU / n, c = Math.cos(a), s = Math.sin(a), q = (k, dy) => new V3(u + c * k, y + dy, s * k).add(new V3(CX, 0, CZ));
+        addGeo(IGD, new THREE.TubeGeometry(new THREE.CatmullRomCurve3([q(0.04, 0.12), q(r * 0.3, -0.12), q(r * 0.7, -0.1), q(r, 0.06)]), 14, 0.018, 6)); candle(u + c * r, y + 0.06, s * r); }
+      rod(IGD, L3(u, y0 + 1.6, 0), L3(u, CE, 0), 0.012); put(IGD, new THREE.CylinderGeometry(0.3, 0.34, 0.05, 24), u, CE - 0.025, 0); };
+    chand(-8.0, 9.2); chand(8.0, 9.2);
+    for (const s of [-1, 1]) for (const u of IN.PIERS) for (const y of [5.3, 11.3]){ const w = s * (WI - 0.032);
+      { const g = new THREE.CylinderGeometry(0.1, 0.1, 0.03, 14); g.rotateX(Math.PI / 2); put(IGD, g, u, y, w); }
+      for (const sd of [-1, 1]){ const q = (du, dy, dv) => new V3(CX + u + du, y + dy, CZ + w - s * dv); addGeo(IGD, new THREE.TubeGeometry(new THREE.CatmullRomCurve3([q(0, 0, 0.02), q(sd * 0.08, -0.08, 0.12), q(sd * 0.2, 0.0, 0.25)]), 10, 0.014, 5)); candle(u + sd * 0.2, y + 0.01, w - s * 0.25); } }
+
+    // ---- into the scene: into its own group
+    const mk2 = (B, mat, cast = true) => { if (!B.p.length) return null; const m = mk(B, mat, cast); scene.remove(m); G.add(m); return m; };
+    for (const [B, m, c] of [[IWL, wallM, true], [IPL, plainM, true], [ICE, ceilM, true], [ISO, softM, true], [IFL, floorM, false], [IPT, platM, false], [IPK, plankM, false], [IMB, marbM, true], [IGD, goldM, true],
+      [IWD, woodM, true], [IAK, arkM, true], [IPR, parM, true], [ILT, latM, true], [IVL, velM, true], [IPC, parocM, true], [ITB, tabM, false], [INI, nicheM, true], [IIN, inscM, false], [IGL, glassM, false],
+      [IBU, bulbM, false], [IRD, redM, false], [IGB, globeM, false]]) mk2(B, m, c);
+    G.traverse(o => { o.frustumCulled = false; });   // (each mesh spans the hall: culling them buys nothing)
+    freeCanvases(G);
+    // each frame, while it is shown: its light from the day's and from its lamps (SYN.lit), the bulbs bright with them, the eternal light's flicker
+    const T1 = new THREE.Color(), TINT = new THREE.Color(1.0, 0.94, 0.84), SDIR = sunDir;
+    SYN.tick = (dt, inside) => { G.visible = inside || SYN.door.v > 0.002 || !!SYN.force; if (!G.visible) return;
+      const sunK = env.e > -0.03 ? sun.intensity * Math.max(0, SDIR.y) : 0;
+      SL.day.value.copy(hemi.color).multiplyScalar(hemi.intensity * 1.1).add(T1.copy(sun.color).multiplyScalar(sunK * 0.22)).multiply(TINT);
+      GI.sky.value.copy(hemi.color).multiplyScalar(hemi.intensity * 1.25); GI.sun.value.copy(sun.color).multiplyScalar(sun.intensity * 0.45); GI.dir.value.copy(SDIR);
+      const L = SYN.lit, d = SL.day.value; SL.lampC.value.setRGB(1, 0.74, 0.45).multiplyScalar(L); SL.envK.value = 0.15 + 0.45 * (d.r + d.g + d.b) / 3 + 0.8 * L;
+      bulbM.color.setRGB(1, 0.88, 0.66).multiplyScalar(0.5 + 3.2 * L); globeM.color.setRGB(1, 0.93, 0.82).multiplyScalar(0.6 + 2.2 * L);
+      const tt = clock.elapsedTime; redM.color.setRGB(1.6, 0.22, 0.06).multiplyScalar(0.92 + 0.08 * Math.sin(tt * 7.3) * Math.sin(tt * 3.1));
+      SYN.walkIn(dt, inside); };
+  };
+
+  // ---- going in and out. Three taps on the building (see the listener after the tall house's): the screen goes dark and I am on the
+  // landing before the middle doors (the inside built meanwhile, the first time); they swing open, and in I go, through the vestibule
+  // and a few steps into the hall, to look down it to the bimah and the ark. Out by ↩︎ or Esc (the doors shut behind me), or on foot through
+  // the open doors; up to the women's gallery and down again by the doors at either side of the front. SYN.busy: while that goes on by
+  // itself; SYN.seq: a newer one cancels what an older one still had to do
+  SYN.seq = 0; SYN.busy = false; SYN.inK = 0; SYN.litOut = 0;
+  const said = {}, DOORT = 1.6, later = (s, fn) => { const id = SYN.seq; setTimeout(() => { if (SYN.seq === id) fn(); }, s * 1000); };
+  const inBox = (p) => { const u = p.x - CX, av = Math.abs(p.z - CZ); return p.y < IN.CE && ((u > -IN.UI && u < IN.UI && av < IN.WI) || (u >= IN.UI && u < 19.0 && av < 1.25)); };
+  const ready = () => { if (SYN.built) return; SYN.build(); freeCanvases(SYN.G); compileFor(warmList(SYN.G)); };   // (its pictures to the GPU, its shaders compiling while the doors open)
+  SYN.enter = () => { if (SYN.inside || SYN.busy || !started || mode !== 'walk' || fadeEl.style.opacity === '1') return;
+    const id = ++SYN.seq; SYN.busy = true;
+    fadeThen(() => { if (id !== SYN.seq) return; ready();
+      resetBody(); const p = new V3(CX + 20.55, 0, CZ); body.feet = surf(p.x, p.z); p.y = body.feet + 1.6; place(p, Math.PI / 2, 0.06); goTo(p, Math.PI / 2, 0.06, 2.4);   // (held there while they open)
+      later(0.5, () => { SYN.door.target = 1; caption('Inside, as it may have been before July 1941. No photograph of the prayer hall survives; this is pieced together from the synagogues of its time.', 9); });
+      later(2.3, () => { goTo(new V3(CX + 11.2, IN.FL + 1.6, CZ), Math.PI / 2, 0.08, 5.2); body.feet = IN.FL; });
+      later(7.6, () => { SYN.busy = false; syncButtons(); }); }); };
+  SYN.leave = () => { if (!SYN.inside) return false; const id = ++SYN.seq; SYN.busy = true;
+    fadeThen(() => { if (id !== SYN.seq) return; resetBody(); const p = new V3(CX + 19.8, 0, CZ); body.feet = surf(p.x, p.z); p.y = body.feet + 1.6; place(p, -Math.PI / 2, 0.02);   // (on the landing, the steps down before me)
+      SYN.door.v = SYN.door.target = 0; SYN.busy = false; sfx.thunk(0.12); caption('Out into the yard; the doors shut behind me.', 4); });
+    return true; };
+  // the women's stairs: from either door at the front, on either floor, to the other floor's
+  SYN.stairs = (sd) => { const id = ++SYN.seq, up = !SYN.up; SYN.busy = true;
+    fadeThen(() => { if (id !== SYN.seq) return; const y = up ? IN.GF : IN.FL; resetBody(); body.feet = y; place(new V3(CX + IN.SU - 0.9, y + 1.6, CZ + sd * (IN.SD - 0.7)), Math.PI / 2, up ? -0.1 : 0.04);   // (before the door, at the end of the gallery's passage)
+      SYN.busy = false; sfx.step('wood', 1.2);
+      if (up && !said.gal){ said.gal = 1; caption('The women’s gallery. From up here they saw it all: the ark, the bimah, the choir.', 6); } else if (!up) caption('Back down the women’s stairs.', 3); }); };
+  // while I am in it: walking into one of the stairs' doors takes me through it; a word the first time by the bimah, by the ark, up in the gallery
+  let stairT = 0;
+  SYN.walkIn = (dt, inside) => { if (!inside || mode !== 'walk' || tween || SYN.busy){ stairT = 0; return; }
+    const p = camera.position, u = p.x - CX, v = p.z - CZ;
+    if (u > IN.SU - 0.55 && Math.abs(Math.abs(v) - IN.SD) < 0.6 && -Math.sin(cam.yaw) > 0.5){ stairT += dt; if (stairT > 0.5){ stairT = 0; SYN.stairs(Math.sign(v)); return; } } else stairT = 0;
+    if (SYN.up){ if (!said.gal){ said.gal = 1; caption('The women’s gallery. From up here they saw it all: the ark, the bimah, the choir.', 6); } }
+    else if (!said.bimah && Math.abs(u) < 3.6 && Math.abs(v) < 3){ said.bimah = 1; caption('The bimah in the middle of the hall, where the Torah was read aloud. The Choral Synagogue kept it there.', 6); }
+    else if (!said.ark && u < -10.5 && Math.abs(v) < 4.5){ said.ark = 1; caption('The ark, and the choir beside it. The synagogue was famous throughout the city for its cantors and its choir.', 7); } };
+  // every frame (after the camera has moved): in it or not; the doors swinging to where they are bid, shut once I am well away from them
+  // outside; how bright its lamps are (lit whenever its doors are open or I am in it; otherwise in the evenings, as before, for the windows
+  // seen from outside); the eye a little more open in here
+  SYN.update = (dt) => { const p = camera.position, D = SYN.door, was = SYN.inside;
+    SYN.inside = SYN.built && inBox(p); SYN.up = SYN.inside && p.y > 6.5; if (SYN.inside !== was) syncButtons();
+    if (!SYN.inside && !SYN.busy && !SYN.force && D.target > 0 && Math.hypot(p.x - (CX + 19), p.z - CZ) > 9) D.target = 0;
+    const v0 = D.v; D.v += clamp(D.target - D.v, -dt / DOORT, dt / DOORT);
+    if (v0 === 0 && D.v > 0){ sfx.creak(); setTimeout(() => sfx.creak(), 260); } else if (v0 > 0.98 && D.v < v0) sfx.creak(); else if (v0 > 0 && D.v === 0) sfx.thunk(0.12);
+    if (D.g) D.g.forEach((g, i) => { g.rotation.y = D.lv[i].s * 1.52 * smooth(D.v); });
+    const h = TOD * 24, eve = clamp((h - 15) / 0.5) * clamp((23 - h) / 0.75), open = SYN.inside || D.v > 0.01, k = Math.min(1, dt * 1.5);
+    SYN.litOut += (Math.max(eve, open ? 1 : 0) - SYN.litOut) * k;
+    SYN.lit += ((open ? 0.55 + 0.45 * LAMP.k.value : LAMP.k.value * eve) - SYN.lit) * k;
+    SYN.inK += ((SYN.inside ? 1 : 0) - SYN.inK) * Math.min(1, dt * 2);
+    if (SYN.inK > 0.001) renderer.toneMappingExposure *= 1 + 0.35 * SYN.inK;
+    if (SYN.winM) SYN.winM.visible = !SYN.inside;   // (its glass from outside: behind the glass inside, all of it)
+    if (SYN.built) SYN.tick(dt, SYN.inside); };
+  // debug: ?synin[=hall|gallery|ark|door|enter]: built and shown, and stood in it (enter: the doors and the walk in, from the landing)
+  SYN.debugIn = (w) => { if (w === 'enter'){ SYN.enter(); return; } ready(); SYN.force = true;
+    const at = { hall: [11.2, IN.FL, 0, Math.PI / 2, 0.08], gallery: [13.4, IN.GF, 7.6, Math.PI / 2 + 0.25, -0.1], ark: [-9, IN.FL, 0, Math.PI / 2, 0.12], door: [21.5, 0, 0, Math.PI / 2, 0.05] }[w || 'hall'];
+    if (w === 'door') D_open(); if (!at) return; resetBody(); const p = new V3(CX + at[0], 0, CZ + at[2]); body.feet = at[1] || surf(p.x, p.z); p.y = body.feet + 1.6; place(p, at[3], at[4]); };
+  const D_open = () => { SYN.door.target = 1; };
+}
 
 /* ---------- smoke from the chimneys: in 1984 the houses were still heated with wood, from October to the end of March; the stoves were
    lit mostly towards evening (some in the morning), so white smoke rose from this chimney and that one, never all of them at once;
@@ -10562,6 +11158,7 @@ function summonCat(){
   const cp = camera.position, f = new V3(-Math.sin(cam.yaw), 0, -Math.cos(cam.yaw)), R = cat.root;
   if (mode === 'climb'){ cat.force = 'tree'; catEpisode(); caption('Kis-kis-kis… and the cat came up the tree after us.', 5); return; }
   if (body.roof){ caption('Kis-kis-kis… but six flights was too many even for the cat.', 4); return; }   // (it stays below, off the tall house's roof)
+  if (SYN.inside){ caption('Kis-kis-kis… but the cat would not come in.', 4); return; }   // (nor into the synagogue)
   let tgt;
   if (mode === 'window') tgt = new V3(HOME.x + 0.6, 0, BZ + 2.6);
   else {   // a little in front of us, on what we stand on: on our level as the cat would stand there (on a roof, on its snow), up or down the
@@ -12462,6 +13059,7 @@ function goBack(chess = true){ if (!started || fadeEl.style.opacity === '1') ret
     if (desk.f && desk.f !== desk.home) deskView(desk.home); else sitDesk(false); return; }
   if (BIKE.riding){ BIKE.dismount(); return; }   // (off the bike, and back to the door with it)
   if (body.roof && mode === 'walk'){ downFromTheRoof(); return; }   // (down from the tall house's roof)
+  if (SYN.inside && mode === 'walk'){ SYN.leave(); return; }   // (out of the synagogue, into its yard)
   setMode('walk'); }
 addEventListener('keydown', e => {
   if (!started) return;
@@ -12549,6 +13147,7 @@ function jumpOrClimb(){
   if (mode !== 'walk' || body.mantle || body.vy !== 0 || tween) return; body.push = 0;
   const p = camera.position, f = new V3(-Math.sin(cam.yaw), 0, -Math.cos(cam.yaw));
   const L = nearLadder();
+  if (SYN.inside){ body.vy = 5.2; body.fallFrom = body.feet; return; }   // (in the synagogue, a hop only: over no rail, onto no bimah)
   if (L){ body.mantle = { t: 0, dur: 2.6, p0: p.clone(), p1: new V3(L.wallX + L.dir * 0.8, 0, L.z), f0: body.feet, f1: surf(L.wallX + L.dir * 0.8, L.z) }; sfx.step('tar');
     if (!body.roofSaid.ladder){ body.roofSaid.ladder = 1; caption('Someone had left a ladder against the wall. Of course we used it.', 4); } return; }
   for (let d = 0.35; d <= 1.6; d += 0.1){ const x = p.x + f.x * d, z = p.z + f.z * d, top = surf(x, z);
@@ -12618,6 +13217,15 @@ function houseOnRay(ray){ let best = null, bt = Infinity; const o = ray.origin, 
     const t = performance.now() / 1000; taps = taps.filter(x => t - x < 1.2);
     if (houseOnRay(ray.ray) !== E){ taps = []; return; }
     taps.push(t); if (taps.length >= 3){ taps = []; upOnTheRoof(); } }); }
+// three taps on the synagogue (or clicks), from no further than across its yard and the street: its middle doors open, and in (see SYN.enter)
+{ let down = null, taps = []; const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), box = new THREE.Box3(), hit = new V3();
+  renderer.domElement.addEventListener('pointerdown', e => { down = { x: e.clientX, y: e.clientY }; });
+  renderer.domElement.addEventListener('pointerup', e => { if (mode !== 'walk' || tween || body.roof || BIKE.riding || SYN.inside || SYN.busy || !down || pointers.size || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 6) return;
+    ndc.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); ray.setFromCamera(ndc, camera);
+    box.min.set(SYN.cx - 19.7, 0, SYN.cz - 12.25); box.max.set(SYN.cx + 20.6, 23.5, SYN.cz + 12.25);
+    const t = performance.now() / 1000; taps = taps.filter(x => t - x < 1.2);
+    if (!ray.ray.intersectBox(box, hit) || hit.distanceTo(camera.position) > 60){ taps = []; return; }
+    taps.push(t); if (taps.length >= 3){ taps = []; SYN.enter(); } }); }
 function upOnTheRoof(){ const E = tallHouse(); if (!E || !started || fadeEl.style.opacity === '1') return;
   fadeThen(() => { let lx = 0, lz = 1;   // (just over the ridge on the street's side, as near the middle as the chimneys let you, and a step from them)
     for (const [a, b] of [[0, 1], [1.8, 1], [-1.8, 1], [0, -1], [3, 1], [-3, 1], [1.8, -1], [-1.8, -1]]) if (!roofFree(E, a, b) && E.ch.every(([cx, cz]) => Math.max(Math.abs(a - cx), Math.abs(b - cz)) > 1.4)){ lx = a; lz = b; break; }
@@ -12776,10 +13384,10 @@ const sfx = (() => {
     }
     if (now > nextGust){ nextGust = now + 1.5 + Math.random() * 2.5;
       const base = 0.03 + sp.snow * 0.05 + (si === 3 ? 0.035 : 0) + (mode === 'climb' ? 0.05 + perch * 0.03 : 0), g = 0.5 + Math.random();
-      const muff = mode === 'window' ? 0.22 + 0.78 * winOpen.v : 1;
+      const muff = (mode === 'window' ? 0.22 + 0.78 * winOpen.v : 1) * (SYN.inside ? 0.2 : 1);
       windG.gain.setTargetAtTime(base * g * muff, now, 1.2); rustleG.gain.setTargetAtTime(sp.leaf * 0.012 * g * (0.4 + near), now, 1.0);
       windU.value = 0.4 + g * 0.6 + (mode === 'climb' ? 0.4 : 0); }
-    rainG.gain.setTargetAtTime(W.rain * (SP(S).snow > 0.3 ? 0.02 : 0.11) * (mode === 'window' ? 0.25 + 0.75 * winOpen.v : 1), now, 0.8);
+    rainG.gain.setTargetAtTime(W.rain * (SP(S).snow > 0.3 ? 0.02 : 0.11) * (mode === 'window' ? 0.25 + 0.75 * winOpen.v : 1) * (SYN.inside ? 0.25 : 1), now, 0.8);
     if (W.rain > 0.5 && SP(S).snow < 0.3 && Math.random() < 0.15) noiseHit(now, 'bandpass', 2500 + Math.random() * 2500, 0.03 * W.rain, 0.02);
     fireG.gain.setTargetAtTime(fire.on ? 0.06 * Math.max(fire.flameK, fire.emberK * 0.3) * clamp(1 - Math.hypot(camera.position.x - FIRE.x, camera.position.z - FIRE.z) / 30) : 0, now, 0.4);
     if (fire.on && now > nextCrackle){ nextCrackle = now + (0.05 + Math.random() * 0.35) / Math.max(0.15, fire.flameK); noiseHit(now, 'highpass', 2000 + Math.random() * 3000, 0.08 * Math.random(), 0.03); }
@@ -12803,7 +13411,10 @@ const sfx = (() => {
       f.type = 'bandpass'; f.frequency.value = 700; f.Q.value = 5; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.04, t + 0.05); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.45); o.connect(f); f.connect(g); g.connect(amb); o.start(t); o.stop(t + 0.5); noiseHit(t + 0.42, 'bandpass', 2200, 0.08, 0.02); } },
     step(kind, v = 1){ if (!ctx) return; const t = ctx.currentTime;
       if (kind === 'tin'){ tone(t, 120 + Math.random() * 30, 80, 0.07 * v, 0.35, 'triangle'); noiseHit(t, 'bandpass', 900 + Math.random() * 400, 0.06 * v, 0.12); }
-      else if (kind === 'tar') noiseHit(t, 'lowpass', 600, 0.08 * v, 0.07); else noiseHit(t, 'lowpass', 900, 0.1 * v, 0.06); },
+      else if (kind === 'tar') noiseHit(t, 'lowpass', 600, 0.08 * v, 0.07);
+      else if (kind === 'stone'){ noiseHit(t, 'bandpass', 2300 + Math.random() * 700, 0.07 * v, 0.03); noiseHit(t + 0.09, 'bandpass', 1900, 0.012 * v, 0.25); }   // (heels on the tiles, and the hall giving it back)
+      else if (kind === 'wood'){ tone(t, 150 + Math.random() * 25, 95, 0.05 * v, 0.12, 'triangle'); noiseHit(t, 'lowpass', 1100, 0.06 * v, 0.05); }   // (the boards, hollow under them)
+      else noiseHit(t, 'lowpass', 900, 0.1 * v, 0.06); },
     crunch(){ if (!ctx) return; const t = ctx.currentTime; for (let i = 0; i < 4; i++) noiseHit(t + i * 0.035 + Math.random() * 0.02, 'bandpass', 1200 + Math.random() * 1500, 0.07, 0.05); },
     tick(v = 1){ if (ctx) noiseHit(ctx.currentTime, 'bandpass', 4200, 0.035 * v, 0.008); },   // a freewheel's pawl
     bell(){ if (!ctx) return; const t0 = ctx.currentTime, hits = []; let t = t0, dt = 0.024;   // a rotary bicycle bell: the lever spins a wheel and its two loose discs strike the gong
@@ -12923,6 +13534,7 @@ const I18N = {   // English → [Russian, Latvian]
   'Our house': ['Наш дом', 'Mūsu māja'],
   'St. Gertrude’s': ['Церковь Святой Гертруды', 'Ģertrūdes baznīca'],
   'The synagogue': ['Синагога', 'Sinagoga'],
+  'In the synagogue': ['В синагоге', 'Sinagogā'],
   'Our snowman': ['Наш снеговик', 'Mūsu sniegavīrs'],
   'My Orlyonok': ['Мой «Орлёнок»', 'Mans «Orļonoks»'],
   'Roasting chestnuts': ['Печём каштаны', 'Cepam kastaņus'],
@@ -13048,6 +13660,17 @@ const I18N = {   // English → [Russian, Latvian]
   'Six flights up, through the attic and out by the hatch: all of Rīga from the roof of the tall house on Stabu, and our chestnut over the roofs.':
     ['Шесть этажей вверх, через чердак и в люк: с крыши высокого дома на Стабу видна вся Рига, а над крышами — наш каштан.', 'Sešus stāvus augšup, caur bēniņiem un pa lūku ārā: no augstā nama jumta Stabu ielā redzama visa Rīga, un pār jumtiem — mūsu kastanis.'],
   'Kis-kis-kis… but six flights was too many even for the cat.': ['Кис-кис-кис… но шесть этажей — это слишком даже для кота.', 'Kis-kis-kis… bet seši stāvi bija par daudz pat kaķim.'],
+  // the synagogue, inside
+  'Inside, as it may have been before July 1941. No photograph of the prayer hall survives; this is pieced together from the synagogues of its time.':
+    ['Внутри — какой она, может быть, была до июля 1941 года. Ни одной фотографии молельного зала не сохранилось; всё это собрано по синагогам того времени.', 'Iekšā — tāda, kāda tā varēja būt līdz 1941. gada jūlijam. Neviena lūgšanu zāles fotogrāfija nav saglabājusies; tas viss salikts pēc tā laika sinagogām.'],
+  'The women\u2019s gallery. From up here they saw it all: the ark, the bimah, the choir.': ['Женская галерея. Отсюда было видно всё: ковчег, биму, хор.', 'Sieviešu galerija. No šejienes varēja redzēt visu: svēto šķirstu, bimu, kori.'],
+  'The bimah in the middle of the hall, where the Torah was read aloud. The Choral Synagogue kept it there.': ['Бима посреди зала, где читали Тору. Хоральная синагога оставила её в центре.', 'Bima zāles vidū, kur lasīja Toru. Horālā sinagoga to atstāja centrā.'],
+  'The ark, and the choir beside it. The synagogue was famous throughout the city for its cantors and its choir.': ['Ковчег, а рядом с ним — хор. Синагога славилась на весь город своими канторами и хором.', 'Svētais šķirsts un tam blakus koris. Sinagoga bija slavena visā pilsētā ar saviem kantoriem un kori.'],
+  'Back down the women\u2019s stairs.': ['Обратно вниз по женской лестнице.', 'Atpakaļ lejā pa sieviešu kāpnēm.'],
+  'Out into the yard; the doors shut behind me.': ['Наружу, во двор; двери закрылись за мной.', 'Ārā pagalmā; durvis aizvērās man aiz muguras.'],
+  'Kis-kis-kis… but the cat would not come in.': ['Кис-кис-кис… но кот так и не зашёл внутрь.', 'Kis-kis-kis… bet kaķis iekšā nenāca.'],
+  'Stick to walk · drag to look · ⤒ to jump · ↩︎ to go back out': ['Джойстик — идти · тянуть пальцем — смотреть · ⤒ — прыжок · ↩︎ — выйти наружу', 'Kursorsvira — iet · velc ar pirkstu — skatīties · ⤒ — lēkt · ↩︎ — iziet ārā'],
+  'WASD / arrows to walk · drag to look · Space to jump · Esc to go back out': ['WASD / стрелки — идти · тянуть мышью — смотреть · Пробел — прыжок · Esc — выйти наружу', 'WASD / bultiņas — iet · velc ar peli — skatīties · Atstarpe — lēkt · Esc — iziet ārā'],
   'No nearer the edge than this — it is six storeys down.': ['Ближе к краю — ни шагу: внизу шесть этажей.', 'Tuvāk malai — ne soli: lejā ir seši stāvi.'],
   'Back down the stairs, three steps at a time.': ['Обратно вниз по лестнице, через три ступеньки.', 'Atpakaļ lejā pa kāpnēm, pa trim pakāpieniem uzreiz.'],
   'Stick to walk · drag to look · ⤒ to jump · ↩︎ to go back down': ['Джойстик — идти · тянуть пальцем — смотреть · ⤒ — прыжок · ↩︎ — спуститься вниз', 'Kursorsvira — iet · velc ar pirkstu — skatīties · ⤒ — lēkt · ↩︎ — kāpt lejā'],
@@ -13127,13 +13750,13 @@ function syncButtons(){
   const hints = TOUCH ? { walk: 'Stick to walk (push it all the way to run) · drag to look · ⤒ to jump, or clamber onto a roof',
     window: 'Stick to move · drag to look · tap the window to open it, the lamp to switch it, a book to open it', climb: 'Higher / Lower to climb · stick to shuffle along the branch · drag to look', lie: 'Drag to look around · ↩︎ to get up' } : { walk: 'WASD / arrows to walk · drag to look · Shift run · Space jump, or clamber onto the roofs · E at the trunk to climb · F shake the tree · B snowman (in winter)',
     window: 'Drag to look · WASD to move · click the window (F) to open it · the lamp (O) to switch it · the chair (X) to sit at the table', climb: 'W / S or E / Q to climb up and down · A / D to shuffle along the branch · drag to look · F to shake', lie: 'Drag to look around · Esc to get up' };
-  $('hint').textContent = tr(BIKE.riding ? (TOUCH ? 'Stick up to pedal, down to brake, sideways to steer · ⤒ rings the bell · P parks it here · drag to look · ↩︎ to get off at the door' : 'W to pedal · S to brake · A / D to steer · drag to look round · Space rings the bell · P to park it here · Esc to get off at the door') : body.roof && mode === 'walk' ? (TOUCH ? 'Stick to walk · drag to look · ⤒ to jump · ↩︎ to go back down' : 'WASD / arrows to walk · drag to look · Space to jump · Esc to go back down') : hints[mode] || '')
+  $('hint').textContent = tr(BIKE.riding ? (TOUCH ? 'Stick up to pedal, down to brake, sideways to steer · ⤒ rings the bell · P parks it here · drag to look · ↩︎ to get off at the door' : 'W to pedal · S to brake · A / D to steer · drag to look round · Space rings the bell · P to park it here · Esc to get off at the door') : body.roof && mode === 'walk' ? (TOUCH ? 'Stick to walk · drag to look · ⤒ to jump · ↩︎ to go back down' : 'WASD / arrows to walk · drag to look · Space to jump · Esc to go back down') : SYN.inside && mode === 'walk' ? (TOUCH ? 'Stick to walk · drag to look · ⤒ to jump · ↩︎ to go back out' : 'WASD / arrows to walk · drag to look · Space to jump · Esc to go back out') : hints[mode] || '')
     + (ZENIT.carried && !BIKE.riding ? tr(TOUCH ? ' · 📷 raises my Zenit' : ' · Z raises my Zenit') : '');   // (my Zenit with me: how to look through it)
   if (mode === 'window' && desk.on) $('hint').textContent = tr(TOUCH ? 'Drag to look around · tap a thing to look at it · ↩︎ to step back' : 'Drag to look around · click a thing to look at it · Esc to step back') + (ZENIT.carried ? tr(TOUCH ? ' · 📷 raises my Zenit' : ' · Z raises my Zenit') : '');   // (sitting at the table, by the board, at the shelf: nothing to walk with)
   if (ZENIT.up) $('hint').textContent = tr(ZENIT.isB ? (TOUCH ? 'Hold a finger down for as long as the shutter should stay open, and tap again to wind the film on · ‹ › set the speed, the aperture and the focus · ↩︎ to lower the camera' : 'Hold the button (or Space) down for as long as the shutter should stay open, and click again to wind the film on · the wheel (or < >) sets the speed, Shift and the wheel (or - +) the aperture, Alt and the wheel (or [ ]) the focus · Z or Esc to lower the camera')
     : TOUCH ? 'Tap to take the picture, and again to wind the film on · ‹ › set the speed, the aperture and the focus · drag to aim · ↩︎ to lower the camera' : 'Click or Space to take the picture, and again to wind the film on · the wheel (or < >) sets the speed, Shift and the wheel (or - +) the aperture, Alt and the wheel (or [ ]) the focus · drag to aim · Z or Esc to lower the camera');
   document.body.classList.toggle('sit', mode === 'window' && desk.on);   // (sitting: at the table, on the sofa by the board, at the shelf)
-  $('stick').classList.toggle('on', mode === 'walk' || mode === 'window' && !desk.on || mode === 'climb'); $('jumpBtn').classList.toggle('on', mode === 'walk'); $('parkBtn').classList.toggle('on', BIKE.riding); $('backBtn').classList.toggle('on', started && (BIKE.riding || mode !== 'walk' || !!body.roof || ZENIT.up));
+  $('stick').classList.toggle('on', mode === 'walk' || mode === 'window' && !desk.on || mode === 'climb'); $('jumpBtn').classList.toggle('on', mode === 'walk'); $('parkBtn').classList.toggle('on', BIKE.riding); $('backBtn').classList.toggle('on', started && (BIKE.riding || mode !== 'walk' || !!body.roof || SYN.inside || ZENIT.up));
   placeSticks();
 }
 let ctxState = '';
@@ -13302,10 +13925,11 @@ const PHOTOS = (() => { const mem = new Map(); let dbp = null, asked = false;
 // what I wrote under a print, in the language of the moment: what it is of (or where I stood), when, the month
 const SUBJ = { tree: 'Our chestnut', cat: 'The cat', rowan: 'The rowan', house: 'Our house', church: 'St. Gertrude’s', syn: 'The synagogue', snowman: 'Our snowman', bike: 'My Orlyonok',
   fire: 'Roasting chestnuts', chess: 'Dad’s chess set', fig: 'The bather', menorah: 'The menorah', wood: 'The wooden house',
-  room: 'My room', window: 'From my window', climb: 'Up in the chestnut', lie: 'Under the chestnut', roof: 'From the roof', yard: 'Our yard', stabu: 'Stabu iela', town: 'Rīga' };
+  room: 'My room', window: 'From my window', climb: 'Up in the chestnut', lie: 'Under the chestnut', roof: 'From the roof', synin: 'In the synagogue', yard: 'Our yard', stabu: 'Stabu iela', town: 'Rīga' };
 function photoCaption(m){ if (!m) return ''; let k = m.subj || m.place;
   if ((m.place === 'climb' || m.place === 'lie') && (!m.subj || m.subj === 'tree')) k = m.place;
   else if (m.place === 'window' && (!m.subj || ['tree', 'rowan', 'house', 'church', 'syn', 'wood'].includes(m.subj))) k = 'window';
+  else if (m.place === 'synin') k = 'synin';   // (whatever is in the frame in there)
   const when = m.night > 0.6 ? 'at night' : m.day < 0.45 ? (m.tod < 0.5 ? 'at dawn' : 'at dusk') : '', mo = m.mo;
   const date = LANG === 'ru' ? `${MONTHS.ru[mo].toLowerCase()} 1984` : LANG === 'lv' ? `1984. gada ${MONTHS.lv[mo].toLowerCase()}` : `${MONTH[mo]} 1984`;
   return tr(SUBJ[k] || SUBJ.town) + (when ? ', ' + tr(when) : '') + ' · ' + date; }
@@ -13445,7 +14069,7 @@ const ZENIT = (() => {
   // where I was, and what the picture is of: the biggest thing in the frame (and nearer its middle the better), the cat, a snowman, my bike first
   const placeOf = () => { const p = camera.position, b = desk.box; camera.getWorldDirection(F);
     const inRoom = mode === 'window' || (p.x > b[0] - 0.05 && p.x < b[1] + 0.05 && p.y > b[2] && p.y < b[3] && p.z > b[4] && p.z < BZ);
-    return inRoom ? (F.z > 0.55 ? 'window' : 'room') : mode === 'climb' ? 'climb' : mode === 'lie' ? 'lie' : body.roof ? 'roof' : inHome(p.x, p.z) ? 'yard' : p.z > STABU_FRONT - 1 && p.z < STABU_FAR + 1 ? 'stabu' : 'town'; };
+    return inRoom ? (F.z > 0.55 ? 'window' : 'room') : mode === 'climb' ? 'climb' : mode === 'lie' ? 'lie' : body.roof ? 'roof' : SYN.inside ? 'synin' : inHome(p.x, p.z) ? 'yard' : p.z > STABU_FRONT - 1 && p.z < STABU_FAR + 1 ? 'stabu' : 'town'; };
   const describe = () => { const p = camera.position, place = placeOf();
     const L = [['tree', TREE.x, 9, TREE.z, 9, 1], ['rowan', ROWAN.x, 3.4, ROWAN.z, 3.2, 1], ['house', 0, 5.2, BZ - 6, 13, 0.8], ['church', CHURCH_SQ.cx, 22, CHURCH_SQ.cz, 26, 1], ['syn', SYN.cx, 9, SYN.cz, 18, 1],
       ['wood', (WOOD.x0 + WOOD.x1) / 2, 3.5, (WOOD.zb + WOOD.zf) / 2, 9, 0.9]];
@@ -13697,7 +14321,7 @@ function walkStep(dt, mx, mz, sp_){
       const tx = surf(p.x + vx + Math.sign(vx) * 0.3, p.z); if (tx <= lim) p.x += vx; else blockTop = tx;
       const tz = surf(p.x, p.z + vz + Math.sign(vz) * 0.3); if (tz <= lim) p.z += vz; else blockTop = Math.max(blockTop, tz);
       walked = true; bob += dt * sp_ * 2.2;
-      if (blockTop && mz > 0 && body.vy === 0 && (blockTop - body.feet < 2.95 || nearLadder())){ body.push += dt; if (body.push > 0.45) jumpOrClimb(); } else body.push = 0;
+      if (blockTop && mz > 0 && body.vy === 0 && !SYN.inside && (blockTop - body.feet < 2.95 || nearLadder())){ body.push += dt; if (body.push > 0.45) jumpOrClimb(); } else body.push = 0;   // (in the synagogue, nothing to clamber onto)
     } else body.push = 0;
     if (!inHome(p.x, p.z, 0.3)){ if (!onStreet(p.x, p.z, 0.3)){ if (onStreet(ox, p.z, 0.3)) p.x = ox; else if (onStreet(p.x, oz, 0.3)) p.z = oz; else { p.x = ox; p.z = oz; } } }   // (out in the town: the streets and the pavements)
     else if (!inHome(ox, oz, 0.3) && !(p.x > GATE_X0 && p.x < GATE_X1)){ p.x = ox; p.z = oz; }   // (into our yard only through the gateway)
@@ -13835,7 +14459,7 @@ function frame(){
   // snowfall
   const wetSnow = updateWeather(dt, t, sp);
   if (drift){ weatherT -= dt; if (weatherT < 0){ weatherT = rnd(45, 100); weather = pick(['fair', 'fair', 'cloudy', 'rain']); syncButtons(); } }
-  snowMat.opacity = Math.max(sp.snowfall, wetSnow) * 0.9; snowfall.visible = snowMat.opacity > 0.01;
+  snowMat.opacity = Math.max(sp.snowfall, wetSnow) * 0.9; snowfall.visible = snowMat.opacity > 0.01 && !SYN.inside; if (SYN.inside) rain.visible = false;   // (none of it falling in the synagogue)
   if (snowfall.visible){ const cx = camera.position.x, cz = camera.position.z, y0 = Math.max(0, camera.position.y - 15);   // (and the snow, up on a roof, from over our heads too)
     for (let i = 0; i < SNOW_N; i++){ const k = i * 3; snowP[k + 1] -= dt * (0.9 + (i % 5) * 0.12); snowP[k] += (Math.sin(t * 0.7 + i) * 0.3 + wind * 0.8) * dt; snowP[k + 2] += Math.cos(t * 0.5 + i * 1.3) * 0.25 * dt;
       if (snowP[k + 1] < y0 || inBuilding(snowP[k], snowP[k + 1], snowP[k + 2])) snowP[k + 1] = y0 + BH + 3 + rnd(0, 20); else if (snowP[k + 1] > y0 + 34) snowP[k + 1] = y0 + rnd(0, 34); if (snowP[k] - cx > 40) snowP[k] -= 80; else if (snowP[k] - cx < -40) snowP[k] += 80; if (snowP[k + 2] - cz > 40) snowP[k + 2] -= 80; else if (snowP[k + 2] - cz < -40) snowP[k + 2] += 80; }
@@ -13905,6 +14529,7 @@ function frame(){
     for (const o of scene.children) if (!o.isLight && o !== cat.root && o !== window.__studioP) o.visible = false;
     scene.background = new THREE.Color('#77756f'); scene.fog.density = 0; }   // debug: ?studio=1
   if (window.__camLock){ const [c, y, p] = typeof window.__camLock === 'function' ? window.__camLock() : window.__camLock; camera.position.copy(c); camera.rotation.set(p, y, 0); camera.updateMatrixWorld(); }   // (debug: a fixed view)
+  SYN.update(dt);   // (the synagogue: in it or not, its doors, its lamps)
   if (firstUp !== true){ if (!firstUp){ firstUp = Promise.race([compileFor(inSight()), new Promise(r => setTimeout(r, 5000))]).then(() => { firstUp = true; }); canvasesFreed = true; freeCanvases(); } return; }   // (the first frame: see the shaders, compiled ahead)
   ZENIT.capture();   // (a picture taken this frame: drawn first, through the lens, and read back)
   if (ALBUM.on) return;   // (the album open over it all: nothing to draw behind it)
@@ -14029,6 +14654,7 @@ function frame(){
       clk(); setTimeout(clk, 150); setTimeout(() => { clk(); setTimeout(() => { log('up'); cam.yaw += +(q.get('tallturn') || 0); if (q.get('tallpitch')) cam.pitch = +q.get('tallpitch');
         for (let i = 0, n = +(q.get('tallsim') || 0); i < n; i++){ walkStep(1 / 30, 0, 1, 3.6); if (i % 30 === 29) log('walk ' + (i + 1)); }
         if (q.has('tallesc')){ dispatchEvent(new KeyboardEvent('keydown', { code: 'Escape' })); setTimeout(() => log('esc'), 1200); } }, 1000); }, 300); }, 2500);
+    if (q.has('synin')) setTimeout(() => SYN.debugIn(q.get('synin')), 300);   // debug: ?synin[=hall|gallery|ark|door|enter]: in the synagogue (see SYN.debugIn)
     if (q.get('cam')){ const [x, y, z, yw, pt] = q.get('cam').split(',').map(Number); window.__camLock = [new V3(x, y, z), yw, pt]; } if (q.has('noui')){ const st_ = document.createElement('style'); st_.textContent = 'body > *:not(canvas){ display: none !important; }'; document.head.appendChild(st_); }   // debug: a fixed view
     if (q.get('bikelook')) setTimeout(() => { if (q.get('bikepaint')){ const [m, r, e, cr] = q.get('bikepaint').split(',').map(Number); for (const M of [BIKE.paint, BIKE.paintDS]){ M.metalness = m; M.roughness = r; if (cr >= 0) M.clearcoatRoughness = cr; } BIKE.paintEnv = e; } if (q.get('bikeput')){ const [x, z, y] = q.get('bikeput').split(',').map(Number); BIKE.root.position.x = x; BIKE.root.position.z = z; BIKE.root.rotation.y = y; } const [an, di, hh] = q.get('bikelook').split(',').map(Number), o = BIKE.root.position, c = new V3(o.x + Math.sin(an) * di, hh, o.z + Math.cos(an) * di), lk = o.clone().setY(0.5); window.__camLock = [c, yawTo(c, lk), -Math.atan2(hh - 0.5, di)]; }, 600);   // debug: look at the bike
     if (q.has('smokelog')) console.log('SMOKE chimneys', CHIMNEYS.length, 'smoking', CHSMOKE.CH.filter(c => c.k > 0.3).length, 'puffs', CHSMOKE.mesh.geometry.instanceCount);
@@ -14072,7 +14698,7 @@ function frame(){
 document.querySelectorAll('#langs button').forEach(b => b.onclick = () => setLang(b.dataset.l));
 $('hudtop').addEventListener('pointerdown', () => { const n = performance.now(); catTapN = n - catTapT < 450 ? catTapN + 1 : 1; catTapT = n; if (catTapN >= 3 && started){ catTapN = 0; summonCat(); } });   // the secret on a touch screen: triple-tap the season name
 setLang(LANG); updateNutHUD(); syncButtons(); frame();
-window.__k = { get S(){ return S; }, set S(v){ S = v; }, get TOD(){ return TOD; }, set TOD(v){ TOD = v; }, setMode, setSeason, setTime, camera, get CHESS(){ return CHESS; }, get BIKE(){ return BIKE; }, ZENIT, ALBUM, PHOTOS, get desk(){ return desk; }, cat, updateCat, CM, HK, hkArrange, hkCatIn, hkFeed };
+window.__k = { get S(){ return S; }, set S(v){ S = v; }, get TOD(){ return TOD; }, set TOD(v){ TOD = v; }, setMode, setSeason, setTime, camera, get CHESS(){ return CHESS; }, get BIKE(){ return BIKE; }, ZENIT, ALBUM, PHOTOS, get desk(){ return desk; }, cat, updateCat, CM, HK, hkArrange, hkCatIn, hkFeed, SYN, walkStep, cam, body };
 </script>
 </body>
 </html>

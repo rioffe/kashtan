@@ -7,12 +7,12 @@ Line numbers below are approximate and drift with every change. Each section of 
 
 ## At a glance
 
-- **One page, no build step.** The whole game is `index.html`: about 13,900 lines and 1.9 MB, of which the first hundred are the
+- **One page, no build step.** The whole game is `index.html`: about 14,700 lines and 2.1 MB, of which the first hundred are the
   HTML and CSS of the overlay and the rest is a single `<script type="module">`.
 - **Three.js 0.160 from unpkg**, through an import map. The page also imports `mergeGeometries` / `mergeVertices` / `toCreasedNormals` from the addons,
   and fetches `GLTFLoader` and the meshopt decoder only when the room needs the figurine. Two `modulepreload` links (after the
   import map, which must come first) start fetching `three.module.js` and `BufferGeometryUtils.js` while the rest of the page is
-  still downloading. Otherwise the fetch would wait for the whole inline script, which is most of the page's 1.9 MB.
+  still downloading. Otherwise the fetch would wait for the whole inline script, which is most of the page's 2.1 MB.
 - **Everything is made in code at load time.** Geometry is built vertex by vertex, every texture is painted on a canvas, and all
   sound is synthesised with the Web Audio API. The one binary asset is `models/bather.glb` (the porcelain figurine on the table).
   Besides that, the only download is the Google Fonts stylesheet, until a game of chess is started on Dad's board.
@@ -57,35 +57,36 @@ The script runs from top to bottom, and the sections below are in that order.
 | 362    | renderer                                  | `renderer`, `scene`, `camera`; the shared uniforms; the base material hooks (`snowify`, `swayify`, `bendify`) and several chained ones (`roofWear`, `wetRoof`, `leafGlow`, `leafWet`); chimneys |
 | 571    | textures                                  | shared canvas textures: grass, dirt, bark, the blossom candles, `dotTex` (the soft dot every particle uses), flame |
 | 807    | world layout                              | the coordinates and dimensions everything else reads; the region tests (`inHome`, `onStreet`, `synWalk`, `inChurch`); the street lamps (`LAMP`, `lampLit`) |
-| 943    | lights & sky                              | hemisphere light, `sun` plus the far shadow map (`sunFar`) and its `ShaderChunk` patch; sky dome; stars |
-| 997    | ground & road                             | the ground, the lane, verges |
-| 1180   | the building                              | the apartment house, its entrances and windows, the entrance lamp; then paths and overgrowth |
-| 1591   | my room                                   | the room behind the third-floor window: furniture, books, desk lamp, calculator, Easter cactus, figurine, Salvo Ferrari, Dad's chess set; desk views; picking |
-| 3180   | the chestnut tree                         | branch growth, leaves, blossom candles, husks, leaf litter, the climbing perches (`PERCH`) |
-| 3549   | the road: garages                         | the garage row |
-| 3625   | gardens                                   | plots, sheds, orchard, the leafy bushes (`LEAFY`), fruit trees, beds and crops, the rowan, the workshops |
-| 4826   | what you can stand on                     | `surf()`, `bedY()`, `catSurf()`, ladders |
-| 4864   | Virginia creeper … snowmen                | the creeper, lying snow, flowers (`FLORA`), peonies and dahlias (`BORDER`), bulbs, snowmen |
-| 6050   | the old city                              | the Art Nouveau facade sheet (`AN`), houses assembled from it, balconies, `buildBlock` over the grid; the back lots |
-| 7713   | St. Gertrude's                            | the church, its square and lindens, `CHURCH_CLOCK` |
-| 8325   | the Great Choral Synagogue                | the synagogue, its yard, railing and lindens |
-| 9066   | smoke from the chimneys                   | `CHSMOKE` |
-| 9122   | weather                                   | clouds, rain, puddles, `updateWeather` |
-| 9248   | icicles                                   | |
-| 9289   | particles & creatures                     | `class Fall`, snowfall, fireflies, falling leaves, chestnuts, birds, the fire; fallen leaves and `LEAFCOV` |
-| 9842   | the neighbourhood cat                     | `cat`; the cat modelled here (`catOldBuild`, built only for `?oldcat` or when the model does not load), the mouse and the sparrow; the model (`catModel`, `cmPlay`, `catModelPre`, `catModelPost`); `POSES`, `catEpisode`, `catRoute`, `updateCat`, `catOldBody` |
-| 10738  | my Orlyonok                               | the bicycle, `BIKE` |
-| 11439  | Hanukkah                                  | `HK`: the menorah, its candles and flames, the latkes, the dreidel and the kopecks, made on the first three taps on the sill in December; `hkTap`, `hkCatIn`, `hkFeedAt`, `hkHold`, `hkUpdate`; `roomWin`, `hkView`: my window seen through from the yard |
-| 12135  | New Year trees in the windows             | `XMAS`, `xmasTrees`, `xmasAt`: the holiday film's trees in four windows, mid-December to mid-January |
-| 12225  | season & time                             | `S`, `TOD`, the sun over Rīga, `SP()`, colour keys, `WEATHERS`, `updateEnv`, `updateSeasonal` |
-| 12385  | camera & controls                         | `mode`, input handlers, `setMode`, `goBack`, climbing, jumping, the tall house's roof |
-| 12586  | interactions                              | `shake` (kick the trunk), `roast` |
-| 12608  | audio                                     | `sfx` |
-| 12775  | UI / languages                            | `I18N`, `tr`, `caption`, the button bar, HUD, `syncButtons`, `syncCtx` |
-| 13105  | touch                                     | the stick and buttons |
-| 13123  | my Zenit                                  | `FILMS`; the darkroom, `develop` (run in a worker by `DARKROOM`); `PHOTOS` (IndexedDB); `photoCaption`, `photoSettings`; `ZENIT`: carrying it, the finder, the dials and the exposure, the depth pass, `capture`, the lab; `ALBUM` |
-| 13617  | begin                                     | the Begin button |
-| 13626  | main loop                                 | `walkStep`, the shaders compiled ahead (`compileFor`, `inSight`, `WARM`, `warmShaders`), `freeCanvases`, `frame()`, the URL debug harness, start-up |
+| 944    | lights & sky                              | hemisphere light, `sun` plus the far shadow map (`sunFar`) and its `ShaderChunk` patch; sky dome; stars |
+| 998    | ground & road                             | the ground, the lane, verges |
+| 1181   | the building                              | the apartment house, its entrances and windows, the entrance lamp; then paths and overgrowth |
+| 1592   | my room                                   | the room behind the third-floor window: furniture, books, desk lamp, calculator, Easter cactus, figurine, Salvo Ferrari, Dad's chess set; desk views; picking |
+| 3181   | the chestnut tree                         | branch growth, leaves, blossom candles, husks, leaf litter, the climbing perches (`PERCH`) |
+| 3550   | the road: garages                         | the garage row |
+| 3626   | gardens                                   | plots, sheds, orchard, the leafy bushes (`LEAFY`), fruit trees, beds and crops, the rowan, the workshops |
+| 4827   | what you can stand on                     | `surf()`, `bedY()`, `catSurf()`, ladders |
+| 4866   | Virginia creeper … snowmen                | the creeper, lying snow, flowers (`FLORA`), peonies and dahlias (`BORDER`), bulbs, snowmen |
+| 6052   | the old city                              | the Art Nouveau facade sheet (`AN`), houses assembled from it, balconies, `buildBlock` over the grid; the back lots |
+| 7715   | St. Gertrude's                            | the church, its square and lindens, `CHURCH_CLOCK` |
+| 8327   | the Great Choral Synagogue                | the synagogue, its yard, railing and lindens; its middle doors (`SYN.door`) |
+| 9114   | the synagogue: inside                     | `IN`, `SYN.floor`, `SYN.inner`; `SYN.build` (the hall, made on the first visit); `SYN.enter`, `leave`, `stairs`, `walkIn`, `update`; the three taps on it are under *camera & controls* |
+| 9655   | smoke from the chimneys                   | `CHSMOKE` |
+| 9697   | weather                                   | clouds, rain, puddles, `updateWeather` |
+| 9823   | icicles                                   | |
+| 9864   | particles & creatures                     | `class Fall`, snowfall, fireflies, falling leaves, chestnuts, birds, the fire; fallen leaves and `LEAFCOV` |
+| 10417  | the neighbourhood cat                     | `cat`; the cat modelled here (`catOldBuild`, built only for `?oldcat` or when the model does not load), the mouse and the sparrow; the model (`catModel`, `cmPlay`, `catModelPre`, `catModelPost`); `POSES`, `catEpisode`, `catRoute`, `updateCat`, `catOldBody` |
+| 11314  | my Orlyonok                               | the bicycle, `BIKE` |
+| 12015  | Hanukkah                                  | `HK`: the menorah, its candles and flames, the latkes, the dreidel and the kopecks, made on the first three taps on the sill in December; `hkTap`, `hkCatIn`, `hkFeedAt`, `hkHold`, `hkUpdate`; `roomWin`, `hkView`: my window seen through from the yard |
+| 12711  | New Year trees in the windows             | `XMAS`, `xmasTrees`, `xmasAt`: the holiday film's trees in four windows, mid-December to mid-January |
+| 12801  | season & time                             | `S`, `TOD`, the sun over Rīga, `SP()`, colour keys, `WEATHERS`, `updateEnv`, `updateSeasonal` |
+| 12961  | camera & controls                         | `mode`, input handlers, `setMode`, `goBack`, climbing, jumping, the tall house's roof |
+| 13164  | interactions                              | `shake` (kick the trunk), `roast` |
+| 13186  | audio                                     | `sfx` |
+| 13362  | UI / languages                            | `I18N`, `tr`, `caption`, the button bar, HUD, `syncButtons`, `syncCtx` |
+| 13707  | touch                                     | the stick and buttons |
+| 13725  | my Zenit                                  | `FILMS`; the darkroom, `develop` (run in a worker by `DARKROOM`); `PHOTOS` (IndexedDB); `photoCaption`, `photoSettings`; `ZENIT`: carrying it, the finder, the dials and the exposure, the depth pass, `capture`, the lab; `ALBUM` |
+| 14220  | begin                                     | the Begin button |
+| 14229  | main loop                                 | `walkStep`, the shaders compiled ahead (`compileFor`, `inSight`, `WARM`, `warmShaders`), `freeCanvases`, `frame()`, the URL debug harness, start-up |
 
 ## Lifecycle
 
@@ -303,6 +304,13 @@ There are hundreds of street lamps and thousands of windows, far too many for Th
   emissive texture (`rankAlpha`). `WINLIT.value` is the share of windows lit at this hour: `winShare` estimates who is home and
   awake, times how dark it is. `winLit(mat)` lights a window once the share passes its rank. At a distance, where mip levels blur
   the windows together, it fades to the average.
+- **Inside the synagogue.** No Three lights there either. Every material of the inside goes through `synLit`, which replaces the
+  indirect light before `lights_fragment_end`: the day come in (`SL.day`, from the sky's colour, a little less under the galleries
+  and low down), five soft point lamps (`SL.P`: the ring over the bimah, the two chandeliers, the ner tamid and the ark's lamps,
+  the vestibule's), and four rows of sconces along the walls worked out as line lights (`SL.S`, `SL.SP`), all in `SL.lampC`, which
+  `SYN.tick` sets from how far the lamps are lit (`SYN.lit`). The image-based light of the yard is zeroed. The sun still comes in
+  through the windows by the shadow maps. The glass, seen from inside, glows with the sky and the sun behind it (`synGlassIn`).
+  From outside, its windows glow in the evening, and while its doors stand open (`SYN.litOut`).
 
 ### Procedural textures
 
@@ -429,6 +437,22 @@ matter, because by then the world is built.
   (`chimneyInto(…, 'box')`: the courses a pixel or less so far off), they are left out of `EAVES` and `BIC` (no icicles, nothing to
   stand on), and only their chimneys within 150 m of `TOWN`, which can be among the nearest 150, are given to the smoke (`OUTCHIM`).
 - **The landmarks.** St. Gertrude's and the synagogue are each built from a plan in local (u, v) metres around their middles.
+  The synagogue's u runs along it, +u to its front (the portals, facing east up the street), v across it; `SYN.cx`, `SYN.cz` is
+  its middle. Its middle doors are real (`SYN.door`: two leaves on hinges, `SYN.door.g`), and it has an inside, built only when it
+  is first wanted (`SYN.build`, about 70 ms, into its own group `SYN.G`: 22 meshes, some 200,000 vertices, 17 textures,
+  their canvases freed as soon as it is built). The constants are in `IN`: the floors (`FL`, the gallery's `GF`), the walls'
+  inner faces (`UI`, `WI`), the colonnades' line (`CV`), the entrance gallery's front (`CU`), the vestibule's partition (`PU`), the
+  stairs' halls (`SU`). It reads the outside rather than repeating it: the windows' openings in the walls are `HOLES` (pushed by
+  `deepWin` and `sideWindow`), their stained glass is `PICS` (the same pictures, drawn on the inner side too), and the middle
+  doorway is `DOORWAY`. Inside: a vestibule behind a partition with an arched doorway; the hall in three aisles, two storeys
+  of marbled columns carrying the women's galleries (their fronts panelled in mahogany bay by bay between the columns, raised
+  panels in a frame, each in a gilt bead, a Star of David carved in a ring in the middle of every bay; a lattice on the parapet,
+  tiered benches behind) along both sides and across the front over the vestibule; the coffered ceiling with a cove; the bimah
+  railed in arcades in the middle, pews facing the ark from either side; and at the back, in an arched niche on a raised
+  platform, the ark of dark mahogany between paired columns under an arched crown, its parochet black and gold, the Tablets over
+  it, the ner tamid, menorahs and lamp standards before it, the choir's stalls either side. Round the niche's arch, gold on blue,
+  *Know before Whom you stand*, its letters spaced along it; the arch rises into the cornice, which is broken over it. Nothing is known of how it looked inside: the comment
+  over `IN` names the synagogues it is pieced together from.
 
 ### Seasonal updates
 
@@ -452,7 +476,8 @@ To add something seasonal, follow the same pattern:
 the camera stays where it was put. Some state lives inside a mode:
 
 - **In `walk`:** `BIKE.riding`; `body.roof`, set while on the tall house's roof; `body.mantle`, set while clambering onto
-  something; `body.vy`, while jumping or falling.
+  something; `body.vy`, while jumping or falling; `SYN.inside`, set while in the synagogue, and `SYN.up`, on its gallery;
+  `SYN.busy`, while it walks me in or out on its own.
 - **In `window`:** `desk.on`, set while sitting at the table or on the sofa; `desk.f`, the object being looked at; `winOpen`, the
   sash; `desk.look`, the eye's own yaw and pitch while sitting with the Zenit up.
 
@@ -462,7 +487,15 @@ The Zenit at the eye (`ZENIT.up`) is not a mode: it comes up over any of them wh
 `setMode(m)` makes the transitions. Short moves tween the camera (`goTo`, eased over about two seconds), and moves between
 distant places fade to black and jump (`fadeThen` calling `place`). `goBack()` is the one "back" action, bound to Esc, G and
 the touch screen's back button. It unwinds the innermost state first: the Zenit down from the eye, the chess position, then the desk view, then standing up,
-getting off the bike, coming down from the roof, and finally back to walking.
+getting off the bike, coming down from the roof, out of the synagogue, and finally back to walking.
+
+Three taps (or clicks) on the synagogue, from within 60 m, call `SYN.enter`: a fade to its landing, the middle doors swing open,
+and a walk in, through the vestibule into the hall, as a tween (`SYN.busy` meanwhile; `SYN.seq` cancels its steps if something
+else happens first). Inside, `SYN.walkIn` says a line the first time at the gallery, the bimah and the ark, and takes me up or
+down the stairs (`SYN.stairs`) after half a second of facing the stair door at either end of the front; `goBack` (`SYN.leave`)
+fades back out to the landing and shuts the doors. One can also walk out through the open doors, and they shut on their own
+once I am 9 m away. `SYN.update(dt)`, called from `frame()`, swings the doors, keeps `SYN.inside` and `SYN.up`, shows the
+inside only while the doors are open or I am in it, and brings the exposure up a little in there.
 
 ```mermaid
 stateDiagram-v2
@@ -481,6 +514,8 @@ stateDiagram-v2
         riding --> on_foot : Esc (bike back at the door) or P (parked here)
         on_foot --> tall_roof : three taps on the tall house
         tall_roof --> on_foot : Esc
+        on_foot --> synagogue : three taps on the synagogue
+        synagogue --> on_foot : Esc, or out by its doors
     }
 
     state window {
@@ -506,6 +541,12 @@ stateDiagram-v2
 - **Region tests keep you in bounds.** `inHome` is our 3×3 block, entered only through the gateway. `onStreet` covers the streets
   and pavements, never the inside of a block. `synWalk` and `inChurch` handle the two landmarks. The trunks of the chestnut and
   the rowan push you out.
+- **The synagogue's inside is two functions too.** Once it is built, `surf` asks `SYN.floor(u, v)` first: the hall's floor, the
+  steps and tops of the bimah and the ark's platform, or the gallery's floor when the eye is above 6.5 m; it sets `SYN.kind`
+  (`stone` or `wood`) for the footsteps. `synWalk` asks `SYN.inner(u, v, m)` first: false against the walls, the columns, the pews,
+  the bimah's rails and desk, the platform's rail and what stands on it, and the partition but for its doorway; out by the
+  front wall only through the doorway while the doors are open. Upstairs one walks only behind the parapets and across the front.
+  There is no mantling inside: Space is a hop.
 
 On the tall house's roof, `roofStep` takes over, using `roofTop` for the roof's profile and `roofFree` for its edges, chimneys and
 dormers. While riding, `BIKE.step` takes over, with its own steering, lean, braking and collisions. The cat walks the same world
@@ -880,7 +921,9 @@ filtered noise and gain envelopes.
   starts every nine seconds and lasts twelve, and bell notes wander the scale at random intervals. At night it is darker, quieter
   and sparser.
 - **The synagogue.** From about 30 m away, a gain fades the pads out and *Oyfn Pripetshik* in, reaching full strength within
-  6 m. The tune is stored in `LAMENT` as bars of melody and chords, played by `violin()` and `strings()`.
+  6 m. The tune is stored in `LAMENT` as bars of melody and chords, played by `violin()` and `strings()`. Inside it, the wind is
+  muffled to a fifth and the rain to a quarter, the steps are `stone` on the floor and `wood` on the bimah and the gallery, and
+  its doors `creak` open and `thunk` shut.
 - **Ambience.** Birdsong plays when there are birds and it is day; there are crickets on summer nights and a distant crow. Looped
   filtered noise makes the wind (louder up the tree), the rustling leaves, the rain and the fire, each with its gain set from the
   game state. In the room these are muffled unless the window is open.
@@ -970,10 +1013,11 @@ states.
 | `lamps`, `lampb=<k>` | the street-lamp panel, and a brightness multiplier |
 | `cactus=<age>`, `wo=1`, `lamp=0` | the cactus's age in seasons, window open, desk lamp off |
 | `oldcat` | the cat modelled in `index.html` instead of `models/cat.glb` (works without `s`) |
+| `synin=hall`, `gallery`, `ark`, `door`, `enter` | in the synagogue: standing in the hall, on the gallery or before the ark, outside its open doors (held open), or walked in as by three taps (`SYN.debugIn`) |
 | `*at`, `*log` and others (`catat`, `bushat`, `flowat`, `gladat`, `bulblog`, `catlog`, `bikeride`, `talltap`, `chessct`, …) | place the camera at a given plant or the cat, fast-forward a system, or log its numbers; see the block at the end of *main loop* |
 
 **Console.** `window.__k` exposes `S`, `TOD`, `setMode`, `setSeason`, `setTime` and `camera`, and the Zenit (`ZENIT`: `raise`,
-`lower`, `press`, `dial(k, d)`, `cur()`, `sceneEV(place)`, `braced()`, `st()`, `rolls()`) and the store (`PHOTOS.roll(id)`), and the cat (`cat`, `CM`, the model's clips and state; `updateCat`) and Hanukkah's (`HK`, `hkArrange`, `hkCatIn`, `hkFeed`). Several `window.__*` overrides are
+`lower`, `press`, `dial(k, d)`, `cur()`, `sceneEV(place)`, `braced()`, `st()`, `rolls()`) and the store (`PHOTOS.roll(id)`), and the cat (`cat`, `CM`, the model's clips and state; `updateCat`) and Hanukkah's (`HK`, `hkArrange`, `hkCatIn`, `hkFeed`), the synagogue's (`SYN`: `enter`, `leave`, `stairs`, `door`, `SL`, `G`), and `walkStep`, `cam` and `body` to walk by hand. Several `window.__*` overrides are
 read every frame: `__camLock`, `__wk` (wind), `__wt` (shader clock), `__glowk`, `__catFreeze`, `__fallHold`, `__studio`.
 
 **Headless screenshots.** Headless Chrome with software GL works:
@@ -1006,6 +1050,12 @@ nothing already built is reused.
   there does not rebuild the site. The
   model's mixer never runs on its own clock: every action's time scale stays 0. Turn its bones by hand only after
   `K.mixer.update(0)` in `catModelPost` (or after `updateCat`, in a film); `posed` undoes it next frame.
+- **Keep the synagogue's outside out of its inside.** The inside takes its windows and doorway from the outside (`HOLES`,
+  `PICS`, `DOORWAY`), so a window moved outside moves inside too. But nothing built for the outside may reach into the hall's box
+  (|u| < 17.3, |v| < 11.3, up to 17.2 m, and the ark's niche, to u −17.97): it would show inside, as the dormers' vaults once did.
+- **Never let two faces of the inside share a plane.** A gilt bead, cap or edging whose top is level with the top it trims, or
+  two boxes overlapping with a face in common, flicker against each other as the eye moves (z-fighting). Stop a box under the cap
+  it carries, sink an edging 4 or 5 mm below the floor it edges, and end one wall where the one it meets begins.
 - **Put what stands in my window's niche in `roomWin`, not `room`.** It is the part of the room drawn from the yard while the
   menorah is in.
 - **Keep the ground's layers in their order** (see *What lies on the ground*): a new one gets its own height and its own fixed steps of depth.
