@@ -8402,10 +8402,21 @@ float anN3(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f)
   const wr_ = mkRng(18710902), wn_ = (a, b) => a + (b - a) * wr_();
   const ironT = tex(64, 64, (g, w, h) => { g.fillStyle = '#56504a'; g.fillRect(0, 0, w, h);   // old iron: dark, worn grey at the edges, specks of rust (tile 0.12 m)
     for (let i = 0; i < 160; i++){ const q = wr_(); g.fillStyle = q < 0.4 ? `rgba(118,62,34,${wn_(0.15, 0.4)})` : q < 0.75 ? `rgba(150,146,138,${wn_(0.15, 0.35)})` : `rgba(14,12,10,${wn_(0.2, 0.4)})`; g.fillRect(wr_() * w, wr_() * h, wn_(1, 4), wn_(1, 4)); } }, { repeat: [1 / 0.12, 1 / 0.12] });
-  const woodT = tex(256, 512, (g, w, h) => { g.fillStyle = '#875b5e'; g.fillRect(0, 0, w, h);   // the doors' wood: a deep red-brown, purplish, its grain soft and its figure mottled (tile 0.6 by 1.2 m), polished (below)
-    for (let i = 0; i < 70; i++){ const x = wr_() * w, a = wn_(0.05, 0.14); g.strokeStyle = wr_() < 0.55 ? `rgba(44,26,30,${a})` : `rgba(170,114,114,${a})`; g.lineWidth = wn_(3, 12); g.beginPath(); g.moveTo(x, 0); for (let y = 0; y <= h; y += 32) g.lineTo(x + Math.sin(y * 0.012 + i) * wn_(2, 8), y); g.stroke(); }
-    for (let i = 0; i < 60; i++){ const gr = g.createRadialGradient(0, 0, 0, 0, 0, 1), dark = wr_() < 0.5; gr.addColorStop(0, dark ? 'rgba(30,16,20,.18)' : 'rgba(150,92,86,.14)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
-      g.save(); g.translate(wr_() * w, wr_() * h); g.scale(wn_(10, 30), wn_(30, 90)); g.fillStyle = gr; g.beginPath(); g.arc(0, 0, 1, 0, TAU); g.fill(); g.restore(); } }, { repeat: [1 / 0.6, 1 / 1.2] });
+  // the mahogany, French-polished: the front doors, and inside the pews and benches, the galleries' fronts, the ark, the bimah, the doors.
+  // Dark, a brown near chocolate, warm; its grain fine and straight, its pores in short dark dashes, a ribbon figure in long soft stripes
+  // lighter and darker. Tiles 0.6 by 1.2 m; its own numbers, so the rest draw as they did. (The doors' wood before it, purplish, drew 1770
+  // of wr_'s: drawn still, so the textures after it are as they were)
+  for (let i = 0; i < 1770; i++) wr_();
+  const mahT = (() => { const r = mkRng(1941), rn = (a, b) => a + (b - a) * r(), W = PHONE ? 256 : 512, k = W / 512;
+    return tex(W, 2 * W, (g, w, h) => { g.fillStyle = '#4c2e1e'; g.fillRect(0, 0, w, h);
+      const band = (x, bw, wob, ph, col) => { g.fillStyle = col; for (const o of [-w, 0, w]){ g.beginPath();   // (wrapped both ways)
+        for (let y = 0; y <= h; y += 16) g.lineTo(o + x + wob * Math.sin(TAU * 2 * y / h + ph), y);
+        for (let y = h; y >= 0; y -= 16) g.lineTo(o + x + bw + wob * Math.sin(TAU * 2 * y / h + ph + 0.6), y); g.fill(); } };
+      for (let i = 0; i < 22; i++) band(r() * w, rn(14, 60) * k, rn(2, 10) * k, rn(0, TAU), r() < 0.5 ? `rgba(118,74,48,${rn(0.08, 0.2).toFixed(2)})` : `rgba(26,14,8,${rn(0.08, 0.22).toFixed(2)})`);
+      for (let i = 0; i < 240; i++) band(r() * w, rn(0.6, 1.8) * k, rn(1, 4) * k, rn(0, TAU), `rgba(24,12,7,${rn(0.12, 0.32).toFixed(2)})`);   // (the grain)
+      for (let i = 0; i < 40; i++) band(r() * w, rn(0.8, 2) * k, rn(1, 4) * k, rn(0, TAU), `rgba(140,92,62,${rn(0.08, 0.2).toFixed(2)})`);
+      g.fillStyle = 'rgba(18,9,5,0.4)'; for (let i = 0; i < 2600 * k * k; i++) g.fillRect(r() * w, r() * h, k, rn(3, 10) * k);   // (the pores)
+    }, { repeat: [1 / 0.6, 1 / 1.2] }); })();
   // what the lacquer, the brass and the gilding mirror: the sky, pale to the horizon; the street's pale fronts; the cobbles
   const synEnv = tex(256, 128, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#6d9ad0'); gr.addColorStop(0.42, '#d8e4ee'); gr.addColorStop(0.5, '#c9bba0'); gr.addColorStop(0.62, '#8f8672'); gr.addColorStop(0.7, '#5d5a54'); gr.addColorStop(1, '#3a3936'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
     for (let x = 0; x < w; x += wn_(10, 26)){ const bh = wn_(6, 16), t = wn_(0.85, 1.1); g.fillStyle = `rgb(${200 * t | 0},${186 * t | 0},${160 * t | 0})`; g.fillRect(x, h / 2 - bh, wn_(8, 24), bh + 6); g.fillStyle = 'rgba(40,46,54,.6)'; for (let y = h / 2 - bh + 2; y < h / 2 + 4; y += 4) for (let xx = x + 2; xx < x + 20; xx += 5) g.fillRect(xx, y, 2, 2); } }, { srgb: true });
@@ -9076,9 +9087,12 @@ float anN3(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f)
     const wm = SYN.winM = mk(WN, winM, false);   // (lit inside when it is dark: from dusk to eleven at night, as for the evening's prayers and after, and whenever its doors stand open: see SYN.update)
     wm.onBeforeRender = () => { glow.value = 1.5 * LAMP.k.value * SYN.litOut; }; }
   mk(GD, lampLit(new THREE.MeshStandardMaterial({ color: 0xd8b55e, metalness: 0.75, roughness: 0.3, envMap: synEnv, envMapIntensity: 0.9 })));
-  const dwdM = lampLit(new THREE.MeshPhysicalMaterial({ map: woodT, roughness: 0.5, clearcoat: 0.7, clearcoatRoughness: 0.22, envMap: synEnv, envMapIntensity: 0.5, side: THREE.DoubleSide }));
-  mk(DWD, dwdM);   // (polished; both sides drawn, as everything built of boxes here must be: see prism)
-  mk(DWK, lampLit(new THREE.MeshPhysicalMaterial({ map: woodT, color: 0xa0948c, roughness: 0.7, clearcoat: 0.2, clearcoatRoughness: 0.5, envMap: synEnv, envMapIntensity: 0.3, side: THREE.DoubleSide })));
+  // (the doors: the hall's mahogany and its polish, a clear coat near a mirror, mirroring the street; on a phone one glossier sheen. Both sides
+  // drawn, as everything built of boxes here must be: see prism. The ground the star is carved from darker and duller)
+  const dwdM = lampLit(PHONE ? new THREE.MeshStandardMaterial({ map: mahT, color: 0xfff8f0, roughness: 0.22, envMap: synEnv, envMapIntensity: 1.0, side: THREE.DoubleSide })
+    : new THREE.MeshPhysicalMaterial({ map: mahT, color: 0xfff8f0, roughness: 0.6, specularIntensity: 0.3, clearcoat: 1, clearcoatRoughness: 0.06, envMap: synEnv, envMapIntensity: 1.0, side: THREE.DoubleSide }));
+  mk(DWD, dwdM);
+  mk(DWK, lampLit(new THREE.MeshPhysicalMaterial({ map: mahT, color: 0xa0948c, roughness: 0.7, clearcoat: 0.3, clearcoatRoughness: 0.4, envMap: synEnv, envMapIntensity: 0.4, side: THREE.DoubleSide })));
   const irnM = lampLit(new THREE.MeshStandardMaterial({ map: ironT, metalness: 0.5, roughness: 0.66, envMap: synEnv, envMapIntensity: 0.6, side: THREE.DoubleSide })), khM = new THREE.MeshStandardMaterial({ color: 0x0b0a09, roughness: 0.9, side: THREE.DoubleSide });
   mk(IRN, irnM, false); mk(KH, khM, false);   // (old iron; too small to cast a shadow the map could hold)
   // (the middle doors' leaves, each on its hinge, to swing in: see SYN.door)
@@ -9331,19 +9345,6 @@ float anN3(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f)
       for (let x = 8; x < w; x += 22){ const c = ['#6d8fd0', '#d8a040', '#c04a3a', '#89b0e0'][(x / 22 | 0) % 4]; g.fillStyle = c; g.fillRect(x, h * 0.3, 9, h * 0.13); g.fillRect(x, h * 0.12, 8, h * 0.1); }
       for (let k = 0; k < 14; k++){ const x = ir() * w, y = h * irn(0.15, 0.4), gr2 = g.createRadialGradient(x, y, 0, x, y, 10); gr2.addColorStop(0, 'rgba(255,236,190,1)'); gr2.addColorStop(1, 'rgba(255,220,160,0)'); g.fillStyle = gr2; g.fillRect(x - 10, y - 10, 20, 20); } });
     envIn.mapping = THREE.EquirectangularReflectionMapping;
-    // the mahogany, French-polished (the pews and benches, the galleries' fronts, the ark, the bimah, the doors): dark, a brown near
-    // chocolate, warm; its grain fine and straight, its pores in short dark dashes, a ribbon figure in long soft stripes lighter and darker. Tiles
-    // 0.6 by 1.2 m, as the doors' wood did; its own numbers, so the build's are as they were
-    const mahT = (() => { const r = mkRng(1941), rn = (a, b) => a + (b - a) * r(), W = PHONE ? 256 : 512, k = W / 512;
-      return tex(W, 2 * W, (g, w, h) => { g.fillStyle = '#4c2e1e'; g.fillRect(0, 0, w, h);
-        const band = (x, bw, wob, ph, col) => { g.fillStyle = col; for (const o of [-w, 0, w]){ g.beginPath();   // (wrapped both ways)
-          for (let y = 0; y <= h; y += 16) g.lineTo(o + x + wob * Math.sin(TAU * 2 * y / h + ph), y);
-          for (let y = h; y >= 0; y -= 16) g.lineTo(o + x + bw + wob * Math.sin(TAU * 2 * y / h + ph + 0.6), y); g.fill(); } };
-        for (let i = 0; i < 22; i++) band(r() * w, rn(14, 60) * k, rn(2, 10) * k, rn(0, TAU), r() < 0.5 ? `rgba(118,74,48,${rn(0.08, 0.2).toFixed(2)})` : `rgba(26,14,8,${rn(0.08, 0.22).toFixed(2)})`);
-        for (let i = 0; i < 240; i++) band(r() * w, rn(0.6, 1.8) * k, rn(1, 4) * k, rn(0, TAU), `rgba(24,12,7,${rn(0.12, 0.32).toFixed(2)})`);   // (the grain)
-        for (let i = 0; i < 40; i++) band(r() * w, rn(0.8, 2) * k, rn(1, 4) * k, rn(0, TAU), `rgba(140,92,62,${rn(0.08, 0.2).toFixed(2)})`);
-        g.fillStyle = 'rgba(18,9,5,0.4)'; for (let i = 0; i < 2600 * k * k; i++) g.fillRect(r() * w, r() * h, k, rn(3, 10) * k);   // (the pores)
-      }, { repeat: [1 / 0.6, 1 / 1.2] }); })();
     // what the polish mirrors: the hall itself, roughly, as from among the pews: the ivory ceiling, the chandeliers' rings of candles, the
     // windows down either side (bright by day: their glass is lit from behind), the pale walls; the ark's blue niche at the back, the
     // galleries' dark fronts at the front; below, the pews and the pale aisles and floor. Its own numbers too. (Equirectangular: the
