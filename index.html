@@ -9750,7 +9750,8 @@ float anN3(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f)
         for (const z of Z){ const Rz = R(z), f = Rz * PHI, e = Math.max(0, zc0 - z, z - zc1);
           for (let i = 0; i < FL; i++) for (const u of us){ const s = Rz * Math.abs(u - 0.5) * per, D = Math.sqrt(Math.max(0, f * f - s * s - e * e)), r = Rz - D, t = (i + u) * per; pv.push(r * Math.cos(t), z, r * Math.sin(t)); } }
         grid(pf, 0, Z.length, FL * us.length); part(pv, pf, 'r'); }
-      // the capital: the bell and its lip
+      // the capital: the bell and its lip (from here on gilt: fc, the first of its faces; the astragal under it stays marble)
+      const fc = F.length / 3;
       part(...lathe(Pr(15.0, 318).to(15.03, 321).to(15.12, 325).to(15.32, 330).to(15.65, 336).to(16.15, 342).to(16.6, 347).to(16.9, 350.8)
         .ovolo(1.0, 0.8, 3).up(1.4).out(-0.4).cavetto(-0.9, 0.6, 3).to(16.4, 354.0).p.map(([r, y]) => [r, y + dz]), n_(40)), 'r');
       // the abacus: its sides hollowed on arcs struck from an equilateral triangle's apex, its corners cut; a fascia, a fillet, an ovolo, a fillet
@@ -9829,12 +9830,12 @@ float anN3(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f)
           for (const [px, X, pz] of G) for (let j = 0; j < 3; j++) pv.push(base[j] + (px - 0.3) * N[j] + X * lat[j] + pz * along[j]);
           part(pv, pf, 'r'); } }
       for (let k = k0 + 1; k < V.length; k += 3) V[k] += pedH / PTm;   // (the column up on its pedestal)
-      return { V, F, PTm };
+      return { V, F, PTm, fc };
     };
     // its normals creased: each corner's the faces' about its vertex that turn less than 40° from its own (each part has its vertices to
     // itself, shared where its surface runs on); in metres; round it, the marble's tiles a turn, up it, metres (each triangle's corners
     // unwrapped about its middle)
-    const creased = ({ V, F, PTm }) => { const nv = V.length / 3, nf = F.length / 3, FN = new Float32Array(F.length), deg = new Int32Array(nv + 1);
+    const creased = ({ V, F, PTm, fc }) => { const nv = V.length / 3, nf = F.length / 3, FN = new Float32Array(F.length), deg = new Int32Array(nv + 1);
       for (let f = 0; f < nf; f++){ const a = F[3 * f] * 3, b = F[3 * f + 1] * 3, c = F[3 * f + 2] * 3, ux = V[b] - V[a], uy = V[b + 1] - V[a + 1], uz = V[b + 2] - V[a + 2],
           wx = V[c] - V[a], wy = V[c + 1] - V[a + 1], wz = V[c + 2] - V[a + 2], nx = uy * wz - uz * wy, ny = uz * wx - ux * wz, nz = ux * wy - uy * wx, l = Math.sqrt(nx * nx + ny * ny + nz * nz) || 1;
         FN[3 * f] = nx / l; FN[3 * f + 1] = ny / l; FN[3 * f + 2] = nz / l; for (let k = 0; k < 3; k++) deg[F[3 * f + k] + 1]++; }
@@ -9847,10 +9848,11 @@ float anN3(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f)
           const l = Math.sqrt(x * x + y * y + z * z) || 1; nor[3 * o] = x / l; nor[3 * o + 1] = y / l; nor[3 * o + 2] = z / l;
           pos[3 * o] = V[3 * v] * PTm; pos[3 * o + 1] = V[3 * v + 1] * PTm; pos[3 * o + 2] = V[3 * v + 2] * PTm;
           let a = Math.atan2(V[3 * v + 2], V[3 * v]) - c; a -= TAU * Math.round(a / TAU); uv[2 * o] = (c + a) / TAU; uv[2 * o + 1] = pos[3 * o + 1]; } }
-      return { pos, nor, uv }; };   // (its own function: inside SYN.build, too long for the compiler, it ran three times slower)
+      return { pos, nor, uv, fc }; };   // (its own function: inside SYN.build, too long for the compiler, it ran three times slower)
     for (const [Mm, Hm, pedH, q, y0] of [[0.235, GS - FL - 0.56, 0.56, PHONE ? 0.6 : 1, FL], [0.185, 14.6 - 8.75, 0, PHONE ? 0.5 : 0.85, 8.75]]){
-      const { pos, nor, uv } = creased(corinthian(Mm, Hm, pedH, q)), g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
-      const m = new THREE.InstancedMesh(g, colM, IN.CP.length), X = new THREE.Matrix4(); m.receiveShadow = true;   // (no shadow of theirs: the walls and roof keep the sun off them, and a million triangles more would be drawn for it)
+      const { pos, nor, uv, fc } = creased(corinthian(Mm, Hm, pedH, q)), g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+      g.addGroup(0, 3 * fc, 0); g.addGroup(3 * fc, pos.length / 3 - 3 * fc, 1);   // (the marble; the capital, gilt, as the hall's frames and the ark's capitals are)
+      const m = new THREE.InstancedMesh(g, [colM, goldM], IN.CP.length), X = new THREE.Matrix4(); m.receiveShadow = true;   // (no shadow of theirs: the walls and roof keep the sun off them, and a million triangles more would be drawn for it)
       IN.CP.forEach(([u, v], i) => m.setMatrixAt(i, X.makeTranslation(CX + u, y0, CZ + v))); G.add(m); }
     // the upper ones stand on piers in the galleries' fronts, mahogany, capped in gilt
     for (const [u, v] of IN.CP){ bx(IWD, u - 0.27, u + 0.27, GF, 8.69, v - 0.27, v + 0.27); bx(IGD, u - 0.3, u + 0.3, 8.69, 8.75, v - 0.3, v + 0.3); }

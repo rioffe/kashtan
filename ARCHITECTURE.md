@@ -73,22 +73,22 @@ The script runs from top to bottom, and the sections below are in that order.
 | 8341   | the Great Choral Synagogue                | the synagogue, its yard, railing and lindens; its middle doors (`SYN.door`) |
 | 9151  de                     | `IN`, `SYN.floor`, `SYN.inner`; `SYN.build` (the hall, made on the first visit); `SYN.enter`, `leave`, `stairs`, `walkIn`, `update`; the three taps on it are under *camera & controls* |
 | 10099 imneys                   | `CHSMOKE` |
-| 10155          | clouds, rain, puddles, `updateWeather` |
+| 10157          clouds, rain, puddles, `updateWeather` |
 | 10281          | |
 | 10323 es                     | `class Fall`, snowfall, fireflies, falling leaves, chestnuts, birds, the fire; fallen leaves and `LEAFCOV` |
 | 10876 at                     | `cat`; the cat modelled here (`catOldBuild`, built only for `?oldcat` or when the model does not load), the mouse and the sparrow; the model (`catModel`, `cmPlay`, `catModelPre`, `catModelPost`); `POSES`, `catEpisode`, `catRoute`, `updateCat`, `catOldBody` |
-| 11773              | the bicycle, `BIKE` |
-| 12514           | `HK`: the menorah, its candles and flames, the latkes, the dreidel and the kopecks, made on the first three taps on the sill in December; `hkTap`, `hkCatIn`, `hkFeedAt`, `hkHold`, `hkUpdate`; `roomWin`, `hkView`: my window seen through from the yard |
+| 11775              the bicycle, `BIKE` |
+| 12516           `HK`: the menorah, its candles and flames, the latkes, the dreidel and the kopecks, made on the first three taps on the sill in December; `hkTap`, `hkCatIn`, `hkFeedAt`, `hkHold`, `hkUpdate`; `roomWin`, `hkView`: my window seen through from the yard |
 | 13210 ees in the windows             | `XMAS`, `xmasTrees`, `xmasAt`: the holiday film's trees in four windows, mid-December to mid-January |
-| 13300                | `S`, `TOD`, the sun over Rīga, `SP()`, colour keys, `WEATHERS`, `updateEnv`, `updateSeasonal` |
-| 13460                    | `mode`, input handlers, `setMode`, `goBack`, climbing, jumping, the tall house's roof |
-| 13673               | `shake` (kick the trunk), `roast` |
-| 13695        | `sfx` |
-| 13865                 | `I18N`, `tr`, `caption`, the button bar, HUD, `syncButtons`, `syncCtx` |
-| 14208        | the stick and buttons |
-| 14226           | `FILMS`; the darkroom, `develop` (run in a worker by `DARKROOM`); `PHOTOS` (IndexedDB); `photoCaption`, `photoSettings`; `ZENIT`: carrying it, the finder, the dials and the exposure, the depth pass, `capture`, the lab; `ALBUM` |
-| 14721        | the Begin button |
-| 14730            | `walkStep`, the shaders compiled ahead (`compileFor`, `inSight`, `WARM`, `warmShaders`), `freeCanvases`, `frame()`, the URL debug harness, start-up |
+| 13302                `S`, `TOD`, the sun over Rīga, `SP()`, colour keys, `WEATHERS`, `updateEnv`, `updateSeasonal` |
+| 13462                    `mode`, input handlers, `setMode`, `goBack`, climbing, jumping, the tall house's roof |
+| 13675               `shake` (kick the trunk), `roast` |
+| 13697        `sfx` |
+| 13867                 `I18N`, `tr`, `caption`, the button bar, HUD, `syncButtons`, `syncCtx` |
+| 14210        the stick and buttons |
+| 14228           `FILMS`; the darkroom, `develop` (run in a worker by `DARKROOM`); `PHOTOS` (IndexedDB); `photoCaption`, `photoSettings`; `ZENIT`: carrying it, the finder, the dials and the exposure, the depth pass, `capture`, the lab; `ALBUM` |
+| 14723        the Begin button |
+| 14732            `walkStep`, the shaders compiled ahead (`compileFor`, `inSight`, `WARM`, `warmShaders`), `freeCanvases`, `frame()`, the URL debug harness, start-up |
 
 ## Lifecycle
 
@@ -466,7 +466,8 @@ matter, because by then the world is built.
   phone). It lays the column out in parts of the module, each part with its own vertices, and `creased` gives each triangle corner
   the normals of the faces about its vertex that turn less than 40° from its own; it is a function of its own because V8 does not
   optimise a function as long as `SYN.build`, and inside it the loop ran three times slower. One geometry per storey (31,000 triangles below, 27,000 above) is drawn at all 18
-  places as an `InstancedMesh`, in a warm greige marble (`colT`: honed, mottled in browns, matched to a photograph). They cast no shadow: the walls and roof
+  places as an `InstancedMesh`, in a warm greige marble (`colT`: honed, mottled in browns, matched to a photograph), its capital gilt
+  (`goldM`, as the hall's frames are: the capital's faces come last, from `fc`, and are drawn as a second group). They cast no shadow: the walls and roof
   keep the sun off them, and casting would draw another million triangles a frame. The ark's paired columns keep their gilt
   capitals (`capital`). The dado round the walls is the same marble: the wall's picture is white below `DADO` but for the joints
   between its slabs, and `wallM`'s shader (`synDado`) multiplies `colT` into it there, laid along the wall by world x + z at the
