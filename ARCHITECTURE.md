@@ -42,6 +42,8 @@ Line numbers below are approximate and drift with every change. Each section of 
 | `tools/cat_export.py` | Blender script: the pack's tuxedo coat repainted as ours, the clips the game plays, exported to glTF and pruned of the channels that never move; the glTF-Transform commands that compress it are in its docstring |
 | `stockfish/`        | the chess engine for a game on Dad's board: Stockfish.js 19.0.1, lite and single-threaded (28 KB of script, a 1.8 MB `.wasm`), GPLv3 (`Copying.txt`; where its source is, in its `README.md`) |
 | `tools/worldmap.py`  | packs Natural Earth's countries (public domain), as the world was in 1984, into `index.html`'s `WORLD` for the map on my wall |
+| `tools/column.py`    | Blender script: a white marble column in the Renaissance Revival manner, Vignola's Corinthian order on its pedestal (6.75 m), with its marble, a studio and six cameras; `--render` renders them, `--cabled` cables the flutes of the shaft's lower third, `--no-pedestal` leaves the pedestal off |
+| `models/column.blend` | the column `tools/column.py` makes (17 MB, ~620k vertices); not used by the game |
 | `README.md`         | for players: what there is, the controls, the three-tap secrets         |
 | `setting.md`        | the original brief                                                      |
 | `ARCHITECTURE.md`   | this file                                                               |
