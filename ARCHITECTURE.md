@@ -466,17 +466,19 @@ matter, because by then the world is built.
   The columns are Vignola's Corinthian order, as `tools/column.py` builds it in Blender, made again in the page by
   `corinthian(M, H, pedestal, q)`: the module `M` (the shaft's lower radius: 0.235 m below, 0.185 m above, 0.181 m at the ark), the height `H` to the
   abacus's top (the shaft is drawn out or in to fit it), a low moulded pedestal below, and `q`, how fine (1 the finest; less on a
-  phone). It lays the column out in parts of the module, each part with its own vertices, and `creased(column, at, wood)` gives each triangle corner
-  the normals of the faces about its vertex that turn less than 40° from its own, and makes the geometry, its faces drawn in groups
-  from each face index in `at` to the next, in the two materials by turns; it is a function of its own because V8 does not
+  phone). It lays the column out in parts of the module, each part with its own vertices (the pedestal in three: its foot, its die,
+  its cap), and gives `at`, the faces' indices where the gilt and the stone take turns: from 0 the pedestal's foot, gilt; its die;
+  its cap and the base, gilt; the shaft; from `fc` the capital, gilt. `creased(column, wood)` gives each triangle corner
+  the normals of the faces about its vertex that turn less than 40° from its own, and makes the geometry, its faces in groups
+  from each of `at` to the next (`goldM` and the stone by turns); it is a function of its own because V8 does not
   optimise a function as long as `SYN.build`, and inside it the loop ran three times slower. One geometry per storey (31,000 triangles below, 27,000 above) is drawn at all 18
-  places as an `InstancedMesh`, in a warm greige marble (`colT`: honed, mottled in browns, matched to a photograph), its capital gilt
-  (`goldM`, as the hall's frames are: the capital's faces come last, from `fc`, and are drawn as a second group). They cast no shadow: the walls and roof
+  places as an `InstancedMesh`, in a warm greige marble (`colT`: honed, mottled in browns, matched to a photograph), gilt as the
+  hall's frames are: the capital, the Attic base and, below, the pedestal's mouldings (above, the base stands on the gilt cap of a
+  mahogany pier in the gallery's front). They cast no shadow: the walls and roof
   keep the sun off them, and casting would draw another million triangles a frame. The ark's four columns are the lower one on its
   pedestal, 0.77 times as large, to stand from the ark's dais to its entablature, and as fine as the upper ones (whose shaft is as
-  thick): in the ark's lacquered mahogany (`arkM`), the pedestal's mouldings, the base and the capital gilt. For them the pedestal is
-  made in three pieces, and `corinthian` gives `cuts`, the faces where its die begins and ends and where the shaft begins; with
-  `wood`, `creased` lays the grain in metres round the column, not a turn to a tile as the marble's. One geometry (27,000 triangles)
+  thick): in the ark's lacquered mahogany (`arkM`), gilt where the hall's are. With `wood`, `creased` lays the grain in metres round
+  the column, not a turn to a tile as the marble's. One geometry (27,000 triangles)
   is drawn at the four places as an `InstancedMesh`, casting no shadow, as the hall's. The dado round the walls is the same marble: the wall's picture is white below `DADO` but for the joints
   between its slabs, and `wallM`'s shader (`synDado`) multiplies `colT` into it there, laid along the wall by world x + z at the
   lower columns' scale. `colT`'s soft blots are set down from small pictures worked out pixel by pixel, not canvas gradients:

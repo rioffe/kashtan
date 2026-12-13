@@ -9956,7 +9956,7 @@ float anN3(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f)
         cyma: (dr, h, n = 6) => { const [r, y] = L(); return o.bez([r, y + 0.55 * h], [r + dr, y + 0.45 * h], [r + dr, y + h], n); } }; return o; };
 
       // the pedestal: a plinth, a torus, a cyma reversa; the die; a bead, a cyma reversa, the corona (low: the hall's benches stand by it).
-      // Three pieces, the die's faces from d0 to d1 (the ark's columns gild the mouldings either side of it)
+      // Three pieces, the die's faces from d0 to d1, the mouldings either side of it gilt
       let d0 = 0, d1 = 0;
       if (pedH){ const H = pedH / PTm, foot = Pr(28.85, 0).to(29.0, 0.15).up(4.35).out(-0.8).torus(2.0, 6).out(-0.6).up(0.3).cyma(-2.2, 2.0).up(0.4).out(-0.4).p, f = foot[foot.length - 1];
         part(...planSweep(square, foot), 'r'); d0 = F.length / 3; part(...planSweep(square, [f, [f[0], H - 7.5]]), 'r'); d1 = F.length / 3;
@@ -9982,7 +9982,7 @@ float anN3(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f)
         for (const z of Z){ const Rz = R(z), f = Rz * PHI, e = Math.max(0, zc0 - z, z - zc1);
           for (let i = 0; i < FL; i++) for (const u of us){ const s = Rz * Math.abs(u - 0.5) * per, D = Math.sqrt(Math.max(0, f * f - s * s - e * e)), r = Rz - D, t = (i + u) * per; pv.push(r * Math.cos(t), z, r * Math.sin(t)); } }
         grid(pf, 0, Z.length, FL * us.length); part(pv, pf, 'r'); }
-      // the capital: the bell and its lip (from here on gilt: fc, the first of its faces; the astragal under it stays marble)
+      // the capital: the bell and its lip (from here on gilt: fc, the first of its faces; the astragal under it stays the shaft's)
       const fc = F.length / 3;
       part(...lathe(Pr(15.0, 318).to(15.03, 321).to(15.12, 325).to(15.32, 330).to(15.65, 336).to(16.15, 342).to(16.6, 347).to(16.9, 350.8)
         .ovolo(1.0, 0.8, 3).up(1.4).out(-0.4).cavetto(-0.9, 0.6, 3).to(16.4, 354.0).p.map(([r, y]) => [r, y + dz]), n_(40)), 'r');
@@ -10062,13 +10062,13 @@ float anN3(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f)
           for (const [px, X, pz] of G) for (let j = 0; j < 3; j++) pv.push(base[j] + (px - 0.3) * N[j] + X * lat[j] + pz * along[j]);
           part(pv, pf, 'r'); } }
       for (let k = k0 + 1; k < V.length; k += 3) V[k] += pedH / PTm;   // (the column up on its pedestal)
-      return { V, F, PTm, fc, cuts: [d0, d1, s0] };   // (the faces' indices where the pedestal's die begins and ends, and the shaft begins)
+      return { V, F, PTm, at: [0, d0, d1, s0, fc] };   // (its faces gilt and not by turns: the pedestal's foot, its die, its cap and the base, the shaft, the capital)
     };
     // its normals creased: each corner's the faces' about its vertex that turn less than 40° from its own (each part has its vertices to
     // itself, shared where its surface runs on); in metres; round it, the marble's tiles a turn (the wood's, metres), up it, metres (each
     // triangle's corners unwrapped about its middle). Its faces drawn in groups, from each of at (a face's index, the first 0) to the next,
-    // in the materials by turns
-    const creased = ({ V, F, PTm }, at, wood) => { const nv = V.length / 3, nf = F.length / 3, FN = new Float32Array(F.length), deg = new Int32Array(nv + 1);
+    // in the two materials by turns
+    const creased = ({ V, F, PTm, at }, wood) => { const nv = V.length / 3, nf = F.length / 3, FN = new Float32Array(F.length), deg = new Int32Array(nv + 1);
       for (let f = 0; f < nf; f++){ const a = F[3 * f] * 3, b = F[3 * f + 1] * 3, c = F[3 * f + 2] * 3, ux = V[b] - V[a], uy = V[b + 1] - V[a + 1], uz = V[b + 2] - V[a + 2],
           wx = V[c] - V[a], wy = V[c + 1] - V[a + 1], wz = V[c + 2] - V[a + 2], nx = uy * wz - uz * wy, ny = uz * wx - ux * wz, nz = ux * wy - uy * wx, l = Math.sqrt(nx * nx + ny * ny + nz * nz) || 1;
         FN[3 * f] = nx / l; FN[3 * f + 1] = ny / l; FN[3 * f + 2] = nz / l; for (let k = 0; k < 3; k++) deg[F[3 * f + k] + 1]++; }
@@ -10082,10 +10082,10 @@ float anN3(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f)
           pos[3 * o] = V[3 * v] * PTm; pos[3 * o + 1] = V[3 * v + 1] * PTm; pos[3 * o + 2] = V[3 * v + 2] * PTm;
           let a = Math.atan2(V[3 * v + 2], V[3 * v]) - c; a -= TAU * Math.round(a / TAU); uv[2 * o] = (c + a) * (wood ? Math.hypot(V[3 * v], V[3 * v + 2]) * PTm : 1 / TAU); uv[2 * o + 1] = pos[3 * o + 1]; } }
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
-      at.forEach((f, i) => g.addGroup(3 * f, 3 * ((i + 1 < at.length ? at[i + 1] : nf) - f), i % 2)); return g; };   // (its own function: inside SYN.build, too long for the compiler, it ran three times slower)
+      at.forEach((f, i) => { const e = i + 1 < at.length ? at[i + 1] : nf; if (e > f) g.addGroup(3 * f, 3 * (e - f), i % 2); }); return g; };   // (its own function: inside SYN.build, too long for the compiler, it ran three times slower)
     for (const [Mm, Hm, pedH, q, y0] of [[0.235, GS - FL - 0.56, 0.56, PHONE ? 0.6 : 1, FL], [0.185, 14.6 - 8.75, 0, PHONE ? 0.5 : 0.85, 8.75]]){
-      const col = corinthian(Mm, Hm, pedH, q), g = creased(col, [0, col.fc]);   // (the marble; the capital, gilt, as the hall's frames are)
-      const m = new THREE.InstancedMesh(g, [colM, goldM], IN.CP.length), X = new THREE.Matrix4(); m.receiveShadow = true;   // (no shadow of theirs: the walls and roof keep the sun off them, and a million triangles more would be drawn for it)
+      const g = creased(corinthian(Mm, Hm, pedH, q));   // (the marble; the pedestal's mouldings, the base and the capital gilt, as the hall's frames are)
+      const m = new THREE.InstancedMesh(g, [goldM, colM], IN.CP.length), X = new THREE.Matrix4(); m.receiveShadow = true;   // (no shadow of theirs: the walls and roof keep the sun off them, and a million triangles more would be drawn for it)
       IN.CP.forEach(([u, v], i) => m.setMatrixAt(i, X.makeTranslation(CX + u, y0, CZ + v))); G.add(m); }
     // the upper ones stand on piers in the galleries' fronts, mahogany, capped in gilt
     for (const [u, v] of IN.CP){ bx(IWD, u - 0.27, u + 0.27, GF, 8.69, v - 0.27, v + 0.27); bx(IGD, u - 0.3, u + 0.3, 8.69, 8.75, v - 0.3, v + 0.3); }
@@ -10651,10 +10651,10 @@ float anN3(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f)
           [[(hw - va) / (2 * hw), (ya - y0) / (y1 - y0)], [(hw - vb) / (2 * hw), (ya - y0) / (y1 - y0)], [(hw - vb) / (2 * hw), (yb - y0) / (y1 - y0)], [(hw - va) / (2 * hw), (yb - y0) / (y1 - y0)]].reverse()); } }   // (seen from the hall, +v is on the left)
     for (const s of [-1, 1]) bx(IAK, -IN.ND, -17.25, AD, 7.15, s * 1.6, s * 3.0);
     // the columns: the hall's lower one on its pedestal (see corinthian), 0.77 times as large, from the dais to the entablature; in the
-    // ark's mahogany, the pedestal's mouldings, the base and the capital gilt; as fine as the hall's upper ones, as thick as they are.
-    // Drawn at their four places at once, casting no shadow (see the hall's)
-    { const k = (7.15 - AD) / (GS - FL), col = corinthian(0.235 * k, (GS - FL - 0.56) * k, 0.56 * k, PHONE ? 0.5 : 0.85), X = new THREE.Matrix4();
-      const m = new THREE.InstancedMesh(creased(col, [0, ...col.cuts, col.fc], true), [goldM, arkM], 4); m.receiveShadow = true;
+    // ark's mahogany, gilt where the hall's are; as fine as the hall's upper ones, as thick as they are. Drawn at their four places at
+    // once, casting no shadow (see the hall's)
+    { const k = (7.15 - AD) / (GS - FL), X = new THREE.Matrix4();
+      const m = new THREE.InstancedMesh(creased(corinthian(0.235 * k, (GS - FL - 0.56) * k, 0.56 * k, PHONE ? 0.5 : 0.85), true), [goldM, arkM], 4); m.receiveShadow = true;
       [-2.65, -1.95, 1.95, 2.65].forEach((v, i) => m.setMatrixAt(i, X.makeTranslation(CX - 16.95, AD, CZ + v))); G.add(m); }
     bx(IAK, -IN.ND, -16.68, 7.15, 7.42, -3.05, 3.05); bx(IAK, -IN.ND, -16.72, 7.42, 7.62, -3.0, 3.0); bx(IGD, -16.74, -16.7, 7.47, 7.57, -2.95, 2.95);
     bx(IAK, -IN.ND, -16.5, 7.62, 7.8, -3.2, 3.2); bx(IGD, -16.53, -16.49, 7.74, 7.795, -3.21, 3.21);
