@@ -9190,12 +9190,13 @@ float anN3(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f)
     const wm = SYN.winM = mk(WN, winM, false);   // (lit inside when it is dark: from dusk to eleven at night, as for the evening's prayers and after, and whenever its doors stand open: see SYN.update)
     wm.onBeforeRender = () => { glow.value = 1.5 * LAMP.k.value * SYN.litOut; }; }
   mk(GD, lampLit(new THREE.MeshStandardMaterial({ color: 0xd8b55e, metalness: 0.75, roughness: 0.3, envMap: synEnv, envMapIntensity: 0.9 })));
-  // (the doors: the hall's mahogany and its polish, a clear coat near a mirror, mirroring the street; on a phone one glossier sheen. Both sides
+  // (the doors: the hall's mahogany and its polish, a clear coat near a mirror, mirroring the street; on a phone one glossier sheen. Half as
+  // shiny as the hall's: every reflection of theirs half as strong (the coat's, the wood's own sheen), their colour as it is. Both sides
   // drawn, as everything built of boxes here must be: see prism. The ground the star is carved from darker and duller)
-  const dwdM = lampLit(PHONE ? new THREE.MeshStandardMaterial({ map: mahT, color: 0xfff8f0, roughness: 0.22, envMap: synEnv, envMapIntensity: 1.0, side: THREE.DoubleSide })
-    : new THREE.MeshPhysicalMaterial({ map: mahT, color: 0xfff8f0, roughness: 0.6, specularIntensity: 0.3, clearcoat: 1, clearcoatRoughness: 0.06, envMap: synEnv, envMapIntensity: 1.0, side: THREE.DoubleSide }));
+  const dwdM = lampLit(PHONE ? new THREE.MeshPhysicalMaterial({ map: mahT, color: 0xfff8f0, roughness: 0.22, specularIntensity: 0.5, envMap: synEnv, envMapIntensity: 1.0, side: THREE.DoubleSide })
+    : new THREE.MeshPhysicalMaterial({ map: mahT, color: 0xfff8f0, roughness: 0.6, specularIntensity: 0.15, clearcoat: 0.5, clearcoatRoughness: 0.06, envMap: synEnv, envMapIntensity: 1.0, side: THREE.DoubleSide }));
   mk(DWD, dwdM);
-  mk(DWK, lampLit(new THREE.MeshPhysicalMaterial({ map: mahT, color: 0xa0948c, roughness: 0.7, clearcoat: 0.3, clearcoatRoughness: 0.4, envMap: synEnv, envMapIntensity: 0.4, side: THREE.DoubleSide })));
+  mk(DWK, lampLit(new THREE.MeshPhysicalMaterial({ map: mahT, color: 0xa0948c, roughness: 0.7, specularIntensity: 0.5, clearcoat: 0.15, clearcoatRoughness: 0.4, envMap: synEnv, envMapIntensity: 0.4, side: THREE.DoubleSide })));
   const irnM = lampLit(new THREE.MeshStandardMaterial({ map: ironT, metalness: 0.5, roughness: 0.66, envMap: synEnv, envMapIntensity: 0.6, side: THREE.DoubleSide })), khM = new THREE.MeshStandardMaterial({ color: 0x0b0a09, roughness: 0.9, side: THREE.DoubleSide });
   mk(IRN, irnM, false); mk(KH, khM, false);   // (old iron; too small to cast a shadow the map could hold)
   // (the middle doors' leaves, each on its hinge, to swing in: see SYN.door)
