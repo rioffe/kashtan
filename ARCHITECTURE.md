@@ -38,6 +38,7 @@ Line numbers below are approximate and drift with every change. Each section of 
 | `index.html`        | the game                                                                |
 | `models/bather.glb` | the *Young bather* figurine (1.3 MB, meshopt-compressed, ~90k triangles) |
 | `textures/parochet.webp` | the ark's parochet, a picture made for it (751 by 1163 pixels, 200 KB), its white ground cleared where it reached in between the braid's knots and the fringe's strands |
+| `textures/marble-red.webp`, `marble-white.webp` | the ark's platform's marble: photographs of Rosso Levanto (dark red, white veins) and Carrara (white, soft grey veins), cropped square, 1024 by 1024 pixels (180 KB, 20 KB) |
 | `models/cat.glb`    | the cat: "Cats - Simple" by Radik Bilalov, bought on Fab (1.7 MB, meshopt-compressed, 11,344 triangles, 50 bones, 44 clips); made from the pack by `tools/cat_export.py`. Neither the pack (`models/catsimple/`) nor `models/cat.glb` is in the repository (`.gitignore`). The model is licensed to us under the Fab Standard License, which lets it be shared on its own only with collaborators, through a private repository (fab.com/eula, 5(a)), and has us restrict players from taking it out of the game (4(c)): so it is kept in the private `rioffe/kashtan-assets`, the site's deploy copies it in, and the licence is written into it (`asset.copyright`), at the top of `index.html` and in the README. Without the model (in a clone of this repository, or with `?oldcat`) the cat modelled in `index.html` walks |
 | `.github/workflows/pages.yml` | the site's deploy, on every push to `main` (or `gh workflow run pages.yml`): Pages' Jekyll build of the repository, with `models/cat.glb` copied in from `rioffe/kashtan-assets`, read with a deploy key (the secret `ASSETS_DEPLOY_KEY`). Without the secret, as in a fork, the site is built without the model |
 | `tools/cat_export.py` | Blender script: the pack's tuxedo coat repainted as ours, the clips the game plays, exported to glTF and pruned of the channels that never move; the glTF-Transform commands that compress it are in its docstring |
@@ -73,23 +74,23 @@ The script runs from top to bottom, and the sections below are in that order.
 | 7729   | St. Gertrude's                            | the church, its square and lindens, `CHURCH_CLOCK` |
 | 8341   | the Great Choral Synagogue                | the synagogue, its yard, railing and lindens; its middle doors (`SYN.door`) |
 | 9255   | the synagogue: inside                     | `IN`, `SYN.floor`, `SYN.inner`; `SYN.build` (the hall, made on the first visit); `SYN.enter`, `leave`, `stairs`, `walkIn`, `update`; the three taps on it are under *camera & controls* |
-| 10804  | smoke from the chimneys                   | `CHSMOKE` |
-| 10860  | weather                                   | clouds, rain, puddles, `updateWeather` |
-| 10986  | icicles                                   | |
-| 11028  | particles & creatures                     | `class Fall`, snowfall, fireflies, falling leaves, chestnuts, birds, the fire; fallen leaves and `LEAFCOV` |
-| 11581  | the neighbourhood cat                     | `cat`; the cat modelled here (`catOldBuild`, built only for `?oldcat` or when the model does not load), the mouse and the sparrow; the model (`catModel`, `cmPlay`, `catModelPre`, `catModelPost`); `POSES`, `catEpisode`, `catRoute`, `updateCat`, `catOldBody` |
-| 12478  | my Orlyonok                               | the bicycle, `BIKE` |
-| 13219  | Hanukkah                                  | `HK`: the menorah, its candles and flames, the latkes, the dreidel and the kopecks, made on the first three taps on the sill in December; `hkTap`, `hkCatIn`, `hkFeedAt`, `hkHold`, `hkUpdate`; `roomWin`, `hkView`: my window seen through from the yard |
-| 13915  | New Year trees in the windows             | `XMAS`, `xmasTrees`, `xmasAt`: the holiday film's trees in four windows, mid-December to mid-January |
-| 14005  | season & time                             | `S`, `TOD`, the sun over Rīga, `SP()`, colour keys, `WEATHERS`, `updateEnv`, `updateSeasonal` |
-| 14165  | camera & controls                         | `mode`, input handlers, `setMode`, `goBack`, climbing, jumping, the tall house's roof |
-| 14378  | interactions                              | `shake` (kick the trunk), `roast` |
-| 14400  | audio                                     | `sfx` |
-| 14570  | UI / languages                            | `I18N`, `tr`, `caption`, the button bar, HUD, `syncButtons`, `syncCtx` |
-| 14913  | touch                                     | the stick and buttons |
-| 14931  | my Zenit                                  | `FILMS`; the darkroom, `develop` (run in a worker by `DARKROOM`); `PHOTOS` (IndexedDB); `photoCaption`, `photoSettings`; `ZENIT`: carrying it, the finder, the dials and the exposure, the depth pass, `capture`, the lab; `ALBUM` |
-| 15426  | begin                                     | the Begin button |
-| 15435  | main loop                                 | `walkStep`, the shaders compiled ahead (`compileFor`, `inSight`, `WARM`, `warmShaders`), `freeCanvases`, `frame()`, the URL debug harness, start-up |
+| 10907  | smoke from the chimneys                   | `CHSMOKE` |
+| 10963  | weather                                   | clouds, rain, puddles, `updateWeather` |
+| 11089  | icicles                                   | |
+| 11131  | particles & creatures                     | `class Fall`, snowfall, fireflies, falling leaves, chestnuts, birds, the fire; fallen leaves and `LEAFCOV` |
+| 11684  | the neighbourhood cat                     | `cat`; the cat modelled here (`catOldBuild`, built only for `?oldcat` or when the model does not load), the mouse and the sparrow; the model (`catModel`, `cmPlay`, `catModelPre`, `catModelPost`); `POSES`, `catEpisode`, `catRoute`, `updateCat`, `catOldBody` |
+| 12581  | my Orlyonok                               | the bicycle, `BIKE` |
+| 13322  | Hanukkah                                  | `HK`: the menorah, its candles and flames, the latkes, the dreidel and the kopecks, made on the first three taps on the sill in December; `hkTap`, `hkCatIn`, `hkFeedAt`, `hkHold`, `hkUpdate`; `roomWin`, `hkView`: my window seen through from the yard |
+| 14018  | New Year trees in the windows             | `XMAS`, `xmasTrees`, `xmasAt`: the holiday film's trees in four windows, mid-December to mid-January |
+| 14108  | season & time                             | `S`, `TOD`, the sun over Rīga, `SP()`, colour keys, `WEATHERS`, `updateEnv`, `updateSeasonal` |
+| 14268  | camera & controls                         | `mode`, input handlers, `setMode`, `goBack`, climbing, jumping, the tall house's roof |
+| 14481  | interactions                              | `shake` (kick the trunk), `roast` |
+| 14503  | audio                                     | `sfx` |
+| 14674  | UI / languages                            | `I18N`, `tr`, `caption`, the button bar, HUD, `syncButtons`, `syncCtx` |
+| 15017  | touch                                     | the stick and buttons |
+| 15035  | my Zenit                                  | `FILMS`; the darkroom, `develop` (run in a worker by `DARKROOM`); `PHOTOS` (IndexedDB); `photoCaption`, `photoSettings`; `ZENIT`: carrying it, the finder, the dials and the exposure, the depth pass, `capture`, the lab; `ALBUM` |
+| 15530  | begin                                     | the Begin button |
+| 15539  | main loop                                 | `walkStep`, the shaders compiled ahead (`compileFor`, `inSight`, `WARM`, `warmShaders`), `freeCanvases`, `frame()`, the URL debug harness, start-up |
 
 ## Lifecycle
 
@@ -446,7 +447,7 @@ matter, because by then the world is built.
 - **The landmarks.** St. Gertrude's and the synagogue are each built from a plan in local (u, v) metres around their middles.
   The synagogue's u runs along it, +u to its front (the portals, facing east up the street), v across it; `SYN.cx`, `SYN.cz` is
   its middle. Its middle doors are real (`SYN.door`: two leaves on hinges, `SYN.door.g`), and it has an inside, built only when it
-  is first wanted (`SYN.build`, about 165 ms, into its own group `SYN.G`: 87 meshes, some 560,000 vertices, 27 textures,
+  is first wanted (`SYN.build`, about 200 ms, into its own group `SYN.G`: 88 meshes, some 590,000 vertices, 29 textures,
   their canvases freed as soon as it is built). The constants are in `IN`: the floors (`FL`, the gallery's `GF`), the walls'
   inner faces (`UI`, `WI`), the colonnades' line (`CV`), the entrance gallery's front (`CU`), the vestibule's partition (`PU`), the
   stairs' halls (`SU`). It reads the outside rather than repeating it: the windows' openings in the walls are `HOLES` (pushed by
@@ -493,7 +494,19 @@ matter, because by then the world is built.
 
   Its colours are kept to the walls' and the columns' greige: the ceiling's and soffits' coffers ivory and taupe with antique gold
   lines, their fields a dusty blue, the friezes' fields too, with gilt guilloches; the band of words round the ark's arch slate.
-  The floor's white octagons meet at small black squares (0.09 m).
+  The floor's white octagons meet at small black squares (0.09 m). The ark's platform is chequered in polished marble, 0.5 m
+  squares of Rosso Levanto and Carrara by turns, from two photographs (`textures/marble-red.webp`, `marble-white.webp`, loaded
+  when the hall is built). They do not tile, so `synMarble` cuts each square from its own place in its photograph, half of it
+  across (about a pixel to the millimetre), and turns it by quarters as a hash of the square says, reading it with the square's
+  own derivatives so the mipmaps hold across the joints; the joint is 1.5 mm and dark. The hall shows in it a little (`platM`,
+  roughness 0.14, `envIn` at half strength). The bimah's top and steps are dark red velvet (`carpT`, `ICP`), dusky, a small
+  lozenge woven in it, 2.5 cm, a dark knot in each; one's steps on it are hushed (`SYN.kind` 'carpet'). The galleries' floors and
+  their benches' tiers are parquet (`parqT`): 0.6 m squares of four triangles meeting in the middle, the grain in each along the
+  square's edge it meets, so it turns a quarter from each piece to the next, those across the light a shade darker, so the squares
+  make diamonds across their joints; teak, honey to amber, sixteen squares to a 2.4 m tile, each its own. It is lacquered as the
+  chessboard is, a glassy coat (`clearcoat` 1, its roughness 0.08) over the wood's own soft sheen, but mirroring `envLac` at a
+  third of its strength, so the windows show in it dimly (`parqM`; on a phone one sheen). The old chequer and oak boards (`platT`,
+  `plankT`) are gone, their random numbers skipped, so the textures after them come out as they did.
 
   The ceilings are coffered, every one, and moulded where they meet the walls (the block after the cove in `SYN.build`). The nave's is
   in three bays (`COF`): coffers before and behind, and between them the square bay over the bimah, framed by broad beams and sunk
@@ -604,6 +617,19 @@ matter, because by then the world is built.
   on a phone, square-edged); the benches take about 15 ms more of the build than the plain boxes did, 8 meshes, and 470,000
   triangles a frame more (180,000 on a phone); frame times are within the machine's noise, perhaps 0.2 ms more where they fill
   the view.
+
+  The three desks, the bimah's, the amud before the ark and the pulpit at the platform's corner, are of one design too, in the
+  railing's and the benches' vein (`lectern`, in the ark's mahogany): a cabinet on a moulded plinth (a block, a torus, a hollow up
+  to a ledge), a colonnette of the railing's at each corner, 1.25 times as large and drawn out to stand from the ledge to the
+  cornice's soffit (pushed onto `RLC`, whose places now carry a scale up and across too); in each face round-headed panels, as
+  many as come nearest 0.42 m apart, in the benches' raised moulding (`PEW.ring`, now with a profile to pass), a gilt bead inside it,
+  and in the middle one of the faces toward the congregation or the ark a gilt Star of David in a ring (the galleries' fronts'
+  `starG` and `ringG`, now shared); a cornice (a soffit, a cyma, a roll). On it the desk stands whole, nothing in the air: a wedge
+  between two cheeks, boards shaped as the benches' ends are, 2 cm over the slope and rising behind into a scroll, its spiral
+  raised and its eye bossed; red velvet on the slope. The bimah's (1.3 by 0.96 m, 0.82 m high, its slope 0.94 to 1.06 m over its
+  floor) faces the ark, its velvet falling 7.5 cm over the front onto a gilt galloon and fringe; the amud (0.6 by 0.5 m) faces the
+  ark, the pulpit (a hexagon, one face to the hall) the hall, each with a ledge along the foot of its slope. They take about 11 ms
+  of the build.
 
   The hall's candles are brass, cast and gilt, neo-Renaissance, in one vein: `candleKit` makes each kind once, in its own metres,
   as { gilt, wax, flame }. Its pieces are turned profiles (`turn`: broken where the profile turns more than 40°, its radius drawn
@@ -772,7 +798,7 @@ stateDiagram-v2
   the rowan push you out.
 - **The synagogue's inside is two functions too.** Once it is built, `surf` asks `SYN.floor(u, v)` first: the hall's floor, the
   steps and tops of the bimah and the ark's platform, or the gallery's floor when the eye is above 6.5 m; it sets `SYN.kind`
-  (`stone` or `wood`) for the footsteps. `synWalk` asks `SYN.inner(u, v, m)` first: false against the walls, the columns, the pews,
+  (`stone`, `wood` or `carpet`) for the footsteps. `synWalk` asks `SYN.inner(u, v, m)` first: false against the walls, the columns, the pews,
   the bimah's rails and desk, the platform's rail and what stands on it, and the partition but for its doorway; out by the
   front wall only through the doorway while the doors are open. Upstairs one walks only behind the parapets and across the front.
   There is no mantling inside: Space is a hop.
@@ -1151,7 +1177,7 @@ filtered noise and gain envelopes.
   and sparser.
 - **The synagogue.** From about 30 m away, a gain fades the pads out and *Oyfn Pripetshik* in, reaching full strength within
   6 m. The tune is stored in `LAMENT` as bars of melody and chords, played by `violin()` and `strings()`. Inside it, the wind is
-  muffled to a fifth and the rain to a quarter, the steps are `stone` on the floor and `wood` on the bimah and the gallery, and
+  muffled to a fifth and the rain to a quarter, the steps are `stone` on the floor and the ark's platform, `carpet` (hushed) on the bimah and `wood` on the gallery, and
   its doors `creak` open and `thunk` shut.
 - **Ambience.** Birdsong plays when there are birds and it is day; there are crickets on summer nights and a distant crow. Looped
   filtered noise makes the wind (louder up the tree), the rustling leaves, the rain and the fire, each with its gain set from the
