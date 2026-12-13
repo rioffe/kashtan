@@ -566,6 +566,7 @@ for the synagogue its burning in 1941 in the trailer's own words, and the game's
 ```sh
 python3 make_inside.py                          # -> kashtan-synagogue-inside-en-1920x1080-landscape-120s.mp4
 python3 make_inside.py --fps 60                 # -> kashtan-synagogue-inside-en-1920x1080-60fps-landscape-120s.mp4
+python3 make_inside.py --size 1080x1920 --fps 60   # for Shorts and Reels: portrait, the words in the tall layout
 python3 make_inside.py --lang ru                # the words in Russian (lv: Latvian)
 python3 make_inside.py --size 720p --stills     # look at its shots first (work/inside/stills/)
 python3 make_inside.py --shots in-ark,in-paroch # only these shots, cut together, each with its own stretch of the music
@@ -596,8 +597,14 @@ the front gallery, under the end card.
 - **The cameras** are in the synagogue's own metres (`L(u, y, v)` in `inside-shots.js`): u along it, +u to its front and
   its doors, v across it, y up from the ground as in the town; the hall's floor is 1.8 m up, the galleries' 7.6 m.
   The opening's moves are smooth curves through keys in seconds (`curve`: a cubic between keys that never overshoots
-  one), so it neither stops short nor jolts; following the steps' heights, it had jolted up each. They are framed for
-  16:9.
+  one), so it neither stops short nor jolts; following the steps' heights, it had jolted up each.
+- **The tall frame.** A phone's 1080x1920 sees far less across than 16:9. Every shot gets the taller lens (`tallFov`,
+  or 1.3 times its `fov`), which shows more above and below in place of the sides, and most need nothing more: the
+  front top to bottom, the ceiling, the chandelier, the ark, the parochet and the marble. Four have a tall camera of
+  their own (`tall`, used in place of `cam`): along the aisle, turned to the wall so a window and its sconces go by;
+  beside the column, starting a little higher, over the pew's back; the women's gallery down its length, its benches
+  and the columns on its front going away to the ark (across the hall, a column stood in the middle of the frame); and
+  at night from a little to one side, so the chandelier before the bimah and the ark hangs beside them.
 - **The music** (`inside_music.py`) is original: an anthem in D major for choir and orchestra, 80 a minute (a bar 3 s),
   39 bars and the last chord's three seconds. Down the front on the cellos' D and the clarinet's call, the harp as the doors open,
   its B flat and C sharp a step and a half apart (the synagogue's own mode in the landmarks' film), turned to B natural

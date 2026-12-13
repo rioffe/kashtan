@@ -381,7 +381,7 @@ bottom (a spire, a gable) stays in. A tall frame at the 16:9 lens would be tunne
 | their seasons, times of day and cameras | `LSHOTS` in `landmark-shots.js` |
 | their music | `landmark-music.mjs` (the organ and bells; the violin, strings and harp) |
 | Inside the Great Choral Synagogue's shots, in bars, and its words | `EDIT`, `CARDS` in `make_inside.py`; `INSIDEW` in `cards.mjs` |
-| the hall's lighting and doors in each shot, the cameras | `inside`, `held`, `ISHOTS` in `inside-shots.js` |
+| the hall's lighting and doors in each shot, the cameras (a shot's `tall` camera in a tall frame) | `inside`, `held`, `ISHOTS` in `inside-shots.js` |
 | its music | `inside_music.py` (the tune, its lines and the harmony as data; `arrange` the parts; `PARTS` each one's General MIDI instrument) |
 | the yard's films: their shots, in bars, and their words | `FILMS` in `make_yard.py`; `YARDW` in `cards.mjs` |
 | each flower's season, the tree's year, the cameras | `YSHOTS` in `yard-shots.js` |

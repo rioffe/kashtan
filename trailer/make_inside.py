@@ -5,6 +5,7 @@ gallery, a chandelier, the bimah, the pews, the ark, the parochet, the marble be
 
     python3 make_inside.py                          # 1920x1080, in English -> kashtan-synagogue-inside-en-1920x1080-landscape-120s.mp4
     python3 make_inside.py --lang ru                # the words in Russian (lv: Latvian)
+    python3 make_inside.py --size 1080x1920 --fps 60   # portrait, for Shorts and Reels (four shots have a tall camera of their own)
     python3 make_inside.py --stills                 # look at the shots first (first, middle and last frame of each)
     python3 make_inside.py --shots in-ark,in-night  # only these shots, cut together
     python3 make_inside.py --music-only             # just the music -> work/inside/music.wav
@@ -85,6 +86,7 @@ def main():
     ap.add_argument('--codec', choices=['h264', 'hevc'], help='h264 (plays everywhere) or hevc (10-bit, for frames larger than 4096x2304; default: h264, or hevc for frames too large for H.264 to play on most machines)')
     ap.add_argument('--shots', help='only these shots, comma-separated (cut together, without the cards)')
     ap.add_argument('--list-shots', action='store_true', help="list this film’s shots and exit")
+    ap.add_argument('--synth', choices=['fluidsynth'], default='fluidsynth', help='what plays the music: FluidSynth, always (accepted for the Makefile, which gives it to every film)')
     ap.add_argument('--stills', action='store_true', help='only the first, middle and last frame of each shot, tiled')
     ap.add_argument('--silent', action='store_true', help='no sound at all')
     mt.poster_args(ap)

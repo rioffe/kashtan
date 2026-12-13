@@ -11,13 +11,17 @@ var IFL = 1.8, IGF = 7.6, EYE = 1.6;              // the hall's floor, the galle
 var L = (u, y, v) => V(T.SYN.cx + u, y, T.SYN.cz + v);
 // the hall built and shown (SYN.debugIn: built the first time, kept drawn even from outside), its doors shut, the near shadows held over
 // it, the eye as the game opens it in here, and its lamps lit as the game lights them while one is in it (0.55, up to 1 at night)
-function inside({ tod, fov = 50, doors = 0 }){
-  world({ S: INS, tod, fov }); T.SYN.debugIn('hall');
+function inside({ tod, fov = 50, tallFov, doors = 0 }){
+  world({ S: INS, tod, fov, tallFov }); T.SYN.debugIn('hall');
   T.SYN.door.v = T.SYN.door.target = doors; window.__shadowAt = L(0, 0, 0); T.SYN.inK = 1; T.SYN.lit = 0.55 + 0.45 * T.LAMP.k.value; }
 // a camera that keeps the hall's lamps where the game would have them by now (they ease to it in the game: here at once, on a cut)
 var held = f => (u, fr) => { T.SYN.lit = 0.55 + 0.45 * T.LAMP.k.value; T.SYN.inK = 1; return f(u, fr); };
 // straight up, turned by yaw (look() has no yaw straight up)
 var upAt = (p, yaw) => [p, yaw, Math.PI / 2 - 0.0005];
+// a phone's tall frame (1080x1920) sees far less across than 16:9: every shot gets world's taller lens (its tallFov, or 1.3 times its fov),
+// which shows more above and below in place of the sides; where that is not enough (a column in the middle of the gallery, the aisle's
+// windows off its edge, the chandelier before the bimah and the ark at night) the shot has a tall camera of its own (tall), used in place of cam
+var inTall = () => T.camera.aspect < 1;
 // a smooth curve through keys [[t, value], …], t rising: a cubic from each key to the next, its slope at each such that it never
 // overshoots a key (Fritsch and Carlson), still at either end
 function curve(K){ const n = K.length, d = [], m = [];
@@ -50,13 +54,20 @@ var ISHOTS = [
     cam: held(u => upAt(L(0, mix(3.6, 4.6, ease(u)), 0), mix(0.35, -0.35, u))) },
   // along the north aisle under the gallery: the stained glass, the sconces on the piers between the windows, the columns
   { name: 'in-windows', setup(){ inside({ tod: 0.47, fov: 50 }); },
-    cam: held(u => { const e = ease(u), pu = mix(-6.5, -1.0, e); return look(L(pu, IFL + 1.7, -9.3), L(pu + 6.5, IFL + 3.3, -11.3)); }) },
+    cam: held(u => { const e = ease(u), pu = mix(-6.5, -1.0, e); return look(L(pu, IFL + 1.7, -9.3), L(pu + 6.5, IFL + 3.3, -11.3)); }),
+    // (tall: turned to the wall, a window and its sconces going by)
+    tall: held(u => { const e = ease(u), pu = mix(-6.0, -1.5, e); return look(L(pu, IFL + 1.7, -9.3), L(pu + 3.2, IFL + 3.1, -11.3)); }) },
   // up beside a column, from its gilt base to its capital and the gallery's front over it
   { name: 'in-column', setup(){ inside({ tod: 0.52, fov: 46 }); },
-    cam: held(u => { const e = ease(u), y = mix(2.3, 8.2, e); return look(L(-3.9, y, 4.5), L(-1.875, y + mix(0.2, 0.9, e), 6.8)); }) },
+    cam: held(u => { const e = ease(u), y = mix(2.3, 8.2, e); return look(L(-3.9, y, 4.5), L(-1.875, y + mix(0.2, 0.9, e), 6.8)); }),
+    // (tall: from a little higher, over the pew's back, and up only to the capital, the gallery's front over it: higher, its front's
+    // panel filled the frame)
+    tall: held(u => { const e = ease(u), y = mix(3.0, 6.6, e); return look(L(-3.9, y, 4.5), L(-1.875, y + mix(0.4, 0.9, e), 6.8)); }) },
   // the women's gallery, along it behind its front, looking across the hall to the ark. The game's words for it
   { name: 'in-gallery', setup(){ inside({ tod: 0.57, fov: 52 }); },
-    cam: held(u => { const e = ease(u), pu = mix(8.5, 0.5, e); return look(L(pu, IGF + EYE + 0.4, 7.7), L(mix(-12, -15, e), IFL + 4.2, mix(-3, 0, e))); }) },
+    cam: held(u => { const e = ease(u), pu = mix(8.5, 0.5, e); return look(L(pu, IGF + EYE + 0.4, 7.7), L(mix(-12, -15, e), IFL + 4.2, mix(-3, 0, e))); }),
+    // (tall: down its length behind its front, its benches, the columns going away on its front, the ark at the end)
+    tall: held(u => { const e = ease(u), pu = mix(9.0, 3.5, e); return look(L(pu, IGF + EYE + 0.5, 9.6), L(pu - 14, mix(8.0, 7.4, e), 5.6)); }) },
   // round a chandelier, at its own height, the menorah's window over the ark behind it
   { name: 'in-chand', setup(){ inside({ tod: 0.62, fov: 46 }); },   // (far enough out to see it whole, from its crown to its lowest drops)
     cam: held(u => { const a = mix(0.55, 1.2, ease(u)), r = 5.4, c = L(-8.5, 9.75, 0); return look(L(-8.5 + r * Math.cos(a), 9.9, r * Math.sin(a)), c); }) },
@@ -77,8 +88,12 @@ var ISHOTS = [
     cam: held(u => { const e = ease(u); return look(L(-10.7, mix(3.9, 4.3, e), mix(-2.3, 1.7, e)), L(-13.1, 2.35, mix(-1.2, 1.9, e))); }) },
   // NIGHT. The lamps lit: from the front gallery over the vestibule, the whole hall, back slowly. The end card
   { name: 'in-night', setup(){ inside({ tod: 0.975, fov: 54 }); },
-    cam: held(u => { const e = ease(u); return look(L(mix(12.2, 14.0, e), mix(9.5, 10.5, e), mix(0.9, 0, e)), L(-17, mix(5.6, 5.0, e), 0)); }) },
+    cam: held(u => { const e = ease(u); return look(L(mix(12.2, 14.0, e), mix(9.5, 10.5, e), mix(0.9, 0, e)), L(-17, mix(5.6, 5.0, e), 0)); }),
+    // (tall: from a little to one side, so the chandelier before it hangs beside the bimah and the ark, not over them; clear of the
+    // front gallery's column at 12.8, 2.27)
+    tall: held(u => { const e = ease(u); return look(L(mix(13.5, 14.0, e), mix(10.4, 10.8, e), mix(1.8, 1.6, e)), L(-17, mix(5.0, 4.7, e), -0.4)); }) },
 ];
 SHOTS = SHOTS.concat(ISHOTS);
-window.SHOT_BEGIN = async (i, s) => { const sh = SHOTS[i]; await sh.setup(s); window.__camLock = sh.cam ? () => sh.cam(U.u, U.f) : null; };
+window.SHOT_BEGIN = async (i, s) => { const sh = SHOTS[i]; await sh.setup(s);
+  window.__camLock = sh.cam ? () => (inTall() && sh.tall || sh.cam).call(sh, U.u, U.f) : null; };
 window.SHOT_END = () => { T.keys.clear(); T.mode = 'free'; near(0.1); };
