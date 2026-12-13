@@ -9997,9 +9997,9 @@ float anN3(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f)
     // (and the capital the ark's columns have, gilt)
     const capital = (u, v, y, r0, r1, h) => { put(IGD, lathe([[r0, 0], [r0 + 0.02, 0.04], [r0 + 0.03, h * 0.45], [r1 - 0.02, h * 0.8], [r1, h * 0.86], [r1, h]], 16), u, y, v);
       for (let k = 0; k < 8; k++){ const a = k * TAU / 8, g = new THREE.SphereGeometry(1, 6, 4); g.scale(0.05, h * 0.36, 0.035); g.rotateY(-a); put(IGD, g, u + Math.cos(a) * (r0 + 0.03), y + h * 0.4, v + Math.sin(a) * (r0 + 0.03)); } };
-    // the galleries' fronts: the panelling, a handrail on it
-    for (const s of [-1, 1]){ bx(IPR, -UI, CU, GF, 8.65, s * 6.66, s * 6.84); bx(IWD, -UI, CU, 8.65, 8.73, s * 6.6, s * 6.9); }
-    bx(IPR, CU - 0.09, CU + 0.09, GF, 8.65, -6.84, 6.84); bx(IWD, CU - 0.15, CU + 0.15, 8.65, 8.73, -6.9, 6.9);
+    // the galleries' fronts: the panelling (the handrail on it: see the bimah's railing, whose handrail it is)
+    for (const s of [-1, 1]) bx(IPR, -UI, CU, GF, 8.65, s * 6.66, s * 6.84);
+    bx(IPR, CU - 0.09, CU + 0.09, GF, 8.65, -6.84, 6.84);
     // their panelling, on the side to the hall, bay by bay between the columns' pedestals: a moulded base and a frieze rail, a gilt bead on
     // each; between them a frame of rails and stiles, raised panels in it, a gilt bead round each, and in the middle one, square, the Star of
     // David carved in mahogany, its two triangles laid one over the other, in a ring. A bay over 3.6 m has two panels either side of it, others one
@@ -10022,13 +10022,155 @@ float anN3(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f)
         for (const u of [...IN.COLS, CU]){ const b = u - 0.27; bay(f, s > 0 ? -(a + b) / 2 : (a + b) / 2, b - a); a = u + 0.27; } }
       { const f = face(CU - 0.09, 0, -1, 0), vs = [-CV, -2.27, 2.27, CV]; for (let k = 0; k < 3; k++){ const a = vs[k] + 0.27, b = vs[k + 1] - 0.27; bay(f, (a + b) / 2, b - a); } } }   // (across the front: t along v)
 
+    // ---- the benches, all of one design, carved, neo-Renaissance, in the hall's vein: the pews, the galleries' benches, the choir's stalls
+    // (PEW.body: a bench's body between its ends, and its ends' places). The ends are one board, drawn at all their places (PEW.wood,
+    // PEW.ark: where and which way, in the pews' wood or the ark's). In its frame (x along the seat, from its front, -x, to its back; y up
+    // from the floor; z across, 0 in its middle): its outline a scroll at the front, the armrest's end, and a larger one at the top of the
+    // back, the top sweeping down between them in a hollow; a moulded plinth; on each face a round-headed panel in a raised moulding, as
+    // the railing's arches are, and under the seat a square one; the scrolls' spirals raised, their eyes bossed. The finer carving is a
+    // picture of its relief (EH, the heights, for the bump; EA, the crevices beside it, darkened), read in the board's own metres: in the
+    // round-headed panel a Star of David in a ring (as on the galleries' fronts) over a candelabrum of acanthus scrolling out of a vase;
+    // in the square one a rosette in a ring (as in the coffers); the front fluted. Its grain from its own spot in the wood, as the
+    // railing's. The body is one section swept between the ends (see SEC), all of it inside their outline, so it dies into them
+    const PEW = (() => { const q = !PHONE, V2e = (x, y) => new THREE.Vector2(x, y), parts = [];
+      const UVG = { generateTopUV: (g, v, a, b, c) => [a, b, c].map(i => V2e(v[3 * i], v[3 * i + 1])), generateSideWallUV: (g, v, a, b, c, d) => [a, b, c, d].map(i => V2e(v[3 * i], v[3 * i + 1])) };
+      const shp = (pts, holes = []) => { const sh = new THREE.Shape(pts.map(([x, y]) => V2e(x, y))); for (const h of holes) sh.holes.push(new THREE.Path(h.map(([x, y]) => V2e(x, y)))); return sh; };
+      // (a shape extruded through z about its middle, D + 2 bt through, its edges rounded bt over seg steps (on a phone square, as thick))
+      const ex = (sh, D, bt, seg = 2) => { const d = q ? D : D + 2 * bt, g = new THREE.ExtrudeGeometry(sh, { depth: d, bevelEnabled: q && bt > 0, bevelThickness: bt, bevelSize: bt, bevelSegments: seg, UVGenerator: UVG });
+        g.translate(0, 0, -d / 2); parts.push(g); };
+      const arc = (c, R, a0, a1, m) => Array.from({ length: m + 1 }, (_, i) => { const a = a0 + (a1 - a0) * i / m; return [c[0] + R * Math.cos(a), c[1] + R * Math.sin(a)]; });
+      const bez = (a, b, c, m) => Array.from({ length: m + 1 }, (_, i) => { const t = i / m, w = 1 - t; return [w * w * a[0] + 2 * w * t * b[0] + t * t * c[0], w * w * a[1] + 2 * w * t * b[1] + t * t * c[1]]; });
+      const rc = (x0, y0, x1, y1) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
+      // the outline: up the back into the great scroll (F2 its middle), over it, down the sweep (S0 to S2, a hollow tangent to both), along
+      // the armrest into the small scroll (F1), under it, and down the front
+      const F1 = [-0.295, 0.595], R1 = 0.065, F2 = [0.272, 0.952], R2 = 0.085, S0 = [0.199, 0.9957], S2 = [-0.235, 0.66];
+      const OUT = [[-0.325, 0], [0.345, 0], ...arc(F2, R2, -0.537, 2.6, q ? 9 : 7), ...bez(S0, [-0.003, 0.66], S2, q ? 8 : 6).slice(1), ...arc(F1, R1, Math.PI / 2, 5.06, q ? 8 : 6),
+        [-0.29, 0.5], [-0.31, 0.46], [-0.322, 0.4], [-0.325, 0.33]];
+      ex(shp(OUT), 0.04, 0.005);   // (the board: 5 cm through, its edges rounded)
+      ex(shp(rc(-0.34, -0.01, 0.36, 0.07)), 0.058, 0.005);   // (the plinth, 7 cm through)
+      // the panels' mouldings, 8 mm proud of either face: round-headed over the seat's back, square under the seat
+      const AR = (x0, x1, y0, ys, R) => [[x0, y0], [x1, y0], ...arc([(x0 + x1) / 2, ys], R, 0, Math.PI, q ? 10 : 6)];
+      ex(shp(AR(0.04, 0.3, 0.12, 0.61, 0.13), [AR(0.06, 0.28, 0.14, 0.61, 0.11)]), 0.054, 0.006, 1);
+      ex(shp(rc(-0.26, 0.12, -0.07, 0.395), [rc(-0.24, 0.14, -0.09, 0.375)]), 0.054, 0.006, 1);
+      // the scrolls' spirals, from where the outline leaves them inward a turn and a half (dir: which way they roll), their eyes bossed
+      const spiral = (c, R, a0, dir, eye) => { const m = q ? 14 : 10, o = [], i = [];
+        for (let k = 0; k <= m; k++){ const t = k / m, a = a0 + dir * t * 3 * Math.PI, r = R * (1 - 0.72 * t), w = 0.016 * (R / 0.065) * (1 - 0.6 * t) + 0.003;
+          o.push([c[0] + r * Math.cos(a), c[1] + r * Math.sin(a)]); i.push([c[0] + (r - w) * Math.cos(a), c[1] + (r - w) * Math.sin(a)]); }
+        ex(shp([...o, ...i.reverse()]), 0.05, 0.004, 1); ex(shp(arc(c, eye, 0, TAU, q ? 14 : 8).slice(1)), 0.05, 0.006, 1); };
+      spiral(F1, R1, Math.PI / 2, 1, 0.014); spiral(F2, R2, 2.6, -1, 0.019);
+      // (the parts merged, shaded smooth round its rounded edges but its faces flat: smoothed with the edges, their long triangles would
+      // carry the tilt far in, a smear across the face)
+      const fin = () => { const geo = toCreasedNormals(mergeGeometries(parts), 0.8), gp = geo.attributes.position.array, gn = geo.attributes.normal.array; parts.forEach(g => g.dispose()); parts.length = 0;
+      for (let i = 0; i < gp.length; i += 9){ const ux = gp[i + 3] - gp[i], uy = gp[i + 4] - gp[i + 1], wx = gp[i + 6] - gp[i], wy = gp[i + 7] - gp[i + 1], uz = gp[i + 5] - gp[i + 2], wz = gp[i + 8] - gp[i + 2];
+        const nz = ux * wy - uy * wx, l = Math.hypot(uy * wz - uz * wy, uz * wx - ux * wz, nz); if (l && Math.abs(nz) > 0.999 * l) for (let k = 0; k < 9; k += 3){ gn[i + k] = gn[i + k + 1] = 0; gn[i + k + 2] = Math.sign(nz); } }
+        return geo; }, geo = fin();
+      // a desk's end (the choir's desk, before its stalls): the end's back half, its front upright, a scroll on its top, the same panel
+      const DC = [0.075, 0.935];
+      ex(shp([[0.015, 0], [0.345, 0], [0.345, 0.88], ...arc([0.32, 0.88], 0.025, 0, Math.PI / 2, q ? 4 : 2).slice(1), ...arc(DC, 0.06, -0.35, Math.PI, q ? 12 : 7)]), 0.04, 0.005);
+      ex(shp(rc(0.005, -0.01, 0.36, 0.07)), 0.058, 0.005); ex(shp(AR(0.04, 0.3, 0.12, 0.61, 0.13), [AR(0.06, 0.28, 0.14, 0.61, 0.11)]), 0.054, 0.006, 1);
+      spiral(DC, 0.06, Math.PI, -1, 0.016);
+      const dgeo = fin();
+      // the relief, its picture over x -0.37 to 0.37 and y 0 to 1.06: drawn white on black, its edges rounded, then the crevices found
+      const W = q ? 256 : 128, H = Math.round(W * 1.06 / 0.74), cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+      const g = cv.getContext('2d', { willReadFrequently: true }), X = (x) => (x + 0.37) * W / 0.74, Y = (y) => (1.06 - y) * H / 1.06, L = (d) => d * W / 0.74;
+      g.fillStyle = '#000'; g.fillRect(0, 0, W, H); g.lineCap = g.lineJoin = 'round';
+      const stroke = (pts, w, col = '#fff') => { g.strokeStyle = col; g.lineWidth = L(w); g.beginPath(); pts.forEach(([x, y]) => g.lineTo(X(x), Y(y))); g.stroke(); };
+      const fill = (pts, col = '#fff') => { g.fillStyle = col; g.beginPath(); pts.forEach(([x, y]) => g.lineTo(X(x), Y(y))); g.closePath(); g.fill(); };
+      const leafAt = (base, ang, len, wid, col = '#fff') => { const ca = Math.cos(ang), sa = Math.sin(ang), P = (t, s) => [base[0] + ca * t * len - sa * s * wid, base[1] + sa * t * len + ca * s * wid], pts = [];   // (a lobed leaf from base, along ang)
+        for (let k = 0; k <= 12; k++){ const t = k / 12; pts.push(P(t, Math.sin(Math.PI * t) * (0.75 + 0.25 * Math.cos(t * 5 * Math.PI)))); }
+        for (let k = 12; k >= 0; k--){ const t = k / 12; pts.push(P(t, -Math.sin(Math.PI * t) * (0.75 + 0.25 * Math.cos(t * 5 * Math.PI)))); }
+        fill(pts, col); stroke([P(0.05, 0), P(0.85, 0)], wid * 0.18, '#777'); };
+      // the Star of David in its ring, under the panel's head
+      stroke(arc([0.17, 0.6], 0.072, 0, TAU, 48), 0.011);
+      for (const a0 of [Math.PI / 2, -Math.PI / 2]) stroke([0, 1, 2, 3].map(k => [0.17 + 0.057 * Math.cos(a0 + k * TAU / 3), 0.6 + 0.057 * Math.sin(a0 + k * TAU / 3)]), 0.009);
+      fill(arc([0.17, 0.6], 0.012, 0, TAU, 16), '#bbb');
+      // the candelabrum: a vase, its stem up to the ring, two pairs of acanthus scrolls off it, a leaf at the foot of each
+      fill([[0.148, 0.15], [0.192, 0.15], [0.186, 0.162], [0.174, 0.168], ...arc([0.17, 0.205], 0.03, -1.2, 1.2, 10), [0.18, 0.245], [0.188, 0.258], [0.152, 0.258], [0.16, 0.245],
+        ...arc([0.17, 0.205], 0.03, Math.PI - 1.2, Math.PI + 1.2, 10), [0.166, 0.168], [0.154, 0.162]]);
+      stroke([[0.17, 0.258], [0.17, 0.53]], 0.008);
+      for (const [y, R] of [[0.3, 0.028], [0.41, 0.024]]) for (const sd of [-1, 1]){ const c = [0.17 + sd * 0.068, y + 0.005];
+        stroke([[0.17, y - 0.02], [0.17 + sd * 0.02, y + 0.02], [0.17 + sd * 0.05, y + 0.035],
+          ...Array.from({ length: 14 }, (_, k) => { const t = k / 13, a = Math.PI / 2 - sd * t * 1.6 * Math.PI, r = R * (1 - 0.65 * t); return [c[0] + r * Math.cos(a), c[1] + r * Math.sin(a)]; })], 0.007);
+        leafAt([0.17, y - 0.035], Math.PI / 2 - sd * 0.75, 0.05, 0.012); }
+      // the rosette in its ring, under the seat; small leaves into the corners
+      stroke(arc([-0.165, 0.2575], 0.066, 0, TAU, 48), 0.006);
+      for (let k = 0; k < 12; k++) leafAt([-0.165, 0.2575], k * TAU / 12, 0.054, 0.011, '#eee');
+      fill(arc([-0.165, 0.2575], 0.012, 0, TAU, 16));
+      for (const [x, y, a] of [[-0.24, 0.14, Math.PI / 4], [-0.09, 0.14, 3 * Math.PI / 4], [-0.09, 0.375, -3 * Math.PI / 4], [-0.24, 0.375, -Math.PI / 4]]) leafAt([x, y], a, 0.04, 0.011, '#ddd');
+      // the front fluted
+      fill(rc(-0.316, 0.09, -0.282, 0.44), '#888'); for (const x of [-0.307, -0.291]) stroke([[x, 0.11], [x, 0.42]], 0.008, '#000');
+      // heights, rounded; the crevices: where the relief stands over what is round about it
+      const src = g.getImageData(0, 0, W, H).data, hgt = new Float32Array(W * H); for (let i = 0; i < W * H; i++) hgt[i] = src[4 * i] / 255;
+      const box = (a, d) => { const t = new Float32Array(W * H), n = 2 * d + 1, at = (x, y) => a[Math.min(H - 1, Math.max(0, y)) * W + Math.min(W - 1, Math.max(0, x))];
+        for (let y = 0; y < H; y++){ let S = 0; for (let x = -d; x <= d; x++) S += at(x, y); for (let x = 0; x < W; x++){ t[y * W + x] = S / n; S += at(x + d + 1, y) - at(x - d, y); } }
+        const o = new Float32Array(W * H), tt = (x, y) => t[Math.min(H - 1, Math.max(0, y)) * W + x];
+        for (let x = 0; x < W; x++){ let S = 0; for (let y = -d; y <= d; y++) S += tt(x, y); for (let y = 0; y < H; y++){ o[y * W + x] = S / n; S += tt(x, y + d + 1) - tt(x, y - d); } } return o; };
+      const h = q ? box(box(hgt, 1), 1) : box(hgt, 1), near = box(h, q ? 4 : 2), out = [0, 1].map(() => { const c = document.createElement('canvas'); c.width = W; c.height = H; return c; });
+      const [ih, ia] = out.map(c => c.getContext('2d').createImageData(W, H));
+      for (let i = 0; i < W * H; i++){ const v = h[i] * 255, a = 255 * Math.max(0.35, Math.min(1, 1 - 2.4 * Math.max(0, near[i] - h[i]) - 0.25 * Math.max(0, h[i] < 0.3 && near[i] > 0.3 ? near[i] - h[i] : 0)));
+        ih.data[4 * i] = ih.data[4 * i + 1] = ih.data[4 * i + 2] = v; ia.data[4 * i] = ia.data[4 * i + 1] = ia.data[4 * i + 2] = a; ih.data[4 * i + 3] = ia.data[4 * i + 3] = 255; }
+      const [EH, EA] = out.map((c, j) => { c.getContext('2d').putImageData([ih, ia][j], 0, 0); const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; t.repeat.set(1 / 0.74, 1 / 1.06); t.offset.set(0.5, 0); t.anisotropy = 8; return t; });
+      // its wood: the polish, the relief bumped and its crevices darkened, each place its own spot in the grain
+      const mat = (color) => { const m = shaderChain(lac(color), 'railUV', (sh) => { sh.vertexShader = sh.vertexShader.replace('#include <uv_vertex>', `#include <uv_vertex>
+  #ifdef USE_INSTANCING
+    vMapUv += fract(vec2(0.731, 0.293) * instanceMatrix[3].x + vec2(0.377, 0.619) * instanceMatrix[3].z);
+  #endif`); }); m.bumpMap = EH; m.bumpScale = 2.5; m.aoMap = EA; return m; };
+      // ---- the body, one section (SEC) swept between the ends in their frame: the seat, its front rounded, an apron under it; the back,
+      // leaning back 15° (its face from Fb to Ft), a rounded rail along its top under the great scroll; behind it the book box for the row
+      // behind: its lid sloping down to them, a roll along its edge to stop the books, its front, its shelf. Every piece inside the ends'
+      // outline. On the back's face round-headed panels, on the box's front square ones, in mouldings as the ends' (ring)
+      const Fb = [0.065, 0.45], Ft = [0.19, 0.915], bl = Math.hypot(Ft[0] - Fb[0], Ft[1] - Fb[1]), e2 = [(Ft[0] - Fb[0]) / bl, (Ft[1] - Fb[1]) / bl], nF = [-e2[1], e2[0]], TH = 0.03;
+      const rr = (p) => [p[0] - nF[0] * TH, p[1] - nF[1] * TH], R0 = rr(Fb), rx = (y) => R0[0] + (y - R0[1]) * e2[0] / e2[1], cx = (Ft[0] + rr(Ft)[0]) / 2;   // (the back's rear face; its x at a height)
+      const SEC = [[[-0.2875, 0.415], [0.095, 0.415], [0.095, 0.45], ...arc([-0.2875, 0.4325], 0.0175, Math.PI / 2, 1.5 * Math.PI, q ? 6 : 3).slice(0, -1)],   // (the seat)
+        [...arc([-0.284, 0.369], 0.009, Math.PI, 2 * Math.PI, q ? 4 : 2), [-0.275, 0.415], [-0.293, 0.415]],   // (its apron, its foot a bead)
+        [Fb, R0, rr(Ft), Ft], arc([cx, 0.918], 0.032, -0.4, Math.PI + 0.4, q ? 8 : 4),   // (the back; its rail)
+        [[rx(0.867), 0.867], [0.31, 0.842], [0.31, 0.86], [rx(0.885), 0.885]], arc([0.32, 0.862], 0.016, 0, TAU, q ? 10 : 6).slice(0, -1),   // (the lid; its roll)
+        [[0.31, 0.555], [0.33, 0.555], [0.33, 0.848], [0.31, 0.848]], [[rx(0.545), 0.545], [0.31, 0.545], [0.31, 0.563], [rx(0.563), 0.563]]];   // (the box's front; its shelf)
+      // (an outline's normals at either end of each side, [x, y], each drawn anticlockwise: its own, or shared with its neighbour's where they meet at under 45°)
+      const nrm = (pr) => { const m = pr.length, s = pr.map((p, k) => { const b = pr[(k + 1) % m], dx = b[0] - p[0], dy = b[1] - p[1], l = Math.hypot(dx, dy) || 1; return [dy / l, -dx / l]; });
+        const at = (k, j) => { const a = s[k], b = s[(j + m) % m]; if (a[0] * b[0] + a[1] * b[1] < 0.7) return a; const x = a[0] + b[0], y = a[1] + b[1], l = Math.hypot(x, y); return [x / l, y / l]; };
+        return s.map((_, k) => [at(k, k - 1), at(k, k + 1)]); }, SECN = SEC.map(nrm);
+      // (a raised moulding round a panel, 2 cm wide, 8 mm proud: path the panel's outline, anticlockwise, in a face's own coordinates (a
+      // along the bench, b up the face); M(a, b, h) the point h off the face there, Mn the same for a direction)
+      const RP = [[0, 0], [0.004, 0.008], [0.016, 0.008], [0.02, 0]];
+      const ring = (B, path, M, Mn) => { const m = path.length, ed = path.map((p, k) => { const b = path[(k + 1) % m], da = b[0] - p[0], db = b[1] - p[1], l = Math.hypot(da, db); return [-db / l, da / l]; });
+        const mit = ed.map((n2, k) => { const n1 = ed[(k + m - 1) % m], d = 1 + n1[0] * n2[0] + n1[1] * n2[1]; return [(n1[0] + n2[0]) / d, (n1[1] + n2[1]) / d]; }), off = (k, w) => [path[k][0] + mit[k][0] * w, path[k][1] + mit[k][1] * w];
+        const nv = (k, j) => { const a = ed[k], b = ed[(j + m) % m]; if (a[0] * b[0] + a[1] * b[1] < 0.82) return a; const l = Math.hypot(a[0] + b[0], a[1] + b[1]); return [(a[0] + b[0]) / l, (a[1] + b[1]) / l]; };
+        for (let k = 0; k < m; k++){ const k1 = (k + 1) % m, na = nv(k, k - 1), nb = nv(k, k1);
+          for (let j = 0; j < 3; j++){ const [w0, h0] = RP[j], [w1, h1] = RP[j + 1], dw = w1 - w0, dh = h1 - h0, N = (n) => Mn(-n[0] * dh, -n[1] * dh, dw), c = [off(k, w0), off(k1, w0), off(k1, w1), off(k, w1)];
+            quadN(B, [M(...c[0], h0), M(...c[1], h0), M(...c[2], h1), M(...c[3], h1)], [N(na), N(nb), N(nb), N(na)], c.map(([a, b]) => [b, a])); } } };
+      // the panels' mouldings, each kind made once in the end's frame (z along the bench), all the same width, centred at z 0: round-headed
+      // on a bench's back, square on its box's front, tall and round-headed on a desk's front; drawn at all their places (pans)
+      const PW = { back: 0.4, box: 0.53, desk: 0.3 }, PAN = {};
+      { const A = () => ({ p: [], n: [], uv: [], i: [] }), G_ = (B) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(B.p, 3));
+          g.setAttribute('normal', new THREE.Float32BufferAttribute(B.n, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(B.uv, 2)); g.setIndex(B.i); return g; };
+        let B = A(), w = PW.back / 2; ring(B, [[-w, 0.07], [w, 0.07], ...arc([0, 0.42 - w], w, 0, Math.PI, q ? 12 : 6)], (a, b, h) => [Fb[0] + b * e2[0] + h * nF[0], Fb[1] + b * e2[1] + h * nF[1], a], (da, db, dh) => [db * e2[0] + dh * nF[0], db * e2[1] + dh * nF[1], da]); PAN.back = G_(B);
+        B = A(); w = PW.box / 2; ring(B, [[-w, 0.6], [w, 0.6], [w, 0.81], [-w, 0.81]], (a, b, h) => [0.33 + h, b, a], (da, db, dh) => [dh, db, da]); PAN.box = G_(B);
+        B = A(); w = PW.desk / 2; ring(B, [[-w, 0.15], [w, 0.15], ...arc([0, 0.8 - w], w, 0, Math.PI, q ? 12 : 6)], (a, b, h) => [0.06 - h, b, a], (da, db, dh) => [-dh, db, da]); PAN.desk = G_(B); }
+      const wood = [], ark = [], dwood = [], dark = [], pans = [];
+      // (sections swept from A0 to A1 along a bench: W its point at a, x, y; Nw its direction)
+      const run = (B, secs, secn, A0, A1, W, Nw, g) => secs.forEach((pr, j) => { let s0 = 0; pr.forEach((p, k) => { const b = pr[(k + 1) % pr.length], s1 = s0 + Math.hypot(b[0] - p[0], b[1] - p[1]), [na, nb] = secn[j][k];
+        quadN(B, [W(A0, ...p), W(A0, ...b), W(A1, ...b), W(A1, ...p)], [Nw(0, ...na), Nw(0, ...nb), Nw(0, ...nb), Nw(0, ...na)], [[s0, g + A0], [s1, g + A0], [s1, g + A1], [s0, g + A1]]); s0 = s1; }); });
+      const frame = (ax, o, y, dir) => [(a, x, yy) => ax === 'v' ? P(o - dir * x, y + yy, a) : P(a, y + yy, o - dir * x), (da, nx, ny) => ax === 'v' ? [-dir * nx, ny, da] : [da, ny, -dir * nx]];
+      const at = (ax, o, y, dir, a) => ax === 'u' ? [a, y, o, dir * Math.PI / 2] : [o, y, a, dir > 0 ? Math.PI : 0];   // (a place on a bench: where, which way)
+      const lay = (k, ark_, ax, o, y, dir, A0, L) => { const w = PW[k]; let n = Math.max(1, Math.round((L - 0.07) / (w + 0.07))); while (n > 1 && (L - n * w) / (n + 1) < 0.035) n--;   // (a kind of panel along a bench, the stiles between them alike)
+        const gp = (L - n * w) / (n + 1); for (let i = 0; i < n; i++) pans.push([k, ark_, ...at(ax, o, y, dir, A0 + gp + w / 2 + i * (w + gp))]); };
+      // a bench along ax, from a0 to a1, its ends' frame at o across, on a floor at y, its sitter looking dir (±1) across: its body, its ends
+      const body = (B, ax, a0, a1, o, y, dir) => {
+        const [W, Nw] = frame(ax, o, y, dir), A0 = a0 + 0.05, A1 = a1 - 0.05, L = A1 - A0, k = B === IAK;
+        run(B, SEC, SECN, A0, A1, W, Nw, a0 * 0.31 + o * 0.17); lay('back', k, ax, o, y, dir, A0, L); lay('box', k, ax, o, y, dir, A0, L);
+        for (const e of [a0 + 0.03, a1 - 0.03]) (k ? ark : wood).push(at(ax, o, y, dir, e)); };
+      // a desk alone, its reader looking dir: the bench's book box, its front upright to the floor in place of the back, round-headed
+      // panels on it, tall; its ends (dgeo) the end's back half
+      const DSEC = [[[0.06, 0.07], [0.09, 0.07], [0.09, 0.905], [0.06, 0.905]], arc([0.075, 0.918], 0.032, -0.4, Math.PI + 0.4, q ? 8 : 4), [[0.045, 0], [0.105, 0], [0.105, 0.07], [0.045, 0.07]],
+        [[0.09, 0.867], [0.31, 0.842], [0.31, 0.86], [0.09, 0.885]], SEC[5], SEC[6], [[0.09, 0.545], [0.31, 0.545], [0.31, 0.563], [0.09, 0.563]]], DSECN = DSEC.map(nrm);
+      const desk = (B, ax, a0, a1, o, y, dir) => { const [W, Nw] = frame(ax, o, y, dir), A0 = a0 + 0.05, A1 = a1 - 0.05, L = A1 - A0, k = B === IAK;
+        run(B, DSEC, DSECN, A0, A1, W, Nw, a0 * 0.31 + o * 0.17); lay('desk', k, ax, o, y, dir, A0, L); lay('box', k, ax, o, y, dir, A0, L);
+        for (const e of [a0 + 0.03, a1 - 0.03]) (k ? dark : dwood).push(at(ax, o, y, dir, e)); };
+      return { geo, dgeo, mat, wood, ark, dwood, dark, PAN, pans, body, desk }; })();
     // ---- the benches up there, in three tiers rising to the walls, facing the nave; along the front, facing the ark. A bench: along ax
-    // (from a0 to a1), its seat's middle at c across, on a floor at y, its sitter looking dir (±1) across; its back, a ledge behind that for
-    // the row behind, its ends
-    const bench = (B, ax, a0, a1, c, y, dir) => { const r = c - dir * 0.21;
-      BX(B, ax, a0 + 0.05, a1 - 0.05, c - 0.21, c + 0.21, y + 0.41, y + 0.45); BX(B, ax, a0 + 0.05, a1 - 0.05, r - 0.03, r + 0.03, y + 0.45, y + 0.96);
-      BX(B, ax, a0 + 0.05, a1 - 0.05, r - dir * 0.03, r - dir * 0.17, y + 0.8, y + 0.83);
-      for (const e of [a0, a1 - 0.06]) BX(B, ax, e, e + 0.06, c + dir * 0.23, r - dir * 0.2, y, y + 1.0); };
+    // (from a0 to a1), its seat's middle at c across, on a floor at y, its sitter looking dir (±1) across (see PEW)
+    const bench = (B, ax, a0, a1, c, y, dir) => PEW.body(B, ax, a0, a1, c - dir * 0.14, y, dir);
     for (let i = 0; i < 3; i++){ const y = GF + 0.24 * (i + 1);
       for (const s of [-1, 1]){ const r = rect(-UI, CU - 0.05, s > 0 ? 8.3 + i : -(9.3 + i), s > 0 ? 9.3 + i : -(8.3 + i)); prism(IWD, r, GF, y, false, false); flat(IPK, r, y, 1);
         for (const [a0, a1] of [[-17.0, -9.4], [-9.2, -1.6], [-1.4, 6.2], [6.4, 12.6]]) bench(IWD, 'u', a0, a1, s * (8.3 + i + 0.5), y, -s); }
@@ -10190,11 +10332,21 @@ float anN3(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f)
       const n = Math.max(1, Math.round((L - ea - eb) / RK.RS)), sp = (L - ea - eb) / n;
       for (let i = 0; i <= n; i++) RLC.push([...lc(ea + i * sp, 0), y, rot, 1]);
       for (let i = 0; i < n; i++) RLA.push([...lc(ea + (i + 0.5) * sp, 0), y, rot, sp / RK.RS]);
-      for (const prof of RK.RAILS){ const N2 = RK.pn(prof), o = ua * 0.31 + va * 0.17; let s0 = 0;
+      sweep(IAK, RK.RAILS, ua, va, ub, vb, y); };
+    // profiles ([out, up] from the middle) swept along a run from (ua, va) to (ub, vb) on a floor at y, mirrored either side, into B
+    const sweep = (B, profs, ua, va, ub, vb, y) => { const L = Math.hypot(ub - ua, vb - va), du = (ub - ua) / L, dv = (vb - va) / L, lc = (x, d) => [ua + du * x - dv * d, va + dv * x + du * d];
+      for (const prof of profs){ const N2 = RK.pn(prof), o = ua * 0.31 + va * 0.17; let s0 = 0;
         for (let k = 0; k + 1 < prof.length; k++){ const [d0, y0] = prof[k], [d1, y1] = prof[k + 1], [na, nb] = N2[k], s1 = s0 + Math.hypot(d1 - d0, y1 - y0);
           for (const sd of [-1, 1]){ const w = (x, d, yy) => { const [u, v] = lc(x, sd * d); return P(u, y + yy, v); }, nw = (q) => [-dv * sd * q[0], q[1], du * sd * q[0]];
-            quadN(IAK, [w(0, d0, y0), w(0, d1, y1), w(L, d1, y1), w(L, d0, y0)], [nw(na), nw(nb), nw(nb), nw(na)], [[s0, o], [s1, o], [s1, o + L], [s0, o + L]]); }
+            quadN(B, [w(0, d0, y0), w(0, d1, y1), w(L, d1, y1), w(L, d0, y0)], [nw(na), nw(nb), nw(nb), nw(na)], [[s0, o], [s1, o], [s1, o + L], [s0, o + L]]); }
           s0 = s1; } } };
+    // the galleries' handrails, on their fronts: the railing's, rounded (RK.RAILS[1] over its frieze: a cove flaring out, a roll, its
+    // top), 2.76 times as wide and 2.35 times as high, 0.32 m wide and 0.1 m high, its top just under the piers' gilt caps; its foot
+    // covering the front and the panelling's frieze rail, 3.5 cm proud of it on the hall's side, so it is set that much off the front's
+    // middle. They run into the piers and the back wall, and meet inside the piers at the corners
+    { const GH = RK.RAILS[1].slice(6).map(([d, y]) => [d * 2.76, 8.65 + (y - 0.9086) * 2.35]), m = 0.0175;
+      for (const s of [-1, 1]) sweep(IWD, [GH], -UI, s * (6.75 - m), CU - m, s * (6.75 - m), 0);
+      sweep(IWD, [GH], CU - m, -(6.75 - m), CU - m, 6.75 - m, 0); }
     // a newel post at (u, v) on a floor at y (see RK.newel: free, its faces no rail meets; top, what is on it), its wood read from its own
     // spot in the picture. The posts stand 0.035 in from the rails' line, so their bases come out flush with the platforms' edges
     const post = (u, v, y, free, top) => { const N = RK.newel(free, top), uv = N.wood.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) + u * 0.37 + v * 0.53);
@@ -10222,15 +10374,8 @@ float anN3(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f)
       for (const [g, list] of [[RK.col, RLC], [RK.arch, RLA]]){ const im = new THREE.InstancedMesh(g, railM, list.length); im.castShadow = im.receiveShadow = true;
         list.forEach(([u, v, y, a, sx], i) => im.setMatrixAt(i, X.compose(T.set(CX + u, y, CZ + v), Q.setFromAxisAngle(UPS, a), S.set(sx, 1, 1)))); G.add(im); } }
 
-    // ---- the pews, facing the ark: each a seat, its back, a desk behind it for the row behind (its shelf, its front), its scrolled ends
-    const pewEnd = (() => { const s = new THREE.Shape(); s.moveTo(-0.36, 0); s.lineTo(0.36, 0); s.lineTo(0.36, 0.88); s.quadraticCurveTo(0.32, 1.04, 0.14, 1.05); s.quadraticCurveTo(0.03, 1.06, 0.0, 0.98);
-      s.lineTo(-0.08, 0.66); s.quadraticCurveTo(-0.2, 0.57, -0.33, 0.62); s.quadraticCurveTo(-0.38, 0.6, -0.36, 0.52); s.lineTo(-0.36, 0); return s; })();
-    const pewEndG = new THREE.ExtrudeGeometry(pewEnd, { depth: 0.06, bevelEnabled: false, curveSegments: 4 });
-    for (const [, , va, vb, u0, n] of IN.PEWS) for (let i = 0; i < n; i++) for (const s of [-1, 1]){ const uc = u0 + 0.95 * i, lo = s > 0 ? va : -vb, hi = s > 0 ? vb : -va;
-      bx(IWD, uc - 0.34, uc + 0.06, FL + 0.42, FL + 0.46, lo + 0.06, hi - 0.06); bx(IWD, uc + 0.06, uc + 0.11, FL + 0.46, FL + 1.0, lo + 0.06, hi - 0.06);
-      bx(IWD, uc + 0.11, uc + 0.35, FL + 0.84, FL + 0.87, lo + 0.06, hi - 0.06); bx(IWD, uc + 0.32, uc + 0.36, FL + 0.55, FL + 0.91, lo + 0.06, hi - 0.06); bx(IWD, uc + 0.11, uc + 0.32, FL + 0.55, FL + 0.58, lo + 0.06, hi - 0.06);
-      bx(IWD, uc - 0.33, uc - 0.3, FL + 0.08, FL + 0.42, lo + 0.06, hi - 0.06);
-      for (const e of [lo, hi - 0.06]) put(IWD, pewEndG.clone(), uc, FL, e); }
+    // ---- the pews, facing the ark, a block either side of the aisle (see PEW)
+    for (const [, , va, vb, u0, n] of IN.PEWS) for (let i = 0; i < n; i++) for (const s of [-1, 1]) PEW.body(IWD, 'v', s > 0 ? va : -vb, s > 0 ? vb : -va, u0 + 0.95 * i, FL, -1);
 
     // ---- the brass: the sconces on the walls, the crowns of the menorahs before the ark and the chandeliers over the pews,
     // neo-Renaissance, cast and gilt, in one vein. candleKit makes each once, in its own metres, q how fine: { gilt, wax, flame } (the
@@ -10431,15 +10576,26 @@ float anN3(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f)
     put(IRD, new THREE.SphereGeometry(0.085, 14, 10).scale(1, 1.35, 1), -15.25, 7.1, 0);
     const candle = (u, y, v) => { put(IGD, lathe([[0, 0], [0.035, 0.005], [0.045, 0.03], [0.04, 0.045]], 8), u, y, v); put(IPL, new THREE.CylinderGeometry(0.016, 0.016, 0.1, 8), u, y + 0.09, v); const b = new THREE.SphereGeometry(0.022, 8, 6); b.scale(1, 1.5, 1); put(IBU, b, u, y + 0.17, v); };
     for (const s of [-1, 1]) for (const [B, g] of [[IGD, BRASS.crown.gilt], [IPL, BRASS.crown.wax], [IBU, BRASS.crown.flame]]) put(B, g.clone(), -13.495, PT + 1.305, s * 2.56);
-    // the amud, the cantor's desk, before the ark; the pulpit at the platform's corner; the choir's stalls either side, two rows facing across
+    // the amud, the cantor's desk, before the ark; the pulpit at the platform's corner; the choir's stalls either side, two rows facing across,
+    // a desk before them (see PEW)
     bx(IAK, -14.8, -14.25, PT, PT + 0.95, -1.8, -1.2);
     poly(IVL, [P(-14.84, PT + 1.12, -1.84), P(-14.84, PT + 1.12, -1.16), P(-14.21, PT + 1.0, -1.16), P(-14.21, PT + 1.0, -1.84)], [[0, 0], [0.7, 0], [0.7, 0.6], [0, 0.6]], 1);
     bx(IVL, -14.84, -14.82, PT + 0.75, PT + 1.12, -1.84, -1.16); bx(IGD, -14.86, -14.82, PT + 0.71, PT + 0.76, -1.85, -1.15);
     put(IAK, new THREE.CylinderGeometry(0.42, 0.36, 1.05, 6), -14.1, PT + 0.525, 3.9); put(IGD, new THREE.CylinderGeometry(0.44, 0.44, 0.04, 6), -14.1, PT + 1.07, 3.9);
     { const g = new THREE.CylinderGeometry(0.3, 0.3, 0.05, 6); g.rotateZ(0.25); put(IVL, g, -14.1, PT + 1.14, 3.9); }
     for (const s of [-1, 1]){ const r = rect(-17.0, -14.0, s > 0 ? 5.55 : -6.5, s > 0 ? 6.5 : -5.55); prism(IAK, r, PT, PT + 0.2, false, false); flat(IPT, r, PT + 0.2, 1);
-      bench(IAK, 'u', -16.95, -14.05, s * 5.15, PT, -s); bench(IAK, 'u', -16.95, -14.05, s * 5.98, PT + 0.2, -s);
-      bx(IAK, -16.95, -14.05, PT, PT + 0.82, s * 4.72, s * 4.8); poly(IAK, [P(-16.95, PT + 0.82, s * 4.62), P(-14.05, PT + 0.82, s * 4.62), P(-14.05, PT + 1.0, s * 4.88), P(-16.95, PT + 1.0, s * 4.88)], [[0, 0], [3, 0], [3, 0.3], [0, 0.3]]); }
+      bench(IAK, 'u', -16.95, -14.05, s * 5.15, PT, -s); bench(IAK, 'u', -16.95, -14.05, s * 5.98, PT + 0.2, -s);   // (their ends' backs against the step)
+      PEW.desk(IAK, 'u', -16.95, -14.05, s * 4.42, PT, -s); }
+
+    // the benches' ends (see PEW), carved, drawn at all their places: the pews' and the galleries' benches' in the pews' wood, the choir's stalls'
+    // in the ark's
+    { const X = new THREE.Matrix4(), Q = new THREE.Quaternion(), T = new V3(), ONE = new V3(1, 1, 1);
+      const mats = { [0xf2ece6]: PEW.mat(0xf2ece6), [0xfff8f0]: PEW.mat(0xfff8f0) };
+      const draw = (g, mat, list, cast) => { if (!list.length) return; const im = new THREE.InstancedMesh(g, mat, list.length);
+        list.forEach(([u, y, v, a], i) => im.setMatrixAt(i, X.compose(T.set(CX + u, y, CZ + v), Q.setFromAxisAngle(UPS, a), ONE))); im.castShadow = cast; im.receiveShadow = true; G.add(im); };
+      for (const [g, list, color] of [[PEW.geo, PEW.wood, 0xf2ece6], [PEW.geo, PEW.ark, 0xfff8f0], [PEW.dgeo, PEW.dark, 0xfff8f0]]) draw(g, mats[color], list, true);
+      // their bodies' panels, in the bodies' own wood (8 mm proud: their shadows not worth drawing)
+      for (const k in PEW.PAN) for (const ak of [false, true]) draw(PEW.PAN[k], ak ? arkM : woodM, PEW.pans.filter(p => p[0] === k && p[1] === ak).map(p => p.slice(2)), false); }
 
     // ---- the lamps: the great ring over the bimah, its candle lamps, a smaller ring under it, the Star of David in its middle, a crown over
     // it, on chains from a rose in the ceiling; the brass chandeliers in tiers over the pews, on long chains; candle sconces on the walls,
