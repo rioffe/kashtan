@@ -10265,9 +10265,99 @@ float anN3(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f)
         addGeo(IGD, new THREE.TubeGeometry(new THREE.CatmullRomCurve3([q(0.04, 0.12), q(r * 0.3, -0.12), q(r * 0.7, -0.1), q(r, 0.06)]), 14, 0.018, 6)); candle(u + c * r, y + 0.06, s * r); }
       rod(IGD, L3(u, y0 + 1.6, 0), L3(u, CE - 0.08, 0), 0.012); };   // (from the rosette in a coffer's middle)
     chand(-8.5, 9.2); chand(8.5, 9.2);
-    for (const s of [-1, 1]) for (const u of IN.PIERS) for (const y of [5.3, 11.3]){ const w = s * (WI - 0.032);
-      { const g = new THREE.CylinderGeometry(0.1, 0.1, 0.03, 14); g.rotateX(Math.PI / 2); put(IGD, g, u, y, w); }
-      for (const sd of [-1, 1]){ const q = (du, dy, dv) => new V3(CX + u + du, y + dy, CZ + w - s * dv); addGeo(IGD, new THREE.TubeGeometry(new THREE.CatmullRomCurve3([q(0, 0, 0.02), q(sd * 0.08, -0.08, 0.12), q(sd * 0.2, 0.0, 0.25)]), 10, 0.014, 5)); candle(u + sd * 0.2, y + 0.01, w - s * 0.25); } }
+    // the sconces on the piers between the side windows, under the galleries and up in them, after photographs of one, front and side:
+    // neo-Renaissance, cast and gilt, four candles, a tall one on the stem in the middle and three lower round it, one before it and one
+    // either side. On the wall an oval cartouche, its rim moulded, a rosette in it, a finial over it and a drop under it; from it an arm
+    // dipping out to the body, a scroll under it. The body: a drop, an urn in a cup of acanthus leaves and gadrooned over them, the
+    // collar the arms spring from, a baluster stem up to the middle candle. Each arm dips from the collar and sweeps up into its cup, an
+    // acanthus leaf over its root, a volute curling under its elbow; each cup a knop, a scalloped drip pan, a nozzle in a calyx of
+    // leaves. sconceKit makes it once, in its own metres (x along the wall, y up from the collar, z out from the pier's face), q how
+    // fine: { gilt, wax, flame }
+    const sconceKit = (q) => { const O = { gilt: [], wax: [], flame: [] }, Gt = O.gilt, n = q ? 12 : 8, ZB = 0.2;
+      // rings of points into a surface, round each ring (or open across it), its normals smooth over it
+      const sheet = (to, rings, closed = true) => { const m = rings[0].length, p = [], uv = [], I = [];
+        rings.forEach((r, k) => r.forEach((v, j) => { p.push(v[0], v[1], v[2]); uv.push(j / m, k / (rings.length - 1)); }));
+        for (let k = 0; k + 1 < rings.length; k++) for (let j = 0; j < (closed ? m : m - 1); j++){ const a = k * m + j, b = k * m + (j + 1) % m; I.push(a, a + m, b, b, a + m, b + m); }
+        const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(I); g.computeVertexNormals(); to.push(g); return g; };
+      // turned: a profile [r, y] from the bottom up, round an upright axis at o, broken at its sharp corners (over 40°); k(t, y, r): its
+      // radius drawn out or in round it (gadroons, scallops)
+      const turn = (to, prof, o, nn = n, k = null) => { let grp = [prof[0]];
+        const emit = () => { if (grp.length > 1) sheet(to, grp.map(([r, y]) => Array.from({ length: nn }, (_, j) => { const t = j * TAU / nn, rr = r * (k ? k(t, y, r) : 1); return [o[0] + rr * Math.cos(t), o[1] + y, o[2] + rr * Math.sin(t)]; }))); };
+        for (let i = 1; i < prof.length; i++){ grp.push(prof[i]); const a = prof[i - 1], b = prof[i], c = prof[i + 1];
+          if (c){ const ux = b[0] - a[0], uy = b[1] - a[1], vx = c[0] - b[0], vy = c[1] - b[1]; if (ux * vx + uy * vy < 0.77 * Math.hypot(ux, uy) * Math.hypot(vx, vy)){ emit(); grp = [b]; } } }
+        emit(); };
+      const rOf = (prof) => (y) => { for (let i = 1; i < prof.length; i++){ const [r0, y0] = prof[i - 1], [r1, y1] = prof[i]; if (y <= y1 && y1 > y0) return r0 + (r1 - r0) * Math.max(0, (y - y0) / (y1 - y0)); } return prof[prof.length - 1][0]; };
+      // a path in an upright plane through o, a along e (level), y up; evenly spaced along a smooth curve through the points
+      const path = (pts, o, e, m) => new THREE.CatmullRomCurve3(pts.map(([a, y]) => new V3(o[0] + e.x * a, o[1] + y, o[2] + e.z * a)), false, 'centripetal').getSpacedPoints(m);
+      // a volute in it: about c, from angle a0 to a1, its radius R0 dying away to R1
+      const spiral = (c, a0, a1, R0, R1, m) => Array.from({ length: m + 1 }, (_, i) => { const f = i / m, a = a0 + (a1 - a0) * f, R = R0 * Math.pow(R1 / R0, f); return [c[0] + R * Math.cos(a), c[1] + R * Math.sin(a)]; });
+      const lens = (pts) => { const L = [0]; for (let i = 1; i < pts.length; i++) L.push(L[i - 1] + pts[i].distanceTo(pts[i - 1])); return L; };
+      // a tube along a path, its radius r(s) (s 0 to 1 along it), its rings square to it; B the normal to the plane it lies in
+      const tube = (to, pts, r, B, nn) => { const L = lens(pts), T = new V3(), N = new V3();
+        sheet(to, pts.map((P, i) => { T.subVectors(pts[Math.min(i + 1, pts.length - 1)], pts[Math.max(i - 1, 0)]).normalize(); N.crossVectors(B, T).normalize(); const R = r(L[i] / L[L.length - 1]);
+          return Array.from({ length: nn }, (_, j) => { const t = j * TAU / nn, c = R * Math.cos(t), s = -R * Math.sin(t); return [P.x + N.x * c + B.x * s, P.y + N.y * c + B.y * s, P.z + N.z * c + B.z * s]; }); })); };
+      // an acanthus leaf along a tube's back (its upper side where it starts), from s0 to its tip at s1: three lobes a side, a rib down
+      // its middle, its tip lifting off
+      const leaf = (to, pts, r, B, s0, s1, W, m) => { const L = lens(pts), tot = L[L.length - 1], T = new V3(), N = new V3(), P = new V3(), rows = [];
+        for (let i = 0; i <= m; i++){ const f = i / m, s = s0 + (s1 - s0) * f, x = s * tot; let k = 1; while (k < L.length - 1 && L[k] < x) k++;
+          P.lerpVectors(pts[k - 1], pts[k], (x - L[k - 1]) / (L[k] - L[k - 1] || 1)); T.subVectors(pts[k], pts[k - 1]).normalize(); N.crossVectors(B, T).normalize();
+          const w = W * (1 - f * f) * (0.62 + 0.38 * Math.sqrt(Math.abs(Math.cos(f * 3 * Math.PI)))) + 0.04, lift = 0.0012 + 0.0045 * Math.sin(Math.PI * Math.min(1, Math.max(0, (f - 0.45) / 0.65))), R = r(s);
+          rows.push(Array.from({ length: 7 }, (_, j) => { const t = w * (j / 3 - 1), rr = R + lift + 0.0018 * (1 - Math.abs(j / 3 - 1)) ** 2, c = rr * Math.cos(t), sn = -rr * Math.sin(t);
+            return [P.x + N.x * c + B.x * sn, P.y + N.y * c + B.y * sn, P.z + N.z * c + B.z * sn]; })); }
+        sheet(to, rows, false); };
+      // a calyx: nl leaves round an upright axis at o from y0 to y1, hugging what they wrap (its radius at y: rAt), their tips curling out
+      const calyx = (to, o, y0, y1, rAt, nl, curl) => { for (let l = 0; l < nl; l++){ const c = (l + 0.5) * TAU / nl, rows = [];
+        for (let i = 0; i <= 4; i++){ const f = i / 4, w = (TAU / nl) * 0.6 * (1 - 0.8 * f * f), y = y0 + (y1 - y0) * f, rr = rAt(y) + 0.0012 + curl * f * f * f;
+          rows.push(Array.from({ length: 5 }, (_, j) => { const t = c + w * (j / 2 - 1), r2 = rr + 0.0012 * (1 - Math.abs(j / 2 - 1)); return [o[0] + r2 * Math.cos(t), o[1] + y, o[2] + r2 * Math.sin(t)]; })); }
+        sheet(to, rows, false); } };
+      const ball = (c, r) => turn(Gt, [[0, -r], [0.7 * r, -0.7 * r], [r, 0], [0.7 * r, 0.7 * r], [0, r]], c, q ? 8 : 6);
+      // the cartouche: an oval 0.124 by 0.3, its rim a fillet and an ovolo, a hollow inside it, the field rising to a rosette
+      const PA = 0.062, PB = 0.15, YC = 0.075, np = q ? 28 : 16;
+      sheet(Gt, [[0, 0], [0, 0.006], [0.002, 0.01], [0.006, 0.0125], [0.0105, 0.0115], [0.013, 0.0085], [0.017, 0.0075], [0.028, 0.0095], [0.045, 0.012], [PA, 0.014]]
+        .map(([d, z]) => Array.from({ length: np }, (_, j) => { const t = -j * TAU / np; return [(PA - d) * Math.cos(t), YC + (PB - d) * Math.sin(t), z]; })));
+      { const tmp = []; turn(tmp, [[0.027, 0], [0.027, 0.003], [0.023, 0.007], [0.017, 0.0095], [0.012, 0.01], [0.011, 0.013], [0.007, 0.0165], [0, 0.018]], [0, 0, 0], q ? 24 : 10,
+          q ? (t, y, r) => r > 0.0115 ? 1 + 0.13 * Math.cos(8 * t) : 1 : null);
+        for (const g of tmp){ g.rotateX(Math.PI / 2); g.translate(0, YC, 0.013); Gt.push(g); } }
+      const FIN = [[0.008, 0], [0.0115, 0.003], [0.0115, 0.007], [0.008, 0.01], [0.006, 0.014], [0.0095, 0.022], [0.0115, 0.03], [0.009, 0.038], [0.005, 0.043], [0.004, 0.047], [0.0065, 0.05], [0.0045, 0.056], [0.002, 0.064], [0, 0.07]];
+      turn(Gt, FIN, [0, YC + PB - 0.006, 0.0115]); turn(Gt, FIN.map(([r, y]) => [r, -y]).reverse(), [0, YC - PB + 0.006, 0.0115]);
+      // the arm from the wall, dipping to the collar; under it a scroll off the cartouche
+      { const B = new V3(-1, 0, 0), e = new V3(0, 0, 1), r = (s) => 0.0095 - 0.002 * s, pts = path([[0.006, 0.03], [0.04, 0.026], [0.08, -0.004], [0.118, -0.036], [0.152, -0.03], [0.172, -0.012], [0.19, -0.004]], [0, 0, 0], e, q ? 24 : 12);
+        tube(Gt, pts, r, B, q ? 8 : 5); leaf(Gt, pts, r, B, 0.03, 0.34, 1.9, q ? 10 : 5);
+        const sp = path([[0.004, -0.074], [0.03, -0.078], ...spiral([0.052, -0.05], -Math.PI / 2, -Math.PI / 2 + 2.3 * Math.PI, 0.027, 0.007, 16)], [0, 0, 0], e, q ? 26 : 12);
+        tube(Gt, sp, (s) => 0.0062 - 0.0025 * s, B, q ? 6 : 4); ball(sp[sp.length - 1], 0.0045); }
+      // the body, from the drop under it up the stem to the middle cup; the urn's belly gadrooned in eight over a cup of acanthus
+      const BODY = [[0, -0.175], [0.003, -0.172], [0.007, -0.165], [0.011, -0.155], [0.0135, -0.145], [0.014, -0.137], [0.012, -0.13], [0.008, -0.126],
+        [0.008, -0.123], [0.013, -0.121], [0.0135, -0.117], [0.013, -0.113], [0.009, -0.111], [0.01, -0.109]];
+      const URN = [[0.0085, -0.111], [0.01, -0.109], [0.018, -0.104], [0.027, -0.095], [0.034, -0.082], [0.038, -0.067], [0.039, -0.053], [0.036, -0.04], [0.03, -0.03], [0.023, -0.024], [0.019, -0.0215]];
+      const TOP = [[0.023, -0.024], [0.02, -0.022], [0.02, -0.018], [0.03, -0.016], [0.034, -0.012], [0.035, -0.006], [0.035, 0.006], [0.034, 0.012], [0.03, 0.016], [0.018, 0.018], [0.014, 0.024],
+        [0.012, 0.03], [0.017, 0.035], [0.018, 0.04], [0.016, 0.045], [0.011, 0.049], [0.01, 0.059], [0.012, 0.0725], [0.016, 0.09], [0.018, 0.104], [0.017, 0.1145], [0.013, 0.125], [0.009, 0.136],
+        [0.009, 0.144], [0.015, 0.147], [0.016, 0.152], [0.015, 0.157], [0.01, 0.16], [0.008, 0.166]];
+      const ob = [0, 0, ZB]; turn(Gt, BODY, ob); turn(Gt, TOP, ob);
+      turn(Gt, URN, ob, q ? 32 : n, q ? (t, y) => 1 - 0.1 * Math.max(0, Math.sin(Math.PI * (y + 0.085) / 0.061)) * (1 - Math.sqrt(Math.abs(Math.cos(4 * t)))) : null);
+      calyx(Gt, ob, -0.108, -0.072, rOf(URN), 8, 0.006);
+      // a cup at A (its knop's foot): a knop, the drip pan, scalloped, the nozzle in a calyx; its candle, rc thick and len long, and its flame
+      const KNOP = [[0.005, 0], [0.009, 0.002], [0.0115, 0.006], [0.0115, 0.009], [0.009, 0.013], [0.006, 0.015]],
+        PAN = [[0.006, 0.015], [0.014, 0.0175], [0.03, 0.0225], [0.04, 0.0285], [0.042, 0.033], [0.038, 0.0335], [0.024, 0.029], [0.009, 0.026]],
+        NOZ = [[0.009, 0.026], [0.0095, 0.032], [0.012, 0.04], [0.016, 0.05], [0.0195, 0.06], [0.021, 0.066], [0.0215, 0.069], [0.019, 0.07], [0.0175, 0.062]];
+      const cup = (A, rc, len) => { turn(Gt, KNOP, A, n); turn(Gt, PAN, A, q ? 24 : n, q ? (t, y, r) => 1 + 0.07 * (2 * Math.pow(Math.abs(Math.cos(3 * t)), 0.7) - 1) * Math.min(1, Math.max(0, (r - 0.028) / 0.012)) : null);
+        turn(Gt, NOZ, A, n); calyx(Gt, A, 0.028, 0.047, rOf(NOZ), q ? 6 : 4, 0.0015);
+        turn(O.wax, [[rc, 0.05], [rc, len - 0.004], [rc - 0.0025, len], [0.003, len - 0.003], [0, len - 0.0025]], A, q ? 12 : 8);
+        turn(O.flame, [[0, 0], [0.005, 0.002], [0.0095, 0.009], [0.011, 0.018], [0.0095, 0.029], [0.0055, 0.039], [0, 0.048]], [A[0], A[1] + len - 0.003, A[2]], q ? 10 : 6); };
+      cup([0, 0.166, ZB], 0.0165, 0.235);
+      // the three arms, either side and before it: each dips from the collar and sweeps up into its cup, a leaf over its root, a volute
+      // curling under its elbow
+      for (const e of [new V3(-1, 0, 0), new V3(1, 0, 0), new V3(0, 0, 1)]){ const B = new V3().crossVectors(e, UPS), r = (s) => 0.0085 - 0.003 * s;
+        const pts = path([[0.02, 0], [0.05, 0.004], [0.085, -0.018], [0.12, -0.048], [0.152, -0.05], [0.178, -0.028], [0.19, 0.01], [0.19, 0.05], [0.19, 0.064]], ob, e, q ? 22 : 12);
+        tube(Gt, pts, r, B, q ? 8 : 5); leaf(Gt, pts, r, B, 0.02, 0.32, 1.9, q ? 10 : 5);
+        const sp = path(spiral([0.105, -0.078], 0.85, 0.85 - 2.4 * Math.PI, 0.03, 0.0065, 20), ob, e, q ? 24 : 10);
+        tube(Gt, sp, (s) => 0.0055 - 0.0022 * s, B, q ? 6 : 4); ball(sp[sp.length - 1], 0.0042);
+        cup([e.x * 0.19, 0.058, ZB + e.z * 0.19], 0.015, 0.24); }
+      return { gilt: mergeGeometries(O.gilt), wax: mergeGeometries(O.wax), flame: mergeGeometries(O.flame) }; };
+    // (32 of them: the gilt drawn at all their places at once, the candles and flames put with the hall's)
+    { const SK = sconceKit(!PHONE), im = new THREE.InstancedMesh(SK.gilt, goldM, 4 * IN.PIERS.length), X = new THREE.Matrix4(), Q = new THREE.Quaternion(), T = new V3(), ONE = new V3(1, 1, 1); let i = 0;
+      for (const s of [-1, 1]) for (const u of IN.PIERS) for (const y of [5.1, 11.1]){ im.setMatrixAt(i++, X.compose(T.set(CX + u, y, CZ + s * (WI - 0.02)), Q.setFromAxisAngle(UPS, s > 0 ? Math.PI : 0), ONE));
+        addGeo(IPL, SK.wax.clone().applyMatrix4(X)); addGeo(IBU, SK.flame.clone().applyMatrix4(X)); }
+      im.castShadow = im.receiveShadow = true; G.add(im); }
 
     // ---- into the scene: into its own group
     const mk2 = (B, mat, cast = true) => { if (!B.p.length) return null; const m = mk(B, mat, cast); scene.remove(m); G.add(m); return m; };
