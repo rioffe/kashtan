@@ -37,6 +37,7 @@ Line numbers below are approximate and drift with every change. Each section of 
 |---------------------|-------------------------------------------------------------------------|
 | `index.html`        | the game                                                                |
 | `models/bather.glb` | the *Young bather* figurine (1.3 MB, meshopt-compressed, ~90k triangles) |
+| `textures/parochet.webp` | the ark's parochet, a picture made for it (751 by 1163 pixels, 200 KB), its white ground cleared where it reached in between the braid's knots and the fringe's strands |
 | `models/cat.glb`    | the cat: "Cats - Simple" by Radik Bilalov, bought on Fab (1.7 MB, meshopt-compressed, 11,344 triangles, 50 bones, 44 clips); made from the pack by `tools/cat_export.py`. Neither the pack (`models/catsimple/`) nor `models/cat.glb` is in the repository (`.gitignore`). The model is licensed to us under the Fab Standard License, which lets it be shared on its own only with collaborators, through a private repository (fab.com/eula, 5(a)), and has us restrict players from taking it out of the game (4(c)): so it is kept in the private `rioffe/kashtan-assets`, the site's deploy copies it in, and the licence is written into it (`asset.copyright`), at the top of `index.html` and in the README. Without the model (in a clone of this repository, or with `?oldcat`) the cat modelled in `index.html` walks |
 | `.github/workflows/pages.yml` | the site's deploy, on every push to `main` (or `gh workflow run pages.yml`): Pages' Jekyll build of the repository, with `models/cat.glb` copied in from `rioffe/kashtan-assets`, read with a deploy key (the secret `ASSETS_DEPLOY_KEY`). Without the secret, as in a fork, the site is built without the model |
 | `tools/cat_export.py` | Blender script: the pack's tuxedo coat repainted as ours, the clips the game plays, exported to glTF and pruned of the channels that never move; the glTF-Transform commands that compress it are in its docstring |
@@ -72,23 +73,23 @@ The script runs from top to bottom, and the sections below are in that order.
 | 7729   | St. Gertrude's                            | the church, its square and lindens, `CHURCH_CLOCK` |
 | 8341   | the Great Choral Synagogue                | the synagogue, its yard, railing and lindens; its middle doors (`SYN.door`) |
 | 9254   | the synagogue: inside                     | `IN`, `SYN.floor`, `SYN.inner`; `SYN.build` (the hall, made on the first visit); `SYN.enter`, `leave`, `stairs`, `walkIn`, `update`; the three taps on it are under *camera & controls* |
-| 10809  | smoke from the chimneys                   | `CHSMOKE` |
-| 10865  | weather                                   | clouds, rain, puddles, `updateWeather` |
-| 10991  | icicles                                   | |
-| 11033  | particles & creatures                     | `class Fall`, snowfall, fireflies, falling leaves, chestnuts, birds, the fire; fallen leaves and `LEAFCOV` |
-| 11586  | the neighbourhood cat                     | `cat`; the cat modelled here (`catOldBuild`, built only for `?oldcat` or when the model does not load), the mouse and the sparrow; the model (`catModel`, `cmPlay`, `catModelPre`, `catModelPost`); `POSES`, `catEpisode`, `catRoute`, `updateCat`, `catOldBody` |
-| 12483  | my Orlyonok                               | the bicycle, `BIKE` |
-| 13224  | Hanukkah                                  | `HK`: the menorah, its candles and flames, the latkes, the dreidel and the kopecks, made on the first three taps on the sill in December; `hkTap`, `hkCatIn`, `hkFeedAt`, `hkHold`, `hkUpdate`; `roomWin`, `hkView`: my window seen through from the yard |
-| 13920  | New Year trees in the windows             | `XMAS`, `xmasTrees`, `xmasAt`: the holiday film's trees in four windows, mid-December to mid-January |
-| 14010  | season & time                             | `S`, `TOD`, the sun over Rīga, `SP()`, colour keys, `WEATHERS`, `updateEnv`, `updateSeasonal` |
-| 14170  | camera & controls                         | `mode`, input handlers, `setMode`, `goBack`, climbing, jumping, the tall house's roof |
-| 14383  | interactions                              | `shake` (kick the trunk), `roast` |
-| 14405  | audio                                     | `sfx` |
-| 14575  | UI / languages                            | `I18N`, `tr`, `caption`, the button bar, HUD, `syncButtons`, `syncCtx` |
-| 14918  | touch                                     | the stick and buttons |
-| 14936  | my Zenit                                  | `FILMS`; the darkroom, `develop` (run in a worker by `DARKROOM`); `PHOTOS` (IndexedDB); `photoCaption`, `photoSettings`; `ZENIT`: carrying it, the finder, the dials and the exposure, the depth pass, `capture`, the lab; `ALBUM` |
-| 15431  | begin                                     | the Begin button |
-| 15440  | main loop                                 | `walkStep`, the shaders compiled ahead (`compileFor`, `inSight`, `WARM`, `warmShaders`), `freeCanvases`, `frame()`, the URL debug harness, start-up |
+| 10804  | smoke from the chimneys                   | `CHSMOKE` |
+| 10860  | weather                                   | clouds, rain, puddles, `updateWeather` |
+| 10986  | icicles                                   | |
+| 11028  | particles & creatures                     | `class Fall`, snowfall, fireflies, falling leaves, chestnuts, birds, the fire; fallen leaves and `LEAFCOV` |
+| 11581  | the neighbourhood cat                     | `cat`; the cat modelled here (`catOldBuild`, built only for `?oldcat` or when the model does not load), the mouse and the sparrow; the model (`catModel`, `cmPlay`, `catModelPre`, `catModelPost`); `POSES`, `catEpisode`, `catRoute`, `updateCat`, `catOldBody` |
+| 12478  | my Orlyonok                               | the bicycle, `BIKE` |
+| 13219  | Hanukkah                                  | `HK`: the menorah, its candles and flames, the latkes, the dreidel and the kopecks, made on the first three taps on the sill in December; `hkTap`, `hkCatIn`, `hkFeedAt`, `hkHold`, `hkUpdate`; `roomWin`, `hkView`: my window seen through from the yard |
+| 13915  | New Year trees in the windows             | `XMAS`, `xmasTrees`, `xmasAt`: the holiday film's trees in four windows, mid-December to mid-January |
+| 14005  | season & time                             | `S`, `TOD`, the sun over Rīga, `SP()`, colour keys, `WEATHERS`, `updateEnv`, `updateSeasonal` |
+| 14165  | camera & controls                         | `mode`, input handlers, `setMode`, `goBack`, climbing, jumping, the tall house's roof |
+| 14378  | interactions                              | `shake` (kick the trunk), `roast` |
+| 14400  | audio                                     | `sfx` |
+| 14570  | UI / languages                            | `I18N`, `tr`, `caption`, the button bar, HUD, `syncButtons`, `syncCtx` |
+| 14913  | touch                                     | the stick and buttons |
+| 14931  | my Zenit                                  | `FILMS`; the darkroom, `develop` (run in a worker by `DARKROOM`); `PHOTOS` (IndexedDB); `photoCaption`, `photoSettings`; `ZENIT`: carrying it, the finder, the dials and the exposure, the depth pass, `capture`, the lab; `ALBUM` |
+| 15426  | begin                                     | the Begin button |
+| 15435  | main loop                                 | `walkStep`, the shaders compiled ahead (`compileFor`, `inSight`, `WARM`, `warmShaders`), `freeCanvases`, `frame()`, the URL debug harness, start-up |
 
 ## Lifecycle
 
@@ -455,7 +456,9 @@ matter, because by then the world is built.
   panels in a frame, each in a gilt bead, a Star of David carved in a ring in the middle of every bay; the bimah railing's rounded handrail on top, larger, no lattice over it,
   tiered benches behind) along both sides and across the front over the vestibule; the coffered ceiling with a cove (see below); the bimah
   railed in arcades in the middle, a lamp on a carved gilt obelisk at each corner, pews facing the ark from either side, carved and panelled; two chandeliers of gilt and crystal over them; gilt sconces of four candles on the piers between the side windows; and at the back, in an arched niche on a raised
-  platform, the ark of dark mahogany between paired columns under an arched crown, its parochet black and gold, the Tablets over
+  platform, the ark of dark mahogany between paired columns under an arched crown, its parochet navy and gold (`textures/parochet.webp`: a verse
+  on the valance, the crown of the Torah, the Tablets with the commandments' opening words; hung at the picture's proportions, 2.52
+  m wide, the ark's mahogany showing either side; it is loaded when the hall is built, and drawn once it comes), the Tablets over
   it, the ner tamid before it, a menorah (a gilt crown of seven candles) on the rail's post either side of its steps, the choir's stalls either side. Round the niche's arch, gold on blue,
   *Know before Whom you stand*, its letters spaced along it; the arch rises into the cornice, which is broken over it. Nothing is known of how it looked inside: the comment
   over `IN` names the synagogues it is pieced together from.

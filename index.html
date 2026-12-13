@@ -9394,19 +9394,12 @@ float anN3(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f)
         for (let k = 0; k < n; k++){ pts.push([x, y]); x += wrn(-18, 18) + dx * 24; y += wrn(20, 56); }
         const line = (c, lw_) => tiled(() => { g.strokeStyle = c; g.lineWidth = lw_; g.lineJoin = 'round'; g.beginPath(); pts.forEach(([px, py], k) => k ? g.lineTo(px, py) : g.moveTo(px, py)); g.stroke(); });
         line(`rgba(138,120,104,${al * 0.3})`, lw * 6); line(`rgba(${wr() < 0.6 ? '124,106,90' : '232,224,212'},${al})`, lw); } }, { repeat: [2, 0.5] }); })();
-    // the parochet: velvet, near black-blue; a crown in gold, "Crown of the Torah" under it; a gold border; the valance over it, fringed
-    const parocT = tex(512, 768, (g, w, h) => { g.fillStyle = '#121a33'; g.fillRect(0, 0, w, h);
-      for (let i = 0; i < 4000; i++){ g.fillStyle = `rgba(${ir() < 0.5 ? '0,0,0' : '70,90,140'},${irn(0.03, 0.1)})`; g.fillRect(ir() * w, ir() * h, irn(1, 3), irn(4, 18)); }
-      const vh = h * 0.13, gold = '#d6b058'; g.fillStyle = '#0d1428'; g.fillRect(0, 0, w, vh); g.fillStyle = gold; g.fillRect(0, vh - 10, w, 6); g.fillRect(0, 6, w, 5);
-      for (let x = 2; x < w; x += 7){ g.fillRect(x, vh - 4, 3, 22); }   // (the valance's fringe)
-      for (let k = 0; k < 6; k++){ const cx = (k + 0.5) * w / 6, cy = vh * 0.5; g.beginPath(); g.arc(cx, cy, 13, 0, TAU); g.lineWidth = 3; g.strokeStyle = gold; g.stroke(); }
-      g.strokeStyle = gold; g.lineWidth = 8; g.strokeRect(22, vh + 30, w - 44, h - vh - 84); g.lineWidth = 2; g.strokeRect(36, vh + 44, w - 72, h - vh - 112);
-      const cx = w / 2, cy = vh + 170; g.fillStyle = gold;   // (the crown: its band, its points, a ball on each, the arches over)
-      g.fillRect(cx - 90, cy, 180, 26); for (let k = 0; k < 5; k++){ const x = cx - 80 + k * 40; g.beginPath(); g.moveTo(x - 16, cy); g.lineTo(x, cy - 52 - (k === 2 ? 14 : 0)); g.lineTo(x + 16, cy); g.closePath(); g.fill(); g.beginPath(); g.arc(x, cy - 58 - (k === 2 ? 14 : 0), 8, 0, TAU); g.fill(); }
-      g.lineWidth = 6; g.strokeStyle = gold; g.beginPath(); g.ellipse(cx, cy, 90, 60, 0, Math.PI, TAU); g.stroke(); g.fillStyle = '#8a2c24'; for (let k = 0; k < 4; k++){ g.beginPath(); g.arc(cx - 60 + k * 40, cy + 13, 6, 0, TAU); g.fill(); }
-      g.fillStyle = gold; g.font = `bold 64px "Times New Roman", "Arial Hebrew", serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('כתר תורה', cx, cy + 90);
-      for (const sx of [-1, 1]){ g.save(); g.translate(cx + sx * 140, h - 190); for (let q = 0; q < 2; q++){ g.beginPath(); for (let s = 0; s < 3; s++){ const a = -Math.PI / 2 + q * Math.PI + s * TAU / 3; s ? g.lineTo(Math.cos(a) * 34, Math.sin(a) * 34) : g.moveTo(Math.cos(a) * 34, Math.sin(a) * 34); } g.closePath(); g.lineWidth = 5; g.stroke(); } g.restore(); }
-      g.fillStyle = gold; g.fillRect(0, h - 40, w, 6); for (let x = 2; x < w; x += 7) g.fillRect(x, h - 36, 3, 36); });
+    // the parochet: a picture made for it (textures/parochet.webp, 751 by 1163 pixels): navy velvet in a gold braid; on the valance
+    // "In the abundance of Your love I will come into Your house" in gold filigree, a band of tassels arched under it, a great tassel
+    // at each end; the crown of the Torah; the Tablets, the commandments' opening words on them, in a gilt frame on a scrolled shelf; a
+    // fringe along the foot. Its white ground cleared where it reached in from the edge, between the braid's knots and the fringe's
+    // strands. It comes a moment after the hall is built (till then the curtain is not drawn, and the ark shows)
+    const parocT = new THREE.TextureLoader().load('textures/parochet.webp'); parocT.colorSpace = THREE.SRGBColorSpace; parocT.anisotropy = 8;
     // the words over the ark, gold on blue round its arch: "Know before Whom you stand"
     // (the strip runs round the arch from its right foot, over the top, to its left, its top outwards: the letters one by one from the right,
     // spaced out along four fifths of it, as Hebrew reads, a gilt lozenge between the words, their bodies about its middle (the lamed's
@@ -9526,7 +9519,7 @@ float anN3(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f)
     const wallM = M({ map: wallT, roughness: 0.92 }), plainM = M({ map: plasterT, color: 0xe8e5f6, roughness: 0.88 }), ceilM = M({ map: ceilT, roughness: 0.9 }), softM = M({ map: softT, roughness: 0.9 }),
       floorM = M({ map: floorT, roughness: 0.3, envMap: envIn, envMapIntensity: 0.55 }), platM = M({ map: platT, roughness: 0.28, envMap: envIn, envMapIntensity: 0.55 }), plankM = M({ map: plankT, roughness: 0.6, envMap: envIn, envMapIntensity: 0.25 }),
       colM = M({ map: colT, roughness: 0.34, envMap: envIn, envMapIntensity: 0.5 }), goldM = M({ color: 0xd2b06a, metalness: 0.9, roughness: 0.3, envMap: envIn, envMapIntensity: 1.0 }),
-      velM = M({ map: velT, roughness: 0.95 }), parocM = M({ map: parocT, roughness: 0.85 }), tabM = M({ map: tabT, roughness: 0.4 }),
+      velM = M({ map: velT, roughness: 0.95 }), parocM = M({ map: parocT, roughness: 0.85, alphaTest: 0.5 }), tabM = M({ map: tabT, roughness: 0.4 }),
       nicheM = M({ map: nicheT, roughness: 0.8 }), inscM = M({ map: inscT, roughness: 0.5 }),
       carveM = M({ map: carveT, metalnessMap: carveMR, roughnessMap: carveMR, bumpMap: carveB, bumpScale: 2, metalness: 1, roughness: 1, envMap: envIn, envMapIntensity: 1.0 });
     // the dado: the columns' marble, as on the lower columns (0.74 m and 2 m to a tile), laid along the wall by x + z (the walls run along
@@ -10652,10 +10645,12 @@ float anN3(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f)
     const AD = PT + 0.34, extU = (B, s, depth, u, y, v) => { const g = new THREE.ExtrudeGeometry(s, { depth, bevelEnabled: false, curveSegments: 18 }); g.rotateY(Math.PI / 2); put(B, g, u, y, v); };
     bx(IAK, -IN.ND, -16.3, PT, PT + 0.17, -3.45, 3.45); bx(IAK, -IN.ND, -16.6, PT + 0.17, AD, -3.4, 3.4); bx(IGD, -16.33, -16.29, PT + 0.12, PT + 0.165, -3.46, 3.46);
     bx(IAK, -IN.ND, -17.15, AD, 7.0, -1.6, 1.6);
-    { const y0 = AD + 0.1, y1 = 7.0, yv = 6.45, N = 56, U = (v, y) => -17.08 + (y < yv ? 0.035 * Math.sin(v * 11) * Math.min(1, (yv - y) / 0.2) : 0.05);
-      for (let i = 0; i < N; i++){ const va = -1.42 + 2.84 * i / N, vb = -1.42 + 2.84 * (i + 1) / N;
+    // (the parochet hangs at its picture's proportions, as tall as the opening: hw, half its breadth, 1.26 m, the ark's mahogany showing
+    // either side of it)
+    { const y0 = AD + 0.1, y1 = 7.0, hw = (y1 - y0) * 751 / 1163 / 2, yv = 6.45, N = 56, U = (v, y) => -17.08 + (y < yv ? 0.035 * Math.sin(v * 11) * Math.min(1, (yv - y) / 0.2) : 0.05);
+      for (let i = 0; i < N; i++){ const va = -hw + 2 * hw * i / N, vb = -hw + 2 * hw * (i + 1) / N;
         for (const [ya, yb] of [[y0, yv - 0.2], [yv - 0.2, yv], [yv, y1]]) poly(IPC, [P(U(va, ya), ya, va), P(U(vb, ya), ya, vb), P(U(vb, yb), yb, vb), P(U(va, yb), yb, va)].reverse(),
-          [[(1.42 - va) / 2.84, (ya - y0) / (y1 - y0)], [(1.42 - vb) / 2.84, (ya - y0) / (y1 - y0)], [(1.42 - vb) / 2.84, (yb - y0) / (y1 - y0)], [(1.42 - va) / 2.84, (yb - y0) / (y1 - y0)]].reverse()); } }   // (seen from the hall, +v is on the left)
+          [[(hw - va) / (2 * hw), (ya - y0) / (y1 - y0)], [(hw - vb) / (2 * hw), (ya - y0) / (y1 - y0)], [(hw - vb) / (2 * hw), (yb - y0) / (y1 - y0)], [(hw - va) / (2 * hw), (yb - y0) / (y1 - y0)]].reverse()); } }   // (seen from the hall, +v is on the left)
     for (const s of [-1, 1]){ bx(IAK, -IN.ND, -17.25, AD, 7.15, s * 1.6, s * 3.0); bx(IAK, -17.25, -16.65, AD, AD + 0.79, s * 1.65, s * 2.95);
       bx(IGD, -17.28, -16.62, AD + 0.79, AD + 0.85, s * 1.62, s * 2.98); bx(IGD, -17.28, -16.62, AD, AD + 0.06, s * 1.62, s * 2.98);
       for (const vc of [1.95, 2.65]){ const v = s * vc; put(IGD, lathe([[0.17, 0], [0.17, 0.04], [0.15, 0.07], [0.16, 0.1], [0.135, 0.13]], 14), -16.95, AD + 0.85, v);
