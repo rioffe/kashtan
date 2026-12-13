@@ -74,23 +74,23 @@ The script runs from top to bottom, and the sections below are in that order.
 | 7729   | St. Gertrude's                            | the church, its square and lindens, `CHURCH_CLOCK` |
 | 8341   | the Great Choral Synagogue                | the synagogue, its yard, railing and lindens; its middle doors (`SYN.door`) |
 | 9255   | the synagogue: inside                     | `IN`, `SYN.floor`, `SYN.inner`; `SYN.build` (the hall, made on the first visit); `SYN.enter`, `leave`, `stairs`, `walkIn`, `update`; the three taps on it are under *camera & controls* |
-| 10907  | smoke from the chimneys                   | `CHSMOKE` |
-| 10963  | weather                                   | clouds, rain, puddles, `updateWeather` |
-| 11089  | icicles                                   | |
-| 11131  | particles & creatures                     | `class Fall`, snowfall, fireflies, falling leaves, chestnuts, birds, the fire; fallen leaves and `LEAFCOV` |
-| 11684  | the neighbourhood cat                     | `cat`; the cat modelled here (`catOldBuild`, built only for `?oldcat` or when the model does not load), the mouse and the sparrow; the model (`catModel`, `cmPlay`, `catModelPre`, `catModelPost`); `POSES`, `catEpisode`, `catRoute`, `updateCat`, `catOldBody` |
-| 12581  | my Orlyonok                               | the bicycle, `BIKE` |
-| 13322  | Hanukkah                                  | `HK`: the menorah, its candles and flames, the latkes, the dreidel and the kopecks, made on the first three taps on the sill in December; `hkTap`, `hkCatIn`, `hkFeedAt`, `hkHold`, `hkUpdate`; `roomWin`, `hkView`: my window seen through from the yard |
-| 14018  | New Year trees in the windows             | `XMAS`, `xmasTrees`, `xmasAt`: the holiday film's trees in four windows, mid-December to mid-January |
-| 14108  | season & time                             | `S`, `TOD`, the sun over Rīga, `SP()`, colour keys, `WEATHERS`, `updateEnv`, `updateSeasonal` |
-| 14268  | camera & controls                         | `mode`, input handlers, `setMode`, `goBack`, climbing, jumping, the tall house's roof |
-| 14481  | interactions                              | `shake` (kick the trunk), `roast` |
-| 14503  | audio                                     | `sfx` |
-| 14674  | UI / languages                            | `I18N`, `tr`, `caption`, the button bar, HUD, `syncButtons`, `syncCtx` |
-| 15017  | touch                                     | the stick and buttons |
-| 15035  | my Zenit                                  | `FILMS`; the darkroom, `develop` (run in a worker by `DARKROOM`); `PHOTOS` (IndexedDB); `photoCaption`, `photoSettings`; `ZENIT`: carrying it, the finder, the dials and the exposure, the depth pass, `capture`, the lab; `ALBUM` |
-| 15530  | begin                                     | the Begin button |
-| 15539  | main loop                                 | `walkStep`, the shaders compiled ahead (`compileFor`, `inSight`, `WARM`, `warmShaders`), `freeCanvases`, `frame()`, the URL debug harness, start-up |
+| 10913  | smoke from the chimneys                   | `CHSMOKE` |
+| 10969  | weather                                   | clouds, rain, puddles, `updateWeather` |
+| 11095  | icicles                                   | |
+| 11137  | particles & creatures                     | `class Fall`, snowfall, fireflies, falling leaves, chestnuts, birds, the fire; fallen leaves and `LEAFCOV` |
+| 11690  | the neighbourhood cat                     | `cat`; the cat modelled here (`catOldBuild`, built only for `?oldcat` or when the model does not load), the mouse and the sparrow; the model (`catModel`, `cmPlay`, `catModelPre`, `catModelPost`); `POSES`, `catEpisode`, `catRoute`, `updateCat`, `catOldBody` |
+| 12587  | my Orlyonok                               | the bicycle, `BIKE` |
+| 13328  | Hanukkah                                  | `HK`: the menorah, its candles and flames, the latkes, the dreidel and the kopecks, made on the first three taps on the sill in December; `hkTap`, `hkCatIn`, `hkFeedAt`, `hkHold`, `hkUpdate`; `roomWin`, `hkView`: my window seen through from the yard |
+| 14024  | New Year trees in the windows             | `XMAS`, `xmasTrees`, `xmasAt`: the holiday film's trees in four windows, mid-December to mid-January |
+| 14114  | season & time                             | `S`, `TOD`, the sun over Rīga, `SP()`, colour keys, `WEATHERS`, `updateEnv`, `updateSeasonal` |
+| 14274  | camera & controls                         | `mode`, input handlers, `setMode`, `goBack`, climbing, jumping, the tall house's roof |
+| 14487  | interactions                              | `shake` (kick the trunk), `roast` |
+| 14509  | audio                                     | `sfx` |
+| 14680  | UI / languages                            | `I18N`, `tr`, `caption`, the button bar, HUD, `syncButtons`, `syncCtx` |
+| 15023  | touch                                     | the stick and buttons |
+| 15041  | my Zenit                                  | `FILMS`; the darkroom, `develop` (run in a worker by `DARKROOM`); `PHOTOS` (IndexedDB); `photoCaption`, `photoSettings`; `ZENIT`: carrying it, the finder, the dials and the exposure, the depth pass, `capture`, the lab; `ALBUM` |
+| 15536  | begin                                     | the Begin button |
+| 15545  | main loop                                 | `walkStep`, the shaders compiled ahead (`compileFor`, `inSight`, `WARM`, `warmShaders`), `freeCanvases`, `frame()`, the URL debug harness, start-up |
 
 ## Lifecycle
 
@@ -498,7 +498,10 @@ matter, because by then the world is built.
   squares of Rosso Levanto and Carrara by turns, from two photographs (`textures/marble-red.webp`, `marble-white.webp`, loaded
   when the hall is built). They do not tile, so `synMarble` cuts each square from its own place in its photograph, half of it
   across (about a pixel to the millimetre), and turns it by quarters as a hash of the square says, reading it with the square's
-  own derivatives so the mipmaps hold across the joints; the joint is 1.5 mm and dark. The hall shows in it a little (`platM`,
+  own derivatives so the mipmaps hold across the joints; the joint is 1.5 mm and dark. The squares are laid from the platform's nose
+  (`mUV`: a full row ends at it), on the niche's floor and the choir's platforms too; each of the four treads is one row of them,
+  its nose on a joint, the square cut to the tread's depth behind it, the next row after the one above, so that its colours
+  alternate down the steps. The hall shows in it a little (`platM`,
   roughness 0.14, `envIn` at half strength). The bimah's top and steps are dark red velvet (`carpT`, `ICP`), dusky, a small
   lozenge woven in it, 2.5 cm, a dark knot in each; one's steps on it are hushed (`SYN.kind` 'carpet'). The galleries' floors and
   their benches' tiers are parquet (`parqT`): 0.6 m squares of four triangles meeting in the middle, the grain in each along the
