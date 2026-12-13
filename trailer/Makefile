@@ -30,6 +30,9 @@ church:
 gardens:
 	$(call BUILD,make_yard.py,--film gardens)
 
+inside:
+	$(call BUILD,make_inside.py,)
+
 hanukkah:
 	$(call BUILD,make_hanukkah.py,)
 
@@ -61,4 +64,4 @@ symphony:
 	done
 	python3 make_symphony.py --video --size $(MASTER) --fps $(FPS) --best
 
-.PHONY: arch bike cat chestnut church gardens hanukkah holiday room rowan seasons synagogue trailer symphony
+.PHONY: arch bike cat chestnut church gardens hanukkah holiday inside room rowan seasons synagogue trailer symphony

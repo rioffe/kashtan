@@ -178,10 +178,11 @@ def build_site(work):
     hook = ("window.__T = new Proxy({}, { get: (_, k) => typeof k === 'string' ? eval(k) : undefined, "
             "set: (_, k, __v) => { eval(k + ' = __v'); return true; } });\n")
     open(os.path.join(site, 'index.html'), 'w', encoding='utf-8').write(src.replace(anchor, hook + anchor))
-    link = os.path.join(site, 'models')
-    if os.path.islink(link) or os.path.exists(link):
-        os.remove(link)
-    os.symlink(os.path.join(GAME, 'models'), link)
+    for d in ('models', 'textures'):   # (the game's files it loads: the cat's model; the synagogue's parochet and marble, with its hall)
+        link = os.path.join(site, d)
+        if os.path.islink(link) or os.path.exists(link):
+            os.remove(link)
+        os.symlink(os.path.join(GAME, d), link)
     return site
 
 

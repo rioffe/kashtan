@@ -22,6 +22,7 @@ current ones. The music is generative, so it's never quite the same twice.
 | A Life of a Cat, 1080p, 65 s | `python3 make_cat.py`, `--lang ru` or `--lang lv` for the words in Russian or Latvian (see [A Life of a Cat](#a-life-of-a-cat)) |
 | Five Blocks Out, 1080p, 90 s | `python3 make_arch.py`, `--lang ru` or `--lang lv` likewise (see [Five Blocks Out](#five-blocks-out)) |
 | St. Gertrude's, 1080p, 107 s; the Great Choral Synagogue, 98 s | `python3 make_landmarks.py --film church` or `--film synagogue` (see [The landmarks](#the-landmarks)) |
+| Inside the Great Choral Synagogue, 1080p, 120 s | `python3 make_inside.py`, `--lang ru` or `--lang lv` for the words in Russian or Latvian (see [Inside the Great Choral Synagogue](#inside-the-great-choral-synagogue)) |
 | The Old Ladies' Gardens, 1080p, 95 s; Our Chestnut, 110 s | `python3 make_yard.py --film gardens` or `--film chestnut` (see [The yard's films](#the-yards-films)) |
 | A Year on the Orlyonok, 1080p, 100 s | `python3 make_bike.py`, `--lang ru` or `--lang lv` for the words in Russian or Latvian (see [A Year on the Orlyonok](#a-year-on-the-orlyonok)) |
 | My Room, 1080p, 111 s | `python3 make_room.py`, `--lang ru` or `--lang lv` likewise (see [My Room](#my-room)) |
@@ -560,6 +561,56 @@ for the synagogue its burning in 1941 in the trailer's own words, and the game's
   Seasons: the organ and its pedal on the Church Organ, the bells on Tubular Bells, the violin on Violin, the strings on Strings
   Fast, the harp on Harp), and the film is named `-fluidsynth`. The synthesized version stays the default, and its film keeps its name.
 
+## Inside the Great Choral Synagogue
+
+```sh
+python3 make_inside.py                          # -> kashtan-synagogue-inside-en-1920x1080-landscape-120s.mp4
+python3 make_inside.py --fps 60                 # -> kashtan-synagogue-inside-en-1920x1080-60fps-landscape-120s.mp4
+python3 make_inside.py --lang ru                # the words in Russian (lv: Latvian)
+python3 make_inside.py --size 720p --stills     # look at its shots first (work/inside/stills/)
+python3 make_inside.py --shots in-ark,in-paroch # only these shots, cut together, each with its own stretch of the music
+python3 make_inside.py --music-only             # just the music -> work/inside/music.wav
+python3 make_inside.py --size 5160x2160 --fps 60 --best   # the 2.39:1 master, 10-bit HEVC
+```
+
+A day in May in the synagogue's prayer hall, as the game builds it (`SYN.build`), from the morning to the night: twelve
+shots, 2:00. From over the finial on its front gable the camera comes down the front, top to bottom, to the middle
+doors; they swing open, and it flies in, level over the steps and the landing, through the vestibule and its arched
+doorway, into the hall, to look down it to the bimah and the ark. Then straight up
+from the bimah at the coffered ceiling and the glass in its middle, turning; along the north aisle under the gallery,
+past the stained glass and the sconces; up beside a column to its gilt capital and the gallery's front; along the
+women's gallery; round a chandelier, the menorah's window over the ark behind it; round the bimah; along the carved ends
+of the pews towards the ark; down the nave to the ark and up it to its crown and the words round its arch; the parochet
+and the eternal light; the platform's steps in red and white marble; and at night, its lamps lit, the whole hall from
+the front gallery, under the end card.
+
+- **The words** are its title over the doors (*Inside*, the Great Choral Synagogue, Rīga, 1871–1941) and the game's
+  own: what it says as one walks in (that no photograph of the prayer hall survives, and this is pieced together from
+  the synagogues of its time), and its lines on the women's gallery, the bimah and the ark, in the game's three
+  languages (`INSIDEW` in `cards.mjs`). The end card is the landmarks' (`landmark-end`).
+- **The day** is the game's clock, morning to night. The game lights the hall by its own light (`synLit`), so it changes
+  little with the hour but in the windows: bright through the day, dark at night, the lamps carrying the hall. Every
+  shot lights the lamps as the game does while one is in it (`SYN.lit`: 0.55 by day, up to 1 at night), at once rather
+  than easing in, and holds the eye as the game opens it in here (`SYN.inK`); all but the first, which comes in from
+  outside as the game does. The near shadows are held over the hall.
+- **The cameras** are in the synagogue's own metres (`L(u, y, v)` in `inside-shots.js`): u along it, +u to its front and
+  its doors, v across it, y up from the ground as in the town; the hall's floor is 1.8 m up, the galleries' 7.6 m.
+  The opening's moves are smooth curves through keys in seconds (`curve`: a cubic between keys that never overshoots
+  one), so it neither stops short nor jolts; following the steps' heights, it had jolted up each. They are framed for
+  16:9.
+- **The music** (`inside_music.py`) is original: an anthem in D major for choir and orchestra, 80 a minute (a bar 3 s),
+  39 bars and the last chord's three seconds. Down the front on the cellos' D and the clarinet's call, the harp as the doors open,
+  its B flat and C sharp a step and a half apart (the synagogue's own mode in the landmarks' film), turned to B natural
+  and up into the light; into the hall on the tune, on the solo violin; the tune again, the choir singing it, the
+  violin's descant over it; the celesta for the chandelier; the middle in B minor, up through G, E minor and C (D's
+  flattened seventh) to A, the horns answering, the timpani rolling, a cymbal drawn in reverse; the tune with everyone
+  at the ark; and at night its head two octaves up on the violin alone over the choir's Amen (G, then G minor, over D).
+  It is written note by note in Python and played by FluidSynth through the MuseScore General SoundFont, in a large
+  hall's reverb. The game's own sound is left out: in there it is only one's steps.
+- **The hall's pictures.** The films' copy of the game links the game's `textures/` beside `models/` (`build_site`):
+  the hall loads its parochet and the platform's marble from there, and without them the ark showed bare mahogany and
+  the platform dark.
+
 ## The yard's films
 
 ```sh
@@ -843,6 +894,9 @@ movements bar by bar, the motifs and the orchestra.
 | `make_landmarks.py` | The landmarks' films' driver: `--film church` or `--film synagogue`, each film's tempo, edit in bars and words (`FILMS`). |
 | `landmark-shots.js` | The landmarks' shots: the seasons, the times of day, the cameras round, over and up each. Loaded after `shots.js`. |
 | `landmark-music.mjs` | Their music: the church's organ chorale and bells, the synagogue's violin, strings and harp, into `work/FILM/music.wav`; with `--midi`, the same notes into `work/FILM/midi-events.json` for FluidSynth (`--synth fluidsynth`). |
+| `make_inside.py` | Inside the Great Choral Synagogue's driver: its edit in bars (`EDIT`), its words (`CARDS`), its language (`--lang`). |
+| `inside-shots.js` | Its shots: the hall in the synagogue's own metres (`L`), lit and shown (`inside`), the doors opening, the cameras (`ISHOTS`). Loaded after `shots.js`. |
+| `inside_music.py` | Its music: an anthem in D major for choir and orchestra, written note by note and played through FluidSynth into `work/inside/music.wav`. |
 | `make_yard.py` | The yard's films' driver: `--film gardens` or `--film chestnut`, each film's tempo, edit in bars and words (`FILMS`). |
 | `yard-shots.js` | The yard's shots: each flower in its season, the tree through its year, the shots that run the season on. Loaded after `shots.js`. |
 | `yard-music.mjs` | Their music: the gardens' pastoral for oboe, flute, clarinet, harp and strings; the chestnut's piano and strings, into `work/FILM/music.wav`. |

@@ -87,8 +87,8 @@ window.__T = new Proxy({}, { get: (_, k) => eval(k), set: (_, k, v) => eval(k + 
 
 The game is a single ES module, and its variables live in module scope. A direct `eval` inside that module can
 read and assign them, so `T.S = 1.65` sets the game's own season, and `T.cat`, `T.fire`, `T.CHESS` or
-`T.tallHouse()` work as they do in the game's own code. Nothing else in the game is changed. `models/` is a symlink
-to the real one.
+`T.tallHouse()` work as they do in the game's own code. Nothing else in the game is changed. `models/` and `textures/` are symlinks
+to the real ones (the cat's model; the synagogue's parochet and marble).
 
 The game is opened with its debug switches `?s=1.62&tod=0.36&noui&oldcat`. `s` skips the title screen and marks the game
 started (without starting its audio). `noui` hides every DOM overlay, leaving only the canvas. `oldcat` puts in the cat
@@ -380,6 +380,9 @@ bottom (a spire, a gable) stays in. A tall frame at the 16:9 lens would be tunne
 | the landmarks' films: their shots, in bars, and their words | `FILMS` in `make_landmarks.py`; `LANDW` in `cards.mjs` |
 | their seasons, times of day and cameras | `LSHOTS` in `landmark-shots.js` |
 | their music | `landmark-music.mjs` (the organ and bells; the violin, strings and harp) |
+| Inside the Great Choral Synagogue's shots, in bars, and its words | `EDIT`, `CARDS` in `make_inside.py`; `INSIDEW` in `cards.mjs` |
+| the hall's lighting and doors in each shot, the cameras | `inside`, `held`, `ISHOTS` in `inside-shots.js` |
+| its music | `inside_music.py` (the tune, its lines and the harmony as data; `arrange` the parts; `PARTS` each one's General MIDI instrument) |
 | the yard's films: their shots, in bars, and their words | `FILMS` in `make_yard.py`; `YARDW` in `cards.mjs` |
 | each flower's season, the tree's year, the cameras | `YSHOTS` in `yard-shots.js` |
 | their music | `yard-music.mjs` (the pastoral; the piano and strings) |

@@ -83,6 +83,25 @@ export const LANDW = {
     synagogue: { title: 'Lielā horālā sinagoga', fact: 'Celta 1868.–71. gadā pēc Paula fon Hardenaka projekta,<br>lielākā sinagoga Rīgā.',
       history: '1941. gada 4. jūlijā, nacistu okupācijas laikā,<br>sinagogu nodedzināja.' } } };
 function landw(){ return LANDW[plan.lang] || LANDW.en; }
+// Inside the Great Choral Synagogue's words (make_inside.py --lang): its title, the years the hall stood, and the game's own words for it
+// as one walks in (what this is), on the women's gallery, at the bimah and before the ark; the end card the landmarks' (the game's title)
+export const INSIDEW = {
+  en: { over: 'Inside', title: 'The Great Choral Synagogue', when: 'Rīga, 1871–1941',
+    note: 'Inside, as it may have been before July 1941.<br>No photograph of the prayer hall survives;<br>this is pieced together from the synagogues of its time.',
+    gallery: 'The women’s gallery. From up here they saw it all:<br>the ark, the bimah, the choir.',
+    bimah: 'The bimah in the middle of the hall, where the Torah was read aloud.<br>The Choral Synagogue kept it there.',
+    ark: 'The ark, and the choir beside it. The synagogue was famous<br>throughout the city for its cantors and its choir.' },
+  ru: { over: 'Внутри', title: 'Большая хоральная синагога', when: 'Рига, 1871–1941',
+    note: 'Внутри — какой она, может быть, была до июля 1941 года.<br>Ни одной фотографии молельного зала не сохранилось;<br>всё это собрано по синагогам того времени.',
+    gallery: 'Женская галерея. Отсюда было видно всё:<br>ковчег, биму, хор.',
+    bimah: 'Бима посреди зала, где читали Тору.<br>Хоральная синагога оставила её в центре.',
+    ark: 'Ковчег, а рядом с ним — хор. Синагога славилась<br>на весь город своими канторами и хором.' },
+  lv: { over: 'Iekšā', title: 'Lielā horālā sinagoga', when: 'Rīga, 1871–1941',
+    note: 'Iekšā — tāda, kāda tā varēja būt līdz 1941. gada jūlijam.<br>Neviena lūgšanu zāles fotogrāfija nav saglabājusies;<br>tas viss salikts pēc tā laika sinagogām.',
+    gallery: 'Sieviešu galerija. No šejienes varēja redzēt visu:<br>svēto šķirstu, bimu, kori.',
+    bimah: 'Bima zāles vidū, kur lasīja Toru.<br>Horālā sinagoga to atstāja centrā.',
+    ark: 'Svētais šķirsts un tam blakus koris. Sinagoga bija slavena<br>visā pilsētā ar saviem kantoriem un kori.' } };
+function insw(){ return INSIDEW[plan.lang] || INSIDEW.en; }
 // the yard's films (make_yard.py --film gardens|chestnut --lang): the gardens' title (the game's own words for them) and each flower's name
 // as a label under it; the chestnut's title (as the game says it from the roof: our chestnut) and the game's own lines about it, a line to
 // a shot; the game's title at the end of each
@@ -239,6 +258,11 @@ export const CARDS = {
   // the landmarks' films (make_landmarks.py): the name high over the first shot, the facts, the synagogue's fate, the game's own title
   ...Object.fromEntries(['church', 'synagogue'].flatMap(k => [[k + '-title', `<div class="ctitle"><h2>${landw()[k].title}</h2></div>`], [k + '-fact', cap(landw()[k].fact)]])),
   'synagogue-history': cap(landw().synagogue.history),
+  // Inside the Great Choral Synagogue (make_inside.py): its title high over the doors, the game's words as one walks in and at the
+  // gallery, the bimah and the ark, the landmarks' end card
+  'in-title': `<div class="tshade"></div><div class="ctitle"><div class="sub">${insw().over}</div><h2>${insw().title}</h2><div class="when">${insw().when}</div></div>`,
+  'in-note': '<div class="lowshade"></div>' + capLong(insw().note),
+  ...Object.fromEntries(['gallery', 'bimah', 'ark'].map(k => ['in-' + k, '<div class="lowshade"></div>' + cap(insw()[k])])),
   'landmark-end': `<div class="shade"></div><div class="end"><div class="ru">${landw().others}</div><h1>${landw().name}</h1><div class="sub">Engelsa iela 78 · Rīga · 1984</div><div class="url">rioffe.github.io/kashtan</div></div>`,
   // the yard's films (make_yard.py): the title high over the first shot, each flower's name as a label, the game's lines about the tree, the
   // game's own title at the end
