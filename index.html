@@ -8613,8 +8613,10 @@ float anN3(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f)
     for (let i = 0; i <= n; i++){ const a = Math.PI + (th - Math.PI) * i / n; left.push([cL + R * Math.cos(a), ys + R * Math.sin(a)]); }
     return [...left, ...left.slice(0, -1).reverse().map(([x, y]) => [-x, y])]; };
   const archRise = (w, k) => Math.max(...archPts(w, 0, k, 0).map(q => q[1]));
-  // the moulded frame round an arched opening w wide, its apex h over its foot: b broad, standing depth out
-  const archFrame = (f, B, t, y0, w, h, k, b, depth, d0 = 0) => { const ys = h - archRise(w, k), o = archPts(w, ys, k, b), i = archPts(w, ys, k, 0);
+  // the moulded frame round an arched opening w wide, its apex h over its foot: b broad, standing depth out; cut off square at top over its
+  // foot, if given (over the opening's apex)
+  const archFrame = (f, B, t, y0, w, h, k, b, depth, d0 = 0, top = Infinity) => { const ys = h - archRise(w, k), i = archPts(w, ys, k, 0), o = [];
+    archPts(w, ys, k, b).forEach((p, j, a) => { const q = a[j - 1]; if (q && (q[1] > top) !== (p[1] > top)){ const s = (top - q[1]) / (p[1] - q[1]); o.push([q[0] + s * (p[0] - q[0]), top]); } if (p[1] <= top) o.push(p); });
     f.ext(B, shp([[-w / 2 - b, 0], ...o, [w / 2 + b, 0], [w / 2, 0], ...i.reverse(), [-w / 2, 0]]), t, y0, d0, depth); };
   // a curved hood: an arc of a band, its middle over t at the height yc + R, a either way from the top
   const hood = (f, B, t, yc, R, a, th, depth, d0) => { const pts = [];
@@ -9151,7 +9153,7 @@ float anN3(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f)
   // ======================= the inside =======================
   // No photograph of the prayer hall survives. What is here follows the synagogues of its time and kind, and what was written of this one:
   // the choral synagogues of the Russian Empire (the pews facing the ark; the choir by it; the women's galleries in the hall itself, open, a
-  // low lattice on their parapets; no organ), Liepāja's, of the same years (its ark of dark mahogany between paired columns under an arched
+  // low lattice on their parapets, left off here; no organ), Liepāja's, of the same years (its ark of dark mahogany between paired columns under an arched
   // crown, the parochet black and gold; brass candle chandeliers on long chains; galleries on marbled columns, their fronts panelled dark
   // red-brown and gilt; the bimah railed with turned balusters in little arcades; lamp standards and menorahs before the ark), Rīga's Peitav
   // shul of 1905 (the coffered ceiling, pale blue and gilt, the Star of David and the twelve tribes' rounds in its middle; the great ring of
@@ -9209,7 +9211,7 @@ float anN3(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f)
     const { FL, GF, GS, GC, EN, CE, WI, UI, CV, CU, PU, SU, PT, BT, SD } = IN;
     const G = SYN.G = new THREE.Group(); G.visible = false; scene.add(G);
     const ir = mkRng(18710904), irn = (a, b) => a + (b - a) * ir(), fx = (x) => x.toFixed(3);
-    const IWL = acc(), IPL = acc(), ICE = acc(), ISO = acc(), IFL = acc(), IPT = acc(), IPK = acc(), IGD = acc(), IWD = acc(), IAK = acc(), IPR = acc(), ILT = acc(),
+    const IWL = acc(), IPL = acc(), ICE = acc(), ISO = acc(), IFL = acc(), IPT = acc(), IPK = acc(), IGD = acc(), IWD = acc(), IAK = acc(), IPR = acc(),
       IVL = acc(), IPC = acc(), ITB = acc(), INI = acc(), IIN = acc(), IGL = acc(), IBU = acc(), IRD = acc(), IGB = acc(), ICV = acc();
     // a box; of the mahogany, its grain along it if it lies long (a rail, a board, a bench's seat and back), up it if it stands (a pier, a post)
     const WOODB = new Set([IWD, IAK, IPR]);
@@ -9240,26 +9242,13 @@ float anN3(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f)
         for (let i = 0; i < 1710; i++) ir();   // (the veins it had: skipped, so all drawn after comes out as it did)
         for (let x = 0; x < w; x += X(1.25)){ g.fillStyle = 'rgba(70,46,30,.35)'; g.fillRect(x, a, 2, b - a); } };
       marble(FL, DADO); band(DADO, DADO + 0.08, '#6e4a2c'); band(DADO + 0.08, DADO + 0.12, '#b99a62'); band(GF, GF + 0.06, '#b99a62');
-      const frieze = (y0, y1) => { const a = Y(y1), b = Y(y0), hh = b - a, cy = (a + b) / 2, sw = (x) => cy + Math.sin(x / w * TAU * 4) * hh * 0.2;   // (blue, a running scroll of gold on it, red rosettes in its turns)
-        g.fillStyle = '#56677c'; g.fillRect(0, a, w, hh); g.fillStyle = '#b99a62'; g.fillRect(0, a, w, 5); g.fillRect(0, b - 5, w, 5); g.fillStyle = '#7d4a3e'; g.fillRect(0, a + 6, w, 3); g.fillRect(0, b - 9, w, 3);
-        g.strokeStyle = '#c8aa72'; g.lineWidth = 4; g.beginPath(); for (let x = 0; x <= w; x += 2) x ? g.lineTo(x, sw(x)) : g.moveTo(x, sw(x)); g.stroke();
-        for (let k = 0; k < 8; k++){ const x = (k + 0.25) * w / 8, y = cy - Math.sin((k + 0.25) / 8 * TAU * 4) * hh * 0.12;   // (in the scroll's turns)
-          g.fillStyle = '#9a5446'; g.beginPath(); g.arc(x, y, hh * 0.13, 0, TAU); g.fill(); g.fillStyle = '#e3d2aa'; g.beginPath(); g.arc(x, y, hh * 0.05, 0, TAU); g.fill(); } };
-      frieze(6.5, GS - 0.24); frieze(14.05, 14.6);   // (under the cornices: see the ceilings)
+      // (the friezes under the cornices are built: see the ceilings)
     }, { repeat: [1 / 3.75, 1 / (EN - FL)] }); wallT.offset.y = -FL / (EN - FL);
-    // the nave's ceiling, in one: ivory; the square bay over the bimah lined in gilt, a fan in each corner; a gilt line and a meander round the
-    // edge, inside the crown moulding (drawn in metres, u along it). Its coffers, its mouldings and the glass in its middle are built (see the
-    // ceilings), over the picture
+    // the nave's ceiling, in one: ivory; a gilt line and a meander round the edge, inside the crown moulding (drawn in metres, u along it).
+    // Its coffers, the bay over the bimah, its mouldings and the glass in its middle are built (see the ceilings), over the picture
     const CW = 11.4 - IN.BW, CD = 10.8, C0 = IN.BW, COF = { cs: 1.35, D: 0.34, B: 4.725, beam: 0.4, back: 8, front: 4, nv: 7 };
     const ceilT = tex(2048, 1024, (g, w, h) => { g.setTransform(w / CW, 0, 0, h / CD, -C0 * w / CW, CD / 2 * h / CD);
       g.fillStyle = '#ebe3da'; g.fillRect(C0, -CD / 2, CW, CD);
-      const ros = (x, y, r, c1, c2) => { for (let k = 0; k < 8; k++){ const a = k * TAU / 8; g.fillStyle = c1; g.beginPath(); g.ellipse(x + Math.cos(a) * r * 0.55, y + Math.sin(a) * r * 0.55, r * 0.45, r * 0.2, a, 0, TAU); g.fill(); } g.fillStyle = c2; g.beginPath(); g.arc(x, y, r * 0.3, 0, TAU); g.fill(); };
-      { const B = COF.B - 0.12; g.strokeStyle = '#b99a62'; g.lineWidth = 0.04; g.strokeRect(-B, -B, 2 * B, 2 * B);
-        for (const sx of [-1, 1]) for (const sy of [-1, 1]){ const x = sx * B, y = sy * B, a0 = Math.atan2(-sy, -sx) - Math.PI / 4;
-          const fan = (r, c) => { g.fillStyle = c; g.beginPath(); g.moveTo(x, y); g.arc(x, y, r, a0, a0 + Math.PI / 2); g.closePath(); g.fill(); };
-          fan(1.15, '#b99a62'); fan(1.1, '#aab6c0'); g.lineWidth = 0.025;
-          for (let k = 1; k < 6; k++){ const a = a0 + k * Math.PI / 12; g.beginPath(); g.moveTo(x + Math.cos(a) * 0.5, y + Math.sin(a) * 0.5); g.lineTo(x + Math.cos(a) * 1.08, y + Math.sin(a) * 1.08); g.stroke(); }
-          fan(0.5, '#b99a62'); fan(0.45, '#efe5d8'); ros(x - sx * 0.2, y - sy * 0.2, 0.14, '#b99a62', '#9a5446'); } }
       g.strokeStyle = '#b99a62'; g.lineWidth = 0.05; g.strokeRect(C0 + 0.42, -CD / 2 + 0.42, CW - 0.84, CD - 0.84);
       for (let x = C0 + 0.55; x < C0 + CW - 0.6; x += 0.3){ g.lineWidth = 0.025; g.strokeStyle = '#a58a5c'; for (const y of [-CD / 2 + 0.52, CD / 2 - 0.52]){ g.beginPath(); g.moveTo(x, y - 0.05); g.lineTo(x + 0.15, y - 0.05); g.lineTo(x + 0.15, y + 0.05); g.lineTo(x + 0.3, y + 0.05); g.stroke(); } }   // (a meander, along the long sides)
       for (let i = 0; i < 9000; i++){ g.fillStyle = `rgba(${ir() < 0.5 ? '120,100,70' : '255,255,245'},${irn(0.01, 0.04)})`; g.fillRect(C0 + ir() * CW, -CD / 2 + ir() * CD, irn(0.02, 0.1), irn(0.02, 0.1)); } });
@@ -9305,10 +9294,6 @@ float anN3(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f)
         for (let k = 0; k < n; k++){ pts.push([x, y]); x += wrn(-18, 18) + dx * 24; y += wrn(20, 56); }
         const line = (c, lw_) => tiled(() => { g.strokeStyle = c; g.lineWidth = lw_; g.lineJoin = 'round'; g.beginPath(); pts.forEach(([px, py], k) => k ? g.lineTo(px, py) : g.moveTo(px, py)); g.stroke(); });
         line(`rgba(138,120,104,${al * 0.3})`, lw * 6); line(`rgba(${wr() < 0.6 ? '124,106,90' : '232,224,212'},${al})`, lw); } }, { repeat: [2, 0.5] }); })();
-    // the lattice on the parapets: thin slats crossing, open between (0.6 m by 0.4)
-    const latT = tex(256, 160, (g, w, h) => { g.clearRect(0, 0, w, h); g.strokeStyle = '#3a1a12'; g.lineWidth = 7;
-      for (let x = -h; x < w + h; x += 32){ g.beginPath(); g.moveTo(x, 0); g.lineTo(x + h, h); g.stroke(); g.beginPath(); g.moveTo(x + h, 0); g.lineTo(x, h); g.stroke(); }
-      g.fillStyle = '#3a1a12'; g.fillRect(0, 0, w, 10); g.fillRect(0, h - 10, w, 10); g.strokeStyle = '#c9a14a'; g.lineWidth = 2; g.beginPath(); g.moveTo(0, 11); g.lineTo(w, 11); g.stroke(); }, { repeat: [1 / 0.6, 1 / 0.4] });
     // the parochet: velvet, near black-blue; a crown in gold, "Crown of the Torah" under it; a gold border; the valance over it, fringed
     const parocT = tex(512, 768, (g, w, h) => { g.fillStyle = '#121a33'; g.fillRect(0, 0, w, h);
       for (let i = 0; i < 4000; i++){ g.fillStyle = `rgba(${ir() < 0.5 ? '0,0,0' : '70,90,140'},${irn(0.03, 0.1)})`; g.fillRect(ir() * w, ir() * h, irn(1, 3), irn(4, 18)); }
@@ -9441,7 +9426,7 @@ float anN3(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f)
     const wallM = M({ map: wallT, roughness: 0.92 }), plainM = M({ map: plasterT, color: 0xe8e5f6, roughness: 0.88 }), ceilM = M({ map: ceilT, roughness: 0.9 }), softM = M({ map: softT, roughness: 0.9 }),
       floorM = M({ map: floorT, roughness: 0.3, envMap: envIn, envMapIntensity: 0.55 }), platM = M({ map: platT, roughness: 0.28, envMap: envIn, envMapIntensity: 0.55 }), plankM = M({ map: plankT, roughness: 0.6, envMap: envIn, envMapIntensity: 0.25 }),
       colM = M({ map: colT, roughness: 0.34, envMap: envIn, envMapIntensity: 0.5 }), goldM = M({ color: 0xd2b06a, metalness: 0.9, roughness: 0.3, envMap: envIn, envMapIntensity: 1.0 }),
-      latM = M({ map: latT, alphaTest: 0.5, roughness: 0.25, envMap: envLac, envMapIntensity: 1.0 }), velM = M({ map: velT, roughness: 0.95 }), parocM = M({ map: parocT, roughness: 0.85 }), tabM = M({ map: tabT, roughness: 0.4 }),
+      velM = M({ map: velT, roughness: 0.95 }), parocM = M({ map: parocT, roughness: 0.85 }), tabM = M({ map: tabT, roughness: 0.4 }),
       nicheM = M({ map: nicheT, roughness: 0.8 }), inscM = M({ map: inscT, roughness: 0.5 }),
       carveM = M({ map: carveT, metalnessMap: carveMR, roughnessMap: carveMR, bumpMap: carveB, bumpScale: 2, metalness: 1, roughness: 1, envMap: envIn, envMapIntensity: 1.0 });
     // the dado: the columns' marble, as on the lower columns (0.74 m and 2 m to a tile), laid along the wall by x + z (the walls run along
@@ -9512,8 +9497,7 @@ float anN3(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f)
       wallIn(fB, 2 * WI, EN, holesOn(fB, 2 * WI, EN, o => Math.abs(o.t) > NW), null, [niche]);
       const D = DOORWAY[0];
       wallIn(fF, 2 * WI, GC, holesOn(fF, 2 * WI, GC, o => Math.abs(o.t) < 5.6), D[4]);
-      reveal(fF, IPL, 0, D[4], -(D[0] - UI), false); flat(IFL, rect(UI, D[0] - 0.02, -1.25, 1.25), FL, 1);   // (the doorway, through to the portal's landing, which begins 2 cm inside its face)
-      archFrame(fF, IPL, 0, FL, 2 * SYN.door.r, SYN.door.ys + SYN.door.r - FL, 0.5, 0.24, 0.06, 0);
+      reveal(fF, IPL, 0, D[4], -(D[0] - UI), false); flat(IFL, rect(UI, D[0] - 0.02, -1.25, 1.25), FL, 1);   // (the doorway, through to the portal's landing, which begins 2 cm inside its face; its frame: see the cornices, under which it stops)
       // the niche: its floor the platform's, its sides, its arch's soffit; its back the sky, blue and starred, the window over the ark in it;
       // a gilt frame round it, the words round its arch, pilasters either side
       flat(IPT, rect(-ND, -UI, -NW, NW), PT, 1);
@@ -9644,12 +9628,13 @@ float anN3(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f)
       // the beams between the nave's bays, a gilt bead along each edge of their soffits
       for (const sd of [-1, 1]){ const a = sd * B, b = sd * (B + beam); bx(IPL, a, b, yC - 0.34, yC, -B, B);
         for (const e of [a + sd * 0.02, b - sd * 0.02]) bx(IGD, e - 0.016, e + 0.016, yC - 0.34 - 0.016, yC - 0.34 + 0.016, -B, B); }
-      // the glass's ring: outside it down to a soffit, a gilt bead, an ogee up to the glass
-      const A = { p: [], n: [], c: [], ix: [] }, R0 = 4.03, NR = 160, ring = []; for (let k = 0; k < NR; k++){ const E = (a) => ({ x: CX + R0 * Math.cos(a), z: CZ + R0 * Math.sin(a), ex: -Math.cos(a), ez: -Math.sin(a), nx: -Math.cos(a), nz: -Math.sin(a) }); ring.push([E(k / NR * TAU), E((k + 1) / NR * TAU)]); }
-      const prR = [[0, 0.34, IV], [0, 0.18, IV], [0.08, 0.18, IV]];
-      for (let k = 1; k <= 8; k++){ const f = k / 8 * Math.PI; prR.push([0.08 + 0.025 * Math.sin(f), 0.205 - 0.025 * Math.cos(f), GL]); }
-      for (let k = 1; k <= 8; k++){ const t = k / 8; prR.push([0.08 + 0.1 * t, 0.23 + 0.105 * (1 - Math.cos(Math.PI * t)) / 2, IV]); }
-      sweepA(ring, prR, yC - 0.34, A);
+      // the bay over the bimah, sunk as the coffers round it are, from the beams' soffits (yC - 0.34): the glass in its middle in a ring, and
+      // between the ring and the bay's sides a coffer in each corner, from axis to axis, its rosette in the middle of its widest part. The
+      // ring and the corners in the coffers' mouldings, the same height but KS as wide, to leave the corners' fields room at the axes
+      // (where the ring comes within 0.64 m of the bay's sides). The glass shows within RG
+      const KS = 0.7, RG = 3.85, RA = RG + 0.34 * KS, NR = 160, A = { p: [], n: [], c: [], ix: [] }, ring = [];
+      for (let k = 0; k < NR; k++){ const E = (a) => ({ x: CX + RA * Math.cos(a), z: CZ + RA * Math.sin(a), ex: -Math.cos(a), ez: -Math.sin(a), nx: -Math.cos(a), nz: -Math.sin(a) }); ring.push([E(k / NR * TAU), E((k + 1) / NR * TAU)]); }
+      sweepA(ring, UCF.slice(1, -3).map(([e, h, c, sh]) => [e * KS, h, c, sh]), yC - 0.34, A);   // (from the soffit's edge to the cove's top, over the glass's edge)
       // the cornices. CRN: one high (H = 1), projecting 0.87; its dentils (DN, the same measures); along a run of walls (pts [u, v], the room on
       // the right going along), mitred at its corners, its dentils kept clear of them
       const CRN = [[0, 0, IV, 0.96], [0.04, 0, IV, 0.95]];
@@ -9662,14 +9647,14 @@ float anN3(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f)
       for (let k = 1; k <= 8; k++){ const t = k / 8; CRN.push([0.67 + 0.2 * (1 - Math.cos(Math.PI * t)) / 2, 0.76 + 0.2 * t, IV, 1 - 0.06 * t]); }   // (a cyma recta)
       CRN.push([0.87, 1, IV, 0.94]);
       const DN = { e0: 0.14, e1: 0.22, h0: 0.24, h1: 0.4, w: 0.1, sp: 0.165 }, DENT = [], sc = (pr, H, dy = 0) => pr.map(([e, h, c, sh]) => [e * H, h * H + dy, c, sh]);
-      const cornice = (pts, closed, pr, y0, dn = null, caps = false) => { const n = pts.length, sN = closed ? n : n - 1, S = [];
+      const cornice = (pts, closed, pr, y0, dn = null, caps = false, B = A) => { const n = pts.length, sN = closed ? n : n - 1, S = [];
         for (let i = 0; i < sN; i++){ const a = pts[i], b = pts[(i + 1) % n], dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz); S.push({ a, t: [dx / l, dz / l], n: [dz / l, -dx / l], l }); }
         const mit = (i) => { const pv = closed ? S[(i + sN - 1) % sN] : S[i - 1], nx = closed ? S[i % sN] : S[i]; if (!pv || !nx) return (pv || nx).n;
           const d = 1 + pv.n[0] * nx.n[0] + pv.n[1] * nx.n[1]; return [(pv.n[0] + nx.n[0]) / d, (pv.n[1] + nx.n[1]) / d]; };
         const E = (i, sg) => { const v = pts[i % n], m = mit(i % n); return { x: CX + v[0], z: CZ + v[1], ex: m[0], ez: m[1], nx: sg.n[0], nz: sg.n[1] }; };
-        sweepA(S.map((sg, i) => [E(i, sg), E(i + 1, sg)]), pr, y0, A);
-        if (caps && !closed){ capA(A, E(0, S[0]), [-S[0].t[0], -S[0].t[1]], pr, y0); capA(A, E(n - 1, S[sN - 1]), S[sN - 1].t, pr, y0); }
-        if (dn) S.forEach((sg, i) => { const m0 = closed || i > 0 ? dn.e1 + dn.w : dn.w, m1 = closed || i < sN - 1 ? dn.e1 + dn.w : dn.w, L = sg.l - m0 - m1; if (L < 0) return;
+        sweepA(S.map((sg, i) => [E(i, sg), E(i + 1, sg)]), pr, y0, B);
+        if (caps && !closed){ capA(B, E(0, S[0]), [-S[0].t[0], -S[0].t[1]], pr, y0); capA(B, E(n - 1, S[sN - 1]), S[sN - 1].t, pr, y0); }
+        if (dn) S.forEach((sg, i) => { const m0 = closed || i > 0 ? dn.e1 + dn.w : (dn.m ?? dn.w), m1 = closed || i < sN - 1 ? dn.e1 + dn.w : (dn.m ?? dn.w), L = sg.l - m0 - m1; if (L < 0) return;   // (dn.m: kept that far from an open end)
           const k = Math.floor(L / dn.sp) + 1, st = m0 + (L - (k - 1) * dn.sp) / 2, em = (dn.e0 + dn.e1) / 2;
           for (let j = 0; j < k; j++){ const d = st + j * dn.sp; DENT.push([CX + sg.a[0] + sg.t[0] * d + sg.n[0] * em, y0 + (dn.h0 + dn.h1) / 2, CZ + sg.a[1] + sg.t[1] * d + sg.n[1] * em, Math.atan2(-sg.t[1], sg.t[0]), dn.w, dn.h1 - dn.h0, dn.e1 - dn.e0]); } }); };
       const dnS = (H, dy = 0) => ({ e0: DN.e0 * H, e1: DN.e1 * H, h0: DN.h0 * H + dy, h1: DN.h1 * H + dy, w: DN.w * H, sp: DN.sp * H });
@@ -9677,12 +9662,71 @@ float anN3(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f)
       // where the soffits end over the colonnades); round the vestibule
       const HS = 0.24, HC = 0.4;
       cornice([[-UI, CV - 0.12], [-UI, WI], [SU, WI], [SU, 5.85], [PU - 0.25, 5.85], [PU - 0.25, -5.85], [SU, -5.85], [SU, -WI], [-UI, -WI], [-UI, -(CV - 0.12)]], false, sc(CRN, HS), GS - HS, PHONE ? null : dnS(HS), true);
-      cornice([[PU + 0.25, 5.6], [UI, 5.6], [UI, -5.6], [PU + 0.25, -5.6]], true, sc(CRN, HS), GS - HS, PHONE ? null : dnS(HS));
+      // (the vestibule's in two over the front doorway, whose arch rises into it: the gilt ovolo over the dentils and all above it run on round,
+      // over the doorway too; what is under them stops either side, dying into the doorway's frame, and the frame stops square under the ovolo)
+      { const kD = CRN.findIndex(q => q[0] === 0.14 && q[1] === 0.42), yT = GS - HS + 0.42 * HS, Ro = SYN.door.r + 0.24, xa = (y) => Math.sqrt(Math.max(0, Ro * Ro - (y - SYN.door.ys) ** 2));
+        const x1 = xa(yT) - 0.02, dn = PHONE ? null : { ...dnS(HS), m: xa(GS - HS + DN.h0 * HS) + DN.w * HS - x1 };   // (its ends 2 cm inside the frame's edge, its dentils one clear of it)
+        cornice([[UI, -5.6], [PU + 0.25, -5.6], [PU + 0.25, 5.6], [UI, 5.6]], true, sc([[0, 0.42, TP, 0.85], ...CRN.slice(kD + 1)], HS), GS - HS);
+        cornice([[UI, -x1], [UI, -5.6], [PU + 0.25, -5.6], [PU + 0.25, 5.6], [UI, 5.6], [UI, x1]], false, sc(CRN.slice(0, kD + 1), HS), GS - HS, dn);
+        archFrame(face(UI, 0, -1, 0), IPL, 0, FL, 2 * SYN.door.r, SYN.door.ys + SYN.door.r - FL, 0.5, 0.24, 0.06, 0, yT - FL); }
       // under the galleries' ceilings, round them from the entablature on one side to it on the other; a gilt astragal under the frieze there
       const gcRun = [[-UI, CV + 0.25], [-UI, WI], [SU, WI], [SU, 5.6], [UI, 5.6], [UI, -5.6], [SU, -5.6], [SU, -WI], [-UI, -WI], [-UI, -(CV + 0.25)]];
       cornice(gcRun, false, sc(CRN, HC), GC - HC, dnS(HC));
       const AST = [[0, 0, IV], [0.012, 0, IV, 0.95]]; for (let k = 1; k <= 6; k++){ const f = k / 6 * Math.PI; AST.push([0.012 + 0.02 * Math.sin(f), 0.02 - 0.02 * Math.cos(f), GL]); } AST.push([0.012, 0.05, IV], [0, 0.05, IV]);
-      cornice(gcRun, false, AST, 14.0);
+      const RU = [[-UI, CV - 0.12], ...gcRun.slice(1, -1), [-UI, -(CV - 0.12)]]; cornice(RU, false, AST, 14.0, null, true);   // (on along the back wall to the galleries' railings' line)
+      // the friezes under the cornices, round both floors, in relief: between ivory fillets (a gilt bead under the lower one) a field of the
+      // coffers' dusty blue, and on it a guilloche, two gilt bands crossing over and under each other by turns (as the windows' circles
+      // interlace), in each of their rounds a rosette like the coffers'. Swept along the cornices' runs, both ending on the back wall in line
+      // with the galleries' railings, their ends capped. The guilloche is one piece, a round long (gmod), drawn along
+      // each wall as many times as come nearest its length (an InstancedMesh a floor)
+      const FRZ = (H, bead) => { const pr = [[0, 0, IV], [0.022, 0, IV]];
+        if (bead) for (let k = 1; k <= 6; k++){ const f = k / 6 * Math.PI; pr.push([0.022 + 0.018 * Math.sin(f), 0.018 - 0.018 * Math.cos(f), GL]); }
+        pr.push([0.022, 0.05, IV], [0.012, 0.05, IV, 0.9], [0.012, H - 0.05, BL, 0.95], [0.022, H - 0.05, IV, 0.9], [0.022, H, IV], [0, H, IV]); return pr; };
+      // (a round of the guilloche, P long, its middle at y 0, out from the field: a circle (radius R, 0.4 P) between two crossings, each band
+      // coming straight up from a crossing to touch it, round it, and straight down to the next, the one over it and the one under it; each a
+      // flattened half-round w wide, going over at its right-hand crossing and under at its left, so that every round is the same. A
+      // rosette in the circle)
+      const gmod = (H) => { const R = H / 2 - 0.095, P = R / 0.4, d = P / 2, w = 0.065 * H, hr = 0.014, N = PHONE ? 14 : 24, M = 3, p = [], ix = [];
+        const ph = Math.acos(R / d), L1 = Math.sqrt(d * d - R * R), La = R * (Math.PI - 2 * ph), LT = 2 * L1 + La;
+        const at = (l) => { if (l < L1){ const f = l / L1; return [[(d - R * Math.cos(ph)) * f, R * Math.sin(ph) * f], [d - R * Math.cos(ph), R * Math.sin(ph)]]; }   // (its centre, its way)
+          if (l > L1 + La){ const f = (l - L1 - La) / L1; return [[d + R * Math.cos(ph) + (d - R * Math.cos(ph)) * f, R * Math.sin(ph) * (1 - f)], [d - R * Math.cos(ph), -R * Math.sin(ph)]]; }
+          const a = Math.PI - ph - (l - L1) / R; return [[d + R * Math.cos(a), R * Math.sin(a)], [Math.sin(a), -Math.cos(a)]]; };
+        for (const sg of [1, -1]){ const o = p.length / 3;
+          for (let i = 0; i <= N; i++){ const t = i / N, [[x, y], [tx, ty]] = at(t * LT), l = Math.hypot(tx, ty), zb = 0.004 - 0.008 * sg * Math.cos(Math.PI * t);
+            for (let j = 0; j <= M; j++){ const a = (j / M - 0.5) * w; p.push(x - ty / l * a, sg * (y + tx / l * a), zb + hr * Math.sqrt(Math.max(0, 1 - (2 * a / w) ** 2))); } }
+          for (let i = 0; i < N; i++) for (let j = 0; j < M; j++){ const a = o + i * (M + 1) + j, b = a + M + 1; sg > 0 ? ix.push(a, b, b + 1, a, b + 1, a + 1) : ix.push(a, b + 1, b, a, a + 1, b + 1); } }
+        const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setIndex(ix); g.computeVertexNormals();
+        if (g.attributes.normal.getZ(N / 2 * (M + 1) + (M >> 1)) < 0){ ix.reverse(); g.setIndex(ix); g.computeVertexNormals(); }   // (its front out)
+        const r = rosG(0.62 * R, 0.2 * R, PHONE ? 3 : 4, 32).rotateX(-Math.PI / 2).translate(d, 0, 0), o = p.length / 3, m = new THREE.BufferGeometry();
+        m.setAttribute('position', new THREE.Float32BufferAttribute([...p, ...r.attributes.position.array], 3));
+        m.setAttribute('normal', new THREE.Float32BufferAttribute([...g.attributes.normal.array, ...r.attributes.normal.array], 3)); m.setIndex([...ix, ...Array.from(r.index.array, i => i + o)]);
+        return { g: m, P }; };
+      // (a frieze along runs ([points, closed]) from y0, H high, into a mesh of its own (FA, FI). An opening whose frame rises into it, a
+      // window's or the front doorway's, cuts its own shape out of it, the frieze running on over it: CUT, each a wall's point where one's
+      // middle is, the wall's way, its arch's centre and the frame's outer radius, its materials throwing away what is inside)
+      const FA = { p: [], n: [], c: [], ix: [] }, FI = [], CUT = [];
+      const OPN = [...HOLES.filter(H_ => H_[5] && !H_[5].rise).map(H_ => { const m = H_[5]; return [H_[0], H_[1], H_[2], H_[3], m.y0, m.y0 + m.h - m.w / 2, m.w / 2 + 0.16]; }),
+        ...DOORWAY.map(D => [D[0], D[1], D[2], D[3], FL, SYN.door.ys, SYN.door.r + 0.24])];   // ([u, v, its face's way out, its foot, its arch's centre, its frame's outside])
+      const frieze3 = (runs, y0, H, bead) => { const pr = FRZ(H, bead), K = gmod(H), at = [];
+        for (const [pts, closed] of runs){ cornice(pts, closed, pr, y0, null, !closed, FA); const n = pts.length;
+          for (let i = 0; i < (closed ? n : n - 1); i++){ const a = pts[i], b = pts[(i + 1) % n], dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz), tx = dx / L, tz = dz / L, k = Math.max(1, Math.round(L / K.P));
+            for (let j = 0; j < k; j++){ const d = L * (1 - j / k); at.push([a[0] + tx * d + tz * 0.012, a[1] + tz * d - tx * 0.012, tx, tz, L / k / K.P]); }   // (on the field, the room on the right)
+            for (const [u, v, nu, nv, yf, yc, Ro] of OPN){ const s = (u - a[0]) * tx + (v - a[1]) * tz, e = (u - a[0]) * tz - (v - a[1]) * tx;   // (in this wall, behind it, reaching up into the frieze)
+              if (-nu * tz + nv * tx > 0.9 && s > 0 && s < L && Math.abs(e) < 2.5 && yc + Ro > y0 && yf < y0 + H) CUT.push([CX + a[0] + tx * s, CZ + a[1] + tz * s, tx, tz, yc, Ro]); } } }
+        FI.push([K.g, at, y0 + H / 2]); };
+      frieze3([[[[-UI, CV - 0.12], [-UI, WI], [SU, WI], [SU, 5.85], [PU - 0.25, 5.85], [PU - 0.25, -5.85], [SU, -5.85], [SU, -WI], [-UI, -WI], [-UI, -(CV - 0.12)]], false],
+        [[[PU + 0.25, 5.6], [UI, 5.6], [UI, -5.6], [PU + 0.25, -5.6]], true]], 6.5, GS - 0.24 - 6.5, true);
+      frieze3([[RU, false]], 14.05, 0.55, false);
+      { const nC = CUT.length, cutM = (m) => nC ? shaderChain(m, 'frzCut', (sh) => {   // (within a hand's breadth of the wall: across the room's corners the walls' friezes are left be)
+          Object.assign(sh.uniforms, { uCutA: { value: CUT.map(c => new THREE.Vector4(c[0], c[1], c[2], c[3])) }, uCutB: { value: CUT.map(c => V2(c[4], c[5])) } });
+          sh.fragmentShader = `uniform vec4 uCutA[${nC}]; uniform vec2 uCutB[${nC}];\n` + sh.fragmentShader.replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
+  for (int i = 0; i < ${nC}; i++){ vec2 d = vSynW.xz - uCutA[i].xy; float s = dot(d, uCutA[i].zw), y = vSynW.y - uCutB[i].x, R = uCutB[i].y;
+    if (abs(dot(d, vec2(uCutA[i].w, -uCutA[i].z))) < 0.15 && (y < 0.0 ? abs(s) < R : s * s + y * y < R * R)) discard; }`); }) : m;
+        const fm = new THREE.Mesh(geoA(FA), cutM(M({ vertexColors: true, roughness: 0.85 }))); fm.receiveShadow = true; G.add(fm);
+        const gm = cutM(M({ color: 0xcfb274, metalness: 0.3, roughness: 0.42, envMap: envIn, envMapIntensity: 0.7 })), M4 = new THREE.Matrix4(), S4 = new THREE.Matrix4();   // (rosM's gilt)
+        for (const [g, at, y] of FI){ const im = new THREE.InstancedMesh(g, gm, at.length); im.receiveShadow = true;
+          at.forEach(([u, v, tx, tz, sx], i) => im.setMatrixAt(i, M4.makeBasis(new V3(-tx, 0, -tz), UPS, new V3(tz, 0, -tx)).setPosition(CX + u, y, CZ + v).multiply(S4.makeScale(sx, 1, 1))));
+          G.add(im); } }   // (its x back along the wall, so that its z, out of it, is into the room)
       // the nave's: an architrave on the colonnades (two fasciae, a gilt bead), the cornice over it; a crown round the ceiling, over the cove
       const ARC = [[0, 0, IV], [0, 0.07, IV], [0.012, 0.07, IV, 0.95], [0.012, 0.14, IV]];
       for (let k = 1; k <= 5; k++){ const f = k / 5 * Math.PI; ARC.push([0.012 + 0.015 * Math.sin(f), 0.155 - 0.015 * Math.cos(f), GL]); }
@@ -9692,6 +9736,32 @@ float anN3(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f)
       for (let k = 1; k <= 8; k++){ const f = k / 8 * Math.PI; CRW.push([0.09 - 0.06 * Math.cos(f), -0.06 - 0.06 * Math.sin(f), GL]); }   // (a bead, hanging)
       CRW.push([0.15, -0.03, IV], [0.24, -0.03, IV, 0.95]); for (let k = 1; k <= 4; k++){ const f = k / 4 * Math.PI / 2; CRW.push([0.36 - 0.12 * Math.cos(f), -0.03 + 0.03 * Math.sin(f), IV]); }
       cornice([[IN.BW, 5.4], [11.4, 5.4], [11.4, -5.4], [IN.BW, -5.4]], true, CRW, CE);
+      // the bay's corners: each outlined from the ring along an axis to the bay's side, along the sides round the corner, back along the other
+      // axis and round the ring (the inside on the right, as cornice wants). Two steps up, as a coffer in a frame: the coffers' moulding
+      // swept round the outline to the bead's top (SPO), a flat ledge, and in it a panel DI in from the outline, cut square across where it
+      // would be narrower than WI, the rest of the moulding round that (SPI: the ogee, the gilt fillet, the cove; 0.8 as wide) up to its
+      // field, dusty blue, a gilt line round it, its rosette in the middle (the field's centroid)
+      { const SPO = UCF.slice(0, 13).map(([e, h, c, sh]) => [e * KS, h, c, sh]), SPI = UCF.slice(12, 31).map(([e, h, c, sh], i) => [(e - 0.11) * 0.8, h, i ? c : IV, sh]);
+        const eO = SPO[SPO.length - 1][0], hL = SPO[SPO.length - 1][1], eI = SPI[SPI.length - 1][0], DI = 0.23, WI = 0.7, NQ = NR / 4, RS = [];
+        const LB = IV.map(x => x * 0.9), FB = BL.map(x => x * 0.93), sI = B - DI, aI = RA + DI, zc = Math.sqrt(aI * aI - (sI - WI) ** 2);
+        const nrm = (a, b) => { const dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz); return [dz / l, -dx / l]; };
+        const inset = (P, e) => P.map((q, i) => { const n1 = nrm(P[(i + P.length - 1) % P.length], q), n2 = nrm(q, P[(i + 1) % P.length]), d = 1 + n1[0] * n2[0] + n1[1] * n2[1];
+          return [q[0] + (n1[0] + n2[0]) / d * e, q[1] + (n1[1] + n2[1]) / d * e]; });
+        const arc = (R, a0, a1, P) => { for (let k = 1; k < NQ; k++){ const a = a0 + (a1 - a0) * k / NQ; P.push([R * Math.cos(a), R * Math.sin(a)]); } return P; };
+        const orient = (P, su, sv) => { P = P.map(([u, v]) => [su * u, sv * v]); let ar = 0; P.forEach((q, i) => { const r = P[(i + 1) % P.length]; ar += q[0] * r[1] - r[0] * q[1]; }); return ar > 0 ? P.reverse() : P; };
+        const fill = (C, H, y, col) => { const all = [C, ...H].flat(), o = A.p.length / 3; for (const [u, v] of all){ A.p.push(CX + u, y, CZ + v); A.n.push(0, -1, 0); A.c.push(...col); }
+          for (const [a, b, c] of THREE.ShapeUtils.triangulateShape(C.map(q => V2(q[0], q[1])), H.map(h => h.map(q => V2(q[0], q[1]))))){ const A0 = all[a], B0 = all[b], C0 = all[c];
+            const w = (B0[1] - A0[1]) * (C0[0] - A0[0]) - (B0[0] - A0[0]) * (C0[1] - A0[1]); A.ix.push(o + a, ...(w < 0 ? [o + b, o + c] : [o + c, o + b])); } };   // (facing down)
+        const ai = Math.atan2(zc, Math.sqrt(aI * aI - zc * zc));   // (where the panel's arc meets its square ends)
+        for (const su of [-1, 1]) for (const sv of [-1, 1]){
+          const P = orient(arc(RA, Math.PI / 2, 0, [[RA, 0], [B, 0], [B, B], [0, B], [0, RA]]), su, sv);
+          const Q = orient(arc(aI, Math.PI / 2 - ai, ai, [[Math.sqrt(aI * aI - zc * zc), zc], [sI, zc], [sI, sI], [zc, sI], [zc, Math.sqrt(aI * aI - zc * zc)]]), su, sv);
+          cornice(P, true, SPO, yC - 0.34); fill(inset(P, eO), [Q], yC - 0.34 + hL, LB);
+          const F = inset(Q, eI); cornice(Q, true, SPI, yC - 0.34); fill(F, [], yC, FB);
+          let ar = 0, cu = 0, cv = 0; F.forEach((q, i) => { const r = F[(i + 1) % F.length], x = q[0] * r[1] - r[0] * q[1]; ar += x; cu += (q[0] + r[0]) * x; cv += (q[1] + r[1]) * x; });
+          RS.push([CX + cu / (3 * ar), yC, CZ + cv / (3 * ar)]); }
+        const im = new THREE.InstancedMesh(rosG(0.36, 0.12, 12, PHONE ? 32 : 64), rosM, RS.length); im.receiveShadow = true;
+        RS.forEach((q, i) => im.setMatrixAt(i, X.makeTranslation(q[0], q[1], q[2]))); G.add(im); }
       const rm = new THREE.Mesh(geoA(A), cofM); rm.receiveShadow = true; G.add(rm);
       { const dm = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), M({ color: 0xebe3da, roughness: 0.85 }), DENT.length); dm.receiveShadow = true;
         DENT.forEach(([x, y, z, a, w, h, d], i) => dm.setMatrixAt(i, X.compose(T3.set(x, y, z), Q.setFromAxisAngle(UPS, a), S3.set(w, h, d)))); G.add(dm); }
@@ -9897,11 +9967,9 @@ float anN3(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f)
     // (and the capital the ark's columns have, gilt)
     const capital = (u, v, y, r0, r1, h) => { put(IGD, lathe([[r0, 0], [r0 + 0.02, 0.04], [r0 + 0.03, h * 0.45], [r1 - 0.02, h * 0.8], [r1, h * 0.86], [r1, h]], 16), u, y, v);
       for (let k = 0; k < 8; k++){ const a = k * TAU / 8, g = new THREE.SphereGeometry(1, 6, 4); g.scale(0.05, h * 0.36, 0.035); g.rotateY(-a); put(IGD, g, u + Math.cos(a) * (r0 + 0.03), y + h * 0.4, v + Math.sin(a) * (r0 + 0.03)); } };
-    // the galleries' fronts: the panelling, a handrail on it, the lattice over that, a rail over the lattice
-    for (const s of [-1, 1]){ bx(IPR, -UI, CU, GF, 8.65, s * 6.66, s * 6.84); bx(IWD, -UI, CU, 8.65, 8.73, s * 6.6, s * 6.9);
-      poly(ILT, [P(-UI, 8.73, s * 6.75), P(CU, 8.73, s * 6.75), P(CU, 9.13, s * 6.75), P(-UI, 9.13, s * 6.75)], [[-UI, 8.73], [CU, 8.73], [CU, 9.13], [-UI, 9.13]]); bx(IWD, -UI, CU, 9.13, 9.18, s * 6.71, s * 6.79); }
+    // the galleries' fronts: the panelling, a handrail on it
+    for (const s of [-1, 1]){ bx(IPR, -UI, CU, GF, 8.65, s * 6.66, s * 6.84); bx(IWD, -UI, CU, 8.65, 8.73, s * 6.6, s * 6.9); }
     bx(IPR, CU - 0.09, CU + 0.09, GF, 8.65, -6.84, 6.84); bx(IWD, CU - 0.15, CU + 0.15, 8.65, 8.73, -6.9, 6.9);
-    poly(ILT, [P(CU, 8.73, -6.84), P(CU, 8.73, 6.84), P(CU, 9.13, 6.84), P(CU, 9.13, -6.84)], [[-6.84, 8.73], [6.84, 8.73], [6.84, 9.13], [-6.84, 9.13]]); bx(IWD, CU - 0.04, CU + 0.04, 9.13, 9.18, -6.84, 6.84);
     // their panelling, on the side to the hall, bay by bay between the columns' pedestals: a moulded base and a frieze rail, a gilt bead on
     // each; between them a frame of rails and stiles, raised panels in it, a gilt bead round each, and in the middle one, square, the Star of
     // David carved in mahogany, its two triangles laid one over the other, in a ring. A bay over 3.6 m has two panels either side of it, others one
@@ -9923,7 +9991,6 @@ float anN3(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f)
       for (const s of [-1, 1]){ const f = face(0, s * 6.66, 0, -s); let a = -UI;   // (along the sides, from the back wall: the face's t runs along u, its sign with s)
         for (const u of [...IN.COLS, CU]){ const b = u - 0.27; bay(f, s > 0 ? -(a + b) / 2 : (a + b) / 2, b - a); a = u + 0.27; } }
       { const f = face(CU - 0.09, 0, -1, 0), vs = [-CV, -2.27, 2.27, CV]; for (let k = 0; k < 3; k++){ const a = vs[k] + 0.27, b = vs[k + 1] - 0.27; bay(f, (a + b) / 2, b - a); } } }   // (across the front: t along v)
-    latT.offset.y = -8.73 / 0.4;
 
     // ---- the benches up there, in three tiers rising to the walls, facing the nave; along the front, facing the ark. A bench: along ax
     // (from a0 to a1), its seat's middle at c across, on a floor at y, its sitter looking dir (±1) across; its back, a ledge behind that for
@@ -10205,7 +10272,7 @@ float anN3(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f)
     // ---- into the scene: into its own group
     const mk2 = (B, mat, cast = true) => { if (!B.p.length) return null; const m = mk(B, mat, cast); scene.remove(m); G.add(m); return m; };
     for (const [B, m, c] of [[IWL, wallM, true], [IPL, plainM, true], [ICE, ceilM, true], [ISO, softM, true], [IFL, floorM, false], [IPT, platM, false], [IPK, plankM, false], [IGD, goldM, true],
-      [IWD, woodM, true], [IAK, arkM, true], [IPR, parM, true], [ILT, latM, true], [IVL, velM, true], [IPC, parocM, true], [ITB, tabM, false], [INI, nicheM, true], [IIN, inscM, false], [IGL, glassM, false],
+      [IWD, woodM, true], [IAK, arkM, true], [IPR, parM, true], [IVL, velM, true], [IPC, parocM, true], [ITB, tabM, false], [INI, nicheM, true], [IIN, inscM, false], [IGL, glassM, false],
       [IBU, bulbM, false], [IRD, redM, false], [IGB, globeM, false], [ICV, carveM, true]]) mk2(B, m, c);
     for (const k in IGLK) mk2(IGLK[k], glassInM(hiGlass(k, IGLK[k].wm, IGLK[k].hm), k), false);
     G.traverse(o => { o.frustumCulled = false; });   // (each mesh spans the hall: culling them buys nothing)
