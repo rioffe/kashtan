@@ -9391,7 +9391,7 @@ float anN3(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f)
     // metre), each soft, turned to them or not; in place of the light of the yard's sky, which does not come in. The sun as everywhere
     const SL = SYN.SL = { day: { value: new THREE.Color() }, lampC: { value: new THREE.Color() }, envK: { value: 1 }, P: { value: [] }, S: { value: [] }, SP: { value: [] } };
     const W4 = (u, y, v, p) => new THREE.Vector4(CX + u, y, CZ + v, p);
-    SL.P.value = [W4(0, 10.4, 0, 190), W4(-8.5, 9.7, 0, 90), W4(8.5, 9.7, 0, 90), W4(-14.2, 5.6, 0, 45), W4(15.925, 5.9, 0, 14)];
+    SL.P.value = [W4(0, 10.4, 0, 190), W4(-8.5, 10.2, 0, 90), W4(8.5, 10.2, 0, 90), W4(-14.2, 5.6, 0, 45), W4(15.925, 5.9, 0, 14)];
     SL.S.value = [[5.3, WI - 0.3], [5.3, -(WI - 0.3)], [11.3, WI - 0.3], [11.3, -(WI - 0.3)]].map(([y, v]) => new THREE.Vector4(y, CZ + v, CX - 13.6, CX + 13.6)); SL.SP.value = [2.4, 2.4, 2.0, 2.0];
     const synLit = (mat) => shaderChain(mat, 'synLit', (sh) => {
       Object.assign(sh.uniforms, { uSynDay: SL.day, uSynLampC: SL.lampC, uSynEnvK: SL.envK, uSynP: SL.P, uSynS: SL.S, uSynSP: SL.SP });
@@ -9438,6 +9438,37 @@ float anN3(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f)
     const lac = (color) => synLit(PHONE ? new THREE.MeshStandardMaterial({ map: mahT, color, roughness: 0.22, envMap: envLac, envMapIntensity: 1.0, side: THREE.DoubleSide, fog: false })
       : new THREE.MeshPhysicalMaterial({ map: mahT, color, roughness: 0.6, specularIntensity: 0.3, clearcoat: 1, clearcoatRoughness: 0.06, envMap: envLac, envMapIntensity: 1.0, side: THREE.DoubleSide, fog: false }));
     const woodM = lac(0xf2ece6), arkM = lac(0xfff8f0), parM = lac(0xe2d8d0);
+    // the crystal (the chandeliers'): cut glass, what lies past it seen bent through its facets (the hall, as envIn has it), each colour
+    // a little its own way, the hall mirrored in it more at a slant; the chandeliers' light (SL.P's second and third) glinting off its
+    // facets and through them, and caught in it; a little of what lies behind it seen through; its facets flat. Its shapes: a bead, a bicone 2.7 long along x, 1 across; a drop, an almond 1 long hanging from its
+    // tip at the origin, flattened across z
+    const crystalM = shaderChain(new THREE.MeshBasicMaterial({ envMap: envIn, fog: false, transparent: true, opacity: 0.9 }), 'crystal', (sh) => {
+      Object.assign(sh.uniforms, { uSynLampC: SL.lampC, uSynEnvK: SL.envK, uSynP: SL.P });
+      sh.vertexShader = 'varying vec3 vCrW, vCrN;\n' + sh.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
+  { vec4 cw = vec4(transformed, 1.0); vec3 cn = objectNormal;
+  #ifdef USE_INSTANCING
+    cw = instanceMatrix * cw; cn = mat3(instanceMatrix) * cn;
+  #endif
+    vCrW = (modelMatrix * cw).xyz; vCrN = mat3(modelMatrix) * cn; }`);
+      sh.fragmentShader = `uniform vec3 uSynLampC; uniform float uSynEnvK; uniform vec4 uSynP[5]; varying vec3 vCrW, vCrN;
+#ifdef ENVMAP_TYPE_CUBE
+  #define CRY(d) textureCube(envMap, vec3(flipEnvMap * (d).x, (d).yz))
+#else
+  #define CRY(d) texture2D(envMap, equirectUv(d))
+#endif
+` + sh.fragmentShader.replace('#include <envmap_fragment>', `
+  { vec3 V = normalize(vCrW - cameraPosition), N = normalize(vCrN); if (dot(N, V) > 0.0) N = -N;
+    float F = 0.05 + 0.95 * pow(1.0 - max(dot(-V, N), 0.0), 5.0), glow = 0.0;
+    vec3 R = reflect(V, N), Tr = normalize(refract(V, N, 0.64) - 0.8 * N), Tg = normalize(refract(V, N, 0.625) - 0.8 * N), Tb = normalize(refract(V, N, 0.61) - 0.8 * N), gl = vec3(0.0);
+    vec3 th = vec3(CRY(Tr).r, CRY(Tg).g, CRY(Tb).b), col = mix(1.9 * th * th, CRY(R).rgb, F) * uSynEnvK;
+    for (int k = 1; k < 3; k++){ vec3 d = uSynP[k].xyz - vCrW; float d2 = dot(d, d), a = uSynP[k].w / (d2 + 2.0); vec3 L = d * inversesqrt(d2), t = max(vec3(dot(Tr, L), dot(Tg, L), dot(Tb, L)), 0.0);
+      float r = max(dot(R, L), 0.0); glow += a; gl += a * (F * (8.0 * pow(r, 200.0) + 0.5 * pow(r, 16.0)) + pow(t, vec3(60.0)) + 0.06 * pow(t, vec3(8.0))); }
+    outgoingLight = col + uSynLampC * (0.15 * gl + 0.008 * glow); }`); });
+    const CRYSTAL = (() => { const cut = (prof, m, sz = 1) => { const P = [], pt = (r, y, j) => [r * Math.cos(j * TAU / m), y, r * Math.sin(j * TAU / m) * sz];
+        for (let i = 0; i + 1 < prof.length; i++) for (let j = 0; j < m; j++){ const [r0, y0] = prof[i], [r1, y1] = prof[i + 1], a = pt(r0, y0, j), b = pt(r0, y0, j + 1), c = pt(r1, y1, j), d = pt(r1, y1, j + 1);
+          if (r0 > 0) P.push(...a, ...b, ...c); if (r1 > 0) P.push(...b, ...d, ...c); }
+        const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.computeVertexNormals(); return g; };
+      return { bead: cut([[0, 1.35], [1, 0], [0, -1.35]], 6).rotateZ(-Math.PI / 2), drop: cut([[0, 0], [0.1, -0.05], [0.2, -0.2], [0.29, -0.45], [0.3, -0.62], [0.22, -0.82], [0, -1]], PHONE ? 6 : 8, 0.55) }; })();
     const bulbM = new THREE.MeshBasicMaterial({ color: 0xfff0d0, fog: false }), globeM = new THREE.MeshBasicMaterial({ color: 0xfff4e4, fog: false }), redM = new THREE.MeshBasicMaterial({ color: 0xff2a10, fog: false });
     // the glass again, seen from in here: its colours the light come through it (the sky's; the sun's, more, in the windows it shines on);
     // its stone lit as the rest of the inside is
@@ -10201,8 +10232,9 @@ float anN3(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f)
       bx(IWD, uc - 0.33, uc - 0.3, FL + 0.08, FL + 0.42, lo + 0.06, hi - 0.06);
       for (const e of [lo, hi - 0.06]) put(IWD, pewEndG.clone(), uc, FL, e); }
 
-    // ---- the brass: the sconces on the walls and the crowns of the menorahs before the ark, neo-Renaissance, cast and gilt, in one
-    // vein. candleKit makes each once, in its own metres, q how fine: { gilt, wax, flame }.
+    // ---- the brass: the sconces on the walls, the crowns of the menorahs before the ark and the chandeliers over the pews,
+    // neo-Renaissance, cast and gilt, in one vein. candleKit makes each once, in its own metres, q how fine: { gilt, wax, flame } (the
+    // chandelier its crystal too).
     // The sconce, after photographs of one, front and side: four candles, a tall one on the stem in the middle and three lower round it,
     // one before it and one either side. On the wall an oval cartouche, its rim moulded, a rosette in it, a finial over it and a drop
     // under it; from it an arm dipping out to the body, a scroll under it. The body: a drop, an urn in a cup of acanthus leaves and
@@ -10271,17 +10303,19 @@ float anN3(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f)
         TOP = [[0.023, -0.024], [0.02, -0.022], [0.02, -0.018], [0.03, -0.016], [0.034, -0.012], [0.035, -0.006], [0.035, 0.006], [0.034, 0.012], [0.03, 0.016], [0.018, 0.018], [0.014, 0.024],
           [0.012, 0.03], [0.017, 0.035], [0.018, 0.04], [0.016, 0.045], [0.011, 0.049], [0.01, 0.059], [0.012, 0.0725], [0.016, 0.09], [0.018, 0.104], [0.017, 0.1145], [0.013, 0.125], [0.009, 0.136],
           [0.009, 0.144], [0.015, 0.147], [0.016, 0.152], [0.015, 0.157], [0.01, 0.16], [0.008, 0.166]];
+      const GAD = q ? (t, y) => 1 - 0.1 * Math.max(0, Math.sin(Math.PI * (y + 0.085) / 0.061)) * (1 - Math.sqrt(Math.abs(Math.cos(4 * t)))) : null;
       const body = (O, o, k, foot, rc, len) => { turn(O.gilt, foot ? [...FOOT, ...DROP.slice(9)] : DROP, o, n, null, k);
-        turn(O.gilt, URN, o, q ? 32 : n, q ? (t, y) => 1 - 0.1 * Math.max(0, Math.sin(Math.PI * (y + 0.085) / 0.061)) * (1 - Math.sqrt(Math.abs(Math.cos(4 * t)))) : null, k);
+        turn(O.gilt, URN, o, q ? 32 : n, GAD, k);
         calyx(O.gilt, o, -0.108, -0.072, rOf(URN), 8, 0.006, k); turn(O.gilt, TOP, o, n, null, k); cup(O, [o[0], o[1] + 0.166 * k, o[2]], k, rc, len); };
       // an arm from the collar at o, along e, k times the sconce's: it dips and sweeps up into its cup, a leaf over its root, a volute
-      // curling under its elbow
-      const arm = (O, o, e, k, rc, len) => { const B = new V3().crossVectors(e, UPS), r = (s) => k * (0.0085 - 0.003 * s);
-        const pts = path([[0.02, 0], [0.05, 0.004], [0.085, -0.018], [0.12, -0.048], [0.152, -0.05], [0.178, -0.028], [0.19, 0.01], [0.19, 0.05], [0.19, 0.064]], o, e, q ? 22 : 12, k);
-        tube(O.gilt, pts, r, B, q ? 8 : 5); leaf(O.gilt, pts, r, B, 0.02, 0.32, 1.9, q ? 10 : 5, k);
-        const sp = path(spiral([0.105, -0.078], 0.85, 0.85 - 2.4 * Math.PI, 0.03, 0.0065, 20), o, e, q ? 24 : 10, k);
-        tube(O.gilt, sp, (s) => k * (0.0055 - 0.0022 * s), B, q ? 6 : 4); ball(O.gilt, sp[sp.length - 1], 0.0042 * k);
-        cup(O, [o[0] + e.x * 0.19 * k, o[1] + 0.058 * k, o[2] + e.z * 0.19 * k], k, rc, len); };
+      // curling under its elbow. Or drawn out: X.kx times as long, X.ky as high (the volute too), X.kt as thick, its cup X.kc times the
+      // sconce's, X.vol false: no volute, X.vc its centre; m: how many rings along it. Gives back where its cup stands
+      const arm = (O, o, e, k, rc, len, X = {}) => { const kx = X.kx ?? k, ky = X.ky ?? k, kt = X.kt ?? k, kc = X.kc ?? k, B = new V3().crossVectors(e, UPS), r = (s) => kt * (0.0085 - 0.003 * s);
+        const pts = path([[0.02, 0], [0.05, 0.004], [0.085, -0.018], [0.12, -0.048], [0.152, -0.05], [0.178, -0.028], [0.19, 0.01], [0.19, 0.05], [0.19, 0.064]].map(([a, y]) => [a * kx, y * ky]), o, e, X.m ?? (q ? 22 : 12));
+        tube(O.gilt, pts, r, B, q ? 8 : 5); leaf(O.gilt, pts, r, B, 0.02, 0.32, 1.9, q ? 10 : 5, kt);
+        if (X.vol !== false){ const sp = path(spiral(X.vc ?? [0.105 * kx, -0.078 * ky], 0.85, 0.85 - 2.4 * Math.PI, 0.03 * ky, 0.0065 * ky, 20), o, e, q ? 24 : 10);
+          tube(O.gilt, sp, (s) => kt * (0.0055 - 0.0022 * s), B, q ? 6 : 4); ball(O.gilt, sp[sp.length - 1], 0.0042 * kt); }
+        const A = [o[0] + e.x * 0.19 * kx, o[1] + 0.058 * ky, o[2] + e.z * 0.19 * kx]; cup(O, A, kc, rc, len); return new V3(...A); };
       const done = (O) => ({ gilt: mergeGeometries(O.gilt), wax: mergeGeometries(O.wax), flame: mergeGeometries(O.flame) });
       const sconce = () => { const O = { gilt: [], wax: [], flame: [] }, Gt = O.gilt, ob = [0, 0, 0.2];
         // the cartouche: an oval 0.124 by 0.3, its rim a fillet and an ovolo, a hollow inside it, the field rising to a rosette
@@ -10308,7 +10342,63 @@ float anN3(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f)
         body(O, o, k, true, 0.024, 0.46);
         for (let i = 0; i < 6; i++){ const a = (i + 0.5) * Math.PI / 3; arm(O, o, new V3(Math.cos(a), 0, Math.sin(a)), k, 0.024, 0.46); }
         return done(O); };
-      return { sconce: sconce(), crown: crown() }; };
+      // the chandelier, after a photograph of one: the sconce's drop and urn, 4.4 times as large, its acanthus and gadroons; over them a
+      // column turned with the collars of three tiers of arms, 12 reaching 0.95 m (with the volutes), 8 reaching 0.6 m and 6 reaching
+      // 0.32 m, each tier higher than the one under it; six C-scrolls round the column over them, a corona of leaves at its top. The
+      // crystal: festoons of beads from pan to pan in each tier, drops and strands hung from them; drops round every drip pan; two gilt
+      // hoops under the arms, curtains of strands hung from them, longer the nearer the middle; strands round the drop; festoons from
+      // the column to the top tier's pans; a fountain of beaded sprays from the corona; a great drop under it all. Its frame: y up from
+      // the lowest collar, x and z the hall's u and v; the crystal as lists, beads [x, y, z, which way, size] and drops [x, y, z, turn, length]
+      const chandelier = () => { const O = { gilt: [], wax: [], flame: [] }, Gt = O.gilt, bead = [], drop = [], rn = mkRng(18710911), K = 4.4, o0 = [0, 0, 0], P = new V3();
+        turn(Gt, DROP, o0, q ? 20 : 10, null, K); turn(Gt, URN, o0, q ? 32 : n, GAD, K); calyx(Gt, o0, -0.108, -0.072, rOf(URN), 10, 0.006, K);
+        const COL = [[0.101, -0.106], [0.088, -0.097], [0.088, -0.079], [0.132, -0.07], [0.15, -0.053], [0.154, -0.026], [0.154, 0.026], [0.15, 0.053], [0.132, 0.07], [0.079, 0.079],
+          [0.06, 0.088], [0.066, 0.1], [0.078, 0.112], [0.076, 0.124], [0.07, 0.13], [0.084, 0.134], [0.1, 0.14], [0.106, 0.15], [0.106, 0.17], [0.1, 0.18], [0.084, 0.186],
+          [0.055, 0.192], [0.048, 0.215], [0.056, 0.255], [0.06, 0.285], [0.052, 0.31], [0.045, 0.318], [0.058, 0.322], [0.07, 0.328], [0.075, 0.338], [0.075, 0.355], [0.07, 0.362],
+          [0.05, 0.368], [0.034, 0.376], [0.029, 0.42], [0.033, 0.5], [0.041, 0.58], [0.045, 0.65], [0.041, 0.72], [0.031, 0.78], [0.026, 0.82], [0.026, 0.84], [0.05, 0.848],
+          [0.056, 0.865], [0.05, 0.882], [0.026, 0.89], [0.022, 0.91], [0.03, 0.97], [0.034, 1.03], [0.028, 1.09], [0.02, 1.13], [0.02, 1.19], [0.045, 1.2], [0.065, 1.23],
+          [0.075, 1.27], [0.07, 1.31], [0.04, 1.34], [0.016, 1.36], [0.016, 1.37], [0, 1.37]];
+        turn(Gt, COL, o0, q ? 20 : 12); calyx(Gt, o0, 1.2, 1.3, rOf(COL), q ? 12 : 8, 0.035);
+        // the crystal: a bead every 2.4 cm along a line of points; a festoon from a to b, sagging d; a strand of nb beads from p, a drop at its end
+        const Bd = (p, t, sz = 0.0085) => bead.push([p.x, p.y, p.z, t.x, t.y, t.z, sz]), Dr = (p, sz) => drop.push([p.x, p.y, p.z, rn() * TAU, sz]);
+        const chain = (pts) => { const L = lens(pts), tot = L[L.length - 1], nb = Math.max(1, Math.round(tot / 0.024)), T = new V3(); let j = 1;
+          for (let i = 0; i <= nb; i++){ const x = i * tot / nb; while (j < pts.length - 1 && L[j] < x) j++;
+            P.lerpVectors(pts[j - 1], pts[j], (x - L[j - 1]) / (L[j] - L[j - 1] || 1)); Bd(P, T.subVectors(pts[j], pts[j - 1]).normalize()); } };
+        const sagAt = (a, b, d, t) => new V3().lerpVectors(a, b, t).add(new V3(0, -4 * d * t * (1 - t), 0)), sag = (a, b, d) => Array.from({ length: 17 }, (_, i) => sagAt(a, b, d, i / 16));
+        const strand = (p, nb, sz) => { for (let i = 0; i < nb; i++) Bd(P.set(p.x, p.y - 0.012 - 0.024 * i, p.z), UPS); Dr(P.set(p.x, p.y - 0.024 * nb, p.z), sz); };
+        // the arms, their pans hung with drops and joined by festoons
+        [[12, 0, 0.95, 3.5, 1.8, 0], [8, 0.16, 0.6, 2.8, 1.5, Math.PI / 8], [6, 0.345, 0.32, 2.2, 1.3, Math.PI / 6]].forEach(([N, y, R, ky, kt, a0], ti) => { const kx = R / 0.19, cups = [], sg = [0.12, 0.1, 0.07][ti];
+          for (let i = 0; i < N; i++){ const a = a0 + i * TAU / N;
+            cups.push(arm(O, [0, y, 0], new V3(Math.cos(a), 0, Math.sin(a)), 1, 0.025, 0.4, { kx, ky, kt, kc: 1.6, m: q ? Math.round(16 + 16 * R) : 12, vol: ti === 0,
+              vc: [0.124 * kx - 0.0198 * ky, -0.0705 * ky - 0.007 * kt + 0.002] })); }   // (the volute's start under the arm, as the sconce's is)
+          for (let i = 0; i < N; i++){ const c = cups[i], d = cups[(i + 1) % N], u = new V3().subVectors(d, c).setY(0).normalize();
+            const a = c.clone().addScaledVector(u, 0.062).setY(c.y + 0.052), b = d.clone().addScaledVector(u, -0.062).setY(c.y + 0.052); chain(sag(a, b, sg));
+            if (ti === 0){ strand(sagAt(a, b, sg, 0.5), 6, 0.08); strand(sagAt(a, b, sg, 0.25), 3, 0.06); strand(sagAt(a, b, sg, 0.75), 3, 0.06);
+              const a2 = a.clone().setY(c.y + 0.01), b2 = b.clone().setY(c.y + 0.01); chain(sag(a2, b2, 0.24)); Dr(sagAt(a2, b2, 0.24, 0.5), 0.075); }
+            else { strand(sagAt(a, b, sg, 0.5), ti === 1 ? 3 : 1, 0.065); }
+            for (let j = 0, nd = ti ? 8 : 10; j < nd; j++){ const t = (j + 0.5) * TAU / nd; Dr(P.set(c.x + 0.06 * Math.cos(t), c.y + 0.05, c.z + 0.06 * Math.sin(t)), 0.06); } }
+          if (ti === 2) for (const c of cups){ const r = Math.hypot(c.x, c.z); chain(sag(new V3(c.x * 0.055 / r, 0.865, c.z * 0.055 / r), new V3(c.x * (r - 0.062) / r, c.y + 0.052, c.z * (r - 0.062) / r), 0.06)); } });
+        // the hoops under the arms, on spokes from the urn, the curtains of strands hung from them; strands round the drop, the great drop
+        const ring = (R, y, r) => { const m = q ? 64 : 32; tube(Gt, Array.from({ length: m + 1 }, (_, i) => new V3(R * Math.cos(i * TAU / m), y, R * Math.sin(i * TAU / m))), () => r, UPS, q ? 6 : 4); };
+        ring(0.7, -0.175, 0.007); ring(0.4, -0.3, 0.006);
+        for (let i = 0; i < 6; i++){ const a = (i + 0.25) * TAU / 6, e = new V3(Math.cos(a), 0, Math.sin(a)); tube(Gt, [e.clone().multiplyScalar(0.15).setY(-0.3), e.clone().multiplyScalar(0.4).setY(-0.3)], () => 0.006, UPS, q ? 6 : 4); }
+        const onR = (R, y, a) => new V3(R * Math.cos(a), y, R * Math.sin(a));
+        for (let i = 0; i < 64; i++) strand(onR(0.7, -0.182, i * TAU / 64), i % 2 ? 7 : 11, i % 2 ? 0.06 : 0.075);
+        for (let i = 0; i < 16; i++) chain(sag(onR(0.7, -0.182, i * TAU / 16), onR(0.7, -0.182, (i + 1) * TAU / 16), 0.07));
+        for (let i = 0; i < 40; i++) strand(onR(0.4, -0.306, (i + 0.5) * TAU / 40), i % 2 ? 13 : 17, i % 2 ? 0.07 : 0.085);
+        for (let i = 0; i < 8; i++){ const a = onR(0.178, -0.233, i * TAU / 8), b = onR(0.178, -0.233, (i + 1) * TAU / 8); chain(sag(a, b, 0.05)); Dr(sagAt(a, b, 0.05, 0.5), 0.06); }
+        for (let i = 0; i < 12; i++) strand(onR(0.106, -0.44, i * TAU / 12), 12, 0.07);
+        Dr(P.set(0, -0.772, 0), 0.2);
+        // the C-scrolls round the column, between the top tier's arms, a leaf up each one's back and a drop from each
+        for (let i = 0; i < 6; i++){ const a = i * TAU / 6, e = new V3(Math.cos(a), 0, Math.sin(a)), B = new V3().crossVectors(e, UPS), r = (s) => 0.011 - 0.006 * s;
+          const pts = path([[0.026, 0.39], [0.06, 0.44], [0.1, 0.51], [0.135, 0.585], ...spiral([0.11, 0.66], -0.4, -0.4 + 2.2 * Math.PI, 0.04, 0.012, 16)], o0, e, q ? 36 : 16);
+          tube(Gt, pts, r, B, q ? 8 : 5); leaf(Gt, pts, r, B, 0.04, 0.3, 1.9, q ? 10 : 5, 1.4); ball(Gt, pts[pts.length - 1], 0.007); Dr(P.set(0.15 * e.x, 0.6, 0.15 * e.z), 0.05); }
+        // the fountain: 24 sprays from the corona's rim arching out and down, long and short by turns, a drop at each one's end; drops round the rim
+        for (let i = 0; i < 24; i++){ const a = i * TAU / 24, c = Math.cos(a), sn = Math.sin(a), L = i % 2 ? 0.7 : 1.1;
+          const pts = Array.from({ length: 13 }, (_, j) => { const t = j / 12, w = 1 - t, x = w * w * 0.07 + 2 * w * t * (0.07 + 0.09 * L) + t * t * (0.07 + 0.2 * L), y = w * w * 1.31 + 2 * w * t * (1.31 + 0.11 * L) + t * t * (1.31 - 0.13 * L);
+            return new V3(c * x, y, sn * x); });
+          chain(pts); Dr(P.copy(pts[12]).setY(pts[12].y - 0.012), 0.055); if (i % 2) Dr(P.set(0.075 * Math.cos(a), 1.24, 0.075 * Math.sin(a)), 0.05); }
+        return { ...done(O), bead, drop }; };
+      return { sconce: sconce(), crown: crown(), chandelier: chandelier() }; };
     const BRASS = candleKit(!PHONE);
 
     // ---- the ark, in the niche on a dais of two steps: its cabinet of mahogany, the parochet before it; a pair of columns either side on a
@@ -10367,11 +10457,15 @@ float anN3(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f)
       for (let i = 0; i < 12; i++){ const a = i * TAU / 12, g = new THREE.ConeGeometry(0.05, 0.2, 6); put(IGD, g, Math.cos(a) * 0.55, y0 + 1.07, Math.sin(a) * 0.55); }
       put(IGD, lathe([[0.1, 0], [0.1, 0.06], [0.03, 0.12], [0.03, 0.3]], 12), 0, top - 0.06, 0); rod(IGD, L3(0, top + 0.24, 0), L3(0, CE, 0), 0.015);
       put(IGD, new THREE.CylinderGeometry(0.2, 0.24, 0.06, 24), 0, CE - 0.042, 0); }   // (a boss in the glass's red middle)
-    const chand = (u, y0) => { put(IGD, lathe([[0, -0.6], [0.07, -0.55], [0.2, -0.36], [0.24, -0.2], [0.2, -0.04], [0.08, 0.06], [0.05, 0.25], [0.085, 0.38], [0.05, 0.5], [0.04, 1.1], [0.075, 1.2], [0.05, 1.35], [0.03, 1.55], [0, 1.6]], 16), u, y0, 0);
-      for (const [r, y, n] of [[0.95, y0 + 0.02, 8], [0.6, y0 + 0.6, 8]]) for (let i = 0; i < n; i++){ const a = (i + (r < 0.9 ? 0.5 : 0)) * TAU / n, c = Math.cos(a), s = Math.sin(a), q = (k, dy) => new V3(u + c * k, y + dy, s * k).add(new V3(CX, 0, CZ));
-        addGeo(IGD, new THREE.TubeGeometry(new THREE.CatmullRomCurve3([q(0.04, 0.12), q(r * 0.3, -0.12), q(r * 0.7, -0.1), q(r, 0.06)]), 14, 0.018, 6)); candle(u + c * r, y + 0.06, s * r); }
-      rod(IGD, L3(u, y0 + 1.6, 0), L3(u, CE - 0.08, 0), 0.012); };   // (from the rosette in a coffer's middle)
-    chand(-8.5, 9.2); chand(8.5, 9.2);
+    // the chandeliers (see candleKit) over the pews either side of the bimah, from the rosettes in the coffers' middles: the gilt drawn at
+    // both their places at once, the crystal likewise (beads and drops, crystalM), the candles and flames put with the hall's
+    { const CH = BRASS.chandelier, Y0 = 9.4, SC = 1.25, X = new THREE.Matrix4(), Xi = new THREE.Matrix4(), Q = new THREE.Quaternion(), Qr = new THREE.Quaternion(), T = new V3(), S = new V3(), AX = new V3(1, 0, 0);
+      const ig = new THREE.InstancedMesh(CH.gilt, goldM, 2), ib = new THREE.InstancedMesh(CRYSTAL.bead, crystalM, 2 * CH.bead.length), id = new THREE.InstancedMesh(CRYSTAL.drop, crystalM, 2 * CH.drop.length); let jb = 0, jd = 0;
+      [-8.5, 8.5].forEach((u, i) => { X.makeTranslation(CX + u, Y0, CZ).scale(S.setScalar(SC)); ig.setMatrixAt(i, X); addGeo(IPL, CH.wax.clone().applyMatrix4(X)); addGeo(IBU, CH.flame.clone().applyMatrix4(X));
+        for (const [x, y, z, tx, ty, tz, sz] of CH.bead){ Q.setFromUnitVectors(AX, T.set(tx, ty, tz)).multiply(Qr.setFromAxisAngle(AX, jb * 2.39996)); ib.setMatrixAt(jb++, Xi.compose(T.set(x, y, z), Q, S.setScalar(sz)).premultiply(X)); }
+        for (const [x, y, z, a, sz] of CH.drop) id.setMatrixAt(jd++, Xi.compose(T.set(x, y, z), Q.setFromAxisAngle(UPS, a), S.setScalar(sz)).premultiply(X));
+        rod(IGD, L3(u, Y0 + 1.37 * SC, 0), L3(u, CE - 0.08, 0), 0.014); });
+      ig.castShadow = ig.receiveShadow = true; G.add(ig, ib, id); }
     // the sconces (see candleKit) on the piers between the side windows, under the galleries and up in them: 32, the gilt drawn at all
     // their places at once, the candles and flames put with the hall's
     { const SK = BRASS.sconce, im = new THREE.InstancedMesh(SK.gilt, goldM, 4 * IN.PIERS.length), X = new THREE.Matrix4(), Q = new THREE.Quaternion(), T = new V3(), ONE = new V3(1, 1, 1); let i = 0;

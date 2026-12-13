@@ -72,23 +72,23 @@ The script runs from top to bottom, and the sections below are in that order.
 | 7729   | St. Gertrude's                            | the church, its square and lindens, `CHURCH_CLOCK` |
 | 8341   | the Great Choral Synagogue                | the synagogue, its yard, railing and lindens; its middle doors (`SYN.door`) |
 | 9153   | the synagogue: inside                     | `IN`, `SYN.floor`, `SYN.inner`; `SYN.build` (the hall, made on the first visit); `SYN.enter`, `leave`, `stairs`, `walkIn`, `update`; the three taps on it are under *camera & controls* |
-| 10458  | smoke from the chimneys                   | `CHSMOKE` |
-| 10514  | weather                                   | clouds, rain, puddles, `updateWeather` |
-| 10640  | icicles                                   | |
-| 10682  | particles & creatures                     | `class Fall`, snowfall, fireflies, falling leaves, chestnuts, birds, the fire; fallen leaves and `LEAFCOV` |
-| 11235  | the neighbourhood cat                     | `cat`; the cat modelled here (`catOldBuild`, built only for `?oldcat` or when the model does not load), the mouse and the sparrow; the model (`catModel`, `cmPlay`, `catModelPre`, `catModelPost`); `POSES`, `catEpisode`, `catRoute`, `updateCat`, `catOldBody` |
-| 12132  | my Orlyonok                               | the bicycle, `BIKE` |
-| 12873  | Hanukkah                                  | `HK`: the menorah, its candles and flames, the latkes, the dreidel and the kopecks, made on the first three taps on the sill in December; `hkTap`, `hkCatIn`, `hkFeedAt`, `hkHold`, `hkUpdate`; `roomWin`, `hkView`: my window seen through from the yard |
-| 13569  | New Year trees in the windows             | `XMAS`, `xmasTrees`, `xmasAt`: the holiday film's trees in four windows, mid-December to mid-January |
-| 13659  | season & time                             | `S`, `TOD`, the sun over Rīga, `SP()`, colour keys, `WEATHERS`, `updateEnv`, `updateSeasonal` |
-| 13819  | camera & controls                         | `mode`, input handlers, `setMode`, `goBack`, climbing, jumping, the tall house's roof |
-| 14032  | interactions                              | `shake` (kick the trunk), `roast` |
-| 14054  | audio                                     | `sfx` |
-| 14224  | UI / languages                            | `I18N`, `tr`, `caption`, the button bar, HUD, `syncButtons`, `syncCtx` |
-| 14567  | touch                                     | the stick and buttons |
-| 14585  | my Zenit                                  | `FILMS`; the darkroom, `develop` (run in a worker by `DARKROOM`); `PHOTOS` (IndexedDB); `photoCaption`, `photoSettings`; `ZENIT`: carrying it, the finder, the dials and the exposure, the depth pass, `capture`, the lab; `ALBUM` |
-| 15080  | begin                                     | the Begin button |
-| 15089  | main loop                                 | `walkStep`, the shaders compiled ahead (`compileFor`, `inSight`, `WARM`, `warmShaders`), `freeCanvases`, `frame()`, the URL debug harness, start-up |
+| 10552  | smoke from the chimneys                   | `CHSMOKE` |
+| 10608  | weather                                   | clouds, rain, puddles, `updateWeather` |
+| 10734  | icicles                                   | |
+| 10776  | particles & creatures                     | `class Fall`, snowfall, fireflies, falling leaves, chestnuts, birds, the fire; fallen leaves and `LEAFCOV` |
+| 11329  | the neighbourhood cat                     | `cat`; the cat modelled here (`catOldBuild`, built only for `?oldcat` or when the model does not load), the mouse and the sparrow; the model (`catModel`, `cmPlay`, `catModelPre`, `catModelPost`); `POSES`, `catEpisode`, `catRoute`, `updateCat`, `catOldBody` |
+| 12226  | my Orlyonok                               | the bicycle, `BIKE` |
+| 12967  | Hanukkah                                  | `HK`: the menorah, its candles and flames, the latkes, the dreidel and the kopecks, made on the first three taps on the sill in December; `hkTap`, `hkCatIn`, `hkFeedAt`, `hkHold`, `hkUpdate`; `roomWin`, `hkView`: my window seen through from the yard |
+| 13663  | New Year trees in the windows             | `XMAS`, `xmasTrees`, `xmasAt`: the holiday film's trees in four windows, mid-December to mid-January |
+| 13753  | season & time                             | `S`, `TOD`, the sun over Rīga, `SP()`, colour keys, `WEATHERS`, `updateEnv`, `updateSeasonal` |
+| 13913  | camera & controls                         | `mode`, input handlers, `setMode`, `goBack`, climbing, jumping, the tall house's roof |
+| 14126  | interactions                              | `shake` (kick the trunk), `roast` |
+| 14148  | audio                                     | `sfx` |
+| 14318  | UI / languages                            | `I18N`, `tr`, `caption`, the button bar, HUD, `syncButtons`, `syncCtx` |
+| 14661  | touch                                     | the stick and buttons |
+| 14679  | my Zenit                                  | `FILMS`; the darkroom, `develop` (run in a worker by `DARKROOM`); `PHOTOS` (IndexedDB); `photoCaption`, `photoSettings`; `ZENIT`: carrying it, the finder, the dials and the exposure, the depth pass, `capture`, the lab; `ALBUM` |
+| 15174  | begin                                     | the Begin button |
+| 15183  | main loop                                 | `walkStep`, the shaders compiled ahead (`compileFor`, `inSight`, `WARM`, `warmShaders`), `freeCanvases`, `frame()`, the URL debug harness, start-up |
 
 ## Lifecycle
 
@@ -445,7 +445,7 @@ matter, because by then the world is built.
 - **The landmarks.** St. Gertrude's and the synagogue are each built from a plan in local (u, v) metres around their middles.
   The synagogue's u runs along it, +u to its front (the portals, facing east up the street), v across it; `SYN.cx`, `SYN.cz` is
   its middle. Its middle doors are real (`SYN.door`: two leaves on hinges, `SYN.door.g`), and it has an inside, built only when it
-  is first wanted (`SYN.build`, about 130 ms, into its own group `SYN.G`: 74 meshes, some 470,000 vertices, 24 textures,
+  is first wanted (`SYN.build`, about 140 ms, into its own group `SYN.G`: 77 meshes, some 500,000 vertices, 24 textures,
   their canvases freed as soon as it is built). The constants are in `IN`: the floors (`FL`, the gallery's `GF`), the walls'
   inner faces (`UI`, `WI`), the colonnades' line (`CV`), the entrance gallery's front (`CU`), the vestibule's partition (`PU`), the
   stairs' halls (`SU`). It reads the outside rather than repeating it: the windows' openings in the walls are `HOLES` (pushed by
@@ -454,7 +454,7 @@ matter, because by then the world is built.
   of greige marble Corinthian columns carrying the women's galleries (their fronts panelled in mahogany bay by bay between the columns, raised
   panels in a frame, each in a gilt bead, a Star of David carved in a ring in the middle of every bay; a handrail on top, no lattice over it,
   tiered benches behind) along both sides and across the front over the vestibule; the coffered ceiling with a cove (see below); the bimah
-  railed in arcades in the middle, a lamp on a carved gilt obelisk at each corner, pews facing the ark from either side; gilt sconces of four candles on the piers between the side windows; and at the back, in an arched niche on a raised
+  railed in arcades in the middle, a lamp on a carved gilt obelisk at each corner, pews facing the ark from either side; two chandeliers of gilt and crystal over them; gilt sconces of four candles on the piers between the side windows; and at the back, in an arched niche on a raised
   platform, the ark of dark mahogany between paired columns under an arched crown, its parochet black and gold, the Tablets over
   it, the ner tamid before it, a menorah (a gilt crown of seven candles) on the rail's post either side of its steps, the choir's stalls either side. Round the niche's arch, gold on blue,
   *Know before Whom you stand*, its letters spaced along it; the arch rises into the cornice, which is broken over it. Nothing is known of how it looked inside: the comment
@@ -568,7 +568,9 @@ matter, because by then the world is built.
   them it builds a body (`body`: an urn in a cup of eight acanthus leaves and gadrooned over them, the collar the arms spring from,
   a baluster stem up to the middle candle, and under the urn a drop or a foot), arms (`arm`: each dips from the collar and sweeps up
   into its cup, an acanthus leaf over its root and a volute curling under its elbow) and cups (`cup`: a knop, a drip pan scalloped
-  in six, a nozzle in a calyx of leaves, its candle and flame), each `k` times the sconce's size.
+  in six, a nozzle in a calyx of leaves, its candle and flame), each `k` times the sconce's size. An arm can be drawn out of the
+  sconce's (`X`: so many times as long, as high and as thick, its cup so many times the sconce's, with a volute or none), and gives
+  back where its cup stands.
 
   The sconces on the piers between the side windows, under the galleries and up in them (32), are after photographs of one, front
   and side: four candles, a tall one on the stem in the middle and three lower round it, one before it and one either side; 0.47 m
@@ -587,6 +589,29 @@ matter, because by then the world is built.
   large again: its collar 0.27 m over the cushion, its cups 0.29 m out, 0.70 m across; the candles 4.8 cm thick, 0.46 m long; 2.35 m
   from the platform to the middle flame's tip. 12,800 triangles each, merged with the hall's gilt; frame times as before. The lamp
   standards that stood there, a frosted globe on a turned gilt pole, are gone, and so are the menorahs' old places beside the ark.
+
+  The two chandeliers over the pews either side of the bimah are after a photograph of one, of gilt bronze and crystal
+  (`chandelier`). It is drawn 1.25 times its kit's size: 2.5 m across the lowest pans, 2.9 m from the great drop to the corona's top,
+  its lowest collar 9.4 m up, hung on a rod from the rosette in a coffer's middle. Its body is the sconce's drop and urn, 4.4 times as
+  large, with their acanthus and gadroons. Over it a turned column carries the collars of three tiers of arms, each tier higher and
+  nearer in than the one under it: 12 arms reaching 0.95 m (with the volutes), 8 reaching 0.6 m and 6 reaching 0.32 m, in the kit's
+  metres, 26 candles in all. Over the arms six C-scrolls go round the column, a leaf up each one's back, and at its top is a corona of
+  leaves. The crystal hangs everywhere: festoons of beads from pan to pan in each tier (two on the lowest), strands and drops hung
+  from them; drops round every drip pan; two gilt hoops under the arms (the inner one on spokes from the urn), each with a curtain
+  of strands, longer nearer the middle; swags round the urn's belly; strands round the drop and a great drop under it all; festoons
+  from the column to the top tier's pans; a fountain of 24 beaded sprays arching out of the corona. The kit gives the crystal as
+  lists, 2,964 beads and 461 drops, drawn for both chandeliers as two `InstancedMesh`es (`CRYSTAL.bead`, a bicone of 12 facets;
+  `CRYSTAL.drop`, a flattened almond of 80, 60 on a phone). The gilt (50,900 triangles; 22,400 on a phone) is a third, in `goldM`;
+  the candles and flames go in with the hall's. The old chandeliers (two rings of eight candles on plain arms round a turned stem)
+  are gone.
+
+  The crystal's material (`crystalM`) is a `MeshBasicMaterial` with the hall's `envIn` as its map, its `envmap_fragment` replaced.
+  What lies past the glass is seen through its flat facets, bent, each colour a little its own way (so the windows' colours fringe),
+  and squared for contrast. The hall is mirrored in it more at a slant (Fresnel). The chandeliers' own lamps (the second and third
+  of `SL.P`, now at 10.2 m among their candles) glint off its facets and through them, sharply and broadly, and a little of their
+  light is caught in it. At 0.9 opacity a little of what is behind shows through. It does not go through `synLit`, but reads
+  `SL.lampC` and `SL.envK`, so it follows the day and the lamps. The chandeliers add about 10 ms to the build and 250,000 triangles
+  a frame (160,000 on a phone); where one is in view a frame takes about 0.4 ms more on an M5 Max, elsewhere no measurable time.
 
   The glass in the nave's ceiling is a laylight made with the windows: the sheet's painter draws it (`L`, never on the sheet itself)
   with the windows' own glass colours (`SG`), their leading and their figures: their Star of David large in the middle, a ring of their
