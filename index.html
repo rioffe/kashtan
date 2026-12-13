@@ -8450,9 +8450,9 @@ float anN3(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f)
     g.fillStyle = gr(0, 0, 0, 14, 'rgba(196,176,140,.55)'); g.fillRect(0, 0, w, 14); g.fillStyle = gr(0, 0, 12, 0, 'rgba(196,176,140,.45)'); g.fillRect(0, 0, 12, h);   // (the face's edges, dressed, paler)
     g.fillStyle = gr(0, h, 0, h - 12, 'rgba(10,8,6,.6)'); g.fillRect(0, h - 12, w, 12); g.fillStyle = gr(w, 0, w - 10, 0, 'rgba(10,8,6,.5)'); g.fillRect(w - 10, 0, 10, h);
     g.fillStyle = '#16130f'; g.fillRect(0, 0, w, 2); g.fillRect(0, 0, 2, h); }, { repeat: [1 / 1.06, 1 / 0.65] });
-  // the sheet: W2 a window of two lights (the long sides'), W3 of three (the back's side bays'), WP a pointed one, W4 of four (the middle
-  // ones); B a cellar window; O a round window, a star in it; G a garland
-  const AW = 2048, AH = 1024, R_ = { W2: [0, 0, 256, 1024], W3: [256, 0, 384, 1024], WP: [640, 0, 384, 1024], W4: [1024, 0, 384, 1024], B: [1408, 512, 256, 256], O: [1664, 0, 256, 256], G: [1664, 256, 384, 192], W5: [1664, 448, 384, 576] };
+  // the sheet: W2 a window of two lights and WM the menorah window (the long sides', WM in the middle bay), W3 of three (the back's side
+  // bays'), W4 of four (the middle ones); B a cellar window; O a round window, a star in it; G a garland
+  const AW = 2048, AH = 1024, R_ = { W2: [0, 0, 256, 1024], W3: [256, 0, 384, 1024], WM: [640, 0, 256, 1024], W4: [1024, 0, 384, 1024], B: [1408, 512, 256, 256], O: [1664, 0, 256, 256], G: [1664, 256, 384, 192], W5: [1664, 448, 384, 576] };
   const archTopC = (span, k) => { if (k <= 0.5) return span / 2; const r = span * k; return r * Math.sin(Math.acos((r - span / 2) / r)); };
   // (R: another sheet, with only the pictures in it, each drawn as in R_ but larger: see the inside's glass)
   const GLASS = { on: false }, paintAtlas = (g, R = R_) => { g.clearRect(0, 0, g.canvas.width, g.canvas.height);
@@ -8483,6 +8483,11 @@ float anN3(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f)
     // with three-petalled ones; by four, over two arches each round a pair of lights, a round with three petals in each)
     const tintP = (col) => { g.save(); g.clip(); g.fillStyle = col; g.fillRect(-10, -10, 4000, 4000); g.restore(); };
     const petals = (cx, cy, r, n, a0 = -Math.PI / 2) => Array.from({ length: n }, (_, k) => { const a = a0 + k * TAU / n, d = n === 5 ? 0.5 : 0.44; return [cx + Math.cos(a) * r * d, cy + Math.sin(a) * r * d, r * (n === 5 ? 0.4 : 0.4)]; });
+    // the largest round that fits a space, its middle somewhere in x0..x1, y0..y1 (room(x, y): how large a round there can be): the best
+    // on a coarse grid, then on finer and finer ones round it
+    const roundIn = (x0, x1, y0, y1, room) => { let st = Math.max(x1 - x0, y1 - y0) / 40, b = [x0, y0, -Infinity];
+      const look = (xa, xb, ya, yb) => { for (let px = xa; px <= xb + st * 1e-3; px += st) for (let py = ya; py <= yb + st * 1e-3; py += st){ const r = room(px, py); if (r > b[2]) b = [px, py, r]; } };
+      look(x0, x1, y0, y1); for (let k = 0; k < 4; k++){ const [cx, cy] = b, s0 = st; st /= 6; look(Math.max(x0, cx - s0), Math.min(x1, cx + s0), Math.max(y0, cy - s0), Math.min(y1, cy + s0)); } return b; };
     // stained glass, after the photograph of such a window: in each light a roundel with the Star of David (blue on white, a ring of red
     // dots) and under it a chain of interlaced circles (pale blue and pink, cream bands, a jewel in each, little blue squares at the edges;
     // the middle light's amber, its jewels red); in the tracery's rounds a rosette in each petal round a star; in its curved triangles gold
@@ -8505,7 +8510,7 @@ float anN3(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f)
       const q = cw * 0.07; for (const y of ys) for (const ex of [x0 + cw * 0.07, x1 - cw * 0.07]){ g.fillStyle = warm ? SG.amber : SG.deep; g.fillRect(ex - q / 2, y + st / 2 - q / 2, q, q); g.strokeRect(ex - q / 2, y + st / 2 - q / 2, q, q); } };
     const fan = (cx, cy, R, cols) => { const n = 14; for (let q = 0; q < n; q++){ const a0 = Math.PI + q * Math.PI / n; g.fillStyle = cols[q % cols.length]; g.beginPath(); g.moveTo(cx, cy); g.arc(cx, cy, R, a0, a0 + Math.PI / n); g.closePath(); g.fill(); g.stroke(); } };
     const lightGlass = (x0, lw, ylh, h, warm) => { const rl = lw / 2; g.save(); g.beginPath(); g.moveTo(x0, h); g.lineTo(x0, ylh); g.arc(x0 + rl, ylh, rl, Math.PI, 2 * Math.PI, false); g.lineTo(x0 + lw, h); g.closePath(); g.clip();
-      chain(x0, x0 + lw, ylh + rl * 0.9, h, warm); starDavid(x0 + rl, ylh, rl * 0.88, warm); g.restore(); };
+      g.fillStyle = warm ? SG.gold : SG.cream; g.fillRect(x0, ylh - g.lineWidth, lw, h - ylh + g.lineWidth); chain(x0, x0 + lw, ylh + rl * 0.9, h, warm); starDavid(x0 + rl, ylh, rl * 0.88, warm); g.restore(); };
     // the glass in a figure of the tracery: a round's ground blue, a rosette in each of its petals, a star in its middle; a curved triangle's gold
     const figGlass = (kind, cx, cy, r, q) => { g.save(); g.beginPath();
       if (kind === 't'){ const th0 = Math.PI / 2 + q * 0.35, V = [0, 1, 2].map(k => [cx + Math.cos(th0 + k * TAU / 3) * r, cy + Math.sin(th0 + k * TAU / 3) * r]); g.moveTo(V[1][0], V[1][1]);
@@ -8515,47 +8520,112 @@ float anN3(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f)
       for (const [px, py, pr] of (kind === 't' ? petals(cx, cy, r * 0.95, 3, Math.PI / 2 + q * 0.35) : petals(cx, cy, r, q))) kind === 't' ? rosette(px, py, pr, SG.pink, SG.cream, SG.deep) : q === 5 ? rosette(px, py, pr, SG.red, SG.gold, SG.blue) : rosette(px, py, pr, SG.pink, SG.cream, SG.green);
       if (kind === 'c') starDavid(cx, cy, r * (q === 5 ? 0.24 : 0.2), false);
       g.restore(); };
-    const tracery = (w, h, lights, ylhF) => { const s = w * 0.045, ys = w / 2 + 1, iw = w - 2 * s, mw = w * (lights > 2 ? 0.045 : 0.055), lw = (iw - (lights - 1) * mw) / lights, rl = lw / 2, ylh = ys + h * ylhF, sw = w * 0.032, LX = (i) => s + i * (lw + mw);
+    const tracery = (w, h, lights, ylhF, mh = 0, fanY = 0) => { const s = w * 0.045, ys = w / 2 + 1, iw = w - 2 * s, mw = w * (lights > 2 ? 0.045 : 0.055), lw = (iw - (lights - 1) * mw) / lights, rl = lw / 2, ylh = ys + h * ylhF, sw = w * 0.032, LX = (i) => s + i * (lw + mw);
       const headP = (ins) => { g.beginPath(); g.moveTo(ins, h); g.lineTo(ins, ys); g.arc(w / 2, ys, w / 2 - ins, Math.PI, 2 * Math.PI, false); g.lineTo(w - ins, h); g.closePath(); };
       g.fillStyle = cream; headP(0); g.fill();
-      const figs = [];
-      if (lights === 2) figs.push(['c', w / 2, ys - 1.3 * rl, 0.64 * rl, 5]);
-      else if (lights === 3){ figs.push(['c', w / 2, ys - 0.25 * w, 0.165 * w, 5]); for (const sd of [-1, 1]) figs.push(['t', w / 2 + sd * 0.3 * w, ys - 0.135 * w, 0.09 * w, sd]); }
-      else { for (const sd of [-1, 1]) figs.push(['c', w / 2 + sd * (lw + mw / 2), ylh - 1.55 * rl, 0.5 * rl, 3]); figs.push(['c', w / 2, ys - 0.27 * w, 0.16 * w, 5]); }
-      g.save(); headP(s); g.clip(); GLASS.on = true; leadW(w); fan(w / 2, ylh, w * 0.75, [SG.pink, SG.cream, SG.blue, SG.gold]);
+      // a five-petalled round in the middle (by four lights as large as fits between the head and the lights' arches); a three-petalled
+      // one either side, as large as fits between the head, the arches and it (mh: the middle round's radius, if it is to stand against the
+      // head; fanY: where the fan spreads from, if not from the lights' springing)
+      const figs = [], R0 = w / 2 - s, arches = Array.from({ length: lights }, (_, i) => [LX(i) + rl, ylh, rl + mw]);
+      const room = (px, py, also = []) => Math.min(R0 - Math.hypot(px - w / 2, py - ys), ...[...arches, ...also].map(([x, y, r]) => Math.hypot(px - x, py - y) - r)) - sw * 0.55;
+      const [, yc, rc] = mh ? [0, ys - (R0 - sw * 0.55 - mh), mh] : lights === 3 ? [0, ys - 0.25 * w, 0.165 * w] : roundIn(w / 2, w / 2, 0, ylh, room); figs.push(['c', w / 2, yc, rc, 5]);
+      { const [px, py, r] = roundIn(s, w / 2, 0, ylh, (x, y) => room(x, y, [[w / 2, yc, rc + sw * 1.2]])); for (const sd of [-1, 1]) figs.push(['c', w / 2 + sd * (px - w / 2), py, r * 0.96, 3]); }
+      g.save(); headP(s); g.clip(); GLASS.on = true; leadW(w); fan(w / 2, fanY || ylh, fanY ? w * 1.3 : w * 0.75, [SG.pink, SG.cream, SG.blue, SG.gold]);
       for (let i = 0; i < lights; i++) lightGlass(LX(i), lw, ylh, h, lights === 3 ? i === 1 : lights === 4 && (i === 1 || i === 2));
       for (const F of figs) figGlass(...F);
       GLASS.on = false; g.restore();
       g.strokeStyle = cream; g.fillStyle = cream; g.lineCap = 'butt';
-      for (let i = 0; i < lights; i++){ const x0 = LX(i); g.lineWidth = mw; g.beginPath(); g.arc(x0 + lw / 2, ylh, lw / 2 + mw / 2, Math.PI, 2 * Math.PI); g.stroke(); if (i < lights - 1) g.fillRect(x0 + lw, ylh, mw, h - ylh);
-        g.strokeStyle = '#d6ccb6'; g.lineWidth = Math.max(2, w * 0.012); for (let k = 1; k < 4; k++){ const y = ylh + (h - ylh) * k / 4; g.beginPath(); g.moveTo(x0, y); g.lineTo(x0 + lw, y); g.stroke(); } g.strokeStyle = cream; }
-      g.fillStyle = 'rgba(0,0,0,.22)'; for (let i = 0; i < lights - 1; i++) g.fillRect(LX(i) + lw + mw * 0.7, ylh, mw * 0.3, h - ylh);
-      if (lights === 4) for (const sd of [-1, 1]){ g.lineWidth = mw; g.beginPath(); g.arc(w / 2 + sd * (lw + mw / 2), ylh, lw + mw, Math.PI, 2 * Math.PI); g.stroke(); }
+      for (let i = 0; i < lights; i++){ const x0 = LX(i); g.lineWidth = mw; g.beginPath(); g.arc(x0 + lw / 2, ylh, lw / 2 + mw / 2, Math.PI, 2 * Math.PI); g.stroke(); if (i < lights - 1) g.fillRect(x0 + lw, ylh - mw * 0.1, mw, h - ylh + mw * 0.1); }   // (the colonnette up into the arches, leaving no seam)
       for (const [kind, cx, cy, r, q] of figs){ g.lineWidth = sw; g.beginPath();
         if (kind === 't'){ const th0 = Math.PI / 2 + q * 0.35, V = [0, 1, 2].map(k => [cx + Math.cos(th0 + k * TAU / 3) * r, cy + Math.sin(th0 + k * TAU / 3) * r]);
           for (let k = 0; k < 3; k++){ const C = V[k], A = V[(k + 1) % 3], B = V[(k + 2) % 3]; g.moveTo(A[0], A[1]); g.arc(C[0], C[1], r * Math.sqrt(3), Math.atan2(A[1] - C[1], A[0] - C[0]), Math.atan2(B[1] - C[1], B[0] - C[0]), false); } }
         else g.arc(cx, cy, r, 0, TAU);
         g.stroke(); g.lineWidth = sw * 0.62; for (const [px, py, pr] of (kind === 't' ? petals(cx, cy, r * 0.95, 3, Math.PI / 2 + q * 0.35) : petals(cx, cy, r, q))){ g.beginPath(); g.arc(px, py, pr, 0, TAU); g.stroke(); } }
       g.lineWidth = s * 1.2; headP(s * 0.6); g.stroke(); };
-    inR('W2', 544, (w, h) => tracery(w, h, 2, 0)); inR('W3', 628, (w, h) => tracery(w, h, 3, 0.08)); inR('W4', 603, (w, h) => tracery(w, h, 4, 0.06));
+    // the menorah window (WM, the long sides' middle bay): the side windows' outline, frame and head, but one light under the head,
+    // round-headed, its arch dropped; in the head, on the fan, a five-petalled round between the head and that arch, a three-petalled one
+    // either side. The light bordered in cream set with red dots, as the stars' rings are; in it the menorah, gold, on rays of blue from
+    // the middle of its branches: the branches half rings, knops on them and on the stem, a moulded foot on a stepped plinth; seven
+    // white candles on its cups, burning, rising to the middle in a shallow gable (the middle candle the longest and its flame the
+    // largest, each pair out from it shorter and smaller); under it, on a ledge of blue set with gold, the Star of David in its ring of
+    // red between two rosettes. Symmetrical, as the inside's glass needs (it draws the left half and mirrors it). MW: its measures in
+    // breadths of the window, which the two-light windows beside it share (the light's springing under the head's, its arch's breadth,
+    // where the fan spreads from under the head's springing); midR, the middle round's radius
+    const MW = { yl: 0.36, mw: 0.045, fan: 0.51 }, midR = (w) => (MW.yl - MW.mw) / 2 * w - 0.55 * 0.032 * w;
+    inR('WM', 544, (w, h) => { const s = w * 0.045, ys = w / 2 + 1, R0 = w / 2 - s, cx = w / 2, mw = w * MW.mw, ylh = ys + w * MW.yl, sw = w * 0.032, bw = w * 0.07;
+      const headP = (ins) => { g.beginPath(); g.moveTo(ins, h); g.lineTo(ins, ys); g.arc(cx, ys, w / 2 - ins, Math.PI, 2 * Math.PI, false); g.lineTo(w - ins, h); g.closePath(); };
+      const lightP = (ins) => { g.beginPath(); g.moveTo(s + ins, h); g.lineTo(s + ins, ylh); g.arc(cx, ylh, R0 - ins, Math.PI, 2 * Math.PI, false); g.lineTo(w - s - ins, h); g.closePath(); };
+      // the head's rounds: the middle one between the head and the light's arch; one either side, 0.3 of the breadth out, as large as fits
+      const fit = (px, py) => Math.min(Math.hypot(px - cx, py - ylh) - (R0 + mw), R0 - Math.hypot(px - cx, py - ys)) - sw * 0.55;
+      const rc = midR(w), sx = w * 0.3, [, ysd, rsd] = roundIn(cx - sx, cx - sx, ys - R0, ylh, fit), figs = [['c', cx, ys - (R0 - sw * 0.55 - rc), rc, 5], ...[-1, 1].map(sd => ['c', cx + sd * sx, ysd, rsd * 0.96, 3])];
+      g.fillStyle = cream; headP(0); g.fill();
+      // the menorah's measures: t a branch's breadth, d between the candles, yA the cups' line (the branches' middle), cl a candle's length,
+      // fl and fw a flame's (all at the middle of the gable's sides); yL the ledge, yF the stem's foot
+      const yL = h - w * 0.4, yLb = yL + w * 0.05, t = w * 0.034, d = w * 0.094, yA = ys + w * MW.fan, cl = w * 0.1, fl = w * 0.072, fw = w * 0.04, yF = yL - w * 0.16;
+      const rays = (x, y, R, n, cols) => { for (let q = 0; q < n; q++){ const a0 = -Math.PI / 2 + (q - 0.5) * TAU / n; g.fillStyle = cols[q % cols.length]; g.beginPath(); g.moveTo(x, y); g.arc(x, y, R, a0, a0 + TAU / n); g.closePath(); g.fill(); g.stroke(); } };
+      g.save(); headP(s); g.clip(); GLASS.on = true; leadW(w);
+      fan(cx, yA, w * 1.3, [SG.pink, SG.cream, SG.blue, SG.gold]); for (const F of figs) figGlass(...F);
+      // the light's border, cream set with red dots (one at the arch's crown, so that it mirrors); none along the foot
+      g.save(); lightP(0); g.clip(); g.fillStyle = SG.cream; g.fillRect(0, 0, w, h); g.restore();
+      { const r = bw * 0.24, rb = R0 - bw / 2, xL = s + bw / 2, LA = rb * Math.PI / 2 + (h - ylh), n = Math.round(LA / (r * 3.4));
+        for (let i = 0; i <= n; i++){ const l = LA * i / n, [x, y] = l < rb * Math.PI / 2 ? [cx - rb * Math.sin(l / rb), ylh - rb * Math.cos(l / rb)] : [xL, ylh + l - rb * Math.PI / 2]; disc(x, y, r, SG.red); if (i) disc(2 * cx - x, y, r, SG.red); } }
+      // the field: rays of blue from the branches' middle (one piece where they would meet); the ledge, and the panel under it
+      g.save(); lightP(bw); g.clip(); rays(cx, yA, w * 1.2, 28, [SG.sky, '#4870ad']); disc(cx, yA, d * 0.8, SG.sky);
+      g.fillStyle = SG.cream; g.fillRect(0, yLb, w, h); g.strokeRect(-w, yLb, 3 * w, h);
+      g.fillStyle = SG.deep; g.fillRect(-w, yL, 3 * w, yLb - yL); g.strokeRect(-w, yL, 3 * w, yLb - yL);
+      { const n = 9, q = (yLb - yL) * 0.42; for (let k = 0; k < n; k++){ const x = cx + (k - (n - 1) / 2) * (w - 2 * s - 2 * bw) / n; g.save(); g.translate(x, (yL + yLb) / 2); g.rotate(Math.PI / 4); g.fillStyle = SG.gold; g.fillRect(-q / 2, -q / 2, q, q); g.strokeRect(-q / 2, -q / 2, q, q); g.restore(); } }
+      { const yS = (yLb + h) / 2, rS = Math.min((h - yLb) / 2 - w * 0.045, w * 0.15); starDavid(cx, yS, rS, false);
+        for (const sd of [-1, 1]) rosette(cx + sd * (rS + w * 0.13), yS, w * 0.075, SG.pink, SG.cream, SG.green); }
+      // the branches (half rings), a knop on each of the outer two; the stem over them, its knops where they meet it, one between them and
+      // the foot, one on the foot; the foot: a moulded bell, a broad step, a plinth
+      for (let k = 3; k >= 1; k--){ g.fillStyle = SG.gold; g.beginPath(); g.arc(cx, yA, k * d + t / 2, 0, Math.PI, false); g.arc(cx, yA, k * d - t / 2, Math.PI, 0, true); g.closePath(); g.fill(); g.stroke(); }
+      const knop = (x, y, r) => { disc(x, y, r, SG.amber); disc(x, y, r * 0.42, SG.red); };
+      for (const k of [2, 3]) for (const sd of [-1, 1]){ const th = Math.PI / 2 + sd * Math.PI / 4; knop(cx + Math.cos(th) * k * d, yA + Math.sin(th) * k * d, t * 0.72); }
+      g.fillStyle = SG.gold; g.beginPath(); g.rect(cx - 0.6 * t, yA, 1.2 * t, yF - yA); g.fill(); g.stroke();
+      for (let k = 1; k <= 3; k++) knop(cx, yA + k * d, t * 0.95);
+      knop(cx, (yA + 3 * d + yF) / 2, t * 0.85);
+      { const y0 = yF, y1 = yF + w * 0.075, y2 = y1 + w * 0.035, y3 = yL;
+        g.fillStyle = SG.gold; g.beginPath(); g.moveTo(cx - 0.6 * t, y0); g.bezierCurveTo(cx - 0.9 * t, y0 + 0.55 * (y1 - y0), cx - 3.2 * t, y1 - 0.25 * (y1 - y0), cx - 3.4 * t, y1); g.lineTo(cx + 3.4 * t, y1); g.bezierCurveTo(cx + 3.2 * t, y1 - 0.25 * (y1 - y0), cx + 0.9 * t, y0 + 0.55 * (y1 - y0), cx + 0.6 * t, y0); g.closePath(); g.fill(); g.stroke();
+        g.fillStyle = SG.amber; g.beginPath(); g.rect(cx - 4.4 * t, y1, 8.8 * t, y2 - y1); g.fill(); g.stroke();
+        g.fillStyle = SG.gold; g.beginPath(); g.rect(cx - 5.4 * t, y2, 10.8 * t, y3 - y2); g.fill(); g.stroke();
+        for (const k of [-1, 0, 1]){ const q = (y3 - y2) * 0.46; g.fillStyle = SG.red; g.beginPath(); g.rect(cx + k * 3.6 * t - q, (y2 + y3) / 2 - q / 2, 2 * q, q); g.fill(); g.stroke(); }
+        knop(cx, y0, t * 0.9); }
+      // the cups, their drip pans, the candles, the flames in their glow, gabled: the j-th from the middle k as large (and its candle a
+      // little thinner)
+      for (let j = -3; j <= 3; j++){ const a = Math.abs(j), k = 1.2 - 0.12 * a, L = cl * (1.35 - 0.15 * a), cw = 0.6 * t * (1.05 - 0.05 * a), F = fl * k, W = fw * k;
+        const x = cx + j * d, yc0 = yA - 1.4 * t, yp = yc0 - 0.45 * t, yt = yp - L, fb = yt - 0.25 * t;
+        g.fillStyle = SG.gold; g.beginPath(); g.moveTo(x - 0.5 * t, yA + 0.3 * t); g.quadraticCurveTo(x - 1.3 * t, yA - 0.5 * t, x - 1.15 * t, yc0); g.lineTo(x + 1.15 * t, yc0); g.quadraticCurveTo(x + 1.3 * t, yA - 0.5 * t, x + 0.5 * t, yA + 0.3 * t); g.closePath(); g.fill(); g.stroke();
+        g.fillStyle = SG.amber; g.beginPath(); g.rect(x - 1.55 * t, yp, 3.1 * t, yc0 - yp); g.fill(); g.stroke();
+        disc(x, fb - F * 0.42, F * 0.56, '#f3d98e');
+        g.fillStyle = SG.white; g.beginPath(); g.rect(x - cw, yt, 2 * cw, yp - yt); g.fill(); g.stroke();
+        const flame = (H, Wd, yb) => { g.beginPath(); g.moveTo(x, yb - H); g.bezierCurveTo(x + Wd * 0.12, yb - H * 0.68, x + Wd * 0.5, yb - H * 0.5, x + Wd * 0.5, yb - H * 0.24); g.arc(x, yb - H * 0.24, Wd * 0.5, 0, Math.PI, false); g.bezierCurveTo(x - Wd * 0.5, yb - H * 0.5, x - Wd * 0.12, yb - H * 0.68, x, yb - H); g.closePath(); g.fill(); g.stroke(); };
+        g.fillStyle = SG.amber; flame(F, W, fb); g.fillStyle = SG.white; flame(F * 0.5, W * 0.46, fb - F * 0.06); }
+      g.restore(); GLASS.on = false; g.restore();
+      // the stone: the light's arch, the rounds' rings and petals, the frame's edge
+      g.strokeStyle = cream; g.lineCap = 'butt'; g.lineWidth = mw; g.beginPath(); g.arc(cx, ylh, R0 + mw / 2, Math.PI, 2 * Math.PI); g.stroke();
+      for (const [, x, y, r, q] of figs){ g.lineWidth = sw; g.beginPath(); g.arc(x, y, r, 0, TAU); g.stroke(); g.lineWidth = sw * 0.62; for (const [px, py, pr] of petals(x, y, r, q)){ g.beginPath(); g.arc(px, py, pr, 0, TAU); g.stroke(); } }
+      g.lineWidth = s * 1.2; headP(s * 0.6); g.stroke(); });
+    // the long sides' other windows: two lights, the stars in them, springing so low that the tops of their arches stand as high as the
+    // top of the menorah window's; in the head its middle round, as large and as high, its fan from the same place, and a three-petalled
+    // round either side, as large as fits
+    inR('W2', 544, (w, h) => { const s = w * 0.045, mw = w * 0.055, rl = (w - 2 * s - mw) / 4; tracery(w, h, 2, ((MW.yl - MW.mw) * w - (w / 2 - s) + rl + mw) / h, midR(w), w / 2 + 1 + MW.fan * w); });
+    inR('W3', 628, (w, h) => tracery(w, h, 3, 0.08)); inR('W4', 603, (w, h) => tracery(w, h, 4, 0.06));
     // the end bays' side windows, after the photograph: a segmental head; three round-headed lights between colonnettes, four panes each,
     // their glass leaded; over them a round with a five-petalled flower in it between two curved triangles with three-petalled ones
     inR('W5', 558, (w, h) => { const rise = h * 0.13, R = (w * w / 4 + rise * rise) / (2 * rise), s = w * 0.04, ylh = h * 0.43, mw = w * 0.05, lw = (w - 2 * s - 2 * mw) / 3, sw = w * 0.034;
       const head = (ins) => { const a = Math.asin((w / 2 - ins) / (R - ins)); g.beginPath(); g.moveTo(ins, h); g.lineTo(ins, R - (R - ins) * Math.cos(a)); g.arc(w / 2, R, R - ins, -Math.PI / 2 - a, -Math.PI / 2 + a, false); g.lineTo(w - ins, h); g.closePath(); };
       g.fillStyle = cream; head(0); g.fill();
-      const yc = h * 0.165, rc = w * 0.165, tre = [];   // (the curved triangles: their middles, their points)
-      for (const sd of [-1, 1]){ const cx = w / 2 + sd * w * 0.315, cy = h * 0.235, rt = w * 0.13, th0 = Math.PI / 2 + sd * 0.35, V = [0, 1, 2].map(k => [cx + Math.cos(th0 + k * TAU / 3) * rt, cy + Math.sin(th0 + k * TAU / 3) * rt]); tre.push([cx, cy, rt, V, th0, sd]); }
+      const yc = h * 0.165, rc = w * 0.165, arches = [0, 1, 2].map(i => [s + i * (lw + mw) + lw / 2, ylh, lw / 2 + mw]);   // (either side a three-petalled round, as large as fits)
+      const room = (px, py) => Math.min(R - s - Math.hypot(px - w / 2, py - R), px - s, ...[...arches, [w / 2, yc, rc + sw * 1.2]].map(([x, y, r]) => Math.hypot(px - x, py - y) - r)) - sw * 0.55;
+      const [px, py, rr] = roundIn(s, w / 2, 0, ylh, room), sides = [-1, 1].map(sd => [w / 2 + sd * (px - w / 2), py, rr * 0.96]);
       g.save(); head(s); g.clip(); GLASS.on = true; leadW(w); fan(w / 2, ylh, w * 0.8, [SG.pink, SG.cream, SG.blue, SG.gold]);
       for (let i = 0; i < 3; i++) lightGlass(s + i * (lw + mw), lw, ylh, h, i === 1);
-      figGlass('c', w / 2, yc, rc, 5); for (const [cx, cy, rt, , , sd] of tre) figGlass('t', cx, cy, rt, sd);
+      figGlass('c', w / 2, yc, rc, 5); for (const [x, y, r] of sides) figGlass('c', x, y, r, 3);
       GLASS.on = false; g.restore();
       g.strokeStyle = cream; g.lineCap = 'butt';
-      for (let i = 0; i < 3; i++){ const x0 = s + i * (lw + mw); g.lineWidth = mw; g.beginPath(); g.arc(x0 + lw / 2, ylh, lw / 2 + mw / 2, Math.PI, 2 * Math.PI); g.stroke(); if (i < 2){ g.fillStyle = cream; g.fillRect(x0 + lw, ylh, mw, h - ylh); }
-        g.strokeStyle = '#d6ccb6'; g.lineWidth = Math.max(2, w * 0.012); for (let k = 1; k < 4; k++){ const y = ylh + (h - ylh) * k / 4; g.beginPath(); g.moveTo(x0, y); g.lineTo(x0 + lw, y); g.stroke(); } g.strokeStyle = cream; }
-      g.fillStyle = 'rgba(0,0,0,.25)'; for (let i = 0; i < 2; i++) g.fillRect(s + (i + 1) * lw + i * mw + mw * 0.7, ylh, mw * 0.3, h - ylh);   // (the colonnettes round)
+      for (let i = 0; i < 3; i++){ const x0 = s + i * (lw + mw); g.lineWidth = mw; g.beginPath(); g.arc(x0 + lw / 2, ylh, lw / 2 + mw / 2, Math.PI, 2 * Math.PI); g.stroke(); if (i < 2){ g.fillStyle = cream; g.fillRect(x0 + lw, ylh - mw * 0.1, mw, h - ylh + mw * 0.1); } }
       g.lineWidth = sw; g.beginPath(); g.arc(w / 2, yc, rc, 0, TAU); g.stroke(); g.lineWidth = sw * 0.65; for (let k = 0; k < 5; k++){ const a = -Math.PI / 2 + k * TAU / 5; g.beginPath(); g.arc(w / 2 + Math.cos(a) * rc * 0.5, yc + Math.sin(a) * rc * 0.5, rc * 0.4, 0, TAU); g.stroke(); }
-      for (const [cx, cy, rt, V, th0] of tre){ g.lineWidth = sw; g.beginPath(); for (let k = 0; k < 3; k++){ const C = V[k], A = V[(k + 1) % 3], B = V[(k + 2) % 3], r = rt * Math.sqrt(3); g.moveTo(A[0], A[1]); g.arc(C[0], C[1], r, Math.atan2(A[1] - C[1], A[0] - C[0]), Math.atan2(B[1] - C[1], B[0] - C[0]), false); } g.stroke();
-        g.lineWidth = sw * 0.6; for (let k = 0; k < 3; k++){ const a = th0 + k * TAU / 3; g.beginPath(); g.arc(cx + Math.cos(a) * rt * 0.42, cy + Math.sin(a) * rt * 0.42, rt * 0.36, 0, TAU); g.stroke(); } }
+      for (const [x, y, r] of sides){ g.lineWidth = sw; g.beginPath(); g.arc(x, y, r, 0, TAU); g.stroke(); g.lineWidth = sw * 0.62; for (const [qx, qy, qr] of petals(x, y, r, 3)){ g.beginPath(); g.arc(qx, qy, qr, 0, TAU); g.stroke(); } }
       g.lineWidth = s * 1.2; head(s * 0.6); g.stroke(); });
     inR('B', 166, (w, h) => { g.fillStyle = cream; g.beginPath(); g.moveTo(2, h); g.lineTo(2, 34); g.quadraticCurveTo(w / 2, 0, w - 2, 34); g.lineTo(w - 2, h); g.closePath(); g.fill();   // a cellar window: segmental, barred
       g.beginPath(); g.moveTo(16, h - 12); g.lineTo(16, 42); g.quadraticCurveTo(w / 2, 14, w - 16, 42); g.lineTo(w - 16, h - 12); g.closePath(); glass(w, h);
@@ -8774,8 +8844,9 @@ float anN3(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f)
   for (const sv of [-1, 1]){ const f = face(0, sv * 12, 0, sv), T = (u) => sv * u, D = (u) => Math.abs(u) > 11 ? 0.25 : 0;
     for (const u of UB){ const t = T(u), d0 = D(u);
       f.pic('B', t, 1.1, 0.75, 1.65, d0 + 0.14);
-      deepWin(f, 'W2', t, 3.3, 1.6, 3.4, d0, { topLeaves: false });
-      deepWin(f, 'W2', t, 9.25, 1.5, 3.15, d0, { apron: 'carved' });
+      const k = u === 0 ? 'WM' : 'W2';   // (the menorah window in the middle bay, below and above)
+      deepWin(f, k, t, 3.3, 1.6, 3.4, d0, { topLeaves: false });
+      deepWin(f, k, t, 9.25, 1.5, 3.15, d0, { apron: 'carved' });
       if (Math.abs(u) > 1 && Math.abs(u) < 11) panel(f, t - 0.95, t + 0.95, H.co + 0.3, H.co + 0.95, d0); }
     for (const u of PANS){ const t = T(u), d0 = D(u), w = Math.abs(u) > 11 ? 0.4 : 0.32; panel(f, t - w, t + w, 2.9, BAND.yb - 0.35, d0); panel(f, t - w, t + w, BAND.yt + 0.22, 9.25 + 3.15 + 0.34, d0); }   // (up to the upper windows' keystones' tops, under their leaves)
     for (const [u0, u1] of [[11, 11.7], [17.3, 18], [-11.7, -11], [-18, -17.3]]){ const t0 = Math.min(T(u0), T(u1)), t1 = Math.max(T(u0), T(u1)); f.box(TM, t0, t1, H.pl + 0.22, H.co - 0.9, 0.25, 0.33, false, false); }   // (pilasters)
@@ -9477,7 +9548,7 @@ float anN3(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f)
     // sheet the outside is drawn from has 130 to 300). Only the left half of each: they are the same either side of the middle, and the
     // picture is mirrored for the right (u 0 to 2 across the window). Which of it is glass still comes from the sheet's mask, at the place
     // the same point has there (reg: that picture's place on the sheet)
-    const GPM = PHONE ? 360 : 720, HIGLASS = { W2: 1, W3: 1, W4: 1, W5: 1 };
+    const GPM = PHONE ? 360 : 720, HIGLASS = { W2: 1, WM: 1, W3: 1, W4: 1, W5: 1 };
     const hiGlass = (k, wm, hm) => { const hw = Math.ceil(wm / 2 * GPM), hh = Math.ceil(hm * GPM); let c = document.createElement('canvas'); c.width = hw; c.height = hh;
       paintAtlas(c.getContext('2d'), { [k]: [0, 0, 2 * hw, hh] }); c = phoneSized(c);
       const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.MirroredRepeatWrapping; t.wrapT = THREE.ClampToEdgeWrapping; t.anisotropy = 16; return t; };

@@ -7,7 +7,7 @@ Line numbers below are approximate and drift with every change. Each section of 
 
 ## At a glance
 
-- **One page, no build step.** The whole game is `index.html`: about 15,100 lines and 2.1 MB, of which the first hundred are the
+- **One page, no build step.** The whole game is `index.html`: about 15,800 lines and 2.2 MB, of which the first hundred are the
   HTML and CSS of the overlay and the rest is a single `<script type="module">`.
 - **Three.js 0.160 from unpkg**, through an import map. The page also imports `mergeGeometries` / `mergeVertices` / `toCreasedNormals` from the addons,
   and fetches `GLTFLoader` and the meshopt decoder only when the room needs the figurine. Two `modulepreload` links (after the
@@ -71,24 +71,24 @@ The script runs from top to bottom, and the sections below are in that order.
 | 6064   | the old city                              | the Art Nouveau facade sheet (`AN`), houses assembled from it, balconies, `buildBlock` over the grid; the back lots |
 | 7729   | St. Gertrude's                            | the church, its square and lindens, `CHURCH_CLOCK` |
 | 8341   | the Great Choral Synagogue                | the synagogue, its yard, railing and lindens; its middle doors (`SYN.door`) |
-| 9153   | the synagogue: inside                     | `IN`, `SYN.floor`, `SYN.inner`; `SYN.build` (the hall, made on the first visit); `SYN.enter`, `leave`, `stairs`, `walkIn`, `update`; the three taps on it are under *camera & controls* |
-| 10708  | smoke from the chimneys                   | `CHSMOKE` |
-| 10764  | weather                                   | clouds, rain, puddles, `updateWeather` |
-| 10890  | icicles                                   | |
-| 10932  | particles & creatures                     | `class Fall`, snowfall, fireflies, falling leaves, chestnuts, birds, the fire; fallen leaves and `LEAFCOV` |
-| 11485  | the neighbourhood cat                     | `cat`; the cat modelled here (`catOldBuild`, built only for `?oldcat` or when the model does not load), the mouse and the sparrow; the model (`catModel`, `cmPlay`, `catModelPre`, `catModelPost`); `POSES`, `catEpisode`, `catRoute`, `updateCat`, `catOldBody` |
-| 12382  | my Orlyonok                               | the bicycle, `BIKE` |
-| 13123  | Hanukkah                                  | `HK`: the menorah, its candles and flames, the latkes, the dreidel and the kopecks, made on the first three taps on the sill in December; `hkTap`, `hkCatIn`, `hkFeedAt`, `hkHold`, `hkUpdate`; `roomWin`, `hkView`: my window seen through from the yard |
-| 13819  | New Year trees in the windows             | `XMAS`, `xmasTrees`, `xmasAt`: the holiday film's trees in four windows, mid-December to mid-January |
-| 13909  | season & time                             | `S`, `TOD`, the sun over Rīga, `SP()`, colour keys, `WEATHERS`, `updateEnv`, `updateSeasonal` |
-| 14069  | camera & controls                         | `mode`, input handlers, `setMode`, `goBack`, climbing, jumping, the tall house's roof |
-| 14282  | interactions                              | `shake` (kick the trunk), `roast` |
-| 14304  | audio                                     | `sfx` |
-| 14474  | UI / languages                            | `I18N`, `tr`, `caption`, the button bar, HUD, `syncButtons`, `syncCtx` |
-| 14817  | touch                                     | the stick and buttons |
-| 14835  | my Zenit                                  | `FILMS`; the darkroom, `develop` (run in a worker by `DARKROOM`); `PHOTOS` (IndexedDB); `photoCaption`, `photoSettings`; `ZENIT`: carrying it, the finder, the dials and the exposure, the depth pass, `capture`, the lab; `ALBUM` |
-| 15330  | begin                                     | the Begin button |
-| 15339  | main loop                                 | `walkStep`, the shaders compiled ahead (`compileFor`, `inSight`, `WARM`, `warmShaders`), `freeCanvases`, `frame()`, the URL debug harness, start-up |
+| 9224   | the synagogue: inside                     | `IN`, `SYN.floor`, `SYN.inner`; `SYN.build` (the hall, made on the first visit); `SYN.enter`, `leave`, `stairs`, `walkIn`, `update`; the three taps on it are under *camera & controls* |
+| 10779  | smoke from the chimneys                   | `CHSMOKE` |
+| 10835  | weather                                   | clouds, rain, puddles, `updateWeather` |
+| 10961  | icicles                                   | |
+| 11003  | particles & creatures                     | `class Fall`, snowfall, fireflies, falling leaves, chestnuts, birds, the fire; fallen leaves and `LEAFCOV` |
+| 11556  | the neighbourhood cat                     | `cat`; the cat modelled here (`catOldBuild`, built only for `?oldcat` or when the model does not load), the mouse and the sparrow; the model (`catModel`, `cmPlay`, `catModelPre`, `catModelPost`); `POSES`, `catEpisode`, `catRoute`, `updateCat`, `catOldBody` |
+| 12453  | my Orlyonok                               | the bicycle, `BIKE` |
+| 13194  | Hanukkah                                  | `HK`: the menorah, its candles and flames, the latkes, the dreidel and the kopecks, made on the first three taps on the sill in December; `hkTap`, `hkCatIn`, `hkFeedAt`, `hkHold`, `hkUpdate`; `roomWin`, `hkView`: my window seen through from the yard |
+| 13890  | New Year trees in the windows             | `XMAS`, `xmasTrees`, `xmasAt`: the holiday film's trees in four windows, mid-December to mid-January |
+| 13980  | season & time                             | `S`, `TOD`, the sun over Rīga, `SP()`, colour keys, `WEATHERS`, `updateEnv`, `updateSeasonal` |
+| 14140  | camera & controls                         | `mode`, input handlers, `setMode`, `goBack`, climbing, jumping, the tall house's roof |
+| 14353  | interactions                              | `shake` (kick the trunk), `roast` |
+| 14375  | audio                                     | `sfx` |
+| 14545  | UI / languages                            | `I18N`, `tr`, `caption`, the button bar, HUD, `syncButtons`, `syncCtx` |
+| 14888  | touch                                     | the stick and buttons |
+| 14906  | my Zenit                                  | `FILMS`; the darkroom, `develop` (run in a worker by `DARKROOM`); `PHOTOS` (IndexedDB); `photoCaption`, `photoSettings`; `ZENIT`: carrying it, the finder, the dials and the exposure, the depth pass, `capture`, the lab; `ALBUM` |
+| 15401  | begin                                     | the Begin button |
+| 15410  | main loop                                 | `walkStep`, the shaders compiled ahead (`compileFor`, `inSight`, `WARM`, `warmShaders`), `freeCanvases`, `frame()`, the URL debug harness, start-up |
 
 ## Lifecycle
 
@@ -445,7 +445,7 @@ matter, because by then the world is built.
 - **The landmarks.** St. Gertrude's and the synagogue are each built from a plan in local (u, v) metres around their middles.
   The synagogue's u runs along it, +u to its front (the portals, facing east up the street), v across it; `SYN.cx`, `SYN.cz` is
   its middle. Its middle doors are real (`SYN.door`: two leaves on hinges, `SYN.door.g`), and it has an inside, built only when it
-  is first wanted (`SYN.build`, about 155 ms, into its own group `SYN.G`: 85 meshes, some 480,000 vertices, 26 textures,
+  is first wanted (`SYN.build`, about 160 ms, into its own group `SYN.G`: 86 meshes, some 480,000 vertices, 27 textures,
   their canvases freed as soon as it is built). The constants are in `IN`: the floors (`FL`, the gallery's `GF`), the walls'
   inner faces (`UI`, `WI`), the colonnades' line (`CV`), the entrance gallery's front (`CU`), the vestibule's partition (`PU`), the
   stairs' halls (`SU`). It reads the outside rather than repeating it: the windows' openings in the walls are `HOLES` (pushed by
@@ -476,10 +476,10 @@ matter, because by then the world is built.
 
   The glass inside is drawn sharper than outside, where nobody comes within a few metres of it. `paintAtlas(g, R)` draws the
   sheet's pictures into any layout `R` (each picture as in `R_`, larger), and `hiGlass` draws each window picture the hall has
-  (W2, W3, W4, W5) on a canvas of its own at `GPM` pixels to the metre (720; 360 on a phone, against the sheet's 130 to 300).
+  (W2, WM, W3, W4, W5) on a canvas of its own at `GPM` pixels to the metre (720; 360 on a phone, against the sheet's 130 to 300).
   Only the left half is drawn: the pictures are symmetrical, and the texture mirrors itself (u runs 0 to 2 across the window).
-  Which pixels are glass still comes from the sheet's mask, read where the same point lies on the sheet (`uGReg`). The four
-  pictures take about 50 MB of video memory with their mipmaps and add a few milliseconds to the build.
+  Which pixels are glass still comes from the sheet's mask, read where the same point lies on the sheet (`uGReg`). The five
+  pictures take about 55 MB of video memory with their mipmaps and add a few milliseconds to the build.
 
   Its colours are kept to the walls' and the columns' greige: the ceiling's and soffits' coffers ivory and taupe with antique gold
   lines, their fields a dusty blue, the friezes' fields too, with gilt guilloches; the band of words round the ark's arch slate.
@@ -645,6 +645,17 @@ matter, because by then the world is built.
   light is caught in it. At 0.9 opacity a little of what is behind shows through. It does not go through `synLit`, but reads
   `SL.lampC` and `SL.envK`, so it follows the day and the lamps. The chandeliers add about 10 ms to the build and 250,000 triangles
   a frame (160,000 on a phone); where one is in view a frame takes about 0.4 ms more on an M5 Max, elsewhere no measurable time.
+
+  The windows' glass is drawn on the sheet by `paintAtlas`, in the stained glass's colours (`SG`), leaded. The menorah window (`WM`)
+  is in the middle bay of each long side, below and above, and the two-light window (`W2`) in the other six. The menorah window has
+  the side windows' outline, frame and head over one round-headed light: in it the menorah, gold on rays of blue, its seven candles
+  rising to the middle in a shallow gable, and under it the Star of David on a ledge; round it a cream border set with red dots. Its
+  measures are `MW`, and `W2` shares them: its two lights spring so low that the tops of their arches stand as high as the top of
+  the menorah window's, and its head has the same middle round in the same place and the same fan. Every window's head has a
+  five-petalled round in the middle and a three-petalled one either side, each as large as fits between the head, the lights' arches
+  and the middle round (`roundIn`: the best on a coarse grid, then on finer ones round it; one grid fine enough from the start cost
+  30 ms more in `SYN.build`). Nothing grey is painted over the glass: no glazing bars across the lights and no shading down the
+  colonnettes, which are carried up into the lights' arches so that no seam shows where they meet.
 
   The glass in the nave's ceiling is a laylight made with the windows: the sheet's painter draws it (`L`, never on the sheet itself)
   with the windows' own glass colours (`SG`), their leading and their figures: their Star of David large in the middle, a ring of their
