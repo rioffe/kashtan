@@ -8,6 +8,7 @@ the album in the morning. To its own original music, a foxtrot.
     python3 make_photo.py                  # -> kashtan-photo-en-1920x1080-landscape-116s.mp4
     python3 make_photo.py --lang ru        # the words in Russian (lv: Latvian); the game's own words (the finder, the album) too
     python3 make_photo.py --stills         # look at the shots first (first, middle and last frame of each)
+    python3 make_photo.py --progress   # now and then, how far the drawing has got and when it will finish
     python3 make_photo.py --music-only     # just the music -> work/photo/music.wav
     python3 make_photo.py --synth fluidsynth      # the same music through FluidSynth, in the film -> ...-116s-fluidsynth.mp4
     python3 make_photo.py --reprint        # take the film's pictures again (they are kept in work/photo/prints between runs)
@@ -86,6 +87,7 @@ def main():
     ap.add_argument('--shots', help='only these shots, comma-separated (cut together, without the words)')
     ap.add_argument('--list-shots', action='store_true', help="list this film\u2019s shots and exit")
     ap.add_argument('--stills', action='store_true', help='only the first, middle and last frame of each shot, tiled')
+    ap.add_argument('--progress', action='store_true', help='now and then, how far the drawing has got and when it will finish')
     ap.add_argument('--silent', action='store_true', help='no sound at all')
     ap.add_argument('--reprint', action='store_true', help='take the film\'s pictures again, though they are kept from the last run')
     mt.poster_args(ap)
@@ -160,6 +162,7 @@ def main():
         os.remove(link)
     os.symlink(prints, link)
     srv, port = mt.serve(site, a.port)
+    env = {**os.environ, 'TRAILER_PROGRESS': '1'} if a.progress else None   # (--progress: render.mjs then reports how far the drawing has got)
     plan_json.update({'port': port, 'site': site})
     json.dump(plan_json, open(os.path.join(work, 'plan.json'), 'w'), indent=1)
     try:
@@ -167,11 +170,11 @@ def main():
         mt.node('photo-prints.mjs', work)
         if a.stills:
             print('\nstills')
-            mt.node('render.mjs', 'stills', work)
+            mt.node('render.mjs', 'stills', work, env=env)
             mt.contact_sheets(work, plan)
             return
         print('\npictures')
-        mt.node('render.mjs', 'render', work)
+        mt.node('render.mjs', 'render', work, env=env)
         if not a.silent:
             print('\nmusic')
             make_music()

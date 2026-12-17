@@ -5,6 +5,7 @@ the gravel lane, then a slalom between them on the Orlyonok to Jingle Bells, and
     python3 make_holiday.py                          # 1920x1080, in English -> kashtan-holiday-en-1920x1080-landscape-51s.mp4
     python3 make_holiday.py --lang ru                # the end card in Russian (lv: Latvian) -> kashtan-holiday-ru-...
     python3 make_holiday.py --stills                 # look at the shots first (first, middle and last frame of each)
+    python3 make_holiday.py --progress   # now and then, how far the drawing has got and when it will finish
     python3 make_holiday.py --music-only             # just the soundtrack's music -> work/holiday/music.wav
     python3 make_holiday.py --synth fluidsynth --music-only  # the music through FluidSynth -> work/holiday/music-fluidsynth.wav
     python3 make_holiday.py --synth fluidsynth      # the same music through FluidSynth, in the film -> ...-51s-fluidsynth.mp4
@@ -177,6 +178,7 @@ def main():
     ap.add_argument('--shots', help='only these shots, comma-separated (cut together, without the end card)')
     ap.add_argument('--list-shots', action='store_true', help="list this film\u2019s shots and exit")
     ap.add_argument('--stills', action='store_true', help='only the first, middle and last frame of each shot, tiled')
+    ap.add_argument('--progress', action='store_true', help='now and then, how far the drawing has got and when it will finish')
     ap.add_argument('--silent', action='store_true', help='no sound at all')
     mt.poster_args(ap)
     ap.add_argument('--music-only', action='store_true', help='only make the music (work/holiday/music.wav)')
@@ -242,16 +244,17 @@ def main():
         shutil.rmtree(os.path.join(work, sub), ignore_errors=True)
     site = mt.build_site(work)
     srv, port = mt.serve(site, a.port)
+    env = {**os.environ, 'TRAILER_PROGRESS': '1'} if a.progress else None   # (--progress: render.mjs then reports how far the drawing has got)
     plan_json.update({'port': port, 'site': site})
     json.dump(plan_json, open(os.path.join(work, 'plan.json'), 'w'), indent=1)
     try:
         if a.stills:
             print('\nstills')
-            mt.node('render.mjs', 'stills', work)
+            mt.node('render.mjs', 'stills', work, env=env)
             mt.contact_sheets(work, plan)
             return
         print('\npictures')
-        mt.node('render.mjs', 'render', work)
+        mt.node('render.mjs', 'render', work, env=env)
         if not a.silent:
             print('\nmusic')
             make_music()

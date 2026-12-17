@@ -8,6 +8,7 @@ to Spring's opening again.
     python3 make_seasons.py               # -> kashtan-seasons-en-1920x1080-landscape-119s.mp4
     python3 make_seasons.py --lang ru     # the words in Russian (lv: Latvian)
     python3 make_seasons.py --stills      # look at the shots first (first, middle and last frame of each)
+    python3 make_seasons.py --progress   # now and then, how far the drawing has got and when it will finish
     python3 make_seasons.py --music-only  # just the music -> work/seasons/music.wav
     python3 make_seasons.py --synth web   # the music played by the SoundFont in Chrome instead of FluidSynth -> ...-120s-web.mp4
     python3 make_seasons.py --synth web --reuse   # the same, keeping the last render's pictures, words and sound (only the music new)
@@ -195,6 +196,7 @@ def main():
     ap.add_argument('--shots', help='only these shots, comma-separated (cut together, without the words)')
     ap.add_argument('--list-shots', action='store_true', help="list this film\u2019s shots and exit")
     ap.add_argument('--stills', action='store_true', help='only the first, middle and last frame of each shot, tiled')
+    ap.add_argument('--progress', action='store_true', help='now and then, how far the drawing has got and when it will finish')
     ap.add_argument('--silent', action='store_true', help='no sound at all')
     mt.poster_args(ap)
     ap.add_argument('--music-only', action='store_true', help='only make the music (work/seasons/music.wav)')
@@ -264,16 +266,17 @@ def main():
         shutil.rmtree(os.path.join(work, sub), ignore_errors=True)
     site = mt.build_site(work)
     srv, port = mt.serve(site, a.port)
+    env = {**os.environ, 'TRAILER_PROGRESS': '1'} if a.progress else None   # (--progress: render.mjs then reports how far the drawing has got)
     plan_json.update({'port': port, 'site': site})
     json.dump(plan_json, open(os.path.join(work, 'plan.json'), 'w'))
     try:
         if a.stills:
             print('\nstills')
-            mt.node('render.mjs', 'stills', work)
+            mt.node('render.mjs', 'stills', work, env=env)
             mt.contact_sheets(work, plan)
             return
         print('\npictures')
-        mt.node('render.mjs', 'render', work)
+        mt.node('render.mjs', 'render', work, env=env)
         if not a.silent:
             print('\nmusic')
             make_music()

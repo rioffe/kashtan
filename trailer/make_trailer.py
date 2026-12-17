@@ -4,6 +4,7 @@
     python3 make_trailer.py --size 1920x1080 --duration 60
     python3 make_trailer.py --size 3840x2160 --duration 90 --out kashtan-4k.mp4
     python3 make_trailer.py --size 1280x720 --duration 30 --stills      # just look at the shots first
+    python3 make_trailer.py --progress   # now and then, how far the drawing has got and when it will finish
 
 See README.md for what it does and how to change the shots.
 """
@@ -314,6 +315,7 @@ def main():
     ap.add_argument('--silent', action='store_true', help='no soundtrack (skips the real-time sound pass)')
     poster_args(ap)
     ap.add_argument('--stills', action='store_true', help='only draw the first, middle and last frame of each shot, and tile them')
+    ap.add_argument('--progress', action='store_true', help='now and then, how far the drawing has got and when it will finish')
     ap.add_argument('--out', help='output file (default: kashtan-trailer-WxH-LAYOUT-Ns.mp4 here)')
     ap.add_argument('--work', default=os.path.join(HERE, 'work'), help='folder for the intermediate files')
     ap.add_argument('--port', type=int, default=0, help='port to serve the game on (default: any free one)')
@@ -382,17 +384,18 @@ def main():
     os.makedirs(work, exist_ok=True)
     site = build_site(work)
     srv, port = serve(site, a.port)
+    env = {**os.environ, 'TRAILER_PROGRESS': '1'} if a.progress else None   # (--progress: render.mjs then reports how far the drawing has got)
     json.dump({'width': w, 'height': h, 'fps': a.fps, 'supersample': ss, 'port': port, 'site': site, 'xf': XF, 'total': total,
                'layout': layout, 'jpegq': 0.97 if a.best else 0.94, 'shots': plan, 'cards': cards}, open(os.path.join(work, 'plan.json'), 'w'), indent=1)
     t0 = time.time()
     try:
         if a.stills:
             print('\nstills')
-            node('render.mjs', 'stills', work)
+            node('render.mjs', 'stills', work, env=env)
             contact_sheets(work, plan)
             return
         print('\npictures')
-        node('render.mjs', 'render', work)
+        node('render.mjs', 'render', work, env=env)
         if not a.silent:
             print('\nsound')
             node('audio.mjs', work)
