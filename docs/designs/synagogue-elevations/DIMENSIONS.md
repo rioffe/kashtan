@@ -1,0 +1,182 @@
+# The synagogue after the three elevations: dimension sheet
+
+Drawings: `front.png`, `side.png`, `rear.png` (2212 × 1659, 2576 × 1449, 2212 × 1659 pixels). Their scale bars are not
+usable (the front's is labelled 0 5 0 20 20, the rear's 0 5 0 10 20; the side's 0–50, read as metres, makes the building
+142 m long), so every drawing is scaled by one height they share: **the main cornice's top at 14.4 m**, the game's.
+
+| Drawing | Ground line (px) | Cornice top (px) | Metres per pixel | Axis / reference |
+|---|---|---|---|---|
+| Front | y 1478 | y 669 | 0.0178 | middle axis x 1106 |
+| Side (north side, front at the left) | y 1250 | y 503 | 0.0193 | front of the middle bay x 346 |
+| Rear | y 1478 | y 669 | 0.0178 | middle axis x 1106 |
+
+Decisions taken (2026-12-15): the drawings' own proportions; **the front view's heights wherever the drawings disagree**;
+the new outside behind a flag, `?drawn`, beside the old one. Heights are above the yard's paving. In the game, u runs along
+the building (front, to the east, at +u), v across it (north side at −v); the building's middle is the old one's (SYN.cx, SYN.cz).
+
+## Plan
+
+| | Measured | Value |
+|---|---|---|
+| Front, overall at the corner piers | front 365–1847 px | **26.38 m** (v ±13.19) |
+| Corner pier, front face | front 365–455 px | 1.60 m |
+| End bays (each), between corner pier and middle bay | front 455–800 px | 6.14 m, axis at v ±8.53 |
+| Middle bay, at its piers | front 800–1412 px | 10.90 m (v ±5.45) |
+| Middle bay's piers | front 800–880 px | 1.43 m (rusticated below, a pilaster above) |
+| Length, end bays' faces | side 405–2262 px | **35.75 m** (u ±17.88) |
+| Front middle bay stands forward | side 346–405 px | 1.14 m (its face at u +19.02) |
+| Rear middle bay stands forward | side 2262–2290 px | 0.55 m (its face at u −18.43) |
+| Front portal steps, out from the wall | side 256–346 px | 1.74 m drawn; **six steps** (27 cm risers, 35 cm treads, the user's choice), so **2.09 m** |
+| Long side, corner pier | side 405–499 px | 1.81 m |
+| Long side, pavilion's inner pilaster | side 756–832 px | 6.77–8.23 m from the end face |
+| Long side, middle bays | side windows 935–1740 px | 5 bays at **3.88 m**, windows at u 0, ±3.88, ±7.76 |
+| Long side, pavilion windows | side 620, 2039 px | u ±13.68 |
+| Pavilions stand forward of the long wall | not drawn | **0.25 m** (as the old building; v ±12.94 between them) |
+
+## Heights
+
+| | Front (m) | Side (m) | Used |
+|---|---|---|---|
+| Plinth (stone) top, the portals' landing | 1.39 | 1.64 | **1.64** (the user's choice) |
+| Base band's moulding | 3.26 | — | 3.26 |
+| Lower windows, long side: sill / arch top | — | 3.09 / 6.04 | 3.09 / 6.04 |
+| Lower windows, rear: sill / arch top | 2.70 / 6.12 | — | 2.70 / 6.12 |
+| Basement windows | 0.14–0.96 (segmental) | 0.15–0.93 (square) | each as drawn |
+| Portals: side door width, arch top | 2.40, 6.12 | — | 2.40, 6.12 |
+| Portals: middle door width, arch top | 3.20, 6.85 | — | 3.20, 6.85 |
+| String course: frieze bottom / ledge top | 6.23 / 7.08 | — / 6.83 | **6.23 / 7.08** |
+| Upper windows (end bays, long side): sill / head | 8.95 / 12.20 | 8.82 / 12.24 | each as drawn |
+| Upper windows: width, end bays / long side | 2.56 | 1.70 | 2.56 / 1.70 |
+| Middle bay's upper window: sill / head / width | 9.02 / 13.81 / 3.76 | — | as front |
+| Main cornice: architrave bottom / top | 13.23 / 14.40 | 13.2 / 14.40 | 13.23 / **14.40** |
+| Attic (end bays) / balustrade (long sides): top | 15.63 | 15.62 | 15.63 |
+| Middle bay's cornice: architrave bottom / top | 15.10 / 16.07 | — | as front |
+| Middle bay's attic top | 17.32 | — | 17.32 |
+| End bays' gables: piers' caps / top of the arch / finial | 18.69 / 20.86 / 22.04 | — / — / 19.9 | **front** |
+| Middle gable: piers' caps / top of the arch / finial | 21.15 / 23.67 / 24.96 | — / — / 20.7 | **front** |
+| Roof's ridge | ≥ 19.6 (seen between the gables) | 17.78 | **19.6** (see below) |
+| Chimneys' tops | — | 18.5 | ridge + 0.7 |
+
+## Openings (stage 2), in metres from the opening's axis; heights over the yard
+
+Measured from close crops of the drawings (front and rear 0.0178 m/px, side 0.0193), the end windows and the portals the
+front's, the back's lower windows the rear's. Heights in the drawings below the plinth's top (1.39 on the front) are kept as
+drawn above it; the portals' pedestals stand on the 1.64 landing, 0.25 shorter than drawn. Every opening is cut through the
+wall, its reveal 0.38 deep to the glass (0.5 to the doors, 0.22 to a cellar's bars); its tracery stands just before the glass.
+
+| | Opening | Tracery | Round it |
+|---|---|---|---|
+| End bays, upstairs | w 2.56, 8.95 to 12.20, segmental head rising 0.40 | 3 lights springing 10.92; 3 rounds | frame ±1.68 to 12.78, architrave 0.14, keystone and shell to 13.2; sill ±1.92 (8.73–8.95) on brackets to 7.89, apron ±1.29 (7.97–8.60) |
+| Middle bays, upstairs | w 3.76, 9.02 to 13.81, segmental rising 0.42 | 4 lights, the outer two springing 11.97, the middle two 12.48 (as in the user's photograph of it); 5 rounds: a large one on the axis (cusped in six), a middling one over either mullion between a middle and an outer light, a small one over either outer light (cusped in four), each as large as fits; the lights' heads cusped in three | frame ±2.23 to 14.42, architrave 0.16, keystone, shell to 14.85; sill ±2.45 (8.84–9.02) over the pediment below |
+| Long sides, upstairs | w 1.70, 8.82 to 12.24, round head | 2 lights springing 11.00; 1 round | frame ±1.14 to 12.52, architrave 0.12, keystone, cartouche; sill ±1.32 on brackets to 7.57, apron ±0.84 (7.62–8.49) |
+| Long sides, downstairs | w 1.45, 3.09 to 6.04, round head | 2 lights springing 5.07; 1 round | pilasters at ±0.97 (0.48) on pedestals from the plinth, capitals to 6.23, the frieze broken forward over them; archivolt 0.12; a medallion r 0.25 in the frieze (6.56); a segmental hood ±1.25 on the ledge, 7.08–7.43; sill ±1.25 (2.89–3.09), apron ±0.66 (1.93–2.60) |
+| Side portals (front) | w 2.40, landing to 6.12, round head | fanlight over a transom at 5.0: 2 lights, 1 round | pilasters at ±1.90 (0.60): pedestals to 3.13, shafts to 5.64, capitals to 6.02, blocks to 6.90; archivolt 0.35 down the jambs, impost, keystone; spandrels filled to 6.90; the frieze broken over it; a pediment on the ledge, rake ±1.75 to 7.76, a cartouche, an acroterion |
+| Middle portal (front) | w 3.20, landing to 6.85, round head | fanlight over a transom at 4.95: 2 lights, 1 round | pilasters at ±2.39 (0.60): pedestals to 3.06, shafts to 5.73, capitals to 6.07, blocks to 7.20; archivolt 0.25; frieze and ledge broken over it; an attic ±2.78 (7.20–7.97), a cornice ±3.0 (7.97–8.13), a pediment rake ±2.0 to 8.55 |
+| Back, lower (side bays / middle) | as the portals over them, from a sill at 2.70 | 3 lights springing 4.55 (side bays) / 4.75 (middle), no transom; 3 rounds touching, as the end windows' over them (the user's choice, for the drawing's transom and one round) | the portals' surrounds; sill and apron (1.9–2.42) between the pedestals |
+| Cellars | long sides: w 1.235, 0.15–0.93, square; back: w 1.16, 0.14–0.96, segmental | 7 iron bars, a flat bar across | — |
+| Doors | two leaves under the transom | — | in each a low panel, a glazed panel over it, a little pediment over that |
+
+Every window's tracery is cusped as the middle bays' great windows' are (the user's choice): each light's head in three, the
+round on the axis in six, the others in four.
+
+The portals' steps: the top one as broad as the surround (4.7 m at the side portals, 5.7 at the middle), the bottom 5.3 and 6.3.
+
+## Gables (front and rear alike), in metres from their bay's axis
+
+End bays' gables: two piers either side, t 1.50–3.52, from the attic (15.63) to 18.28, capped to 18.69; between them the
+gable, its sides at t ±1.92 up to 18.42, a lobe at each shoulder rising to the semicircle's foot at 19.63, the semicircle
+r 1.23 (its top 20.86); a medallion r 0.55 at 19.80; twin round-headed panels t 0.44–1.23 either side, their heads at 19.9;
+on the attic a round window r 0.41 in a cartouche r 1.23 at 16.16; a finial to 22.04.
+
+Middle gable: piers t 2.17–4.50, from the attic (17.32) to 20.72, capped to 21.15; the gable's sides at t ±2.48 up to
+21.31, a lobe r 0.71 in to t ±1.80 at 22.02, a step in to the semicircle's foot at 22.43–22.59, the semicircle r 1.09 (its
+top 23.67); a medallion r 0.53 at 22.64; three round-headed panels; a round window r 0.53 in a cartouche r 1.51 at 17.94;
+a finial to 24.96.
+
+Their detail (stage 4). Each gable two leaves: the front one 13 cm thick, the blind arches cut out of it, their fields
+plastered as the walls 10 cm behind; a raised frame 8 cm broad, 5 cm proud, round each arch; along the gable's edge from
+its piers' caps up, a coping 18 cm broad, 6 cm proud.
+
+| | blind arches (t of axis, breadth, foot, springing) | round window: glass, cartouche | medallion, sunk | piers' panels | scrolls at the cartouche's foot |
+|---|---|---|---|---|---|
+| end gables | ±0.76, 1.06, 15.75, 18.45 | r 0.41 at 16.16; cartouche r 1.23 | r 0.55 at 19.80 | one, 1.0 broad, 15.85–17.40 | ±1.32 at 15.80, r 0.14 |
+| middle gables | −1.43, 0.92 / 0, 0.94 / 1.43, 0.92; foot 17.45, springing 20.96 (the middle one 21.17) | r 0.53 at 17.94; cartouche r 1.51 | r 0.53 at 22.64 | two, 1.07 broad, 17.50–19.50 and 19.75–20.40 | ±1.60 at 17.50, r 0.15 |
+
+The medallions sunk in the gable as the blind arches are (the user's photograph of one): the field 10 cm behind the gable's
+face, a ring 9 cm broad round it standing 5 cm proud, a bead round the field's edge, a flower carved low on it. The round
+windows as the gablets' (the user's photograph of a dormer): the cartouche's frame 16 cm broad standing 25 cm proud, a
+moulding on its face; inside it a field sunk to 10 cm proud; the window's glass 3 cm proud (before the blind arches' frames),
+a frame moulded round it (13 cm broad on the end gables' window, scaled to the window), a laurel garland under it hung from
+two flowers. Their glass and the gablets' the same stained glass: an eight-petalled flower in an octagon, leaded, ruby
+petals and green leaves on blue round a gold heart, the octagon's border ruby and blue by turns, amber outside it; dimmed
+towards grey by day as the other glass is, lit at night. A
+cornice 22 cm high, 4 cm proud, under each pier's cap. On the middle gables two little crosses (four rounds about a
+fifth) at t ±0.84, 21.80, between the arches' heads. The finials turned: a base, an urn, a ball on a neck, a spike.
+
+## The top of the walls (stage 3): cornices, attic, balustrades, gablets, roof
+
+Main cornice (round all the walls but the middle bays), out of the wall's face: fasciae 13.23–13.35 (0.12) and –13.47
+(0.17); frieze to 14.00 (0.15) with modillions 0.20 broad, 0.42 apart, 13.62–14.02, 0.45 out, a console under each;
+bed moulding to 14.05 (0.48); corona to 14.24 (0.55); cymatium to 14.40 (0.60).
+Middle bays' cornice: architrave 15.10–15.20 (0.12); frieze to 15.70 (0.10), modillions 0.25 broad, 0.42 apart,
+15.28–15.72, 0.42 out; bed to 15.75 (0.45); corona to 16.00 (0.55); cymatium to 16.07 (0.60); their attic to 17.32, drops
+at t ±1.05 under the great round window, an acanthus at its front corners (t ±4.98).
+
+Attic, 0.45 thick, its face 5 cm in: base 14.40–14.62 (to 3 cm out), plinth to 14.70, its cap to 14.80 (flush), body to
+15.40, rail to 15.53, cap to 15.63 (3 cm out). Sunk panels 14.90–15.32 between pedestals and gables.
+Balustrades, on the long sides' middles: u 1.68–5.47 and 6.13–9.65 either side (14 and 13 balusters, 0.265–0.27 apart),
+balusters 14.80–15.40; pedestals between them u 1.05–1.68 and 5.47–6.13 (their dies 3 cm proud, panelled).
+Raised pedestals, 14.80–15.90, capped to 16.00, panelled, an acanthus (0.85 high) on each: at the pavilions' inner ends
+(u ±9.91–11.05) and the corners (1.60 along the side, 1.45 along the end).
+Gablets, on the long sides at u 0 and ±13.68, their faces flush with the wall's: shoulders t ±1.27 from the attic (15.63) to
+16.04 under ledges (to t ±1.35, 16.02–16.16); an arch r 1.07 springing at 16.16 (its top 17.23); a round window r 0.34 at
+16.20, its glass 20 cm behind the face, a frame moulded round it (0.16 broad and a bead); the face within the archivolt
+sunk 12 cm, a sill 3 cm high left under it; scrolls r 0.14 at t ±1.23, 15.78. Under each on the attic an oval (0.36 by
+0.38 at 15.08) between drops at t ±0.80. Behind each a dormer, barrel-roofed (r 1.02), back to where the roof reaches 17.23.
+End attic: drops at t ±0.88 from each end gable's axis, 14.76–15.60.
+
+Roof: eaves at the attic's inner face at 14.62 (under the balustrades' plinth, so the balusters show tin or sky behind
+them); ridge 19.60. Chimneys on the ridge at u 2.66, −5.08, −9.67, −12.60 (0.73, 0.86, 0.64, 0.66 broad, 0.90 deep),
+0.72 over the ridge as drawn, a band and a cap. Skylights on both slopes, 12 cm curbs: u 6.26–6.92 and −7.73 to −6.92
+a third of the way up the slope, u −2.42 to −1.46 two thirds up.
+
+Panels: between the upper windows (7.70–12.60 on the long sides, 7.65–12.73 at the ends) and on the piers (the long sides'
+corner piers u 16.60–17.36, the pavilions' inner pilasters u 10.04–10.72, the ends' corner piers t 12.20–12.58, the middle
+bays' t 4.53–4.95), up- and downstairs (3.30–5.70).
+Downpipes: in the corners where the long sides' middles meet the pavilions (u ±9.46, 0.19 out), 0.12 round, a hopper at
+12.95–13.20.
+
+## The carving (stage 5)
+
+Made procedurally in index.html's DRAWN block from a small kit (half-round stems along paths, scrolls on spirals, lobed and
+vaulted leaves, fanned shells, flowers, palmettes, running scrolls, bent round arches where they follow one), in the trim's
+stone, never in a face's plane (2 mm off it at least).
+
+| where | what | size and place |
+|---|---|---|
+| over every upper window's keystone | a shell of nine ribs, rising from behind it | ends 0.8 × 0.52 from 12.68; middle bays 1.0 × 0.62 from 14.32; long sides 0.55 × 0.52 from 12.42; 0.24–0.28 deep |
+| upper windows' spandrels | a scroll in the corner, two leaves reaching in along the arch, a flower over it | ends at ±1.36, 12.5; middle bays ±1.95, 14.1 (×1.3); long sides ±0.9, 12.33 (×0.75) |
+| portal and rear windows' archivolts | bay leaves from either springing to the keystone, by turns in and out | 0.19–0.22 long, every ~9 cm |
+| over the end bays' arches, in the spandrels | a running scroll bent round the arch, a flower over the keystone | 0.34 broad, from the extrados out, to 54° either side |
+| the middle bays' panel under the pediment (7.39–7.78) | a running scroll either side of a flower | the flower r 0.17 |
+| pilasters' capitals | a volute at either corner; leaves under (portals) or a flower (the long sides') | |
+| portal pediments | a flower on the tympanum's round; a palmette on the apex (the end bays'); half palmettes off the feet | apex palmette 0.44 × 0.42 |
+| string course's frieze (6.23–6.9) | a running scroll wherever it runs clear | 0.5 high, a wave every 0.75 |
+| long sides' lower windows | either side of the round in the frieze a scroll and two leaves; a flower on the round; a palmette on the hood's crown, a half one at either end | palmette 0.5 × 0.32 |
+| gables' cartouches | a volute on each scroll at their feet; a leaf hanging under them; the drops hung on their faces | as drawn, in front of the cartouche |
+| gablets' cartouches | a garland of leaves between two scrolled consoles, a leaf and a flower at its middle; volutes on the shoulders' scrolls | consoles at ±0.72, 14.92–15.42; garland's lowest 14.96 |
+| pedestals | an acanthus in the round: four tall leaves and four short ones curling out round a bud | 0.7 high |
+
+## Where the drawings disagree, and what is followed
+
+1. **The gables' heights**: the side view has the finials at 20.7 and 19.9 m, the front view at 24.96 and 22.04. Front.
+2. **The gables' places in depth**: the side view puts the tall gable 2.6 m back from the front, behind the lower one; the
+   front view has the tall middle gable rising from the bay that stands forward. Each gable stands on its own bay's face.
+3. **The roof**: the side view's ridge is at 17.78 m; the front view shows roof between the gables up to at least 19.6 m.
+   Ridge at 19.6 m (a pitch of about 21°, from eaves at 14.62); the hips at the ends short and steep, hidden by the gables,
+   as the side view draws them. So the gablets' dormers run 6.6 m back before they meet the roof, and the chimneys stand
+   on the higher ridge.
+4. **The plinth**: 1.39 m at the front, 1.64 m on the side. The side's, the user's choice (2026-12-17), with six steps up to it.
+5. **The lower windows**: sills 3.09 m on the long sides, 2.70 m at the back (in the portals' surrounds). Each as drawn.
+6. **No plan was drawn**: the projections in depth (middle bays, pavilions, portals, steps) come from the side view's
+   outline, or (the pavilions' 0.25 m) are the old building's.

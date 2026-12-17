@@ -8352,6 +8352,8 @@ float anN3(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f)
    proportions: 36 m by 24.5, the middle gable 23.5 m to its top. The yard paved, an iron railing on stone posts round it. Local u along it
    (its front at +u, to the east), v across it (its north side at -v) ---------- */
 { const SY = SYN, CX = SY.cx, CZ = SY.cz, UPS = new V3(0, 1, 0);
+  const SC0 = scene.children.length;   // (where this building's meshes begin: ?drawn hides them, its own in their place)
+  const DRAWN = new URLSearchParams(location.search).has('drawn');   // (NEW, being built: the outside after the three elevations, in place of this one, see the end of the outside)
   const acc = () => ({ p: [], n: [], uv: [], i: [] }), WL = acc(), TM = acc(), PB = acc(), RF = acc(), WN = acc(), GD = acc(), IR = acc(), RL = acc(), PV = acc(), DWD = acc(), DWK = acc(), IRN = acc(), KH = acc(), STP = acc(), GLB = acc(), SOIL = acc(), FN = acc(), RK = acc(), FENCE = { panels: [], longs: [], shorts: [], legs: [], stiles: [], scrolls: [], yw: 0 };
   const P = (u, y, v) => [CX + u, y, CZ + v];
   // a flat polygon, its corners in order; its normal from them (up 1: turned to face the sky, -1: the ground); uv per corner
@@ -9205,6 +9207,10 @@ float anN3(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f)
     return g; });
   { const glM = new THREE.MeshStandardMaterial({ color: 0xf4ecda, roughness: 0.25, emissive: 0xffc27a, emissiveIntensity: 0 }), gm = mk(GLB, glM, false);   // (the door lamps' globes: lit as the street lamps are)
     gm.onBeforeRender = () => { glM.emissiveIntensity = 1.6 * LAMP.k.value * LAMP.b.value; }; }
+  if (DRAWN){ const I = STP.i, p = STP.p, out = [];   // (?drawn: these portals' steps left out, it has its own; the yard's edge, posts and planters kept)
+    for (let k = 0; k < I.length; k += 3){ let u = 0, v = 0; for (let j = 0; j < 3; j++){ u += p[3 * I[k + j]]; v += p[3 * I[k + j] + 2]; } u = u / 3 - CX; v = v / 3 - CZ;
+      if (!SYN.portals.some(Q => u - Q.u0 > Q.d0 - 0.05 && u - Q.u0 < Q.L1 + 7 * Q.td + 0.02 && Math.abs(v - Q.v) < Q.hw + 0.86)) out.push(I[k], I[k + 1], I[k + 2]); }
+    STP.i = out; }
   mk(STP, lampLit(soak(wetRoof(snowify(new THREE.MeshStandardMaterial({ map: stepT, roughness: 0.9, side: THREE.DoubleSide }), 1), 1, false), 0.3)));   // (the steps and the planters: wet in the rain)
   { const rockB = rockT.clone(); rockB.colorSpace = THREE.NoColorSpace; rockT.offset.y = rockB.offset.y = -KERB_H / 0.65;   // (the blocks' courses from the pavement)
     mk(RK, lampLit(soak(wetRoof(snowify(new THREE.MeshStandardMaterial({ map: rockT, bumpMap: rockB, bumpScale: 0.8, roughness: 0.95, side: THREE.DoubleSide }), 0.5), 0.8, false), 0.2))); }   // (the wall, rock-faced)
@@ -9251,6 +9257,559 @@ float anN3(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f)
   { const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), Vp = new V3(), S1 = new V3(1, 1, 1);
     for (const [geo, list] of [[consoleGeo, MODS], [new THREE.BoxGeometry(0.1, 0.12, 0.12), DENS]]){ const im = new THREE.InstancedMesh(geo, trimM, list.length);
       list.forEach(([x, y, z, ry], k) => im.setMatrixAt(k, M.compose(Vp.set(x, y, z), Q.setFromAxisAngle(UPS, ry), S1))); im.castShadow = im.receiveShadow = true; scene.add(im); } }
+
+  // (?drawn: this building hidden, the yard, its railing, wall, posts and planters kept)
+  if (DRAWN){ for (const o of scene.children.slice(SC0)) if (!o.isLOD && ![paveT, rockT, soilT, stepT].includes(o.material && o.material.map)) o.visible = false;
+    SYN.winM = null; }   // (or SYN.update shows its windows again)
+
+  // ---- NEW (?drawn): the synagogue after the three elevations in docs/designs/synagogue-elevations (front.png, side.png, rear.png), to
+  // their own proportions, scaled by the main cornice at 14.4 m, the front view's heights where they disagree: see DIMENSIONS.md there,
+  // whose numbers these are. Stage 1, its masses: the plinth, the walls, the piers and pilasters, the string course, the cornices, the
+  // attics, the gables in outline, the roof, the openings flat and dark, the steps. Heights over the yard's paving (y). The ends' faces
+  // at ±UE, the middle bays' at UF (front) and UR (rear); the long sides at ±VS along the pavilions, ±VP between them (from UP in)
+  if (DRAWN){ const y = (h) => SY.yp + h;
+    const UE = 17.88, UF = 19.02, UR = -18.43, UP = 9.65, VS = 13.19, VP = 12.94, VM = 5.45, DF = UF - UE, DR = -UE - UR;
+    const HP = 1.64, HA = 13.23, HC = 14.4, HAT = 15.63, HMA = 15.1, HMC = 16.07, HMAT = 17.32, HR = 19.6;
+    const W = acc(), T = acc(), PL = acc(), RF_ = acc(), GL = acc(), ST = acc(), RW = acc();   // (walls, stone trim, plinth, roof, glass, steps, the round windows' stained glass)
+    const FPN = [[UF, -VM], [UF, VM], [UE, VM], [UE, VS], [UP, VS], [UP, VP], [-UP, VP], [-UP, VS], [-UE, VS], [-UE, VM], [UR, VM], [UR, -VM], [-UE, -VM], [-UE, -VS], [-UP, -VS], [-UP, -VP], [UP, -VP], [UP, -VS], [UE, -VS], [UE, -VM]];
+    const FPC = [[UE, -VS], [UE, VS], [UP, VS], [UP, VP], [-UP, VP], [-UP, VS], [-UE, VS], [-UE, -VS], [-UP, -VS], [-UP, -VP], [UP, -VP], [UP, -VS]];   // (the same without the middle bays standing forward)
+    // a band round an outline, out from it by d, from y0 to y1, closed top and bottom (flatRing: the outlines are not convex)
+    const ringBand = (B, pts, d, y0, y1, din = 0) => { const o = off(pts, d), i = din ? off(pts, din) : pts; prism(B, o, y0, y1, false); flatRing(B, o, i, y1, 1); flatRing(B, o, i, y0, -1); };
+    const fF = face(UE, 0, 1, 0), fR = face(-UE, 0, -1, 0), fS = face(0, VS, 0, 1), fN = face(0, -VS, 0, -1);   // (t across each, to the right seen from outside; d out of it)
+    const ends = [[fF, DF], [fR, DR]], sides = [fS, fN];
+    // (the plinth, the walls and the middle bays up to their own cornice are built after the openings, cut out of them: see cutPrism)
+    // the piers and pilasters, 0.12 out: at the ends' corners (1.60) and the middle bays' sides (1.43); along the sides at the corners
+    // (1.81) and the pavilions' inner ends (6.77 to 8.23 in)
+    for (const [f, dm] of ends) for (const s of [-1, 1]){ f.box(T, s * (VS - 1.6), s * VS, y(HP), y(HA), 0, 0.12); f.box(T, s * (VM - 1.43), s * VM, y(HP), y(HMA), dm, dm + 0.12); }
+    for (const f of sides) for (const s of [-1, 1]){ f.box(T, s * (UE - 1.81), s * UE, y(HP), y(HA), 0, 0.12); f.box(T, s * (UE - 8.23), s * (UE - 6.77), y(HP), y(HA), 0, 0.12); }
+    // (the string course is built after the openings too, broken over the portals' surrounds: see bandCut)
+    // (the main cornice, the middle bays' and the attic are built after the openings, with the rest of their detail: see cornice)
+    // the gables, front and rear alike, standing on their bays' faces, 0.6 thick: their outlines, their piers, the cartouches with
+    // their round windows, the medallions, the finials
+    const gableE = () => { const p = [[-1.92, HAT], [1.92, HAT]];
+      for (let i = 0; i <= 8; i++){ const a = i / 8 * Math.PI / 2; p.push([1.23 + 0.69 * Math.cos(a), 18.42 + 1.21 * Math.sin(a)]); }
+      for (let i = 1; i < 24; i++){ const a = i / 24 * Math.PI; p.push([1.23 * Math.cos(a), 19.63 + 1.23 * Math.sin(a)]); }
+      for (let i = 0; i <= 8; i++){ const a = Math.PI / 2 + i / 8 * Math.PI / 2; p.push([-1.23 + 0.69 * Math.cos(a), 18.42 + 1.21 * Math.sin(a)]); }
+      return p; };
+    const gableM = () => { const p = [[-2.48, HMAT], [2.48, HMAT]];
+      for (let i = 0; i <= 8; i++){ const a = i / 8 * Math.PI / 2; p.push([1.77 + 0.71 * Math.cos(a), 21.31 + 0.71 * Math.sin(a)]); }
+      p.push([1.77, 22.59]);
+      for (let i = 0; i <= 24; i++){ const a = i / 24 * Math.PI; p.push([1.09 * Math.cos(a), 22.59 + 1.09 * Math.sin(a)]); }
+      p.push([-1.77, 22.59]);
+      for (let i = 0; i <= 8; i++){ const a = Math.PI / 2 + i / 8 * Math.PI / 2; p.push([-1.77 + 0.71 * Math.cos(a), 21.31 + 0.71 * Math.sin(a)]); }
+      return p; };
+    const disc = (f, B, t, h, r, d, dp) => f.geo(B, new THREE.CylinderGeometry(r, r, dp, 40).rotateX(Math.PI / 2), t, y(h), d + dp / 2);
+    // a finial, turned: a base, an urn, a ball on a neck, a spike
+    const finial = (f, t, h0, h1, d) => { const H = h1 - h0, pr = [[0.15, 0], [0.15, 0.07], [0.1, 0.09], [0.08, 0.13], [0.13, 0.22], [0.14, 0.28], [0.1, 0.36], [0.05, 0.4], [0.05, 0.46], [0.08, 0.5], [0.085, 0.55], [0.07, 0.6], [0.03, 0.64], [0.025, 0.7], [0.004, 1]];
+      f.geo(T, new THREE.LatheGeometry(pr.map(([r, k]) => V2(r, k * H)), 12), t, y(h0), d); };
+    // (the gables themselves, their cartouches, medallions and finials are built after the walls' tops, with their detail: see the gables'
+    // detail); here their piers, either side, 4 cm proud of the gable (it runs over their inner edges, and flush their faces flickered)
+    for (const [f, dm] of ends){ const dg = -0.05, dmg = dm - 0.05;   // (the faces the gables stand back to: the attics', 5 cm in)
+      for (const s of [-1, 1]) for (const k of [-1, 1]){ const a = s * 8.53 + k * 1.5, b = s * 8.53 + k * 3.52; f.box(T, Math.min(a, b), Math.max(a, b), y(HAT), y(18.28), dg - 1.0, dg + 0.04); f.box(T, Math.min(a, b) - 0.08, Math.max(a, b) + 0.08, y(18.28), y(18.69), dg - 1.08, dg + 0.12); }
+      for (const k of [-1, 1]){ const a = k * 2.17, b = k * 4.5; f.box(T, Math.min(a, b), Math.max(a, b), y(HMAT), y(20.72), dmg - 1.0, dmg + 0.04); f.box(T, Math.min(a, b) - 0.08, Math.max(a, b) + 0.08, y(20.72), y(21.15), dmg - 1.08, dmg + 0.12); } }
+    // the roof: hipped, its ridge at 19.6, its ends hipped steeply behind the gables; its eaves at the attic's inner face, low (14.62, under
+    // the balustrades' plinth's top: through the balusters the roof's tin is seen, or the sky, not its underside)
+    const RU = UE - 0.5, RV = VS - 0.5, RE = 14.62, roofH = (v) => RE + (RV - Math.abs(v)) * (HR - RE) / RV;   // (the long slopes' height at v)
+    { const ru = RU, rv = RV, ue = ru - 2.0, e = y(RE), r = y(HR), Lr = Math.hypot(rv, r - e);
+      for (const s of [1, -1]){ poly(RF_, [P(-ru, e, s * rv), P(ru, e, s * rv), P(ue, r, 0), P(-ue, r, 0)], [[-ru, 0], [ru, 0], [ue, Lr], [-ue, Lr]], 1);
+        poly(RF_, [P(s * ru, e, -rv), P(s * ru, e, rv), P(s * ue, r, 0)], [[-rv, 0], [rv, 0], [0, Lr]], 1); } }
+    // ---- the openings, cut in the walls and the plinth: their reveals, the glass in them and the tracery before it; round them their
+    // frames, sills, brackets, aprons and keystones; the portals' pilasters, archivolts, pediments and doors; the cellars' bars. An opening
+    // (o): t its middle, w wide, from its foot h0 to its apex h1, round-headed, or under a segmental head rising `rise`, or square (sq)
+    const WD = acc(), IRN_ = acc(), DK = acc();   // (the doors' wood, the bars' iron, the dark behind the cellars' bars)
+    const outl = (o, g = 0, foot = y(o.h0)) => { const hd = o.sq ? [[-o.w / 2 - g, y(o.h1) + g], [o.w / 2 + g, y(o.h1) + g]] : o.rise ? segPts(o.w, y(o.h1), o.rise, g) : archPts(o.w, y(o.h1) - o.w / 2, 0.5, g);
+      return [[o.t - o.w / 2 - g, foot], ...hd.map(([a, b]) => [o.t + a, b]), [o.t + o.w / 2 + g, foot]]; };   // (its outline grown by g, from its left foot up and over to its right)
+    const OPS = [], GAPS = [];   // (the openings cut in the faces; where the string course is broken: [face, out, t0, t1, which band])
+    const FACES = [fF, fR, fS, fN], tOf = (f, u, v) => { const [u0, v0] = f.L(0, 0); return (u - u0) * f.nv - (v - v0) * f.nu; }, dOf = (f, u, v) => { const [u0, v0] = f.L(0, 0); return (u - u0) * f.nu + (v - v0) * f.nv; };
+    // the face an outline's k-th side lies in (the one looking the way it does), how far out of it, and where along it the side begins and ends
+    const sideOf = (pts, k) => { const sg = ccw(pts) ? 1 : -1, a = pts[k], b = pts[(k + 1) % pts.length], l = Math.hypot(b[0] - a[0], b[1] - a[1]), nu = sg * (b[1] - a[1]) / l, nv = -sg * (b[0] - a[0]) / l;
+      const f = FACES.find(q => Math.abs(q.nu - nu) < 1e-6 && Math.abs(q.nv - nv) < 1e-6); return [f, dOf(f, ...a), tOf(f, ...a), tOf(f, ...b)]; };
+    // an outline's walls, as prism builds them, but each a flat shape with the openings in it cut out of it (one whose foot is the wall's foot,
+    // a door, a notch in its foot)
+    const cutPrism = (B, pts, y0, y1) => { for (let k = 0; k < pts.length; k++){ const [f, d, ta, tb] = sideOf(pts, k), t0 = Math.min(ta, tb), t1 = Math.max(ta, tb);
+      const ops = OPS.filter(o => o.f === f && Math.abs(o.d - d) < 1e-4 && o.ta > t0 && o.tb < t1 && o.y0 > y0 - 1e-4 && o.y1 < y1), notch = ops.filter(o => o.y0 < y0 + 1e-4).sort((p, q) => p.ta - q.ta);
+      const sh = shp([[t0, y0], ...notch.flatMap(o => o.pts), [t1, y0], [t1, y1], [t0, y1]]);
+      for (const o of ops) if (!notch.includes(o)) sh.holes.push(new THREE.Path(o.pts.map(([a, b]) => V2(a, b))));
+      f.geo(B, new THREE.ShapeGeometry(sh, 1), 0, 0, d); } };
+    // a band d out of an outline from y0 to y1, closed all round as ringBand's, but broken where GAPS say for it (which): each side's piece
+    // of it (its corners mitred) cut square across the face where a gap begins and ends
+    const clipT = (Q, r0, r1) => { let R = Q; for (const [lim, s] of [[r0, 1], [r1, -1]]){ if (!isFinite(lim)) continue; const out = [];
+      for (let i = 0; i < R.length; i++){ const a = R[i], b = R[(i + 1) % R.length], ia = s * (a[0] - lim) >= 0, ib = s * (b[0] - lim) >= 0;
+        if (ia) out.push(a); if (ia !== ib){ const k = (lim - a[0]) / (b[0] - a[0]); out.push([lim, a[1] + k * (b[1] - a[1])]); } } R = out; } return R; };
+    const bandCut = (B, pts, d, y0, y1, which) => { const o = off(pts, d), n = pts.length;
+      for (let k = 0; k < n; k++){ const [f, dd] = sideOf(pts, k), Q = [pts[k], pts[(k + 1) % n], o[(k + 1) % n], o[k]].map(p => [tOf(f, ...p), dOf(f, ...p)]); let R = [[-Infinity, Infinity]];
+        for (const g of GAPS) if (g[0] === f && Math.abs(g[1] - dd) < 1e-4 && g[4] === which) R = R.flatMap(([r0, r1]) => g[3] <= r0 || g[2] >= r1 ? [[r0, r1]] : [[r0, g[2]], [g[3], r1]].filter(([p, q]) => q > p));
+        for (const [r0, r1] of R){ const C = clipT(Q, r0, r1); if (C.length > 2) prism(B, C.map(([t, e]) => f.L(t, e)), y0, y1, true, true); } } };
+    // an opening's reveal, r deep into the wall from its face at d (closed: along its foot too); a flat pane in an outline; the cut itself
+    const reveal = (B, f, pts, d, r, closed) => { let s = 0; for (let k = 0; k < pts.length - (closed ? 0 : 1); k++){ const a = pts[k], b = pts[(k + 1) % pts.length], l = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      poly(B, [f.at(a[0], a[1], d), f.at(b[0], b[1], d), f.at(b[0], b[1], d - r), f.at(a[0], a[1], d - r)], [[s, 0], [s + l, 0], [s + l, r], [s, r]]); s += l; } };
+    const pane = (B, f, pts, d) => f.geo(B, new THREE.ShapeGeometry(shp(pts), 1), 0, 0, d);
+    const cut = (f, d, o, B = W, r = 0.38, closed = true) => { const pts = outl(o); OPS.push({ f, d, pts, ta: o.t - o.w / 2, tb: o.t + o.w / 2, y0: y(o.h0), y1: y(o.h1) }); reveal(B, f, pts, d, r, closed); return pts; };
+    // the part of an outline over Y, closed along it
+    const above = (pts, Y) => { const out = []; for (let i = 0; i < pts.length; i++){ const a = pts[i], b = pts[i + 1]; if (a[1] >= Y) out.push(a); if (b && (a[1] >= Y) !== (b[1] >= Y)){ const k = (Y - a[1]) / (b[1] - a[1]); out.push([a[0] + k * (b[0] - a[0]), Y]); } } return out; };
+    // the largest round whose middle is in x0..x1, y0..y1 (room(x, y): how large one there can be): the best on a grid, then on finer and
+    // finer ones round it
+    const fitRound = (x0, x1, y0, y1, room) => { let st = Math.max(x1 - x0, y1 - y0) / 30, b = [x0, y0, -Infinity];
+      const look = (xa, xb, ya, yb) => { for (let px = xa; px <= xb + 1e-9; px += st) for (let py = ya; py <= yb + 1e-9; py += st){ const r = room(px, py); if (r > b[2]) b = [px, py, r]; } };
+      look(x0, x1, y0, y1); for (let k = 0; k < 4; k++){ const [cx, cy] = b, s0 = st; st /= 5; look(Math.max(x0, cx - s0), Math.min(x1, cx + s0), Math.max(y0, cy - s0), Math.min(y1, cy + s0)); } return b; };
+    // the tracery's stone: a ring; the half of one standing on its ends
+    const ringS = (f, x, yy, r1, r0, d, dp, n = 12) => { const sh = new THREE.Shape().absarc(x, yy, r1, 0, TAU, false); sh.holes.push(new THREE.Path().absarc(x, yy, r0, 0, TAU, true)); f.ext(T, sh, 0, 0, d, dp, n); };
+    const arcS = (f, x, yy, r0, r1, d, dp) => { const p = []; for (let k = 0; k <= 16; k++){ const a = Math.PI * k / 16; p.push([x + r1 * Math.cos(a), yy + r1 * Math.sin(a)]); }
+      for (let k = 16; k >= 0; k--){ const a = Math.PI * k / 16; p.push([x + r0 * Math.cos(a), yy + r0 * Math.sin(a)]); } f.ext(T, shp(p), 0, 0, d, dp); };
+    // a foiled plate (cusping): the stone between a round r0 round (cx, cy), over the angles a0 to a1, and n lobes in it touching it, their
+    // middles c of r0 out (the smaller the lobes, the further in the points between them; each lobe must still reach its neighbours, its
+    // half-angle asin((1 - c) / c) at least half the angle between them); its back 5 mm off d, its front at d + 0.1 (the
+    // rings' and arches' it is set in, at 0.12 and 0.13, a centimetre over it)
+    const foils = (f, cx, cy, r0, n, a0, a1, d, c = 0.48) => { const cc = c * r0, fr = r0 - cc, N = 12 * n, out = [], inn = [];
+      for (let i = 0; i <= N; i++){ const ph = a0 + (a1 - a0) * i / N; let rho = 0;
+        for (let j = 0; j < n; j++){ const dd = ph - (a0 + (a1 - a0) * (j + 0.5) / n), sn = cc * Math.sin(dd); if (Math.abs(sn) <= fr) rho = Math.max(rho, cc * Math.cos(dd) + Math.sqrt(fr * fr - sn * sn)); }
+        out.push([cx + (r0 + 0.01) * Math.cos(ph), cy + (r0 + 0.01) * Math.sin(ph)]); inn.push([cx + rho * Math.cos(ph), cy + rho * Math.sin(ph)]); }
+      let sh; if (a1 - a0 > 6.28){ out.pop(); inn.pop(); sh = shp(out); sh.holes.push(new THREE.Path(inn.reverse().map(([a, b]) => V2(a, b)))); } else sh = shp([...out, ...inn.reverse()]);
+      f.ext(T, sh, 0, 0, d + 0.005, 0.095); };
+    // the tracery before a window's glass, its back at d, its stones' fronts 10 to 15 cm out of it (where two cross, a centimetre apart, or
+    // they flicker): a frame s broad round the opening, 5 mm in from its reveal (the same faces, they flicker too), unless it is a portal's
+    // (q.case: its doors' case is that, as far in); n lights mw apart from m0 up, round-headed, springing at hs (or each at its own, q.ys:
+    // a post carries the mullion on up from the lower to the higher, a centimetre back where the lower's arch crosses it), their arches mw/2
+    // broad (two meeting over a mullion as a fork); a transom at q.ht; rings sw broad over the heads, each as large as fits: one over the
+    // middle, four foils in it (and one either side if q.sides; or with q.five a large one, a middling either side, a small one over
+    // either outer light); q.cusp: the lights' heads cusped in three foils, the rounds in six (the large) or four, in place of the foils
+    const tracery = (f, o, d, n, hs, q = {}) => { const s = q.s || 0.07, mw = q.mw || 0.1, sw = q.sw || 0.07, lw = (o.w - 2 * s - (n - 1) * mw) / n, rl = lw / 2, Ys = (q.ys || Array(n).fill(hs)).map(y), Y = Math.min(...Ys), Yt = Math.max(...Ys);
+      const hR = o.rise ? (o.w * o.w / 4 + o.rise * o.rise) / (2 * o.rise) : o.w / 2, hc = y(o.h1) - hR, Ri = hR - s;
+      if (!q.case){ const fr = shp(outl(o, -0.005)); fr.holes.push(new THREE.Path(outl(o, -s, y(o.h0) + s).map(([a, b]) => V2(a, b)))); f.ext(T, fr, 0, 0, d, 0.15); }
+      const cs = Array.from({ length: n }, (_, i) => o.t - o.w / 2 + s + rl + i * (lw + mw)), m0 = q.m0 ? y(q.m0) : y(o.h0) + s;
+      if (Y > m0) for (let i = 0; i < n - 1; i++){ const lo = Math.min(Ys[i], Ys[i + 1]), hi = Math.max(Ys[i], Ys[i + 1]);
+        f.box(T, cs[i] + rl, cs[i] + rl + mw, m0, lo, d, d + 0.13); if (hi > lo) f.box(T, cs[i] + rl, cs[i] + rl + mw, lo, hi, d, d + 0.12, false, false); }
+      cs.forEach((c, i) => arcS(f, c, Ys[i], rl, rl + mw / 2, d, 0.13));
+      if (q.ht) f.box(T, o.t - o.w / 2 + s, o.t + o.w / 2 - s, y(q.ht) - 0.06, y(q.ht) + 0.06, d, d + 0.14);
+      const arches = cs.map((c, i) => [c, Ys[i], rl + mw / 2]), room = (px, py, also = []) => Math.min(Ri - Math.hypot(px - o.t, py - hc), o.w / 2 - s - Math.abs(px - o.t), ...[...arches, ...also].map(([x, yy, r]) => Math.hypot(px - x, py - yy) - r)) - 0.01;
+      const [, ym, rm] = fitRound(o.t, o.t, Yt, hc + Ri, room), rounds = [[o.t, ym, rm]];
+      if (q.five){ const big = [[o.t, ym, rm]], cm = (cs[n - 2] + cs[n - 1]) / 2 - o.t, co = cs[n - 1] - o.t;   // (the middling over the mullion between a middle light and an outer one, the small over the outer light)
+        const [xm, yM, rM] = fitRound(o.t + 0.5 * cm, o.t + cm + 0.1, Yt, hc + Ri, (px, py) => room(px, py, big)), mid = [[xm, yM, rM], [2 * o.t - xm, yM, rM]];
+        const [xs, ys, rs] = fitRound(o.t + co - 0.1, o.t + o.w / 2 - s, Y, yM, (px, py) => room(px, py, [...big, ...mid])); rounds.push(...mid, [xs, ys, rs], [2 * o.t - xs, ys, rs]); }
+      else if (q.sides){ const [xs, ys, rs] = fitRound(o.t + 0.05, o.t + o.w / 2 - s, Y, hc + Ri, (px, py) => room(px, py, [[o.t, ym, rm]])); if (rs > 0.12) rounds.push([xs, ys, rs], [2 * o.t - xs, ys, rs]); }
+      const cusp = q.cusp !== false;   // (every window's tracery cusped, as the middle bays' great windows')
+      if (cusp) cs.forEach((c, i) => foils(f, c, Ys[i], rl, 3, 0, Math.PI, d, 0.62));
+      rounds.forEach(([x, yy, r], i) => { ringS(f, x, yy, r, r - sw, d, 0.12, 24);
+        if (cusp) foils(f, x, yy, r - sw, i ? 4 : 6, i ? -Math.PI / 4 : 0, (i ? -Math.PI / 4 : 0) + TAU, d, i ? 0.55 : 0.6);
+        else if (r > 0.2){ const ri = r - sw, fr = ri * 0.42; for (let k = 0; k < 4; k++){ const a = Math.PI / 4 + k * Math.PI / 2; ringS(f, x + Math.cos(a) * (ri - fr), yy + Math.sin(a) * (ri - fr), fr, fr - sw * 0.6, d, k % 2 ? 0.1 : 0.11, 6); } } }); };
+    // a window: cut in its face (at dw), its reveal 0.38 deep to the glass, the tracery before the glass
+    const win = (f, dw, o, n, hs, q = {}) => { const pts = cut(f, dw, o); pane(GL, f, pts, dw - 0.38); tracery(f, o, dw - 0.37, n, hs, q); };
+    // its frame: a flat surround from its foot to `top`, `half` either side of its middle, the opening cut from it; on that an architrave
+    // round the opening ab broad
+    const frame = (f, dw, o, half, top, ab) => { f.ext(T, shp([[o.t - half, y(o.h0)], ...outl(o, 0.03), [o.t + half, y(o.h0)], [o.t + half, y(top)], [o.t - half, y(top)]]), 0, 0, dw, 0.08);
+      f.ext(T, shp([...outl(o, ab), ...outl(o).reverse()]), 0, 0, dw, 0.13); };
+    // ---- the carving's kit (stage 5). Each piece made in a plane: x along it, y up it, z out of the face it is set on (the face at z = 0,
+    // the piece 2 mm off it, so never in its plane), and set on a face by f.geo; the stone's grain mapped flat on it, as on the rest. m -1
+    // mirrors it, its triangles turned back the right way round (a mirroring matrix would turn their fronts to the wall, and shade them so)
+    const grid = (nu, nv, fn, m = 1, wp) => { const pos = [], uv = [], idx = [];   // (fn(a, b), a and b from 0 to 1: a point; wp: a warp after)
+      for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++){ let p = fn(i / nu, j / nv); p = [m * p[0], p[1], p[2]]; if (wp) p = wp(p); pos.push(p[0], p[1], p[2]); uv.push(p[0], p[1]); }
+      for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++){ const a = j * (nu + 1) + i, c = a + nu + 1; if (m > 0) idx.push(a, a + 1, c + 1, a, c + 1, c); else idx.push(a, c + 1, a + 1, a, c, c + 1); }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+      g.setIndex(idx); g.computeVertexNormals(); return g; };
+    // a stem: half round (k flattening it) along a path of [x, y], its radius r(s), s from 0 to 1 along it; n facets over it
+    const stem = (path, r, k = 0.8, n = 4, m = 1, wp) => { const N = path.length - 1, L = [0];
+      for (let i = 1; i <= N; i++) L.push(L[i - 1] + Math.hypot(path[i][0] - path[i - 1][0], path[i][1] - path[i - 1][1]));
+      return grid(n, N, (a, b) => { const j = Math.round(b * N), p = path[j], q = path[Math.min(j + 1, N)], o = path[Math.max(j - 1, 0)], l = Math.hypot(q[0] - o[0], q[1] - o[1]) || 1;
+        const tx = (q[0] - o[0]) / l, ty = (q[1] - o[1]) / l, R = r(L[j] / L[N]), c = Math.cos(Math.PI * a);
+        return [p[0] - ty * R * c, p[1] + tx * R * c, 0.002 + k * R * Math.sin(Math.PI * a)]; }, m, wp); };
+    // a scroll's path: from (x0, y0) round (cx, cy), `turns` round (dir 1 anticlockwise), drawn in to r1 of its first radius
+    const spiral = (cx, cy, x0, y0, turns, r1, dir, n = 16) => { const a0 = Math.atan2(y0 - cy, x0 - cx), R0 = Math.hypot(x0 - cx, y0 - cy);
+      return Array.from({ length: n + 1 }, (_, i) => { const s = i / n, a = a0 + dir * TAU * turns * s, R = R0 * Math.pow(r1, s); return [cx + R * Math.cos(a), cy + R * Math.sin(a)]; }); };
+    // a flower: n petals round (cx, cy), R its radius, dp high at its heart
+    const flower = (cx, cy, R, n, dp, m = 1, wp) => grid(2, 4 * n, (a, b) => { const ph = TAU * b, k = Math.abs(Math.cos(n * ph / 2)), rr = R * a * (0.74 + 0.26 * k);
+      return [cx + rr * Math.cos(ph), cy + rr * Math.sin(ph), 0.002 + dp * Math.sqrt(Math.max(0, 1 - a * a * 0.9)) * (0.7 + 0.3 * k)]; }, m, wp);
+    // a volute: a scroll R round (cx, cy), from its outer end at angle a0 in, `turns` round (dir 1 anticlockwise), th its stem's radius; a
+    // button its eye
+    const volute = (cx, cy, R, a0, turns, dir, th, m = 1, wp) => [stem(spiral(cx, cy, cx + R * Math.cos(a0), cy + R * Math.sin(a0), turns, 0.3, dir, Math.round(10 * turns) + 4), s => th * (1 - 0.5 * s), 0.8, 4, m, wp),
+      flower(cx, cy, 0.3 * R, 4, th * 1.1, m, wp)];
+    // a leaf: its foot at (x0, y0), pointing at angle a (from the x axis), L long, w broad; its edge in n lobes a side cut in by c, its blade
+    // vaulted dp high, its midrib sunk, its tip lifted cu off the face
+    const lf = (x0, y0, a, L, w, dp, n = 2, c = 0.35, cu = 0, m = 1, wp) => { const ax = Math.cos(a), ay = Math.sin(a);
+      return grid(4, 4 * n + 4, (p, s) => { const u = 2 * p - 1, env = Math.pow(Math.sin(Math.PI * (0.1 + 0.9 * s)), 0.7), lob = 1 - c * Math.sqrt(Math.abs(Math.sin(Math.PI * n * s))), x = u * 0.5 * w * env * lob, l = s * L;
+        const z = 0.002 + dp * Math.pow(Math.max(0, 1 - u * u), 0.6) * (0.45 + 0.55 * Math.sin(Math.PI * Math.min(1, s + 0.2))) * (1 - 0.4 * Math.exp(-u * u / 0.04)) + cu * s * s * s;
+        return [x0 + l * ax + x * ay, y0 + l * ay - x * ax, z]; }, m, wp); };
+    // a shell: a fan of n ribs from its foot (0, 0), w broad, h high, dp deep at its middle, its rim scalloped
+    const fan = (w, h, dp, n = 9) => { const am = 1.25; return grid(5, 6 * n, (p, b) => { const ph = am - 2 * am * b, rib = Math.pow(Math.sin(Math.PI * n * b), 2), rr = (0.2 + 0.8 * p) * (0.9 + 0.1 * rib);
+      return [0.5 * w * rr * Math.sin(ph) / Math.sin(am), h * rr * (0.25 + 0.75 * Math.cos(ph)), 0.002 + dp * Math.sqrt(Math.max(0, 1 - rr * rr * 0.92)) * (0.55 + 0.45 * rib) * (0.75 + 0.25 * Math.cos(ph))]; }); };
+    // a palmette standing free, w broad, h high, th thick, its lobes fanned from its foot (half: its right half only, its left edge
+    // straight up; m -1 the left half); rounded at its edges
+    const palmG = (w, h, th, half = false, m = 1) => { const p = []; for (let i = 0; i <= 28; i++){ const a = (100 - 200 * i / 28) * Math.PI / 180, k = 0.8 + 0.2 * Math.abs(Math.cos(a * 3.5));
+        if (!half || a <= 0.02) p.push([0.5 * w * Math.sin(-a) * k / 0.985, h * (0.18 + 0.82 * Math.cos(a) * k)]); }
+      const pts = half ? [[0, 0], [0.18 * w, 0], ...p.reverse(), [0, h * 0.9]] : [[-0.15 * w, 0], [0.15 * w, 0], ...p.reverse()];
+      const g = new THREE.ExtrudeGeometry(shp(pts.map(([a, b]) => [m * a, b])), { depth: th, bevelEnabled: true, bevelThickness: 0.012, bevelSize: 0.01, bevelSegments: 1 }); return g.translate(0, 0, -th / 2); };
+    // a running scroll, len long and H high about (0, 0): a stem waving along it; from it at each crest a scroll curling into the hollow
+    // under it, a flower in its eye, a leaf along the stem past it. th: the stem's radius; wp: a warp (to bend it round an arch)
+    const rinceau = (len, H, th, m = 1, wp) => { const nw = Math.max(1, Math.round(len / (1.5 * H))), lam = len / nw, A = 0.2 * H, out = [];
+      const sy = (x) => A * Math.sin(TAU * (x + len / 2) / lam), path = Array.from({ length: 12 * nw + 1 }, (_, i) => { const x = -len / 2 + len * i / (12 * nw); return [x, sy(x)]; });
+      out.push(stem(path, () => th, 0.8, 4, m, wp));
+      for (let k = 0; k < 2 * nw; k++){ const s = k % 2 ? -1 : 1, xk = -len / 2 + (k + 0.5) * lam / 2, x0 = xk - 0.08 * lam, cx = xk + 0.03 * lam, cy = s * (A - 0.3 * H), R0 = Math.hypot(x0 - cx, sy(x0) - cy);
+        out.push(stem(spiral(cx, cy, x0, sy(x0), 1.1, 0.3, -s, 14), (q) => th * (0.9 - 0.45 * q), 0.8, 3, m, wp), flower(cx, cy, 0.3 * R0, 5, 1.2 * th, m, wp));
+        const xl = xk + 0.1 * lam, sl = A * TAU / lam * Math.cos(TAU * (xl + len / 2) / lam); out.push(lf(xl, sy(xl), Math.atan2(sl, 1), 0.3 * lam, 0.34 * H, 1.3 * th, 2, 0.35, 0, m, wp)); }
+      return out; };
+    // a warp bending a piece round an arch: x along it (0 at the crown, xc along from there), y out from the radius Rm
+    const bend = (Rm, xc) => ([x, yy, z]) => { const th = (x + xc) / Rm, r = Rm + yy; return [r * Math.sin(th), r * Math.cos(th), z]; };
+    const put = (f, gs, t, yy, d) => { for (const g of [].concat(gs)) f.geo(T, g, t, yy, d); };
+    // a crest over a window's keystone: a shell rising from behind it, set on the wall (d), its foot at h
+    const crest = (f, t, h, w, hh, d, dp) => put(f, fan(w, hh, dp), t, y(h), d);
+    // a round window's frame, moulded: a ring fw broad standing 6.5 cm out (its inside 5 mm in over the window's edge), a bead round it
+    const winRing = (f, t, Y, r, fw, d) => { ringS(f, t, Y, r + fw, r - 0.005, d, 0.065, 32); ringS(f, t, Y, r + fw + 0.04, r + fw, d, 0.035, 32); };
+    // a garland of laurel hung between two points hw either side of its middle, `top` over its origin (Y), sagging sag: a stem thickening
+    // to its middle, six leaves either side lying along it by turns a little up and down, a leaf hung from its middle under a flower; s
+    // scales the stem and leaves. The round windows' and the gablets' (theirs between two consoles) the same
+    const garland = (f, t, Y, hw, top, sag, d, s = 1) => { const gy = (x) => top - sag * (1 - (x / hw) ** 2), path = Array.from({ length: 17 }, (_, i) => { const x = -hw + 2 * hw * i / 16; return [x, gy(x)]; });
+      put(f, [stem(path, (q) => s * (0.03 + 0.045 * Math.sin(Math.PI * q)), 0.8, 5), lf(0, gy(0) - 0.06 * s, -Math.PI / 2, 0.2 * s, 0.13 * s, 0.035 * s, 1, 0.3), flower(0, gy(0) - 0.02 * s, 0.07 * s, 6, 0.09 * s)], t, Y, d);
+      for (let i = 0; i < 12; i++){ const m = i < 6 ? 1 : -1, j = i % 6, x = -hw * (0.935 - 0.153 * j), sl = 2 * sag * x / hw / hw, lift = s * (0.035 + 0.03 * Math.sin(Math.PI * (x + hw) / (2 * hw)));
+        put(f, lf(x, gy(x) - 0.01 * s, Math.atan2(sl, 1) + (j % 2 ? 0.25 : -0.25), 0.16 * s, 0.08 * s, 0.025 * s, 1, 0.3, 0, m, ([a, b, z]) => [a, b, z + lift]), t, Y, d); } };
+    // a keystone (wb broad at its foot, wt at its top)
+    const kstone = (f, t, h0, h1, wb, wt, d, dp) => f.ext(T, shp([[t - wb / 2, y(h0)], [t + wb / 2, y(h0)], [t + wt / 2, y(h1)], [t - wt / 2, y(h1)]]), 0, 0, d, dp);
+    // a panel's raised frame; a sill `half` either side of t, its top at h, `out` out of the face, a moulding under it; brackets bh high and
+    // bw broad under its ends; an apron (ap: half its breadth, its foot, its top), a panel between them
+    const panelB = (f, t0, t1, y0, y1, d, wd = 0.07, dp = 0.04, B = T) => { f.box(B, t0, t1, y0, y0 + wd, d, d + dp); f.box(B, t0, t1, y1 - wd, y1, d, d + dp); f.box(B, t0, t0 + wd, y0 + wd, y1 - wd, d, d + dp, false, false); f.box(B, t1 - wd, t1, y0 + wd, y1 - wd, d, d + dp, false, false); };
+    const sillB = (f, dw, t, half, h, out, bh, bw, ap) => { f.box(T, t - half, t + half, y(h - 0.2), y(h), dw, dw + out); f.box(T, t - half + 0.06, t + half - 0.06, y(h - 0.28), y(h - 0.2), dw, dw + out - 0.06);
+      if (bh) for (const sd of [-1, 1]){ const c = t + sd * (half - 0.08 - bw / 2); f.box(T, c - bw / 2, c + bw / 2, y(h - 0.28 - bh), y(h - 0.28), dw, dw + out - 0.08); }
+      if (ap) panelB(f, t - ap[0], t + ap[0], y(ap[1]), y(ap[2]), dw); };
+    // a pilaster, t its middle, w broad: its pedestal from h0 to hp (its base and cap broader), its shaft to hs, its capital to hc; over it a
+    // block to hb (the frieze broken forward over it), if hb is over hc
+    const pilaster = (f, dw, t, w, h0, hp, hs, hc, hb) => { const a = w / 2;
+      f.box(T, t - a - 0.08, t + a + 0.08, y(h0), y(h0 + 0.16), dw, dw + 0.3); f.box(T, t - a - 0.04, t + a + 0.04, y(h0 + 0.16), y(hp - 0.16), dw, dw + 0.25); f.box(T, t - a - 0.08, t + a + 0.08, y(hp - 0.16), y(hp), dw, dw + 0.29);
+      f.box(T, t - a, t + a, y(hp), y(hs), dw, dw + 0.2);
+      f.box(T, t - a - 0.03, t + a + 0.03, y(hs), y(hc - 0.1), dw, dw + 0.23); f.box(T, t - a - 0.08, t + a + 0.08, y(hc - 0.1), y(hc), dw, dw + 0.27);
+      { const hk = hc - 0.1 - hs, R = Math.min(0.3 * hk, 0.12 * w), cx = a + 0.03 - 1.1 * R, cy = hk - 1.1 * R;   // (its capital carved: a volute at either corner, leaves under)
+        for (const m of [-1, 1]) put(f, volute(cx, cy, R, Math.PI / 2, 1.25, -1, 0.22 * R, m), t, y(hs), dw + 0.23);
+        if (hk > 0.2) for (const a2 of [-0.55, 0, 0.55]) put(f, lf(0, 0.01, Math.PI / 2 + a2, (a2 ? 0.7 : 0.85) * hk, 0.32 * w, 0.025, 2, 0.35, 0.02), t, y(hs), dw + 0.23);
+        else put(f, flower(0, hk / 2, 0.4 * hk, 6, 0.02), t, y(hs), dw + 0.23); }
+      if (hb > hc) f.box(T, t - a - 0.06, t + a + 0.06, y(hc), y(hb), dw, dw + 0.24); };
+    // a portal's surround, or such a window's (the back's lower ones): pilasters either side, pc from its middle, pw broad, on pedestals from
+    // the landing; between them over the arch the spandrels, filled to the blocks' tops (hb); an archivolt av broad round the arch and down
+    // the jambs to the opening's foot, an impost at its springing, the keystone; the string course's frieze broken over it (and its ledge, if
+    // `ledge`)
+    const surround = (f, dw, o, pc, pw, hp, hs, hc, hb, av, ledge) => { const ys = y(o.h1) - o.w / 2, pi = pc - pw / 2, e = pc + pw / 2 + 0.04;
+      for (const sd of [-1, 1]) pilaster(f, dw, o.t + sd * pc, pw, HP, hp, hs, hc, hb);
+      f.ext(T, shp([[o.t - pi, ys], ...archPts(o.w, ys, 0.5, av).map(([a, b]) => [o.t + a, b]), [o.t + pi, ys], [o.t + pi, y(hb)], [o.t - pi, y(hb)]]), 0, 0, dw, 0.1);
+      f.ext(T, shp([...outl(o, av), ...outl(o).reverse()]), 0, 0, dw, 0.16);
+      for (const sd of [-1, 1]) f.box(T, o.t + sd * o.w / 2, o.t + sd * (o.w / 2 + av + 0.04), ys - 0.14, ys, dw, dw + 0.2);
+      kstone(f, o.t, o.h1 - 0.06, o.h1 + av + 0.06, 0.26, 0.36, dw, 0.22);
+      // (carved: bay leaves up the archivolt from either springing to the keystone, by turns a little in and out; over it along the
+      // spandrels, where there is room for it, a running scroll, a flower over the keystone)
+      const ra = o.w / 2 + av / 2, n = Math.round((Math.PI / 2 * ra - 0.2) / 0.09), Ll = Math.min(0.22, 0.75 * av);
+      for (const m of [-1, 1]) for (let i = 0; i < n; i++){ const th = Math.PI - (Math.PI / 2 - 0.2 / ra) * (i + 0.5) / n, z = (i % 2 ? 1 : -1) * 0.18 * av, r = ra + z;
+        put(f, lf(r * Math.cos(th), r * Math.sin(th), th - Math.PI / 2 + (i % 2 ? -0.3 : 0.3), Ll, 0.45 * Ll, 0.022, 1, 0.3, 0, m), o.t, ys, dw + 0.16); }
+      const Rx = o.w / 2 + av + 0.03, bw = Math.min(0.34, y(hb) - ys - Rx - 0.06);
+      if (bw > 0.25){ const Rm = Rx + bw / 2, Ro = Rx + bw, t1 = Math.asin(Math.min(1, (pi - 0.05) / Ro)), t0 = 0.22 / Rm;
+        for (const m of [-1, 1]) put(f, rinceau(Rm * (t1 - t0), 0.82 * bw, 0.018, m, bend(Rm, -m * Rm * (t0 + t1) / 2)), o.t, ys, dw + 0.1);   // (m -1 mirrors before the bend: its offset turned too)
+        put(f, flower(0, Rm, 0.4 * bw, 8, 0.05), o.t, ys, dw + 0.1); }
+      GAPS.push([f, dw, o.t - e, o.t + e, 'frieze']); if (ledge) GAPS.push([f, dw, o.t - e, o.t + e, 'ledge']); };
+    // a pediment on hb, its rake L either side of t, its apex at ha: its tympanum; the raking cornice over it e broad (square to it),
+    // standing dp out, its feet cut square 12 cm out past the tympanum's; a cartouche in it; an acroterion on its apex (if acro)
+    const pediment = (f, dw, t, hb, L, ha, e, dp, acro = true) => { const A = y(ha), B0 = y(hb), k = (ha - hb) / L, eo = e * Math.hypot(1, k), x = L + 0.12, yx = B0 + eo - 0.12 * k;
+      f.ext(T, shp([[t - L, B0], [t + L, B0], [t, A]]), 0, 0, dw, 0.1);
+      f.ext(T, shp([[t - x, B0], [t - x, yx], [t, A + eo], [t + x, yx], [t + x, B0], [t + L, B0], [t, A], [t - L, B0]]), 0, 0, dw, dp);
+      f.geo(T, new THREE.CylinderGeometry(0.2, 0.2, 0.08, 24).rotateX(Math.PI / 2), t, y(hb + (ha - hb) * 0.38), dw + 0.14); put(f, flower(0, 0, 0.16, 8, 0.035), t, y(hb + (ha - hb) * 0.38), dw + 0.18);
+      if (acro){ f.box(T, t - 0.14, t + 0.14, A - 0.05, A + 0.12, dw, dw + dp - 0.04); f.geo(T, palmG(0.44, 0.42, 0.07), t, A + 0.12, dw + dp / 2); }
+      for (const m of [-1, 1]) f.geo(T, palmG(0.36, 0.34, 0.06, true, m), t + m * (L + 0.02), yx - 0.02, dw + dp / 2); };
+    // a door's leaf, t0 to t1, from h0 to h1, its face at d: a panel low in it, a glazed one over that under a little pediment
+    const leaf = (f, t0, t1, h0, h1, d) => { const c = (t0 + t1) / 2, a = (t1 - t0) / 2 - 0.15, g0 = h0 + 1.15, g1 = h1 - 0.95;
+      f.box(WD, t0, t1, y(h0), y(h1), d - 0.08, d);
+      panelB(f, c - a, c + a, y(h0 + 0.2), y(h0 + 0.95), d, 0.07, 0.03, WD); f.box(WD, c - a + 0.13, c + a - 0.13, y(h0 + 0.33), y(h0 + 0.82), d, d + 0.02);
+      panelB(f, c - a, c + a, y(g0), y(g1), d, 0.07, 0.03, WD); f.geo(GL, new THREE.PlaneGeometry(2 * a - 0.14, g1 - g0 - 0.14), c, y((g0 + g1) / 2), d + 0.012);
+      f.box(WD, c - a - 0.06, c + a + 0.06, y(h1 - 0.93), y(h1 - 0.86), d, d + 0.07);
+      f.ext(WD, shp([[c - a - 0.03, y(h1 - 0.86)], [c + a + 0.03, y(h1 - 0.86)], [c, y(h1 - 0.62)]]), 0, 0, d, 0.05); };
+    // a portal: cut to the landing, its reveal 0.5 deep to the doors; the doors' case s broad round it; a transom at ht, the fanlight over it
+    // (its tracery: n lights springing at hs); two leaves under it
+    const portal = (f, dw, o, ht, n, hs) => { const pts = cut(f, dw, o, W, 0.5, false), dg = dw - 0.5, s = 0.08;
+      f.ext(T, shp([...outl(o, -0.005), ...outl(o, -s).reverse()]), 0, 0, dg, 0.16);
+      f.box(T, o.t - o.w / 2 + s, o.t + o.w / 2 - s, y(ht), y(ht + 0.12), dg + 0.01, dg + 0.15);
+      pane(GL, f, above(pts, y(ht)), dg);
+      tracery(f, o, dg + 0.01, n, hs, { case: true, m0: ht + 0.12, s });
+      for (const [a, b] of [[o.t - o.w / 2 + s, o.t], [o.t, o.t + o.w / 2 - s]]) leaf(f, a, b, o.h0, ht, dg + 0.08);
+      f.box(WD, o.t - 0.03, o.t + 0.03, y(o.h0), y(ht), dg + 0.08, dg + 0.11); };
+    // a cellar's window, in the plinth (its face at pd): its reveal 0.22 deep, dark behind, iron bars across it
+    const cellar = (f, pd, o) => { const pts = cut(f, pd, o, PL, 0.22, true); pane(DK, f, pts, pd - 0.22);
+      const hR = o.rise ? (o.w * o.w / 4 + o.rise * o.rise) / (2 * o.rise) : 0, hc = y(o.h1) - hR, ym = y((o.h0 + o.h1) / 2) - 0.05;
+      for (let k = 1; k < 8; k++){ const x = -o.w / 2 + o.w * k / 8, top = o.rise ? hc + Math.sqrt(hR * hR - x * x) : y(o.h1), h = top - y(o.h0);
+        f.geo(IRN_, new THREE.CylinderGeometry(0.014, 0.014, h, 6), o.t + x, y(o.h0) + h / 2, pd - 0.1); }
+      f.box(IRN_, o.t - o.w / 2, o.t + o.w / 2, ym - 0.02, ym + 0.02, pd - 0.13, pd - 0.07); };
+
+    // the end walls' side bays (8.53 either side of the middle): upstairs a window of three lights under a segmental head, three rounds in
+    // its head; downstairs in front the portals, behind windows of three lights in the same surrounds, a transom across them, cellars under
+    // them; the middle bays: upstairs a window of four lights; downstairs the great portal in front, behind a window in its surround; over
+    // either an attic, its cornice, a pediment
+    for (const [f, dm] of ends){ const front = f === fF;
+      for (const sd of [-1, 1]){ const t = sd * 8.53, oE = { t, w: 2.56, h0: 8.95, h1: 12.2, rise: 0.4 };
+        win(f, 0, oE, 3, 10.92, { sides: true }); frame(f, 0, oE, 1.68, 12.78, 0.14); kstone(f, t, 12.14, 12.78, 0.36, 0.48, 0, 0.2); crest(f, t, 12.68, 0.8, 0.52, 0, 0.26);
+        sillB(f, 0, t, 1.92, 8.95, 0.22, 0.78, 0.42, [1.29, 7.97, 8.6]);
+        const oL = { t, w: 2.4, h0: front ? HP : 2.7, h1: 6.12 };
+        if (front) portal(f, 0, oL, 5.0, 2, 5.12);
+        else { win(f, 0, oL, 3, 4.55, { sides: true }); sillB(f, 0, t, 1.6, 2.7, 0.2, 0, 0, [1.2, 1.9, 2.42]); cellar(f, 0.1, { t, w: 1.16, h0: 0.14, h1: 0.96, rise: 0.2 }); }
+        surround(f, 0, oL, 1.9, 0.6, 3.13, 5.64, 6.02, 6.9, 0.35, false); pediment(f, 0, t, 7.08, 1.75, 7.76, 0.17, 0.32); }
+      const oM = { t: 0, w: 3.76, h0: 9.02, h1: 13.81, rise: 0.42 };
+      // (the middle bays' window: its middle lights higher than the outer ones, five rounds over them, all cusped)
+      win(f, dm, oM, 4, 12.41, { ys: [11.97, 12.48, 12.48, 11.97], five: true, cusp: true }); frame(f, dm, oM, 2.23, 14.42, 0.16); kstone(f, 0, 13.75, 14.42, 0.4, 0.52, dm, 0.2); crest(f, 0, 14.32, 1.0, 0.62, dm, 0.28);
+      f.box(T, -2.45, 2.45, y(8.84), y(9.02), dm, dm + 0.22);
+      const oP = { t: 0, w: 3.2, h0: front ? HP : 2.7, h1: 6.85 };
+      if (front) portal(f, dm, oP, 4.95, 2, 5.07);
+      else { win(f, dm, oP, 3, 4.75, { sides: true }); sillB(f, dm, 0, 2.0, 2.7, 0.2, 0, 0, [1.6, 1.9, 2.42]); cellar(f, dm + 0.1, { t: 0, w: 1.16, h0: 0.14, h1: 0.96, rise: 0.2 }); }
+      surround(f, dm, oP, 2.39, 0.6, 3.06, 5.73, 6.07, 7.2, 0.25, true);
+      f.box(T, -2.78, 2.78, y(7.2), y(7.97), dm, dm + 0.2); panelB(f, -2.3, 2.3, y(7.32), y(7.85), dm + 0.2);
+      f.box(T, -3.0, 3.0, y(7.97), y(8.13), dm, dm + 0.36); pediment(f, dm, 0, 8.13, 2.0, 8.55, 0.17, 0.34, false); }
+    // the long sides, seven bays (the pavilions' and five between them, set back): upstairs a window of two lights and a round over them, in
+    // a frame, a keystone, a sill on brackets, an apron; downstairs one like it between pilasters, a round in the frieze over it, a
+    // segmental hood over the string course; a cellar's window under it
+    for (const f of sides) for (const u of [-13.68, -7.76, -3.88, 0, 3.88, 7.76, 13.68]){ const d = Math.abs(u) > UP ? 0 : VP - VS, t = f === fS ? u : -u;
+      const oU = { t, w: 1.7, h0: 8.82, h1: 12.24 };
+      win(f, d, oU, 2, 11.0); frame(f, d, oU, 1.14, 12.52, 0.12); kstone(f, t, 12.18, 12.52, 0.26, 0.34, d, 0.18); crest(f, t, 12.42, 0.55, 0.52, d, 0.24);
+      sillB(f, d, t, 1.32, 8.82, 0.2, 0.97, 0.36, [0.84, 7.62, 8.49]);
+      const oD = { t, w: 1.45, h0: 3.09, h1: 6.04 }, ys = y(oD.h1) - oD.w / 2;
+      win(f, d, oD, 2, 5.07);
+      for (const sd of [-1, 1]){ pilaster(f, d, t + sd * 0.97, 0.48, HP, 2.8, 6.0, 6.23, 0); f.box(T, t + sd * 0.7, t + sd * 1.24, y(6.23), y(6.9), d, d + 0.2); }
+      f.ext(T, shp([...archPts(oD.w, ys, 0.5, 0.12), ...archPts(oD.w, ys, 0.5, 0).reverse()].map(([a, b]) => [t + a, b])), 0, 0, d, 0.14);
+      kstone(f, t, 5.98, 6.23, 0.2, 0.28, d, 0.18);
+      f.geo(T, new THREE.CylinderGeometry(0.25, 0.25, 0.1, 28).rotateX(Math.PI / 2), t, y(6.56), d + 0.21);
+      f.ext(T, shp(segPts(2.5, y(7.43), 0.35, 0).map(([a, b]) => [t + a, b])), 0, 0, d, 0.32);
+      sillB(f, d, t, 1.25, 3.09, 0.22, 0, 0, [0.66, 1.93, 2.6]);
+      cellar(f, d + 0.1, { t, w: 1.235, h0: 0.15, h1: 0.93, sq: true }); }
+    // the plinth, the walls, the middle bays up to their own cornice: the openings cut out of them; the string course, its frieze and the
+    // ledge over it, broken over the portals' surrounds
+    cutPrism(PL, off(FPN, 0.1), 0, y(HP)); flatRing(PL, off(FPN, 0.1), FPN, y(HP));
+    cutPrism(W, FPC, y(HP), y(HA));
+    for (const [a, b] of [[UE - 2, UF], [UR, -UE + 2]]) cutPrism(W, rect(a, b, -VM, VM), y(HP), y(HMA));
+    bandCut(T, FPN, 0.16, y(6.23), y(6.9), 'frieze'); bandCut(T, FPN, 0.3, y(6.9), y(7.08), 'ledge');
+
+    // ---- the cornices and their modillions; the attic over the main one, its panels, the balustrades along the long sides' middles
+    // between pedestals, the pedestals at the pavilions' ends and the corners raised, an acanthus on each; the long sides' gablets with
+    // their round windows, the dormers behind them, a cartouche under each; panels between the upper windows and on the piers; the
+    // downpipes; the chimneys and skylights on the roof
+    const wbox = (B, u0, u1, y0, y1, v0, v1, top = true, bot = true) => fS.box(B, u0, u1, y0, y1, v0 - VS, v1 - VS, top, bot);   // (a box in the building's own u and v)
+    const dsc = (f, B, t, h, r, d, dp, n = 20) => f.geo(B, new THREE.CylinderGeometry(r, r, dp, n).rotateX(Math.PI / 2), t, y(h), d + dp / 2);
+    // modillions under a corona: blocks w broad, sp apart, standing from the frieze (df out of the face) to de, from h0 up into the bed
+    // moulding (h1), a console under each's front; along each side of an outline a row of as many as fit m clear of its ends, centred on it
+    // (but none where skip(face, t) says)
+    const modillions = (pts, df, de, h0, h1, w, sp, m, skip) => { for (let k = 0; k < pts.length; k++){ const [f, d, ta, tb] = sideOf(pts, k), t0 = Math.min(ta, tb) + m, t1 = Math.max(ta, tb) - m;
+      if (t1 - t0 < 0.4) continue; const n = Math.floor((t1 - t0) / sp + 1e-6) + 1, s = (t0 + t1) / 2 - (n - 1) * sp / 2;
+      for (let i = 0; i < n; i++){ const t = s + i * sp; if (skip(f, t)) continue;
+        f.box(T, t - w / 2, t + w / 2, y(h0 + 0.13), y(h1), d + df, d + de, false, true); f.box(T, t - w / 2 + 0.025, t + w / 2 - 0.025, y(h0), y(h0 + 0.13), d + df, d + de - 0.12, false, true); } } };
+    // the main cornice round the walls: two fasciae, the frieze and its modillions (0.2 broad, 0.42 apart), the bed moulding, the corona,
+    // the cymatium; stopping at the middle bays' sides, 5 cm into them (behind, it stood out of the back one's face, 0.55 forward, and
+    // through its window); the middle bays' own, higher (theirs 0.25 broad), and their attic
+    for (const f of [fF, fR]) GAPS.push([f, 0, -VM + 0.05, VM - 0.05, 'cornice']);
+    for (const [d, h0, h1] of [[0.12, HA, 13.35], [0.17, 13.35, 13.47], [0.15, 13.47, 14.0], [0.48, 14.0, 14.05], [0.55, 14.05, 14.24], [0.6, 14.24, HC]]) bandCut(T, FPC, d, y(h0), y(h1), 'cornice');
+    modillions(FPC, 0.15, 0.45, 13.62, 14.02, 0.2, 0.42, 0.72, (f, t) => (f === fF || f === fR) && Math.abs(t) < VM + 0.2);
+    for (const [a, b] of [[UE - 2, UF], [UR, -UE + 2]]){ const Q = rect(a, b, -VM, VM), back = a > 0 ? fR : fF;
+      ringBand(T, Q, 0.12, y(HMA), y(15.2)); ringBand(T, Q, 0.1, y(15.2), y(15.7)); ringBand(T, Q, 0.45, y(15.7), y(15.75)); ringBand(T, Q, 0.55, y(15.75), y(16.0)); ringBand(T, Q, 0.6, y(16.0), y(HMC));
+      modillions(Q, 0.1, 0.42, 15.28, 15.72, 0.25, 0.42, 0.37, (f, t) => f === back || ((f === fS || f === fN) && Math.abs(t) < UE + 0.15));
+      prism(T, rect(a + 0.05, b - 0.05, -VM + 0.05, VM - 0.05), y(HMC), y(HMAT), true); }
+    // the attic, 0.45 thick, 5 cm in from the walls' face: its base, its plinth and the plinth's cap, its body (open where the balustrades
+    // are), the rail over that, the cap. The balustrades along the long sides' middles: either side of the middle gablet's pedestals, a run
+    // to the pedestal over the pier between the next two windows, another on to the pavilion (u 1.68 to 5.47, 6.13 to 9.65)
+    const AI = off(FPC, -0.5), dRc = VP - VS - 0.5, BAL = [[1.68, 5.47], [6.13, UP]];   // (its inner face; that face out of fS and fN along the middles)
+    for (const f of sides) for (const [a, b] of BAL) GAPS.push([f, dRc, a, b, 'attic'], [f, dRc, -b, -a, 'attic']);
+    bandCut(T, AI, 0.53, y(HC), y(14.62), 'base'); bandCut(T, AI, 0.45, y(14.62), y(14.7), 'plinth'); bandCut(T, AI, 0.5, y(14.7), y(14.8), 'pcap');
+    bandCut(T, AI, 0.45, y(14.8), y(15.4), 'attic'); bandCut(T, AI, 0.45, y(15.4), y(15.53), 'rail'); bandCut(T, AI, 0.53, y(15.53), y(HAT), 'cap');
+    // a baluster: a vase on a square foot, 0.6 high, its belly low and its neck long (as drawn); 0.265 apart, as many as fit a run
+    const balG = new THREE.LatheGeometry([[0.075, 0], [0.075, 0.05], [0.058, 0.07], [0.088, 0.18], [0.062, 0.31], [0.036, 0.42], [0.062, 0.5], [0.08, 0.53], [0.08, 0.6]].map(([r, h]) => V2(r, h)), 8);
+    for (const f of sides) for (const [a, b] of BAL) for (const s of [-1, 1]){ const n = Math.round((b - a) / 0.265), sp = (b - a) / n;
+      for (let i = 0; i < n; i++) f.geo(T, balG.clone(), s * (a + (i + 0.5) * sp), y(14.8), dRc + 0.225); }
+    // the panels: a raised moulding round a field (panelB), on a face d out, t0 to t1, from h0 to h1
+    const pan = (f, t0, t1, h0, h1, d, wd = 0.06) => panelB(f, t0, t1, y(h0), y(h1), d, wd, 0.035);
+    // the long sides' pedestals between the runs, their dies 3 cm proud, a panel on each; the pavilions' attic panelled either side of its
+    // gablet; the pedestals at the pavilions' inner ends and the corners raised to 16.0, a cap on them, a panel in each face
+    const PH = [14.9, 15.32];   // (the attic's panels, from and to)
+    for (const f of sides) for (const s of [-1, 1]){ const dr = VP - VS - 0.05;
+      for (const [a, b] of [[1.05, 1.68], [5.47, 6.13]]){ const t0 = s > 0 ? a : -b, t1 = s > 0 ? b : -a; f.box(T, t0, t1, y(14.8), y(15.4), dr, dr + 0.03, true, false); pan(f, t0 + 0.09, t1 - 0.09, PH[0], PH[1], dr + 0.03, 0.05); }
+      for (const [a, b] of [[11.25, 12.55], [14.85, 16.1]]) pan(f, s > 0 ? a : -b, s > 0 ? b : -a, PH[0], PH[1], -0.05); }
+    const raised = (u0, u1, v0, v1) => { wbox(T, u0, u1, y(14.8), y(15.9), v0, v1, true, false); wbox(T, u0 - 0.05, u1 + 0.05, y(15.9), y(16.0), v0 - 0.05, v1 + 0.05); };
+    const ACAN = [];   // (where the acanthuses stand: [face, t, h, d])
+    for (const su of [-1, 1]) for (const sv of [-1, 1]){ const f = sv > 0 ? fS : fN, tf = (u) => sv > 0 ? u : -u;
+      const [ia, ib] = su > 0 ? [9.91, 11.05] : [-11.05, -9.91], [ca, cb] = su > 0 ? [UE - 1.6, UE + 0.06] : [-UE - 0.06, -UE + 1.6];
+      raised(ia, ib, ...(sv > 0 ? [VS - 0.45, VS + 0.06] : [-VS - 0.06, -VS + 0.45])); raised(ca, cb, ...(sv > 0 ? [VS - 1.45, VS + 0.06] : [-VS - 0.06, -VS + 1.45]));
+      pan(f, Math.min(tf(ia), tf(ib)) + 0.13, Math.max(tf(ia), tf(ib)) - 0.13, 14.95, 15.75, 0.06); pan(f, Math.min(tf(ca), tf(cb)) + 0.2, Math.max(tf(ca), tf(cb)) - 0.2, 14.95, 15.75, 0.06);
+      const fe = su > 0 ? fF : fR, te = (v) => su > 0 ? -v : v, [va, vb] = sv > 0 ? [VS - 1.45, VS + 0.06] : [-VS - 0.06, -VS + 1.45];   // (the corner's, on the end's face too)
+      pan(fe, Math.min(te(va), te(vb)) + 0.2, Math.max(te(va), te(vb)) - 0.2, 14.95, 15.75, 0.06);
+      ACAN.push([f, tf((ia + ib) / 2), 16.0, VS - 0.2 - VS], [f, tf(su * (UE - 0.78)), 16.0, -0.7]); }
+    // the ends' attic: panelled between the corners' pedestals, the gables' piers and the middle bays; drops either side of the end gables'
+    // round windows; on the middle bays' attic drops either side of the great round window, an acanthus at its corners
+    // (a knot, a leaf hanging from it and two splayed, a bud; hung on a cartouche's face (d), its knot's block 1 cm into it, a stem behind
+    // its foot back to the wall (dw) under the cartouche's edge (hr there))
+    const drop = (f, t, h0, h1, d, dw = null, hr = 0) => { f.box(T, t - 0.1, t + 0.1, y(h1 - 0.14), y(h1), dw === null ? d : d - 0.06, d + 0.1); put(f, flower(0, 0, 0.065, 6, 0.03), t, y(h1 - 0.07), d + 0.1);
+      if (dw !== null) f.box(T, t - 0.025, t + 0.025, y(h0 + 0.1), y(hr + 0.05), dw - 0.01, d - 0.003, false, true);
+      const L = h1 - h0 - 0.24; put(f, [lf(0, 0, -Math.PI / 2, L, 0.24, 0.06, 2, 0.3), ...[-1, 1].map(m => lf(0.03, -0.01, 0.42 - Math.PI / 2, 0.62 * L, 0.15, 0.05, 2, 0.3, 0, m))], t, y(h1 - 0.14), d);
+      f.geo(T, new THREE.SphereGeometry(0.07, 10, 7), t, y(h0 + 0.07), d + 0.05); };
+    for (const [f, dm] of ends){
+      for (const s of [-1, 1]){ for (const [a, b] of [[10.5, 11.42], [9.72, 10.16], [6.78, 7.23], [6.1, 6.62]]) pan(f, s > 0 ? a : -b, s > 0 ? b : -a, PH[0], PH[1], -0.05);
+        for (const k of [-1, 1]) drop(f, s * 8.53 + k * 0.88, 14.76, 15.6, 0.25, -0.05, 15.3);   // (in front of the gables' cartouches, as drawn)
+        drop(f, s * 1.05, 16.5, 17.28, dm + 0.25, dm - 0.05, 16.86); ACAN.push([f, s * 4.98, HMAT, dm - 0.38]); } }
+    // an acanthus: eight leaves round a bud, four tall and four short between them, each rising from its foot and curling out and over at
+    // its tip (a from the upright at its foot, a1 at its tip), its edge in lobes, its blade cupped; on a little plinth; 0.7 high
+    const aLeaf = (L, w, a0, a1, r0) => { const N = 14, sp = [[r0, 0]]; for (let i = 1; i <= N; i++){ const a = a0 + (a1 - a0) * ((i - 0.5) / N) ** 2; sp.push([sp[i - 1][0] + L / N * Math.sin(a), sp[i - 1][1] + L / N * Math.cos(a)]); }
+      return grid(4, N, (p, s) => { const [r, yy] = sp[Math.round(s * N)], a = a0 + (a1 - a0) * s * s, u = 2 * p - 1, hw = 0.5 * w * Math.pow(Math.sin(Math.PI * (0.15 + 0.85 * s)), 0.6) * (1 - 0.3 * Math.sqrt(Math.abs(Math.sin(3 * Math.PI * s)))), cup = 0.25 * hw * (1 - u * u);
+        return [u * hw, yy - cup * Math.sin(a), r + cup * Math.cos(a)]; }); };
+    const budG = new THREE.LatheGeometry([[0, 0], [0.07, 0.03], [0.1, 0.12], [0.09, 0.25], [0.06, 0.34], [0.02, 0.4], [0, 0.42]].map(([a, b]) => V2(a, b)), 10);
+    for (const [f, t, h, d] of ACAN){ f.box(T, t - 0.2, t + 0.2, y(h), y(h + 0.06), d - 0.2, d + 0.2, true, false);
+      for (let k = 0; k < 4; k++){ f.geo(T, aLeaf(0.78, 0.34, 0.12, 1.9, 0.05).rotateY(k * Math.PI / 2), t, y(h + 0.06), d); f.geo(T, aLeaf(0.48, 0.25, 0.3, 2.0, 0.06).rotateY((k + 0.5) * Math.PI / 2), t, y(h + 0.06), d); }
+      f.geo(T, budG.clone(), t, y(h + 0.2), d); }
+    // the gablets, on the long sides over the pavilions' windows and the middle one, standing on the attic, their face flush with the walls'
+    // (d), 0.6 thick: low shoulders at its foot (GW either side) under a ledge either side; an arch over them, 1.07 round, springing from the
+    // ledges at 16.16, its top at 17.23; in it, low, a round window (its glass 0.34 round, centred at 16.2) in a moulded ring reaching down
+    // to the attic, an archivolt round the arch, scrolls at its foot. Behind each a dormer back into the roof, its sides plastered, its top
+    // the roof's tin, a little in from the gablet's; under each on the attic a cartouche between two drops
+    const GR = 1.07, GS = 16.16, GW = 1.27, GC = 16.2, GH = 16.04, gl = (t, w, ys, g) => archPts(w, y(ys), 0.5, g).map(([a, b]) => [t + a, b]);
+    const gablet = (f, t, d) => { const ol = [[t - GW, y(HAT)], [t + GW, y(HAT)], [t + GW, y(GH)], [t + GR, y(GH)], ...gl(t, 2 * GR, GS, 0).reverse(), [t - GR, y(GH)], [t - GW, y(GH)]];
+      const sh = shp(ol); sh.holes.push(new THREE.Path().absarc(t, y(GC), 0.34, 0, TAU, true)); f.ext(T, sh, 0, 0, d - 0.6, 0.48, 12);
+      // (its face within the archivolt sunk 12 cm, a sill 3 cm high left under it; the window in that as the gables' round windows are)
+      const fr = shp(ol); fr.holes.push(new THREE.Path([[t - GR + 0.13, y(HAT + 0.03)], [t + GR - 0.13, y(HAT + 0.03)], ...gl(t, 2 * GR - 0.26, GS, 0).reverse()].map(([a, b]) => V2(a, b)))); f.ext(T, fr, 0, 0, d - 0.12, 0.12, 12);
+      f.geo(RW, new THREE.CircleGeometry(0.34, 48), t, y(GC), d - 0.2); winRing(f, t, y(GC), 0.34, 0.16, d - 0.125);
+      f.ext(T, shp([[t - GR, y(GS)], ...gl(t, 2 * GR, GS, 0), [t + GR, y(GS)], [t + GR - 0.13, y(GS)], ...gl(t, 2 * GR - 0.26, GS, 0).reverse(), [t - GR + 0.13, y(GS)]]), 0, 0, d, 0.07);
+      for (const k of [-1, 1]){ const a = t + k * (GR - 0.13), b = t + k * (GW + 0.08); f.box(T, Math.min(a, b), Math.max(a, b), y(GH - 0.02), y(GS), d - 0.58, d + 0.1);
+        dsc(f, T, t + k * (GW - 0.04), 15.78, 0.14, d - 0.1, 0.16); put(f, volute(GW - 0.04, 0, 0.11, Math.PI / 2, 1.3, -1, 0.02, k), t, y(15.78), d + 0.06); }
+      // the dormer: from 5 cm into the gablet back to where its top meets the roof (its height there, 17.23 less 5 cm)
+      const vB = RV - (17.23 - RE) / (HR - RE) * RV, dB = vB - VS, d0 = d - 0.55, rb = GR - 0.05, arc = gl(t, 2 * rb, GS, 0);
+      for (const k of [-1, 1]) f.box(W, t + k * rb - (k > 0 ? 0.1 : 0), t + k * rb + (k < 0 ? 0.1 : 0), y(RE - 0.02), y(GS), dB, d0, false, false);
+      let s = 0; for (let i = 0; i + 1 < arc.length; i++){ const [a0, b0] = arc[i], [a1, b1] = arc[i + 1], l = Math.hypot(a1 - a0, b1 - b0);
+        poly(RF_, [f.at(a0, b0, d0), f.at(a1, b1, d0), f.at(a1, b1, dB), f.at(a0, b0, dB)], [[s, 0], [s + l, 0], [s + l, d0 - dB], [s, d0 - dB]], 1); s += l; }
+      // the cartouche on the attic under it: a garland of leaves hung between two consoles, each a stem scrolled in at its head and out at
+      // its foot; a leaf hanging from the garland's middle, a flower over it
+      const da = d - 0.05; garland(f, t, y(15.0), 0.62, 0.32, 0.36, da);
+      for (const m of [-1, 1]) put(f, [stem(Array.from({ length: 9 }, (_, i) => [0.72 + 0.035 * Math.sin(Math.PI * i / 8), 0.4 - 0.48 * i / 8]), () => 0.032, 0.8, 4, m),
+        ...volute(0.64, 0.42, 0.08, 0, 1.2, 1, 0.026, m), ...volute(0.8, -0.1, 0.07, Math.PI, 1.2, 1, 0.024, m)], t, y(15.0), da); };
+    for (const f of sides){ gablet(f, 0, VP - VS); for (const s of [-1, 1]) gablet(f, s * 13.68, 0); }
+    // the panels between the upper windows (7.7 to 12.6) and on the piers, up- and downstairs (on the long sides' corner piers and the
+    // pavilions' inner pilasters, the ends' corner piers and the middle bays')
+    for (const f of sides) for (const s of [-1, 1]){ const T2 = ([a, b]) => s > 0 ? [a, b] : [-b, -a];
+      for (const ab of [[11.31, 12.34], [15.0, 15.89]]) pan(f, ...T2(ab), 7.7, 12.6, 0);
+      for (const ab of [[1.44, 2.44], [5.32, 6.32]]) pan(f, ...T2(ab), 7.7, 12.6, VP - VS);
+      for (const ab of [[16.6, 17.36], [10.04, 10.72]]) for (const [h0, h1] of [[7.7, 12.6], [3.3, 5.7]]) pan(f, ...T2(ab), h0, h1, 0.12); }
+    for (const [f, dm] of ends) for (const s of [-1, 1]){ const T2 = ([a, b]) => s > 0 ? [a, b] : [-b, -a];
+      for (const ab of [[10.5, 11.42], [5.68, 6.6]]) pan(f, ...T2(ab), 7.65, 12.73, 0);
+      for (const [h0, h1] of [[7.65, 12.73], [3.3, 5.7]]){ pan(f, ...T2([12.2, 12.58]), h0, h1, 0.12, 0.05); pan(f, ...T2([4.53, 4.95]), h0, h1, dm + 0.12, 0.05); } }
+    // the downpipes, in the corners where the long sides' middles meet the pavilions: from a hopper under the cornice to a shoe at the foot
+    // (the shoe's facets turned half a facet from the pipe's: parallel and 1.4 cm apart, the flicker scan took them for one plane, its
+    // normals blurred by float32 so far from the world's middle)
+    for (const su of [-1, 1]) for (const sv of [-1, 1]){ const u = su * (UP - 0.19), v = sv * (VP + 0.19), H = y(13.0) - y(0.15);
+      fS.geo(IRN_, new THREE.CylinderGeometry(0.06, 0.06, H, 8), u, y(0.15) + H / 2, v - VS); wbox(IRN_, u - 0.13, u + 0.13, y(12.95), y(13.2), v - 0.13, v + 0.13);
+      fS.geo(IRN_, new THREE.CylinderGeometry(0.075, 0.075, 0.15, 8, 1, false, Math.PI / 8), u, y(0.125), v - VS); }
+    // the chimneys, on the ridge (where the side view has them), 0.7 over it as drawn: plastered, a band and a cap of stone
+    for (const [u, w] of [[2.66, 0.73], [-5.08, 0.86], [-9.67, 0.64], [-12.6, 0.66]]){ const a = w / 2; wbox(W, u - a, u + a, y(HR - 0.6), y(HR + 0.72), -0.45, 0.45, false, false);
+      wbox(T, u - a - 0.04, u + a + 0.04, y(HR + 0.5), y(HR + 0.58), -0.49, 0.49); wbox(T, u - a - 0.08, u + a + 0.08, y(HR + 0.72), y(HR + 0.82), -0.53, 0.53); }
+    // the skylights, on both slopes where the side view has them (u, and how far up the slope from its eaves): a curb 12 cm high, glazed
+    { const e = y(RE), r = y(HR), Lr = Math.hypot(RV, r - e), cu = RV / Lr, su_ = (r - e) / Lr;
+      for (const [u0, u1, f0, f1] of [[6.26, 6.92, 0.32, 0.43], [-2.42, -1.46, 0.6, 0.8], [-7.73, -6.92, 0.32, 0.4]]) for (const sg of [-1, 1]){
+        const at = (u, f, hh) => P(u, e + f * Lr * su_ + hh * cu, sg * (RV - f * Lr * cu + hh * su_)), c = [[u0, f0], [u1, f0], [u1, f1], [u0, f1]];
+        poly(GL, c.map(([u, f]) => at(u, f, 0.12)), c.map(([u, f]) => [u, f * Lr]), 1);
+        for (let k = 0; k < 4; k++){ const [ua, fa] = c[k], [ub, fb] = c[(k + 1) % 4]; poly(IRN_, [at(ua, fa, -0.05), at(ub, fb, -0.05), at(ub, fb, 0.12), at(ua, fa, 0.12)], [[0, 0], [1, 0], [1, 0.17], [0, 0.17]]); } } }
+    // ---- the gables' detail, front and rear alike. Each gable in two leaves: the front one, 13 cm thick, the blind arches' fields cut out
+    // of it (two on the ends' gables, three on the middle ones), plastered as the walls, 10 cm back; round each arch a raised frame; along the
+    // gable's edge, over its piers' caps, a coping 18 cm broad. The cartouche framed, its middle sunk, the round window in that with a flower
+    // in its stained glass, a laurel garland under it (as the gablets'); scrolls at its foot. The medallion at the top sunk. The piers
+    // panelled, a cornice under their caps; the finials turned; on the middle gables two little crosses between the arches' heads
+    const offL = (pl, w) => pl.map((p, k) => { const nrm = (a, b) => { const l = Math.hypot(b[0] - a[0], b[1] - a[1]); return [-(b[1] - a[1]) / l, (b[0] - a[0]) / l]; };   // (an open line moved w to its left, its corners mitred)
+      const n1 = k > 0 ? nrm(pl[k - 1], p) : null, n2 = k < pl.length - 1 ? nrm(p, pl[k + 1]) : null;
+      if (!n1) return [p[0] + w * n2[0], p[1] + w * n2[1]]; if (!n2) return [p[0] + w * n1[0], p[1] + w * n1[1]];
+      const dt = 1 + n1[0] * n2[0] + n1[1] * n2[1]; return [p[0] + w * (n1[0] + n2[0]) / dt, p[1] + w * (n1[1] + n2[1]) / dt]; });
+    const clipY = (Q, Y) => { const out = []; for (let i = 0; i < Q.length; i++){ const a = Q[i], b = Q[(i + 1) % Q.length], ia = a[1] >= Y, ib = b[1] >= Y;   // (the part of an outline over Y)
+      if (ia) out.push(a); if (ia !== ib){ const k = (Y - a[1]) / (b[1] - a[1]); out.push([a[0] + k * (b[0] - a[0]), Y]); } } return out; };
+    // a blind arch's outline: c its middle, w wide, from h0 up to its springing at hs, round-headed; grown by g all round
+    const blind = (c, w, h0, hs, g) => [[c - w / 2 - g, h0 - g], ...archPts(w, hs, 0.5, g).map(([a, b]) => [c + a, b]), [c + w / 2 + g, h0 - g]];
+    const pth = (pts) => new THREE.Path(pts.map(([a, b]) => V2(a, b)));
+    // a gable on a face (f), its axis at t, its face at d: its outline (t from its axis, h), its arches ([c, w, h0, hs]), its piers' caps' top,
+    // its medallion ([h, R]: on its axis at h, R round), sunk in it as the arches are: its field 10 cm back, a ring moulded round it 5 cm
+    // proud, a bead round the field's edge, a flower carved low on the field
+    const gableD = (f, t, d, outl, arches, Y, [mh, mR]) => { const fr = shp(outl); for (const a of arches) fr.holes.push(pth(blind(...a, 0)));
+      fr.holes.push(new THREE.Path().absarc(0, mh, mR, 0, TAU, true));
+      f.geo(T, new THREE.ShapeGeometry(new THREE.Shape().absarc(0, mh, mR, 0, TAU, false), 24), t, SY.yp, d - 0.1);
+      ringS(f, t, y(mh), mR + 0.09, mR, d, 0.05, 32); ringS(f, t, y(mh), mR - 0.005, mR - 0.06, d - 0.1, 0.03, 32);
+      put(f, [flower(0, 0, 0.6 * mR, 8, 0.045), flower(0, 0, 0.18 * mR, 6, 0.075)], t, y(mh), d - 0.1);
+      f.ext(T, fr, t, SY.yp, d - 0.13, 0.13, 12); f.ext(T, shp(outl), t, SY.yp, d - 0.6, 0.47, 12);
+      for (const a of arches){ f.geo(W, new THREE.ShapeGeometry(shp(blind(...a, 0)), 12), t, SY.yp, d - 0.1);
+        const m = shp(blind(...a, 0.08)); m.holes.push(pth(blind(...a, 0))); f.ext(T, m, t, SY.yp, d, 0.05, 12);
+        for (const k of [-1, 1]) put(f, [...volute(a[1] / 2 - 0.13, 0, 0.1, Math.PI / 2, 1.25, 1, 0.02, k), lf(a[1] / 2 - 0.08, -0.09, -Math.PI / 2 - 0.15, 0.3, 0.12, 0.03, 2, 0.3, 0, k)], t + a[0], y(a[3] - 0.08), d - 0.1); }   // (a scroll at either springing, a leaf hung from it)
+      const pl = [...outl.slice(1), outl[0]]; f.ext(T, shp(clipY([...pl, ...offL(pl, 0.18).reverse()], Y)), t, SY.yp, d, 0.06, 12); };
+    // a round window in a cartouche, as the gablets' are and alike: the cartouche Rc round, its frame 16 cm broad standing 25 cm out, a
+    // moulding on its face; within it a field sunk to 10 cm out, the window cut in it, its glass 6 cm back (the stained glass's flower), a
+    // frame moulded round it; a garland of laurel hung under it from two flowers
+    const roundWin = (f, t, h, Rc, r, d) => { const Y = y(h), s = r / 0.41;
+      ringS(f, t, Y, Rc, Rc - 0.16, d, 0.25, 48); ringS(f, t, Y, Rc - 0.03, Rc - 0.12, d + 0.25, 0.04, 48);
+      ringS(f, t, Y, Rc - 0.155, r, d, 0.1, 48); f.geo(RW, new THREE.CircleGeometry(r, 48), t, Y, d + 0.07);   // (3 cm back: in front of the blind arches' frames, 5 cm out of the gable) winRing(f, t, Y, r, 0.13 * s, d + 0.095);
+      garland(f, t, Y, 0.62 * s, -0.25 * s, 0.4 * s, d + 0.1, s); for (const k of [-1, 1]) put(f, flower(k * 0.62 * s, -0.25 * s, 0.065 * s, 6, 0.05 * s), t, Y, d + 0.1); };
+    // a pier's front (t0 to t1, its face d, from h0 to its cap at hc): panels on it (from, to), a cornice under its cap
+    const pierD = (f, t0, t1, d, panels, hc, dback, a) => { const c = (t0 + t1) / 2;   // (a: half the panels' breadth)
+      for (const [p0, p1] of panels) panelB(f, c - a, c + a, y(p0), y(p1), d, 0.07, 0.035);
+      f.box(T, t0 - 0.04, t1 + 0.04, y(hc - 0.22), y(hc), dback - 0.04, d + 0.05, false, true); };
+    for (const [f, dm] of ends){ const dg = -0.05, dmg = dm - 0.05;
+      for (const s of [-1, 1]){ const t = s * 8.53;   // (the end bays' gables)
+        gableD(f, t, dg, gableE(), [[-0.76, 1.06, 15.75, 18.45], [0.76, 1.06, 15.75, 18.45]], 18.69, [19.8, 0.55]);
+        roundWin(f, t, 16.16, 1.23, 0.41, dg); for (const k of [-1, 1]){ dsc(f, T, t + k * 1.32, 15.8, 0.14, dg, 0.2); put(f, volute(1.32, 0, 0.11, Math.PI / 2, 1.3, -1, 0.02, k), t, y(15.8), dg + 0.2); }
+        put(f, lf(0, 0, -Math.PI / 2, 0.18, 0.14, 0.035, 1, 0.3), t, y(14.98), dg);
+        finial(f, t, 20.86, 22.04, dg - 0.3);
+        for (const k of [-1, 1]){ const a = t + k * 1.5, b = t + k * 3.52; pierD(f, Math.min(a, b), Math.max(a, b), dg + 0.04, [[15.85, 17.4]], 18.28, dg - 1.0, 0.5); } }
+      gableD(f, 0, dmg, gableM(), [[-1.43, 0.92, 17.45, 20.96], [0, 0.94, 17.45, 21.17], [1.43, 0.92, 17.45, 20.96]], 21.15, [22.64, 0.53]);   // (the middle bay's)
+      roundWin(f, 0, 17.94, 1.51, 0.53, dmg); for (const k of [-1, 1]){ dsc(f, T, k * 1.6, 17.5, 0.15, dmg, 0.2); put(f, volute(1.6, 0, 0.12, Math.PI / 2, 1.3, -1, 0.022, k), 0, y(17.5), dmg + 0.2); }
+      put(f, lf(0, 0, -Math.PI / 2, 0.24, 0.16, 0.04, 1, 0.3), 0, y(16.48), dmg);
+      finial(f, 0, 23.67, 24.96, dmg - 0.3);
+      for (const k of [-1, 1]){ const a = k * 2.17, b = k * 4.5; pierD(f, Math.min(a, b), Math.max(a, b), dmg + 0.04, [[17.5, 19.5], [19.75, 20.4]], 20.72, dmg - 1.0, 0.535);
+        dsc(f, T, k * 0.84, 21.8, 0.06, dmg, 0.06, 12); for (let q = 0; q < 4; q++) dsc(f, T, k * 0.84 + 0.1 * Math.cos(q * Math.PI / 2), 21.8 + 0.1 * Math.sin(q * Math.PI / 2), 0.055, dmg, 0.05, 12); } }
+
+    // ---- the carving (stage 5), the rest of it, as the drawings have it: in the upper windows' spandrels a scroll and a leaf reaching in
+    // along the arch; in the panel under the great portals' pediments a running scroll either side of a flower; on the long sides' lower
+    // windows, either side of the round in the frieze a scroll and two leaves, a flower on the round, a palmette on the hood's crown and a
+    // half one at either end of it; along the string course's frieze, wherever it runs clear of them all, a running scroll
+    const spandrel = (f, t, x, h, s, d) => { for (const m of [-1, 1]) put(f, [...volute(x, 0, 0.11 * s, Math.PI, 1.2, 1, 0.022 * s, m), lf(x - 0.12 * s, 0.06 * s, Math.PI + 0.12, 0.42 * s, 0.2 * s, 0.03 * s, 3, 0.35, 0, m),
+      lf(x - 0.1 * s, 0.02 * s, Math.PI + 0.55, 0.3 * s, 0.13 * s, 0.025 * s, 2, 0.35, 0, m), flower(x, 0.17 * s, 0.06 * s, 5, 0.025 * s, m)], t, y(h), d); };
+    for (const [f, dm] of ends){ for (const sd of [-1, 1]) spandrel(f, sd * 8.53, 1.36, 12.5, 1, 0.08);
+      spandrel(f, 0, 1.95, 14.1, 1.3, dm + 0.08);
+      put(f, flower(0, 0, 0.17, 8, 0.05), 0, y(7.585), dm + 0.2); for (const m of [-1, 1]) put(f, rinceau(1.96, 0.34, 0.016, m, ([a, b, z]) => [a + m * 1.21, b, z]), 0, y(7.585), dm + 0.2); }
+    for (const f of sides) for (const u of [-13.68, -7.76, -3.88, 0, 3.88, 7.76, 13.68]){ const d = Math.abs(u) > UP ? 0 : VP - VS, t = f === fS ? u : -u;
+      spandrel(f, t, 0.9, 12.33, 0.75, d + 0.08);
+      for (const m of [-1, 1]) put(f, [...volute(0.48, 0, 0.12, Math.PI / 2, 1.2, -1, 0.02, m), lf(0.3, 0.12, Math.PI / 2 - 0.6, 0.2, 0.1, 0.025, 2, 0.35, 0, m), lf(0.3, -0.1, -0.5, 0.26, 0.1, 0.025, 2, 0.35, 0, m)], t, y(6.56), d + 0.16);
+      put(f, flower(0, 0, 0.2, 8, 0.04), t, y(6.56), d + 0.26);
+      f.geo(T, palmG(0.5, 0.32, 0.06), t, y(7.41), d + 0.16); for (const m of [-1, 1]) f.geo(T, palmG(0.26, 0.2, 0.05, true, m), t + m * 1.1, y(7.15), d + 0.16); }
+    for (let k = 0; k < FPN.length; k++){ const [f, dd, ta, tb] = sideOf(FPN, k), cuts = GAPS.filter(g => g[0] === f && Math.abs(g[1] - dd) < 1e-4 && g[4] === 'frieze').map(g => [g[2], g[3]]);
+      if (f === fS || f === fN) for (const u of [-13.68, -7.76, -3.88, 0, 3.88, 7.76, 13.68]){ const tt = f === fS ? u : -u; cuts.push([tt - 1.24, tt + 1.24]); }   // (the lower windows' blocks)
+      let R = [[Math.min(ta, tb) + 0.2, Math.max(ta, tb) - 0.2]]; for (const [g0, g1] of cuts) R = R.flatMap(([r0, r1]) => g1 <= r0 || g0 >= r1 ? [[r0, r1]] : [[r0, g0 - 0.06], [g1 + 0.06, r1]]);
+      for (const [r0, r1] of R) if (r1 - r0 > 0.6) put(f, rinceau(r1 - r0, 0.5, 0.024), (r0 + r1) / 2, y(6.565), dd + 0.16); }
+
+    // the portals' steps: six, from the yard's paving to the landing on the plinth (1.64, the side view's), risers of 27 cm, treads of 35
+    // (the drawings' 1.74 m out over five, kept), so 2.09 m out; the top one as broad as the portal's surround, its pilasters' pedestals
+    // standing on it (as the front view has it), each under it a little broader
+    { const N = 6, TR = 0.348;
+      for (const [t, d0, w0, w1] of [[-8.53, 0, 4.7, 5.3], [8.53, 0, 4.7, 5.3], [0, DF, 5.7, 6.3]]) for (let k = 0; k < N; k++){ const w = w0 + (w1 - w0) * k / (N - 1);
+        fF.box(ST, t - w / 2, t + w / 2, 0, y(HP * (N - k) / N), d0, d0 + TR * (k + 1)); } }
+    const plM = lampLit(snowify(new THREE.MeshStandardMaterial({ map: plinthT, roughness: 0.9, side: THREE.DoubleSide }), 1));
+    const rfM = wetRoof(snowify(new THREE.MeshStandardMaterial({ map: roofT, roughness: 0.5, metalness: 0.35, side: THREE.DoubleSide }), 1.3));
+    // the glass: leaded panes 19 by 23 cm, a little coloured (pale amber, greenish, cream, rose), an iron saddle bar every other row (46 cm,
+    // as the drawings' are); dark by day, mirroring the sky; lit from inside in their colours when the hall is (see SYN.litOut)
+    // (two of it: by day, seen from outside, the panes all but grey, a little lighter or darker; at night, the light come through them, in
+    // their colours)
+    const leadT = (day) => tex(256, 256, (g, w, h) => { const r = mkRng(1876), cols = ['#d6c18a', '#b7c7bf', '#e3d3a6', '#c99d7d', '#a9bdb5', '#dcc394'];
+      g.fillStyle = '#1b1916'; g.fillRect(0, 0, w, h);
+      for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++){ const x = i * 64, yy = j * 64, c = cols[Math.floor(r() * cols.length)], k = 0.85 + 0.3 * r();
+        g.fillStyle = day ? `rgb(${[1, 3, 5].map(n => Math.round((0.8 * 150 + 0.2 * parseInt(c.slice(n, n + 2), 16)) * k)).join(',')})` : c; g.fillRect(x + 2, yy + 2, 60, 60);
+        for (let q = 0; q < 5; q++){ g.fillStyle = `rgba(${r() < 0.5 ? '255,250,236' : '70,60,48'},${(0.05 + 0.1 * r()).toFixed(2)})`; g.fillRect(x + 2 + r() * 52, yy + 2, 2 + r() * 6, 60); } }
+      g.fillStyle = '#111'; g.fillRect(0, 0, w, 3); g.fillRect(0, 126, w, 4); g.fillRect(0, h - 1, w, 1); }, { repeat: [1 / 0.76, 1 / 0.92] });
+    // the round windows' stained glass: an eight-petalled flower in an octagon, leaded: a gold heart, ruby petals pointing to the
+    // octagon's corners with a paler streak down each, green leaves between them, on blue; the octagon's border ruby and blue by turns,
+    // amber outside it. By day dimmed towards grey, as the rest of the glass, but its colours still to be seen; lit at night in them
+    const roseT = (day) => tex(512, 512, (g, w) => { const c = w / 2, R = w / 2, dim = (hx) => { if (!day) return hx; const v = [1, 3, 5].map(n => parseInt(hx.slice(n, n + 2), 16)); return `rgb(${v.map((q, i) => Math.round((0.5 * q + 0.5 * [118, 124, 130][i]) * 0.9)).join(',')})`; };
+      const piece = (pts, hx) => { g.beginPath(); pts.forEach(([a, b], i) => i ? g.lineTo(c + a, c + b) : g.moveTo(c + a, c + b)); g.closePath(); g.fillStyle = dim(hx); g.fill(); g.lineWidth = 7; g.strokeStyle = '#151311'; g.stroke(); };
+      const pol = (r, a) => [r * Math.cos(a), r * Math.sin(a)], oct = (r) => Array.from({ length: 8 }, (_, k) => pol(r, TAU * k / 8 + Math.PI / 8));
+      const lens = (r0, r1, wd, a) => { const L = []; for (let i = 0; i <= 10; i++){ const u = i / 10, rr = r0 + (r1 - r0) * u, hw = wd * Math.pow(Math.sin(Math.PI * u), 0.8); L.push([rr, hw]); }
+        return [...L.map(([rr, hw]) => [rr * Math.cos(a) - hw * Math.sin(a), rr * Math.sin(a) + hw * Math.cos(a)]), ...L.reverse().map(([rr, hw]) => [rr * Math.cos(a) + hw * Math.sin(a), rr * Math.sin(a) - hw * Math.cos(a)])]; };
+      g.fillStyle = '#151311'; g.fillRect(0, 0, w, w); g.beginPath(); g.arc(c, c, R, 0, TAU); g.fillStyle = dim('#d6a03e'); g.fill();
+      const O = oct(0.99 * R), I = oct(0.84 * R); for (let k = 0; k < 8; k++){ const k2 = (k + 1) % 8, mo = [(O[k][0] + O[k2][0]) / 2, (O[k][1] + O[k2][1]) / 2], mi = [(I[k][0] + I[k2][0]) / 2, (I[k][1] + I[k2][1]) / 2];
+        piece([O[k], mo, mi, I[k]], k % 2 ? '#2b4f9e' : '#9e1a2c'); piece([mo, O[k2], I[k2], mi], k % 2 ? '#9e1a2c' : '#2b4f9e'); }
+      for (let k = 0; k < 8; k++){ const a0 = TAU * k / 8 + Math.PI / 8, a1 = a0 + TAU / 8; piece([[0, 0], I[k], I[(k + 1) % 8]], k % 2 ? '#24468f' : '#2d55a8'); }
+      for (let k = 0; k < 8; k++){ const a = TAU * k / 8; piece(lens(0.3 * R, 0.66 * R, 0.07 * R, a), '#2f7a3d'); }
+      for (let k = 0; k < 8; k++){ const a = TAU * k / 8 + Math.PI / 8; piece(lens(0.15 * R, 0.82 * R, 0.13 * R, a), '#a3192b'); piece(lens(0.3 * R, 0.7 * R, 0.045 * R, a), '#e2788a'); }
+      g.beginPath(); g.arc(c, c, 0.17 * R, 0, TAU); g.fillStyle = dim('#e8b83a'); g.fill(); g.lineWidth = 7; g.strokeStyle = '#151311'; g.stroke();
+      g.beginPath(); g.arc(c, c, 0.07 * R, 0, TAU); g.fillStyle = dim('#9e1a2c'); g.fill(); g.stroke(); });
+    const rwM = lampLit(new THREE.MeshStandardMaterial({ map: roseT(true), color: 0x8c9298, roughness: 0.1, metalness: 0.2, envMap: synEnv, envMapIntensity: 1.2, emissive: 0xfff0dc, emissiveMap: roseT(false), emissiveIntensity: 0, side: THREE.DoubleSide }));
+    const glM = lampLit(new THREE.MeshStandardMaterial({ map: leadT(true), color: 0x3a4248, roughness: 0.08, metalness: 0.25, envMap: synEnv, envMapIntensity: 1.8, emissive: 0xffc27a, emissiveMap: leadT(false), emissiveIntensity: 0, side: THREE.DoubleSide }));
+    const stM = lampLit(new THREE.MeshStandardMaterial({ map: stepT, roughness: 0.9, side: THREE.DoubleSide }));
+    const irM = lampLit(new THREE.MeshStandardMaterial({ color: 0x232525, metalness: 0.55, roughness: 0.42, envMap: synEnv, envMapIntensity: 0.8 }));
+    mk(W, wallM); mk(T, trimM); mk(PL, plM); mk(RF_, rfM); mk(ST, stM); mk(WD, dwdM); mk(IRN_, irM); mk(DK, new THREE.MeshBasicMaterial({ color: 0x0c0b0a, side: THREE.DoubleSide }), false);
+    mk(GL, glM, false).onBeforeRender = () => { glM.emissiveIntensity = 1.6 * LAMP.k.value * SYN.litOut; };
+    mk(RW, rwM, false).onBeforeRender = () => { rwM.emissiveIntensity = 1.6 * LAMP.k.value * SYN.litOut; };
+    // (for laying it over the drawings: with &ortho, window.__ortho, a camera set from outside, is drawn with in place of mine)
+    if (new URLSearchParams(location.search).has('ortho')){ const r0 = renderer.render; renderer.render = function (s, c){ return r0.call(this, s, c === camera && window.__ortho ? window.__ortho : c); }; } }
 
   // ======================= the inside =======================
   // No photograph of the prayer hall survives. What is here follows the synagogues of its time and kind, and what was written of this one:
