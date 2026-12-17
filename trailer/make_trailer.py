@@ -203,8 +203,8 @@ def serve(site, port):
     die(f'could not serve the game on port {port}')
 
 
-def node(script, *args):
-    subprocess.run(['node', os.path.join(HERE, script), *args], check=True, cwd=HERE)
+def node(script, *args, env=None):
+    subprocess.run(['node', os.path.join(HERE, script), *args], check=True, cwd=HERE, env=env)
 
 
 def contact_sheets(work, plan):

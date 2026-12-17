@@ -2,6 +2,7 @@
 // apart however long it takes to draw. Each shot is drawn at width x height x supersample and scaled down by ffmpeg.
 //   node render.mjs render WORK    every shot of the plan -> WORK/clips/<shot>.mp4
 //   node render.mjs stills WORK    first, middle and last frame of each shot -> WORK/stills/
+//   (TRAILER_PROGRESS=1 in the environment: a line now and then on how far the drawing has got and when it will finish; make_cat.py --progress)
 // (make_trailer.py runs it; WORK/plan.json says what to draw, how big and on which port the game is served)
 // A shot marked dom (photo-shots.js) is taken off the page as it is shown, the game's own overlays over the canvas (the Zenit's finder, a
 // print, the album): a screenshot of each frame, at the same size and scaled down alike.
@@ -45,6 +46,15 @@ const grabDom = async (u, f) => { await step(u, f); return Buffer.from(await pag
 const frameOf = async (name, u, f) => domOf[name] ? grabDom(u, f) : Buffer.from(await grab(u, f), 'base64');
 const out = path.join(WORK, MODE === 'render' ? 'clips' : 'stills'); fs.mkdirSync(out, { recursive: true });
 
+// (--progress of the make_*.py scripts sets TRAILER_PROGRESS: the drawing's own clock, from the first shot to the last; the warm-up frames'
+// time is in the elapsed and not in the drawn, so the estimate is the honest one)
+const PROG = !!process.env.TRAILER_PROGRESS, totalFrames = plan.shots.reduce((n, s) => n + s.frames, 0);
+let drawn = 0; const tDraw = Date.now(); let lastWord = tDraw;
+const mins = s => s < 90 ? `${Math.round(s)} s` : `${(s / 60).toFixed(1)} min`;
+const word = () => {
+  const el = (Date.now() - tDraw) / 1000, left = (totalFrames - drawn) * el / drawn;
+  console.log(`  progress ${Math.floor(100 * drawn / totalFrames)}% (${drawn}/${totalFrames} frames) · ${mins(el)} elapsed · ~${mins(left)} left · done ~${new Date(Date.now() + left * 1000).toTimeString().slice(0, 5)}`);
+};
 for (const [k, s] of plan.shots.entries()){
   const i = names.indexOf(s.name); if (i < 0) throw new Error(`shot ${s.name} is not in ${(plan.shotFiles ?? ['shots.js']).join(' or ')}`);
   const ts = Date.now(), frames = s.frames;
@@ -61,9 +71,13 @@ for (const [k, s] of plan.shots.entries()){
   for (let f = 0; f < frames; f++){ const u = Math.min(1, (frames > 1 ? f / (frames - 1) : 0) / (s.move || 1));   // (the camera done moving at s.move: it holds)
     if (MODE === 'render') await put(await frameOf(s.name, u, f));
     else if (picks[f]) fs.writeFileSync(path.join(out, `${String(k).padStart(2, '0')}-${s.name}-${picks[f]}.jpg`), await frameOf(s.name, u, f));
-    else await step(u, f); }
+    else await step(u, f);
+    drawn++;
+    if (PROG && Date.now() - lastWord >= 10000){ lastWord = Date.now(); word(); }
+  }
   if (ff){ ff.stdin.end(); await new Promise(r => ff.on('close', r)); }
   await page.evaluate(() => SHOT_END());
   console.log(`  ${s.name.padEnd(10)} ${String(frames).padStart(4)} frames  ${((Date.now() - ts) / 1000).toFixed(1)} s`);
 }
+if (PROG){ const el = (Date.now() - tDraw) / 1000; console.log(`  drew ${drawn}/${totalFrames} frames in ${mins(el)} (${(drawn / el).toFixed(1)} frames/s)`); }
 await browser.close();
