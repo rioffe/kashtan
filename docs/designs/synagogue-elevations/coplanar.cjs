@@ -9,7 +9,7 @@ const puppeteer = require('/opt/homebrew/lib/node_modules/@mermaid-js/mermaid-cl
     const T = await import('https://unpkg.com/three@0.160.0/build/three.module.js');
     const CX = 3.4, CZ = 169, scene = window.__k.SYN.door.g[0].parent, meshes = [];
     scene.children.forEach(o => { if (!o.isMesh || o.isInstancedMesh || !o.visible || !o.geometry.index || !o.geometry.attributes.position.array || !o.geometry.index.array) return; o.geometry.computeBoundingBox(); const bb = o.geometry.boundingBox;
-      if (bb.min.x > CX - 21.5 && bb.max.x < CX + 21.5 && bb.min.z > CZ - 14.5 && bb.max.z < CZ + 14.5) meshes.push(o); });
+      if (bb.min.x > CX - 23.5 && bb.max.x < CX + 23.5 && bb.min.z > CZ - 15.5 && bb.max.z < CZ + 15.5) meshes.push(o); });
     const tris = [];
     meshes.forEach((m, mi) => { const P = m.geometry.attributes.position, I = m.geometry.index.array;
       for (let k = 0; k < I.length; k += 3){ const a = new T.Vector3().fromBufferAttribute(P, I[k]), b = new T.Vector3().fromBufferAttribute(P, I[k + 1]), c = new T.Vector3().fromBufferAttribute(P, I[k + 2]);

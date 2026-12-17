@@ -31,7 +31,7 @@ the building (front, to the east, at +u), v across it (north side at −v); the 
 | Long side, pavilion's inner pilaster | side 756–832 px | 6.77–8.23 m from the end face |
 | Long side, middle bays | side windows 935–1740 px | 5 bays at **3.88 m**, windows at u 0, ±3.88, ±7.76 |
 | Long side, pavilion windows | side 620, 2039 px | u ±13.68 |
-| Pavilions stand forward of the long wall | not drawn | **0.25 m** (as the old building; v ±12.94 between them) |
+| Pavilions stand forward of the long wall | not drawn | **none**: the long walls in one plane (v ±13.19), as the Meshy model has them, the end sections marked by its piers (once 0.25 m, as the old building) |
 
 ## Heights
 
@@ -79,7 +79,34 @@ wall, its reveal 0.38 deep to the glass (0.5 to the doors, 0.22 to a cellar's ba
 Every window's tracery is cusped as the middle bays' great windows' are (the user's choice): each light's head in three, the
 round on the axis in six, the others in four.
 
-The portals' steps: the top one as broad as the surround (4.7 m at the side portals, 5.7 at the middle), the bottom 5.3 and 6.3.
+The portals' steps: from the porches' fronts (see below), as broad as between their pedestals' bases (3.04 m at the side
+portals, 4.02 at the middle), between cheek blocks as broad as those bases (0.76) and as high as the landing, 2.09 m out.
+
+## The depths (after the Meshy model)
+
+The drawings are square on and cannot say how far anything stands out. The depths are the Meshy model's (the user's
+model of the synagogue made with Meshy AI, not in the repository, looked at in the game under a flag kept out of it), measured from depth maps of each face of both buildings
+(the nearest surface's distance out at every point, 4 cm a pixel) and profiles cut from them. At `?meshy=u` (1.2) times 1.04 the
+model's long walls are where these are (±13.06) and its cornice's top is at 14.4, so its depths are taken at that scale, out of
+each one's own wall. What the drawings fix (the walls, the middle bays' faces, where everything is along them and how high)
+is kept; what stands out of the walls is the model's.
+
+| | out of its wall | the Meshy model's | was |
+|---|---|---|---|
+| ends' corner piers (front / rear) | 0.45 / 0.30, wrapping round the long sides' (1.72 broad seen square on, as drawn, so moved out) | 0.42–0.50 / 0.25–0.30 | 0.12 |
+| middle bays' piers (front / rear) | 0.60 / 0.55 out of the bay's face | 0.55–0.65 | 0.12 |
+| long sides' piers (corners, end sections' inner ends) | 0.65 (the corners' 1.93 broad seen square on) | 0.60–0.70 | 0.12 |
+| the piers' bases, from the ground to the plinth's top | 0.15 out of the pier | 0.15–0.20 | — |
+| string course and cornices over the piers | broken forward round them, each band as far out of the pier as of the wall | so | run past |
+| front side portals | a porch: its body 0.70 out, the pedestals 1.00, the blocks over the capitals 0.94, the ledge broken over it 1.00 | 1.00 / 1.33 / 0.9–1.25 | 0.15–0.30 |
+| front middle portal | a porch 1.30 out of its bay: the pedestals 1.60, its attic 1.50, cornice 1.66 | 1.6 / 2.0 / 1.8 | 0.2–0.36 |
+| the porches' passages | the arch through the porch to the doors, a podium of the steps' stone under it | the doors at the bay's face | — |
+| long sides' lower windows | pilasters 0.30, the blocks over them 0.45 | 0.30 / 0.50 | 0.20 / 0.20 |
+| plinth | 0.20 | 0.10 (front) to 0.40 (rear) | 0.10 |
+
+Kept from the drawings though the model differs: the middle bays stand forward of the ends by 1.14 (front) and 0.55 (rear),
+the model's 1.6 and 1.15; its middle doors stand at the bay's face, these 0.39 back of it. The model's ground floor of the end
+bays is 0.10–0.15 back of the floor above (a rusticated storey); not followed.
 
 ## Gables (front and rear alike), in metres from their bay's axis
 
@@ -141,10 +168,10 @@ them); ridge 19.60. Chimneys on the ridge at u 2.66, −5.08, −9.67, −12.60 
 a third of the way up the slope, u −2.42 to −1.46 two thirds up.
 
 Panels: between the upper windows (7.70–12.60 on the long sides, 7.65–12.73 at the ends) and on the piers (the long sides'
-corner piers u 16.60–17.36, the pavilions' inner pilasters u 10.04–10.72, the ends' corner piers t 12.20–12.58, the middle
-bays' t 4.53–4.95), up- and downstairs (3.30–5.70).
-Downpipes: in the corners where the long sides' middles meet the pavilions (u ±9.46, 0.19 out), 0.12 round, a hopper at
-12.95–13.20.
+corner piers 0.585–1.345 back from the end piers' fronts, the pavilions' inner pilasters u 10.04–10.72, the ends' corner
+piers t 12.75–13.21, the middle bays' t 4.53–4.95; each on its pier's face), up- and downstairs (3.30–5.70).
+Downpipes: beside the end sections' inner piers (u ±9.25, 0.30 out, clear of the plinth and the piers' string course), 0.12
+round, a hopper at 12.95–13.20.
 
 ## The carving (stage 5)
 
@@ -178,5 +205,5 @@ stone, never in a face's plane (2 mm off it at least).
    on the higher ridge.
 4. **The plinth**: 1.39 m at the front, 1.64 m on the side. The side's, the user's choice (2026-12-17), with six steps up to it.
 5. **The lower windows**: sills 3.09 m on the long sides, 2.70 m at the back (in the portals' surrounds). Each as drawn.
-6. **No plan was drawn**: the projections in depth (middle bays, pavilions, portals, steps) come from the side view's
-   outline, or (the pavilions' 0.25 m) are the old building's.
+6. **No plan was drawn**: the middle bays' projections come from the side view's outline; everything else's depth (the
+   piers, the porches, the steps' cheeks, the plinth) from the Meshy model, as the user asked (2026-12-17): see The depths.
