@@ -18,20 +18,20 @@ the building (front, to the east, at +u), v across it (north side at −v); the 
 
 | | Measured | Value |
 |---|---|---|
-| Front, overall at the corner piers | front 365–1847 px | **26.38 m** (v ±13.19) |
-| Corner pier, front face | front 365–455 px | 1.60 m |
-| End bays (each), between corner pier and middle bay | front 455–800 px | 6.14 m, axis at v ±8.53 |
+| Front, overall at the corner piers | front 365–1847 px | 26.38 m drawn (v ±13.19); **24.99 m**, the long walls at v ±12.495, 0.695 in from the drawings', as the user asked: so the corner piers' middles stand under the end gables' outer towers' caps' edges (t ±12.43), as the Meshy model's do, its long walls at about ±12.39 |
+| Corner pier, front face | front 365–455 px | 1.60 m drawn (1.72 with the side pier it wraps round); **1.43 m**, as every big pier (the user's choice) |
+| End bays (each), between corner pier and middle bay | front 455–800 px | 6.14 m drawn, axis at v ±8.53; **6.07 m** between the piers (v 5.65 to 11.715), the axis kept |
 | Middle bay, at its piers | front 800–1412 px | 10.90 m (v ±5.45) |
-| Middle bay's piers | front 800–880 px | 1.43 m (rusticated below, a pilaster above) |
+| Middle bay's piers | front 800–880 px | 1.43 m (rusticated below, a pilaster above); every big pier's breadth since |
 | Length, end bays' faces | side 405–2262 px | **35.75 m** (u ±17.88) |
-| Front middle bay stands forward | side 346–405 px | 1.14 m (its face at u +19.02) |
-| Rear middle bay stands forward | side 2262–2290 px | 0.55 m (its face at u −18.43) |
+| Front middle bay stands forward | side 346–405 px | 1.14 m drawn; **1.60 m** (its face at u +19.48), as the Meshy model's (the user's choice) |
+| Rear middle bay stands forward | side 2262–2290 px | 0.55 m drawn; **1.17 m** (its face at u −19.05), as the Meshy model's |
 | Front portal steps, out from the wall | side 256–346 px | 1.74 m drawn; **six steps** (27 cm risers, 35 cm treads, the user's choice), so **2.09 m** |
-| Long side, corner pier | side 405–499 px | 1.81 m |
-| Long side, pavilion's inner pilaster | side 756–832 px | 6.77–8.23 m from the end face |
+| Long side, corner pier | side 405–499 px | 1.81 m drawn (1.93 with the end pier's depth); **1.43 m** |
+| Long side, pavilion's inner pilaster | side 756–832 px | 6.77–8.23 m from the end face drawn; **6.785–8.215** (1.43 m, the same middle) |
 | Long side, middle bays | side windows 935–1740 px | 5 bays at **3.88 m**, windows at u 0, ±3.88, ±7.76 |
 | Long side, pavilion windows | side 620, 2039 px | u ±13.68 |
-| Pavilions stand forward of the long wall | not drawn | **none**: the long walls in one plane (v ±13.19), as the Meshy model has them, the end sections marked by its piers (once 0.25 m, as the old building) |
+| Pavilions stand forward of the long wall | not drawn | **none**: the long walls in one plane (v ±12.495), as the Meshy model has them, the end sections marked by its piers (once 0.25 m, as the old building) |
 
 ## Heights
 
@@ -93,19 +93,21 @@ is kept; what stands out of the walls is the model's.
 
 | | out of its wall | the Meshy model's | was |
 |---|---|---|---|
-| ends' corner piers (front / rear) | 0.45 / 0.30, wrapping round the long sides' (1.72 broad seen square on, as drawn, so moved out) | 0.42–0.50 / 0.25–0.30 | 0.12 |
-| middle bays' piers (front / rear) | 0.60 / 0.55 out of the bay's face | 0.55–0.65 | 0.12 |
-| long sides' piers (corners, end sections' inner ends) | 0.65 (the corners' 1.93 broad seen square on) | 0.60–0.70 | 0.12 |
+| ends' corner piers (front / rear) | 0.45 / 0.30, wrapping round the long sides' (1.43 broad seen square on, the corner's edge kept) | 0.42–0.50 / 0.25–0.30 | 0.12 |
+| middle bays' piers (front / rear) | 0.60 / 0.55 out of the bay's face, wrapping its corner: 0.20 out of the bay's side, back along it so that each pier is 1.45 deep seen from the side, front and rear alike (to 0.75 from the end bays' face at the front, 0.27 at the rear; four modillions over it, as the user asked); moved out 0.20, so 1.43 broad seen square on, as drawn; their bases and bands round them, the rear ones' bands stopping at the end bays' string course and 4 cm clear of their attic | 0.55–0.65; 0.2 | 0.12 |
+| long sides' piers (corners, end sections' inner ends) | 0.65 (the corners' 1.43 broad seen square on, taking in the end pier's depth) | 0.60–0.70 | 0.12 |
 | the piers' bases, from the ground to the plinth's top | 0.15 out of the pier | 0.15–0.20 | — |
-| string course and cornices over the piers | broken forward round them, each band as far out of the pier as of the wall | so | run past |
+| string course and cornices over the piers | broken forward round them, each band as far out of the pier as of the wall; the frieze's running scroll and the modillions carried round the breaks | so | run past |
+| pedestals over the piers | on the cornice's break: the corners' and the long sides' at the pier's face (5 cm in), centred on it; the middle bays' with their fronts 12 cm in from the cornice's | at the piers' faces / near the cornice's front | set back on the attic |
 | front side portals | a porch: its body 0.70 out, the pedestals 1.00, the blocks over the capitals 0.94, the ledge broken over it 1.00 | 1.00 / 1.33 / 0.9–1.25 | 0.15–0.30 |
 | front middle portal | a porch 1.30 out of its bay: the pedestals 1.60, its attic 1.50, cornice 1.66 | 1.6 / 2.0 / 1.8 | 0.2–0.36 |
 | the porches' passages | the arch through the porch to the doors, a podium of the steps' stone under it | the doors at the bay's face | — |
 | long sides' lower windows | pilasters 0.30, the blocks over them 0.45 | 0.30 / 0.50 | 0.20 / 0.20 |
 | plinth | 0.20 | 0.10 (front) to 0.40 (rear) | 0.10 |
 
-Kept from the drawings though the model differs: the middle bays stand forward of the ends by 1.14 (front) and 0.55 (rear),
-the model's 1.6 and 1.15; its middle doors stand at the bay's face, these 0.39 back of it. The model's ground floor of the end
+The middle bays stand forward of the ends as the model's do, 1.60 (front) and 1.17 (rear), not the side view's 1.14 and
+0.55 (the user's choice, 2026-12-17); the middle doors stand at the bay's face, at the back of the porch's passage, as the
+model's (they were 0.39 back of it). The front steps so reach u 22.87, 0.73 short of the railing. The model's ground floor of the end
 bays is 0.10–0.15 back of the floor above (a rusticated storey); not followed.
 
 ## Gables (front and rear alike), in metres from their bay's axis
@@ -113,28 +115,34 @@ bays is 0.10–0.15 back of the floor above (a rusticated storey); not followed.
 End bays' gables: two piers either side, t 1.50–3.52, from the attic (15.63) to 18.28, capped to 18.69; between them the
 gable, its sides at t ±1.92 up to 18.42, a lobe at each shoulder rising to the semicircle's foot at 19.63, the semicircle
 r 1.23 (its top 20.86); a medallion r 0.55 at 19.80; twin round-headed panels t 0.44–1.23 either side, their heads at 19.9;
-on the attic a round window r 0.41 in a cartouche r 1.23 at 16.16; a finial to 22.04.
+in front of them a dormer's face with a round window r 0.39 at 16.16 (below); a finial to 22.04.
 
 Middle gable: piers t 2.17–4.50, from the attic (17.32) to 20.72, capped to 21.15; the gable's sides at t ±2.48 up to
 21.31, a lobe r 0.71 in to t ±1.80 at 22.02, a step in to the semicircle's foot at 22.43–22.59, the semicircle r 1.09 (its
-top 23.67); a medallion r 0.53 at 22.64; three round-headed panels; a round window r 0.53 in a cartouche r 1.51 at 17.94;
-a finial to 24.96.
+top 23.67); a medallion r 0.53 at 22.64; three round-headed panels; in front of them a dormer's face with a round window
+r 0.53 at 17.94 (below); a finial to 24.96.
+
+The piers' caps as the Meshy model's, not drawn: bands broken out to 0.05, 0.20, 0.36 and 0.40 (on the gable's side no more
+than 0.12), dentils 8 cm broad 16 cm apart under the cap's corona on its front and outer side, over it a sloped top rising
+0.38 to a flat top 0.60 square (the Meshy model's acorns on them left off, as the user asked: in neither the drawings nor
+the building; three finials to an end, the gables').
 
 Their detail (stage 4). Each gable two leaves: the front one 13 cm thick, the blind arches cut out of it, their fields
 plastered as the walls 10 cm behind; a raised frame 8 cm broad, 5 cm proud, round each arch; along the gable's edge from
 its piers' caps up, a coping 18 cm broad, 6 cm proud.
 
-| | blind arches (t of axis, breadth, foot, springing) | round window: glass, cartouche | medallion, sunk | piers' panels | scrolls at the cartouche's foot |
-|---|---|---|---|---|---|
-| end gables | ±0.76, 1.06, 15.75, 18.45 | r 0.41 at 16.16; cartouche r 1.23 | r 0.55 at 19.80 | one, 1.0 broad, 15.85–17.40 | ±1.32 at 15.80, r 0.14 |
-| middle gables | −1.43, 0.92 / 0, 0.94 / 1.43, 0.92; foot 17.45, springing 20.96 (the middle one 21.17) | r 0.53 at 17.94; cartouche r 1.51 | r 0.53 at 22.64 | two, 1.07 broad, 17.50–19.50 and 19.75–20.40 | ±1.60 at 17.50, r 0.15 |
+| | blind arches (t of axis, breadth, foot, springing) | round window's dormer: scale, glass, frame's face out of the gable, foot | medallion, sunk | piers' panels |
+|---|---|---|---|---|
+| end gables | ±0.76, 1.06, 15.75, 18.45 | 1.14; r 0.39 at 16.16; 0.30; a plinth on the cornice, 14.40–14.62 | r 0.55 at 19.80 | one, 1.0 broad, 15.85–17.40 |
+| middle gables | −1.43, 0.92 / 0, 0.94 / 1.43, 0.92; foot 17.45, springing 20.96 (the middle one 21.17) | 1.56; r 0.53 at 17.94; 0.38; on the middle cornice (16.07) | r 0.53 at 22.64 | two, 1.07 broad, 17.50–19.50 and 19.75–20.40 |
 
 The medallions sunk in the gable as the blind arches are (the user's photograph of one): the field 10 cm behind the gable's
 face, a ring 9 cm broad round it standing 5 cm proud, a bead round the field's edge, a flower carved low on it. The round
-windows as the gablets' (the user's photograph of a dormer): the cartouche's frame 16 cm broad standing 25 cm proud, a
-moulding on its face; inside it a field sunk to 10 cm proud; the window's glass 3 cm proud (before the blind arches' frames),
-a frame moulded round it (13 cm broad on the end gables' window, scaled to the window), a laurel garland under it hung from
-two flowers. Their glass and the gablets' the same stained glass: an eight-petalled flower in an octagon, leaded, ruby
+windows (drawn in round cartouches r 1.23 and 1.51) are dormers' faces as the gablets' are, as the user asked (2026-12-17):
+each the gablets' scaled (1.14 at the ends, 1.56 in the middle), its foot on the cornice, the attic broken round the end
+ones; its cartouche on its face at 15.00 at the ends (with the gablets'), at 16.42 in the middle (1.15 times). Round each
+window, as round the gablets', a half ring over it and a laurel wreath under it, two branches meeting at a flower, a small
+gap between them and the ring. Their glass and the gablets' the same stained glass: an eight-petalled flower in an octagon, leaded, ruby
 petals and green leaves on blue round a gold heart, the octagon's border ruby and blue by turns, amber outside it; dimmed
 towards grey by day as the other glass is, lit at night. A
 cornice 22 cm high, 4 cm proud, under each pier's cap. On the middle gables two little crosses (four rounds about a
@@ -144,32 +152,37 @@ fifth) at t ±0.84, 21.80, between the arches' heads. The finials turned: a base
 
 Main cornice (round all the walls but the middle bays), out of the wall's face: fasciae 13.23–13.35 (0.12) and –13.47
 (0.17); frieze to 14.00 (0.15) with modillions 0.20 broad, 0.42 apart, 13.62–14.02, 0.45 out, a console under each;
-bed moulding to 14.05 (0.48); corona to 14.24 (0.55); cymatium to 14.40 (0.60).
+bed moulding to 14.05 (0.48); corona to 14.24 (0.55); cymatium to 14.40 (0.60). Over the piers the modillions run round
+the break, four over every pier's face at both cornices (the piers all 1.43 broad, as the user asked: the same seen from the
+front and from the side) and four along the middle bays' piers' sides, and the string course's running scroll round the
+piers' fronts and sides. On the ends the end bays' modillions are laid evenly from clear of the corner pier's return up to
+10 cm from the middle bay's side (16 to a bay), as the Meshy model's cornice runs on to the middle bays.
 Middle bays' cornice: architrave 15.10–15.20 (0.12); frieze to 15.70 (0.10), modillions 0.25 broad, 0.42 apart,
-15.28–15.72, 0.42 out; bed to 15.75 (0.45); corona to 16.00 (0.55); cymatium to 16.07 (0.60); their attic to 17.32, drops
-at t ±1.05 under the great round window, an acanthus at its front corners (t ±4.98).
+15.28–15.72, 0.42 out; bed to 15.75 (0.45); corona to 16.00 (0.55); cymatium to 16.07 (0.60); their attic to 17.32, the
+great round window's dormer on it. Over each of their piers a pedestal (t 4.32–5.55) from the cornice's break to 17.12,
+capped to 17.32, its front 12 cm in from the cornice's, panelled on its front and outer side, an acanthus on it.
 
 Attic, 0.45 thick, its face 5 cm in: base 14.40–14.62 (to 3 cm out), plinth to 14.70, its cap to 14.80 (flush), body to
 15.40, rail to 15.53, cap to 15.63 (3 cm out). Sunk panels 14.90–15.32 between pedestals and gables.
 Balustrades, on the long sides' middles: u 1.68–5.47 and 6.13–9.65 either side (14 and 13 balusters, 0.265–0.27 apart),
-balusters 14.80–15.40; pedestals between them u 1.05–1.68 and 5.47–6.13 (their dies 3 cm proud, panelled).
-Raised pedestals, 14.80–15.90, capped to 16.00, panelled, an acanthus (0.85 high) on each: at the pavilions' inner ends
-(u ±9.91–11.05) and the corners (1.60 along the side, 1.45 along the end).
-Gablets, on the long sides at u 0 and ±13.68, their faces flush with the wall's: shoulders t ±1.27 from the attic (15.63) to
+balusters 14.80–15.40; pedestals between them u 1.27–1.68 and 5.47–6.13 (their dies 3 cm proud, panelled).
+Raised pedestals, from the cornice (14.40) to 15.90, capped to 16.00, panelled, an acanthus (0.85 high) on each, centred on
+their piers at the piers' faces (5 cm in), 0.1 in from their sides: at the pavilions' inner ends (u ±9.765–10.995) and the
+corners (1.28 along the side, 1.28 along the end).
+Gablets, on the long sides at u 0 and ±13.68, their faces flush with the wall's, flat from the attic's base (14.62) up (the
+attic's plinth, body, rail and cap broken round them, as the user asked: its cap had run across them): shoulders t ±1.27 to
 16.04 under ledges (to t ±1.35, 16.02–16.16); an arch r 1.07 springing at 16.16 (its top 17.23); a round window r 0.34 at
-16.20, its glass 20 cm behind the face, a frame moulded round it (0.16 broad and a bead); the face within the archivolt
-sunk 12 cm, a sill 3 cm high left under it; scrolls r 0.14 at t ±1.23, 15.78. Under each on the attic an oval (0.36 by
-0.38 at 15.08) between drops at t ±0.80. Behind each a dormer, barrel-roofed (r 1.02), back to where the roof reaches 17.23.
-End attic: drops at t ±0.88 from each end gable's axis, 14.76–15.60.
+16.20, its glass 20 cm behind the face, a half ring and a wreath round it; the face within the frame (13 cm broad) sunk
+12 cm from the foot up, a sill 3 cm high left under it, the cartouche on it; scrolls r 0.14 at t ±1.23, 15.78. Behind each
+a dormer, barrel-roofed (r 1.02), back to where the roof reaches 17.23.
 
 Roof: eaves at the attic's inner face at 14.62 (under the balustrades' plinth, so the balusters show tin or sky behind
 them); ridge 19.60. Chimneys on the ridge at u 2.66, −5.08, −9.67, −12.60 (0.73, 0.86, 0.64, 0.66 broad, 0.90 deep),
 0.72 over the ridge as drawn, a band and a cap. Skylights on both slopes, 12 cm curbs: u 6.26–6.92 and −7.73 to −6.92
 a third of the way up the slope, u −2.42 to −1.46 two thirds up.
 
-Panels: between the upper windows (7.70–12.60 on the long sides, 7.65–12.73 at the ends) and on the piers (the long sides'
-corner piers 0.585–1.345 back from the end piers' fronts, the pavilions' inner pilasters u 10.04–10.72, the ends' corner
-piers t 12.75–13.21, the middle bays' t 4.53–4.95; each on its pier's face), up- and downstairs (3.30–5.70).
+Panels: between the upper windows (7.70–12.60 on the long sides, 7.65–12.73 at the ends) and on the piers (every one 0.68
+broad, in its pier's middle, on its face: drawn 0.42 to 0.76 as the piers' breadths were), up- and downstairs (3.30–5.70).
 Downpipes: beside the end sections' inner piers (u ±9.25, 0.30 out, clear of the plinth and the piers' string course), 0.12
 round, a hopper at 12.95–13.20.
 
@@ -190,8 +203,7 @@ stone, never in a face's plane (2 mm off it at least).
 | portal pediments | a flower on the tympanum's round; a palmette on the apex (the end bays'); half palmettes off the feet | apex palmette 0.44 × 0.42 |
 | string course's frieze (6.23–6.9) | a running scroll wherever it runs clear | 0.5 high, a wave every 0.75 |
 | long sides' lower windows | either side of the round in the frieze a scroll and two leaves; a flower on the round; a palmette on the hood's crown, a half one at either end | palmette 0.5 × 0.32 |
-| gables' cartouches | a volute on each scroll at their feet; a leaf hanging under them; the drops hung on their faces | as drawn, in front of the cartouche |
-| gablets' cartouches | a garland of leaves between two scrolled consoles, a leaf and a flower at its middle; volutes on the shoulders' scrolls | consoles at ±0.72, 14.92–15.42; garland's lowest 14.96 |
+| gablets' and gables' dormers' cartouches | a garland of leaves between two scrolled consoles, a leaf and a flower at its middle; volutes on the shoulders' scrolls | consoles at ±0.72, 14.92–15.42; garland's lowest 14.96 (the middle gables' 1.15 times, at 16.42) |
 | pedestals | an acanthus in the round: four tall leaves and four short ones curling out round a bud | 0.7 high |
 
 ## Where the drawings disagree, and what is followed
@@ -205,5 +217,5 @@ stone, never in a face's plane (2 mm off it at least).
    on the higher ridge.
 4. **The plinth**: 1.39 m at the front, 1.64 m on the side. The side's, the user's choice (2026-12-17), with six steps up to it.
 5. **The lower windows**: sills 3.09 m on the long sides, 2.70 m at the back (in the portals' surrounds). Each as drawn.
-6. **No plan was drawn**: the middle bays' projections come from the side view's outline; everything else's depth (the
-   piers, the porches, the steps' cheeks, the plinth) from the Meshy model, as the user asked (2026-12-17): see The depths.
+6. **No plan was drawn**: every depth (the middle bays' projections, the piers, the porches, the steps' cheeks, the plinth)
+   is the Meshy model's, as the user asked (2026-12-17): see The depths. The side view's outline had the middle bays shallower.
