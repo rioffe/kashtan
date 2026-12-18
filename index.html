@@ -9547,41 +9547,155 @@ float anN3(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f)
         if (hk > 0.2) for (const a2 of [-0.55, 0, 0.55]) put(f, lf(0, 0.01, Math.PI / 2 + a2, (a2 ? 0.7 : 0.85) * hk, 0.32 * w, 0.025, 2, 0.35, 0.02), t, y(hs), D + 0.23);
         else put(f, flower(0, hk / 2, 0.4 * hk, 6, 0.02), t, y(hs), D + 0.23); }
       if (hb > hc) f.box(T, t - a - 0.06, t + a + 0.06, y(hc), y(hb), dw, D + 0.24); };
-    // a portal's surround, or such a window's (the back's lower ones): pilasters either side, pc from its middle, pw broad, on pedestals from
-    // the landing; between them over the arch the spandrels, filled to the blocks' tops (hb); an archivolt av broad round the arch and down
-    // the jambs to the opening's foot, an impost at its springing, the keystone; the string course's frieze broken over it (and its ledge, if
-    // `ledge`). A porch, if p: all of it p out of the wall on a body of stone as broad as its pedestals' bases, the arch a passage through
-    // it to the doors; a podium under it of the steps' stone, from the plinth's face; over it the string course's ledge broken forward
-    // (when that is not broken over it already), the pediment backed
-    const surround = (f, dw, o, pc, pw, hp, hs, hc, hb, av, ledge, p = 0) => { const ys = y(o.h1) - o.w / 2, pi = pc - pw / 2, e = pc + pw / 2 + 0.04, D = dw + p;
-      if (p > 0){ const X = pc + pw / 2 + 0.08;
-        f.ext(T, shp([[o.t - X, y(HP)], ...outl(o), [o.t + X, y(HP)], [o.t + X, y(hb)], [o.t - X, y(hb)]]), 0, 0, dw, p, 12);
-        f.box(ST, o.t - X, o.t + X, 0, y(HP), dw + 0.2, D);
-        if (!ledge) f.box(T, o.t - X - 0.06, o.t + X + 0.06, y(6.9), y(7.08), dw + 0.3, D + 0.3); }
-      for (const sd of [-1, 1]) pilaster(f, D, o.t + sd * pc, pw, HP, hp, hs, hc, hb);
-      f.ext(T, shp([[o.t - pi, ys], ...archPts(o.w, ys, 0.5, av).map(([a, b]) => [o.t + a, b]), [o.t + pi, ys], [o.t + pi, y(hb)], [o.t - pi, y(hb)]]), 0, 0, D, 0.1);
+    // an acanthus: eight leaves round a bud, four tall and four short between them, each rising from its foot and curling out and over at
+    // its tip (a from the upright at its foot, a1 at its tip), its edge in lobes, its blade cupped; on a little plinth; 0.7 high (times sc).
+    // The attic's pedestals'
+    const aLeaf = (L, w, a0, a1, r0) => { const N = 14, sp = [[r0, 0]]; for (let i = 1; i <= N; i++){ const a = a0 + (a1 - a0) * ((i - 0.5) / N) ** 2; sp.push([sp[i - 1][0] + L / N * Math.sin(a), sp[i - 1][1] + L / N * Math.cos(a)]); }
+      return grid(4, N, (p, s) => { const [r, yy] = sp[Math.round(s * N)], a = a0 + (a1 - a0) * s * s, u = 2 * p - 1, hw = 0.5 * w * Math.pow(Math.sin(Math.PI * (0.15 + 0.85 * s)), 0.6) * (1 - 0.3 * Math.sqrt(Math.abs(Math.sin(3 * Math.PI * s)))), cup = 0.25 * hw * (1 - u * u);
+        return [u * hw, yy - cup * Math.sin(a), r + cup * Math.cos(a)]; }); };
+    const budG = new THREE.LatheGeometry([[0, 0], [0.07, 0.03], [0.1, 0.12], [0.09, 0.25], [0.06, 0.34], [0.02, 0.4], [0, 0.42]].map(([a, b]) => V2(a, b)), 10);
+    const acanthus = (f, t, h, d, sc = 1) => { f.box(T, t - 0.2 * sc, t + 0.2 * sc, y(h), y(h + 0.06 * sc), d - 0.2 * sc, d + 0.2 * sc, true, false);
+      for (let k = 0; k < 4; k++){ f.geo(T, aLeaf(0.78, 0.34, 0.12, 1.9, 0.05).scale(sc, sc, sc).rotateY(k * Math.PI / 2), t, y(h + 0.06 * sc), d); f.geo(T, aLeaf(0.48, 0.25, 0.3, 2.0, 0.06).scale(sc, sc, sc).rotateY((k + 0.5) * Math.PI / 2), t, y(h + 0.06 * sc), d); }
+      f.geo(T, budG.clone().scale(sc, sc, sc), t, y(h + 0.2 * sc), d); };
+    // ---- the acroteria, after the user's drawings of them: the apex's (a pointed finial, a palmette in it over a mask, two scrolls at its
+    // foot, a scroll curling up either side; on a moulded plinth) and the corners' (an S-scroll: a tall acanthus leaf, its tip curled
+    // over, its inner edge a foliate crest, rising from a scroll that runs in along the plinth to a small curl). Each built once in its
+    // own units (the apex's: its finial's breadth; the corner's: its height), x inward, y up, z out of its middle plane; set by acroSet
+    // a tube along a path of [x, y], its section a rounded oblong HW[i] across and HD[i] deep either side of z = 0 at the path's i-th point
+    const tube = (path, HW, HD, n = 10) => { const N = path.length - 1;
+      return grid(n, N, (a, b) => { const j = Math.round(b * N), p = path[j], q = path[Math.min(j + 1, N)], o = path[Math.max(j - 1, 0)], l = Math.hypot(q[0] - o[0], q[1] - o[1]) || 1;
+        const tx = (q[0] - o[0]) / l, ty = (q[1] - o[1]) / l, ph = TAU * a, c = Math.cos(ph), sn = Math.sin(ph), cc = Math.sign(c) * Math.pow(Math.abs(c), 0.6), ss = Math.sign(sn) * Math.pow(Math.abs(sn), 0.6);
+        return [p[0] - ty * HW[j] * cc, p[1] + tx * HW[j] * cc, HD[j] * ss]; }); };
+    const bez = (p0, p1, p2, p3, n) => Array.from({ length: n + 1 }, (_, i) => { const t = i / n, u = 1 - t; return [0, 1].map(k => u * u * u * p0[k] + 3 * u * u * t * p1[k] + 3 * u * t * t * p2[k] + t * t * t * p3[k]); });
+    // an outline (and holes) extruded `depth` from z0, its edges rounded (bt deep, bs broad)
+    const exG = (pts, holes, depth, z0, bt, bs, segs = 1) => { const sh = shp(pts); for (const h of holes) sh.holes.push(new THREE.Path(h.map(([a, b]) => V2(a, b))));
+      return new THREE.ExtrudeGeometry(sh, { depth, bevelEnabled: bt > 0, bevelThickness: bt, bevelSize: bs, bevelSegments: segs, curveSegments: 4 }).translate(0, 0, z0); };
+    // a leaf standing free: its foot at (x0, y0), pointing at angle ang, L long, W broad, its edge in n lobes a side cut in by c, th thick
+    const leafS = (x0, y0, ang, L, W, n, c, th, z0) => { const N = 4 * n + 4, side = [];
+      for (let i = 0; i <= N; i++){ const t = i / N, env = Math.pow(Math.sin(Math.PI * (0.1 + 0.9 * t)), 0.7), lob = 1 - c * Math.sqrt(Math.abs(Math.sin(Math.PI * n * t))); side.push([0.5 * W * env * lob, t * L]); }
+      const pts = [...side, ...side.slice(0, -1).reverse().map(([x, l]) => [-x, l])], dx = Math.cos(ang), dy = Math.sin(ang);
+      return exG(pts.map(([x, l]) => [x0 + x * dy + l * dx, y0 - x * dx + l * dy]), [], th, z0 - th / 2, 0.01, 0.008); };
+    // a piece mirrored, x to -x, its triangles turned back the right way round (so its fronts face out, and are shaded so)
+    const flipX = (g) => { g.scale(-1, 1, 1);
+      if (g.index){ const ix = g.index.array; for (let i = 0; i < ix.length; i += 3){ const t = ix[i + 1]; ix[i + 1] = ix[i + 2]; ix[i + 2] = t; } }
+      else for (const nm in g.attributes){ const at = g.attributes[nm], A = at.array, k = at.itemSize; for (let i = 0; i < at.count; i += 3) for (let c = 0; c < k; c++){ const t = A[(i + 1) * k + c]; A[(i + 1) * k + c] = A[(i + 2) * k + c]; A[(i + 2) * k + c] = t; } }
+      return g; };
+    // the apex's, its finial 1 broad: the finial a lancet (0.46 up to its springing, 1.37 to its point, its sides drawn in under the
+    // springing to 0.82 broad at its foot), framed by a raised rim and a bead inside it, a palmette of nine lobes in its field fitted
+    // to it, a heart at their foot, under it a mask and a beaded stem, two scrolls from the mask curling out and down either side over
+    // the rim; beside it either side a scroll standing free, an S: a curl at the finial's flank 0.55 up, a band from it sweeping down and
+    // out to a curl on the plinth, 1.03 out; a leaf under it
+    const acroA = (() => { let G = null; return () => G || (G = (() => { const out = [], R = [];
+      const lanc = (e) => { const c = 0.578, Rr = 1.078 - e, yS = 0.46, rt = [];
+        for (let i = 0; i <= 6; i++){ const q = 1 - i / 6; rt.push([(0.5 - e) - 0.09 * q * q, yS - (yS - e) * q]); }
+        const aT = Math.acos(c / Rr); for (let i = 1; i <= 14; i++){ const a = aT * i / 14; rt.push([i === 14 ? 0 : -c + Rr * Math.cos(a), yS + Rr * Math.sin(a)]); }
+        return [...rt, ...rt.slice(0, -1).reverse().map(([x, yy]) => [-x, yy])]; };
+      out.push(exG(lanc(0), [], 0.18, -0.15, 0.015, 0.015), exG(lanc(0), [lanc(0.09)], 0.06, 0.035, 0.012, 0.01), exG(lanc(0.105), [lanc(0.125)], 0.025, 0.035, 0.006, 0.005));
+      // (the palmette: each lobe as long as its way to the field's edge lets it)
+      const F = lanc(0.135), inF = (x, yy) => { let c = false; for (let i = 0, j = F.length - 1; i < F.length; j = i++){ const [xi, yi] = F[i], [xj, yj] = F[j]; if ((yi > yy) !== (yj > yy) && x < (xj - xi) * (yy - yi) / (yj - yi) + xi) c = !c; } return c; };
+      for (let i = 0; i < 9; i++){ const ph = (-80 + 20 * i) * Math.PI / 180, dx = Math.sin(ph), dy = Math.cos(ph); let r = 0.1;
+        while (r < 1 && inF(dx * (r + 0.005), 0.5 + dy * (r + 0.005))) r += 0.005;
+        const rt = r - 0.03, W = Math.min(0.068, 0.16 * (rt - 0.04)), lc = rt - W, rot = (q) => q.map(([x, l]) => [x * dy + l * dx, 0.5 - x * dx + l * dy]);
+        const petal = (W, r0) => { const pts = []; for (let k = 0; k <= 8; k++) pts.push([W * Math.pow(k / 8, 0.6), r0 + (lc - r0) * k / 8]);
+          for (let k = 1; k < 12; k++){ const a = Math.PI * k / 12; pts.push([W * Math.cos(a), lc + W * Math.sin(a)]); }
+          for (let k = 8; k >= 1; k--) pts.push([-W * Math.pow(k / 8, 0.6), r0 + (lc - r0) * k / 8]); return rot(pts); };
+        const pO = petal(W, 0.075), pI = petal(W - 0.022, 0.11);   // (each lobe a rim round a sunk middle, as drawn)
+        out.push(exG(pO, [pI], 0.045, 0.04, 0.01, 0.007, 2), exG(pI, [], 0.02, 0.04, 0.006, 0.004)); }
+      const dome = (rx, ry, rz) => new THREE.SphereGeometry(1, 16, 8, 0, TAU, 0, Math.PI / 2).rotateX(Math.PI / 2).scale(rx, ry, rz);
+      out.push(dome(0.085, 0.075, 0.05).translate(0, 0.5, 0.045), dome(0.058, 0.07, 0.06).translate(0, 0.405, 0.045));
+      for (const yy of [0.31, 0.235, 0.16, 0.085, 0.02]) out.push(new THREE.SphereGeometry(0.034, 12, 8).scale(1, 0.9, 0.8).translate(0, yy, 0.06));
+      { const cx = 0.19, cy = 0.245, p = [[0, 0.37], ...spiral(cx, cy, cx + 0.19 * Math.cos(2.62), cy + 0.19 * Math.sin(2.62), 1.75, 0.3, -1, 44)];
+        const HW = p.map(([x, yy], i) => i ? 0.005 + 0.28 * Math.hypot(x - cx, yy - cy) : 0.03);
+        R.push(tube(p, HW, HW.map(h => 0.8 * h + 0.01)).translate(0, 0, 0.09), new THREE.SphereGeometry(0.035, 12, 8).scale(1, 1, 0.8).translate(cx, cy, 0.1)); }
+      { const C1 = [0.63, 0.55], r1 = 0.105, C2 = [1.03, 0.12], r2 = 0.11, P1 = [C1[0] + r1, C1[1]], P2 = [C2[0], C2[1] + r2];
+        const a = spiral(C1[0], C1[1], P1[0], P1[1], 1.25, 0.35, 1, 30).reverse(), b = bez(P1, [P1[0], P1[1] - 0.15], [P2[0] - 0.17, P2[1]], P2, 16), c = spiral(C2[0], C2[1], P2[0], P2[1], 1.25, 0.35, -1, 30);
+        const p = [...a, ...b.slice(1), ...c.slice(1)], na = a.length, nb = b.length - 1;
+        const HW = p.map(([x, yy], i) => { if (i < na) return 0.45 * Math.hypot(x - C1[0], yy - C1[1]); if (i < na + nb){ const t = (i - na + 1) / nb; return 0.45 * (r1 + (r2 - r1) * t) + 0.03 * Math.sin(Math.PI * t); } return 0.45 * Math.hypot(x - C2[0], yy - C2[1]); });
+        R.push(tube(p, HW, HW.map(h => 0.9 * h + 0.015), 12));
+        for (const [C, r] of [[C1, r1], [C2, r2]]) R.push(new THREE.CylinderGeometry(1.2 * r, 1.2 * r, 0.04, 24).rotateX(Math.PI / 2).translate(C[0], C[1], -0.025), new THREE.SphereGeometry(0.032, 12, 8).scale(1, 1, 0.9).translate(C[0], C[1], 0.004));
+        R.push(leafS(0.56, 0, 1.45, 0.32, 0.2, 2, 0.42, 0.07, 0), lf(0.56, 0.01, 1.45, 0.31, 0.17, 0.045, 2, 0.42, 0.02).translate(0, 0, 0.047)); }
+      return [...out, ...R, ...R.map(g => flipX(g.clone()))]; })()); })();
+    // the corner's, 1 high, 1.2 broad, its outer edge at x 0: the tall leaf from the outer half of its foot, its outer edge rolled and its
+    // tip curled out over it, its blade hollow, a rib up it, its inner edge in overlapping lobes down to a crest 0.37-0.64 up; at its inner foot a
+    // scroll 0.13 round, from which a band runs in along the plinth to a curl 0.085 round at its inner end; leaves on the band and the foot
+    const acroC = (() => { let G = null; return () => G || (G = (() => { const out = [];
+      const O = [[0, 0], [-0.01, 0.15], [-0.012, 0.4], [-0.002, 0.62], [-0.016, 0.8], [-0.045, 0.9], [-0.066, 0.955], [-0.06, 0.985], [-0.03, 1], [0.025, 1], [0.058, 0.985], [0.09, 0.96], [0.14, 0.93], [0.175, 0.945], [0.206, 0.94], [0.255, 0.915], [0.305, 0.857], [0.354, 0.78], [0.387, 0.7], [0.42, 0.635],
+        [0.45, 0.64], [0.49, 0.62], [0.505, 0.585], [0.49, 0.565], [0.515, 0.53], [0.525, 0.49], [0.505, 0.465], [0.515, 0.43], [0.5, 0.39], [0.475, 0.37], [0.49, 0.33], [0.5, 0.295],
+        [0.58, 0.28], [0.716, 0.247], [0.83, 0.198], [0.93, 0.16], [0.99, 0.168]];
+      for (let i = 0; i <= 8; i++){ const a = Math.PI * 0.6 - Math.PI * 1.1 * i / 8; O.push([1.046 + 0.085 * Math.cos(a), 0.09 + 0.085 * Math.sin(a)]); }
+      O.push([1, 0]);
+      const zf = 0.15; out.push(exG(O, [], 0.22, -0.11, 0.04, 0.03, 3));
+      { const Ct = [1.046, 0.09], rt = 0.058, Cb = [0.4, 0.13], rb = 0.1, Pt = [Ct[0], Ct[1] + rt], Pb = [Cb[0], Cb[1] + rb];
+        const a = spiral(Ct[0], Ct[1], Pt[0], Pt[1], 1.2, 0.35, -1, 28).reverse(), b = bez(Pt, [Pt[0] - 0.2, Pt[1]], [Pb[0] + 0.22, Pb[1]], Pb, 16), c = spiral(Cb[0], Cb[1], Pb[0], Pb[1], 1.4, 0.3, 1, 36);
+        const p = [...a, ...b.slice(1), ...c.slice(1)], na = a.length, nb = b.length - 1;
+        const HW = p.map(([x, yy], i) => { if (i < na) return 0.45 * Math.hypot(x - Ct[0], yy - Ct[1]); if (i < na + nb){ const t = (i - na + 1) / nb; return 0.45 * (rt + (rb - rt) * t) + 0.015 * Math.sin(Math.PI * t); } return 0.45 * Math.hypot(x - Cb[0], yy - Cb[1]); });
+        out.push(tube(p, HW, HW.map(h => 0.9 * h + 0.01), 12).translate(0, 0, zf), new THREE.SphereGeometry(0.022, 10, 6).translate(Ct[0], Ct[1], zf + 0.012), new THREE.SphereGeometry(0.03, 12, 8).translate(Cb[0], Cb[1], zf + 0.012)); }
+      { const p = new THREE.CatmullRomCurve3([[0.07, 0.02], [0.055, 0.2], [0.05, 0.45], [0.055, 0.64], [0.04, 0.8], [0.012, 0.88], [-0.018, 0.935], [-0.03, 0.968], [-0.012, 0.986], [0.02, 0.985], [0.045, 0.965]].map(([a, b]) => new THREE.Vector3(a, b, 0))).getPoints(40).map(v => [v.x, v.y]);
+        const HW = p.map((_, i) => 0.022 + 0.036 * Math.sin(Math.PI * (0.2 + 0.75 * i / (p.length - 1))));
+        out.push(tube(p, HW, HW.map(h => h + 0.015)).translate(0, 0, zf)); }
+      // (the blade a hollow between the rolled edge and the lobes, a rib up it; the lobes overlapping down the inner edge, each a little
+      // further out than the one over it, their tips lifted; leaves along the band and at the foot)
+      { const p = new THREE.CatmullRomCurve3([[0.15, 0.06], [0.14, 0.3], [0.125, 0.55], [0.095, 0.75], [0.055, 0.88]].map(([a, b]) => new THREE.Vector3(a, b, 0))).getPoints(20).map(v => [v.x, v.y]);
+        out.push(tube(p, p.map(() => 0.013), p.map(() => 0.016), 6).translate(0, 0, zf)); }
+      const curl = (x0, y0, k) => ([x, yy, z]) => { const dx = x - x0, dy = yy - y0, a = k * Math.hypot(dx, dy), c = Math.cos(a), sn = Math.sin(a); return [x0 + dx * c - dy * sn, y0 + dx * sn + dy * c, z]; };   // (a leaf bent up as it goes)
+      [[0.13, 0.7, 1.15, 0.25, 0.15], [0.18, 0.53, 1.0, 0.31, 0.16], [0.24, 0.38, 0.85, 0.31, 0.17], [0.3, 0.26, 0.62, 0.29, 0.17]].forEach(([x0, y0, a, L, W], k) => out.push(lf(x0, y0, a, L, W, 0.075, 2, 0.32, 0.05, 1, curl(x0, y0, 1.3)).translate(0, 0, zf + 0.002 + 0.014 * k)));
+      [lf(0.5, 0.08, -0.12, 0.42, 0.2, 0.07, 3, 0.38, 0.02, 1, curl(0.5, 0.08, 0.6)), lf(0.64, 0.16, 0.12, 0.26, 0.11, 0.045, 2, 0.3, 0.015, 1, curl(0.64, 0.16, 0.8)), lf(0.03, 0.01, 0.9, 0.18, 0.11, 0.04, 2, 0.35, 0)].forEach((g, k) => out.push(g.translate(0, 0, zf + 0.002 + 0.014 * k)));
+      return out; })()); })();
+    // set an acroterion's pieces on a face: its origin at t, h up, its middle plane at d, sc its scale, m -1 mirrored
+    const acroSet = (f, gs, t, h, d, sc, m = 1) => { for (const g of gs){ const q = g.clone().scale(sc, sc, sc); if (m < 0) flipX(q);
+      const uv = q.attributes.uv; if (uv) for (let k = 0; k < uv.array.length; k++) uv.array[k] *= sc; f.geo(T, q, t, y(h), d); } };
+    // a portal's surround, or such a window's (the back's lower ones), after the drawings, all six one design (the user's: the great
+    // portal's, as the front drawing has it), its ornaments scaled by the opening's breadth (s, the great portal's 1): pilasters either
+    // side, pc from its middle, pw broad, on pedestals from the landing, capitals to hc; over each, by tiers ([the block's top, the
+    // cornice's top], from the capital up), a block with a sunk panel and a cornice, the first the string course's ledge broken round it;
+    // on the top one a plinth and the corner's acroterion (above). No cornice across between them: from the top cornices' inner ends a
+    // raking cornice rises at 1 in 2 to a flat top 0.52 s either side of the axis, the apex's acroterion on a plinth there; under it, down to the arch, one field, tympanum and spandrels alike, carved: a running scroll round the
+    // arch, two big scrolls along it and a rosette at its end either side, a round boss over its crown in a double frame. The arch: an archivolt av broad round it and down the jambs to the opening's foot, bay leaves up it, an impost at
+    // its springing, the keystone, a moulding round it outside. A porch, if p: all of it p out of the wall on a body of stone as broad as
+    // its pedestals' bases, up under the raking cornice, the arch a passage through it to the doors; a podium under it of the steps'
+    // stone, from the plinth's face. The string course's frieze and ledge broken over it
+    const surround = (f, dw, o, pc, pw, hp, hs, hc, tiers, av, p = 0) => { const ys = y(o.h1) - o.w / 2, a = pw / 2, pi = pc - a, e = pc + a + 0.04, D = dw + p, s = o.w / 3.2, ft = 0.52 * s;
+      const HK = tiers[tiers.length - 1][1], tf = pi - 0.2, k = 0.5, ev = 0.26, top = HK + k * (tf - ft), X = pc + a + 0.08, B0 = p > 0 ? dw : D;
+      const rake = (g, w) => { const q = [[w, HK - g - k * (w - tf)], [ft, top - g]]; if (ft) q.push([-ft, top - g]); q.push([-w, HK - g - k * (w - tf)]); return q.map(([t, h]) => [o.t + t, y(h)]); };   // (the rake's top line, g under it, from right to left, its feet at ±w)
+      if (p > 0){ f.ext(T, shp([[o.t - X, y(HP)], ...outl(o), [o.t + X, y(HP)], [o.t + X, y(HK - 0.04)], ...rake(0.04, tf), [o.t - X, y(HK - 0.04)]]), 0, 0, dw, p, 12);
+        f.box(ST, o.t - X, o.t + X, 0, y(HP), dw + 0.2, D); }
+      for (const sd of [-1, 1]){ const c = o.t + sd * pc; pilaster(f, D, c, pw, HP, hp, hs, hc, 0);
+        let h0 = hc; for (const [hb, hk] of tiers){
+          f.box(T, c - a - 0.06, c + a + 0.06, y(h0), y(hb - 0.08), dw, D + 0.24); panelB(f, c - a + 0.08, c + a - 0.08, y(h0 + 0.14), y(hb - 0.22), D + 0.24, 0.05, 0.025);
+          f.box(T, c - a - 0.1, c + a + 0.1, y(hb - 0.08), y(hb), dw, D + 0.3); f.box(T, c - a - 0.2, c + a + 0.2, y(hb), y(hk - 0.05), dw, D + 0.42); f.box(T, c - a - 0.24, c + a + 0.24, y(hk - 0.05), y(hk), dw, D + 0.46); h0 = hk; }
+        // (on it a plinth, as broad as the corner's acroterion over it and 4 cm more either side, the acroterion's middle over the pilaster's)
+        const Hc = 0.68 * s, hq = 0.6 * Hc + 0.04; f.box(T, c - hq, c + hq, y(HK), y(HK + 0.06), dw, D + 0.34);
+        acroSet(f, acroC(), c + sd * 0.535 * Hc, HK + 0.06, D + 0.17, Hc, -sd); }
+      // (the raking cornice: a fascia, a crown over it standing further out, their feet 1 and 2 cm into the top cornices)
+      f.ext(T, shp([...rake(0.01, tf + 0.02), ...rake(ev, tf + 0.02).reverse()]), 0, 0, B0, D + 0.3 - B0);
+      f.ext(T, shp([...rake(0, tf + 0.01), ...rake(0.09, tf + 0.01).reverse()]), 0, 0, B0 + 0.03, D + 0.37 - B0 - 0.03);
+      // (the apex's acroterion, its finial 0.42 s broad, on a plinth on the flat top: a body as broad as the flat top, 3 cm into the crown
+      // and 0.2 of the finial's breadth over it, a cap on that stepped in)
+      { const w = 0.42 * s, P = 1.29 * w;
+        f.box(T, o.t - P, o.t + P, y(top - 0.03), y(top + 0.2 * w), B0, D + 0.33); f.box(T, o.t - P + 0.07 * w, o.t + P - 0.07 * w, y(top + 0.2 * w), y(top + 0.275 * w), B0, D + 0.31);
+        acroSet(f, acroA(), o.t, top + 0.275 * w, D + 0.2, w); }
+      // (the field)
+      f.ext(T, shp([[o.t - pc, ys], ...archPts(o.w, ys, 0.5, av).map(([q, h]) => [o.t + q, h]), [o.t + pc, ys], [o.t + pc, y(HK - 0.04)], ...rake(0.04, tf), [o.t - pc, y(HK - 0.04)]]), 0, 0, D, 0.1);
       f.ext(T, shp([...outl(o, av), ...outl(o).reverse()]), 0, 0, D, 0.16);
+      const Ra = o.w / 2 + av, Ro = Ra + 0.25;   // (the moulding round the arch: a roll 9 cm broad, 0.21 out (not the keystone's 0.22), a band outside it 0.17 out)
+      for (const [r0, r1, dp] of [[Ra - 0.01, Ra + 0.09, 0.19], [Ra + 0.08, Ro, 0.15]]){ const ring = new THREE.Shape(); ring.absarc(0, 0, r1, 0, Math.PI, false); ring.absarc(0, 0, r0, Math.PI, 0, true); f.ext(T, ring, o.t, ys, D + 0.02, dp, 32); }
       for (const sd of [-1, 1]) f.box(T, o.t + sd * o.w / 2, o.t + sd * (o.w / 2 + av + 0.04), ys - 0.14, ys, D, D + 0.2);
       kstone(f, o.t, o.h1 - 0.06, o.h1 + av + 0.06, 0.26, 0.36, D, 0.22);
-      // (carved: bay leaves up the archivolt from either springing to the keystone, by turns a little in and out; over it along the
-      // spandrels, where there is room for it, a running scroll, a flower over the keystone)
+      // (bay leaves up the archivolt from either springing to the keystone, by turns a little in and out)
       const ra = o.w / 2 + av / 2, n = Math.round((Math.PI / 2 * ra - 0.2) / 0.09), Ll = Math.min(0.22, 0.75 * av);
       for (const m of [-1, 1]) for (let i = 0; i < n; i++){ const th = Math.PI - (Math.PI / 2 - 0.2 / ra) * (i + 0.5) / n, z = (i % 2 ? 1 : -1) * 0.18 * av, r = ra + z;
         put(f, lf(r * Math.cos(th), r * Math.sin(th), th - Math.PI / 2 + (i % 2 ? -0.3 : 0.3), Ll, 0.45 * Ll, 0.022, 1, 0.3, 0, m), o.t, ys, D + 0.16); }
-      const Rx = o.w / 2 + av + 0.03, bw = Math.min(0.34, y(hb) - ys - Rx - 0.06);
-      if (bw > 0.25){ const Rm = Rx + bw / 2, Ro = Rx + bw, t1 = Math.asin(Math.min(1, (pi - 0.05) / Ro)), t0 = 0.22 / Rm;
-        for (const m of [-1, 1]) put(f, rinceau(Rm * (t1 - t0), 0.82 * bw, 0.018, m, bend(Rm, -m * Rm * (t0 + t1) / 2)), o.t, ys, D + 0.1);   // (m -1 mirrors before the bend: its offset turned too)
-        put(f, flower(0, Rm, 0.4 * bw, 8, 0.05), o.t, ys, D + 0.1); }
-      GAPS.push([f, dw, o.t - e, o.t + e, 'frieze']); if (ledge) GAPS.push([f, dw, o.t - e, o.t + e, 'ledge']); };
-    // a pediment on hb, its rake L either side of t, its apex at ha: its tympanum; the raking cornice over it e broad (square to it),
-    // standing dp out, its feet cut square 12 cm out past the tympanum's; a cartouche in it; an acroterion on its apex (if acro)
-    const pediment = (f, dw, t, hb, L, ha, e, dp, acro = true, back = 0) => { const A = y(ha), B0 = y(hb), k = (ha - hb) / L, eo = e * Math.hypot(1, k), x = L + 0.12, yx = B0 + eo - 0.12 * k;
-      if (back) f.ext(T, shp([[t - L, B0], [t + L, B0], [t, A]]), 0, 0, dw - back, back);   // (on a porch: its tympanum's stone back to the wall)
-      f.ext(T, shp([[t - L, B0], [t + L, B0], [t, A]]), 0, 0, dw, 0.1);
-      f.ext(T, shp([[t - x, B0], [t - x, yx], [t, A + eo], [t + x, yx], [t + x, B0], [t + L, B0], [t, A], [t - L, B0]]), 0, 0, dw, dp);
-      f.geo(T, new THREE.CylinderGeometry(0.2, 0.2, 0.08, 24).rotateX(Math.PI / 2), t, y(hb + (ha - hb) * 0.38), dw + 0.14); put(f, flower(0, 0, 0.16, 8, 0.035), t, y(hb + (ha - hb) * 0.38), dw + 0.18);
-      if (acro){ f.box(T, t - 0.14, t + 0.14, A - 0.05, A + 0.12, dw, dw + dp - 0.04); f.geo(T, palmG(0.44, 0.42, 0.07), t, A + 0.12, dw + dp / 2); }
-      for (const m of [-1, 1]) f.geo(T, palmG(0.36, 0.34, 0.06, true, m), t + m * (L + 0.02), yx - 0.02, dw + dp / 2); };
+      // (the field's carving)
+      const gp = y(top - ev) - ys - Ro, bw = Math.min(0.55 * s, gp - 0.1), Rm = Ro + 0.03 + bw / 2, hM = (ys + Ro + y(top - ev)) / 2 - ys, rr = 0.18 * s, ry = Math.min(0.22 * s, gp / 2 - 0.13), rx = ry;   // (gp: the field over the crown; the band and the boss, its frame 0.1 round it, sized to it)
+      const thR = Math.asin(Math.min(0.98, (pi - 0.2) / Rm)), th0 = (rx + 0.16) / Rm, th1 = thR - (rr + 0.03) / Rm;
+      for (const m of [-1, 1]){ put(f, rinceau(Rm * (th1 - th0), 0.82 * bw, 0.028, m, bend(Rm, -m * Rm * (th0 + th1) / 2)), o.t, ys, D + 0.1);
+        const rx_ = m * Rm * Math.sin(thR), ry_ = Rm * Math.cos(thR); f.geo(T, new THREE.CylinderGeometry(rr, rr, 0.05, 24).rotateX(Math.PI / 2), o.t + rx_, ys + ry_, D + 0.125); put(f, flower(rx_, ry_, 0.8 * rr, 8, 0.05), o.t, ys, D + 0.15);
+        for (const [q, R] of [[0.46, 0.2], [0.76, 0.23]]){ const th = q * thR; put(f, volute(Rm * Math.sin(th), Rm * Math.cos(th), R * s, Math.PI / 2, 1.25, -1, 0.036 * s, m), o.t, ys, D + 0.12); }
+      }
+      { const rim = new THREE.Shape(); rim.absellipse(0, 0, rx + 0.05, ry + 0.05, 0, TAU, false); const hole = new THREE.Path(); hole.absellipse(0, 0, rx, ry, 0, TAU, true); rim.holes.push(hole);
+        f.ext(T, rim, o.t, ys + hM, D + 0.1, 0.09, 28); { const r2 = new THREE.Shape(); r2.absellipse(0, 0, rx + 0.1, ry + 0.1, 0, TAU, false); const h2 = new THREE.Path(); h2.absellipse(0, 0, rx + 0.045, ry + 0.045, 0, TAU, true); r2.holes.push(h2); f.ext(T, r2, o.t, ys + hM, D + 0.1, 0.045, 28); } f.geo(T, new THREE.CylinderGeometry(1, 1, 0.04, 28).rotateX(Math.PI / 2).scale(rx, ry, 1), o.t, ys + hM, D + 0.12);
+        put(f, flower(0, 0, 0.75 * ry, 8, 0.09 * s), o.t, ys + hM, D + 0.14); }
+      GAPS.push([f, dw, o.t - e, o.t + e, 'frieze'], [f, dw, o.t - pc - a - 0.24, o.t + pc + a + 0.24, 'ledge']); };
     // a door's leaf, t0 to t1, from h0 to h1, its face at d: a panel low in it, a glazed one over that under a little pediment
     const leaf = (f, t0, t1, h0, h1, d) => { const c = (t0 + t1) / 2, a = (t1 - t0) / 2 - 0.15, g0 = h0 + 1.15, g1 = h1 - 0.95;
       f.box(WD, t0, t1, y(h0), y(h1), d - 0.08, d);
@@ -9616,21 +9730,23 @@ float anN3(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f)
     for (const [f, dm] of ends){ const front = f === fF, pp = front ? PP : 0, mp = front ? MP : 0;
       for (const sd of [-1, 1]){ const t = sd * 8.53, oE = { t, w: 2.56, h0: 8.95, h1: 12.2, rise: 0.4 };
         win(f, 0, oE, 3, 10.92, { sides: true }); frame(f, 0, oE, 1.68, 12.78, 0.14); kstone(f, t, 12.14, 12.78, 0.36, 0.48, 0, 0.2); crest(f, t, 12.68, 0.8, 0.52, 0, 0.26);
-        sillB(f, 0, t, 1.92, 8.95, 0.22, 0.78, 0.42, [1.29, 7.97, 8.6]);
+        sillB(f, 0, t, 1.92, 8.95, 0.22, 0.78, 0.42, [1.2, 8.13, 8.65]);   // (its apron as the back's lower windows' (the user's; drawn ±1.29, 7.97-8.6), clear of the acroterion under it)
         const oL = { t, w: 2.4, h0: front ? HP : 2.7, h1: 6.12 };
         if (front) portal(f, 0, oL, 5.0, 2, 5.12);
         else { win(f, 0, oL, 3, 4.55, { sides: true }); sillB(f, 0, t, 1.6, 2.7, 0.2, 0, 0, [1.2, 1.9, 2.42]); cellar(f, 0.2, { t, w: 1.16, h0: 0.14, h1: 0.96, rise: 0.2 }); }
-        surround(f, 0, oL, 1.9, 0.6, 3.13, 5.64, 6.02, 6.9, 0.35, false, pp); pediment(f, pp, t, 7.08, 1.75, 7.76, 0.17, 0.32, true, pp); }
+        surround(f, 0, oL, 1.9, 0.6, 3.13, 5.64, 6.02, [[6.9, 7.08]], 0.35, pp); }
       const oM = { t: 0, w: 3.76, h0: 9.02, h1: 13.81, rise: 0.42 };
       // (the middle bays' window: its middle lights higher than the outer ones, five rounds over them, all cusped)
       win(f, dm, oM, 4, 12.41, { ys: [11.97, 12.48, 12.48, 11.97], five: true, cusp: true }); frame(f, dm, oM, 2.23, 14.42, 0.16); kstone(f, 0, 13.75, 14.42, 0.4, 0.52, dm, 0.2); crest(f, 0, 14.32, 1.0, 0.62, dm, 0.28);
-      f.box(T, -2.45, 2.45, y(8.84), y(9.02), dm, dm + 0.22);
-      const oP = { t: 0, w: 3.2, h0: front ? HP : 2.7, h1: 6.85 };
+      // (its sill; at the back, as the user asked, brackets and an apron under it as the side bays' windows have, the apron as the lower
+      // window's under it)
+      if (front) f.box(T, -2.45, 2.45, y(8.84), y(9.02), dm, dm + 0.22); else sillB(f, dm, 0, 2.45, 9.02, 0.22, 0.78, 0.42, [1.6, 8.17, 8.69]);
+      const oP = { t: 0, w: 3.2, h0: front ? HP : 2.7, h1: front ? 6.85 : 6.45 };   // (the back's window lower than the portal, as the rear drawing has it, under a pediment as its side windows')
       if (front) portal(f, dm, oP, 4.95, 2, 5.07, 0.08);
-      else { win(f, dm, oP, 3, 4.75, { sides: true }); sillB(f, dm, 0, 2.0, 2.7, 0.2, 0, 0, [1.6, 1.9, 2.42]); cellar(f, dm + 0.2, { t: 0, w: 1.16, h0: 0.14, h1: 0.96, rise: 0.2 }); }
-      surround(f, dm, oP, 2.39, 0.6, 3.06, 5.73, 6.07, 7.2, 0.25, true, mp);
-      f.box(T, -2.78, 2.78, y(7.2), y(7.97), dm, dm + mp + 0.2); panelB(f, -2.3, 2.3, y(7.32), y(7.85), dm + mp + 0.2);
-      f.box(T, -3.0, 3.0, y(7.97), y(8.13), dm, dm + mp + 0.36); pediment(f, dm + mp, 0, 8.13, 2.0, 8.55, 0.17, 0.34, false, mp); }
+      else { win(f, dm, oP, 3, 4.35, { sides: true }); sillB(f, dm, 0, 2.0, 2.7, 0.2, 0, 0, [1.6, 1.9, 2.42]); cellar(f, dm + 0.2, { t: 0, w: 1.16, h0: 0.14, h1: 0.96, rise: 0.2 }); }
+      // (the great portal's pilasters two tiers high, as the front drawing has it; the back's window's one, as its side windows', the
+      // user's choice)
+      surround(f, dm, oP, 2.39, 0.6, 3.06, 5.73, 6.07, front ? [[6.9, 7.08], [7.85, 8.05]] : [[6.9, 7.08]], 0.25, mp); }
     // the long sides, seven bays (the pavilions' and five between them, set back): upstairs a window of two lights and a round over them, in
     // a frame, a keystone, a sill on brackets, an apron; downstairs one like it between pilasters, a round in the frieze over it, a
     // segmental hood over the string course; a cellar's window under it
@@ -9740,15 +9856,7 @@ float anN3(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f)
         pan(f, a + 0.2, b - 0.2, 16.22, 16.97, F); const g = FACES.find(q => Math.abs(q.nu - s * f.nv) < 1e-6 && Math.abs(q.nv + s * f.nu) < 1e-6), P0 = f.L(s > 0 ? b : a, dm - 0.05), P1 = f.L(s > 0 ? b : a, F), q0 = tOf(g, ...P0), q1 = tOf(g, ...P1);
         pan(g, Math.min(q0, q1) + 0.15, Math.max(q0, q1) - 0.15, 16.22, 16.97, dOf(g, ...P0));
         ACAN.push([f, (a + b) / 2, HMAT, (dm - 0.05 + F) / 2]); } }
-    // an acanthus: eight leaves round a bud, four tall and four short between them, each rising from its foot and curling out and over at
-    // its tip (a from the upright at its foot, a1 at its tip), its edge in lobes, its blade cupped; on a little plinth; 0.7 high
-    const aLeaf = (L, w, a0, a1, r0) => { const N = 14, sp = [[r0, 0]]; for (let i = 1; i <= N; i++){ const a = a0 + (a1 - a0) * ((i - 0.5) / N) ** 2; sp.push([sp[i - 1][0] + L / N * Math.sin(a), sp[i - 1][1] + L / N * Math.cos(a)]); }
-      return grid(4, N, (p, s) => { const [r, yy] = sp[Math.round(s * N)], a = a0 + (a1 - a0) * s * s, u = 2 * p - 1, hw = 0.5 * w * Math.pow(Math.sin(Math.PI * (0.15 + 0.85 * s)), 0.6) * (1 - 0.3 * Math.sqrt(Math.abs(Math.sin(3 * Math.PI * s)))), cup = 0.25 * hw * (1 - u * u);
-        return [u * hw, yy - cup * Math.sin(a), r + cup * Math.cos(a)]; }); };
-    const budG = new THREE.LatheGeometry([[0, 0], [0.07, 0.03], [0.1, 0.12], [0.09, 0.25], [0.06, 0.34], [0.02, 0.4], [0, 0.42]].map(([a, b]) => V2(a, b)), 10);
-    for (const [f, t, h, d] of ACAN){ f.box(T, t - 0.2, t + 0.2, y(h), y(h + 0.06), d - 0.2, d + 0.2, true, false);
-      for (let k = 0; k < 4; k++){ f.geo(T, aLeaf(0.78, 0.34, 0.12, 1.9, 0.05).rotateY(k * Math.PI / 2), t, y(h + 0.06), d); f.geo(T, aLeaf(0.48, 0.25, 0.3, 2.0, 0.06).rotateY((k + 0.5) * Math.PI / 2), t, y(h + 0.06), d); }
-      f.geo(T, budG.clone(), t, y(h + 0.2), d); }
+    for (const [f, t, h, d] of ACAN) acanthus(f, t, h, d);
     // the dormers' faces: the gablets', on the long sides over the pavilions' windows and the middle one, and, as the user asked, alike
     // and only larger, the gables' round windows'. Each (s its scale, 1 the gablets') from its foot (yb, on the attic's base, the attic's
     // bands broken round it; or on a plinth 0.22 high and 3 cm proud of it: pl) to its arch, flat, its frame's face at d, its body back to db:
@@ -9788,7 +9896,11 @@ float anN3(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f)
       for (const c of [UE + pe - PW / 2, UE - 7.5]) for (const [h0, h1] of [[7.7, 12.6], [3.3, 5.7]]) pan(f, ...T2([c - 0.34, c + 0.34]), h0, h1, PS); }   // (the piers' panels all 0.68 broad, in their middles)
     for (const [f, dm] of ends) for (const s of [-1, 1]){ const T2 = ([a, b]) => s > 0 ? [a, b] : [-b, -a], k = f === fF ? 0 : 1;
       for (const ab of [[(8.53 + 1.92 + VS + PS - PW) / 2 - 0.46, (8.53 + 1.92 + VS + PS - PW) / 2 + 0.46], [5.68, 6.6]]) pan(f, ...T2(ab), 7.65, 12.73, 0);   // (the outer one in the middle of the wall between the window's sill and the corner pier)
-      for (const [h0, h1] of [[7.65, 12.73], [3.3, 5.7]]) for (const [c, d] of [[VS + PS - PW / 2, PE[k]], [VM + WW - PW / 2, dm + PM[k]]]) pan(f, ...T2([c - 0.34, c + 0.34]), h0, h1, d, 0.05); }
+      for (const [h0, h1] of [[7.65, 12.73], [3.3, 5.7]]) for (const [c, d] of [[VS + PS - PW / 2, PE[k]], [VM + WW - PW / 2, dm + PM[k]]]) pan(f, ...T2([c - 0.34, c + 0.34]), h0, h1, d, 0.05);
+      // (one either side of the middle bay's window too, as the user asked, as the end bays' windows have: as broad, from as low to the
+      // window's frame's top; between the window's sill and the pier, a little out of their middle (3.335) to clear the great portal's top
+      // tier at the front (to ±2.93); front and back alike)
+      { const c = 3.45; pan(f, ...T2([c - 0.46, c + 0.46]), 7.65, 14.37, dm); } }
     // the downpipes, in the corners where the long sides' middles meet the pavilions: from a hopper under the cornice to a shoe at the foot
     // (the shoe's facets turned half a facet from the pipe's: parallel and 1.4 cm apart, the flicker scan took them for one plane, its
     // normals blurred by float32 so far from the world's middle)
@@ -9848,15 +9960,14 @@ float anN3(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f)
         dsc(f, T, k * 0.84, 21.8, 0.06, dmg, 0.06, 12); for (let q = 0; q < 4; q++) dsc(f, T, k * 0.84 + 0.1 * Math.cos(q * Math.PI / 2), 21.8 + 0.1 * Math.sin(q * Math.PI / 2), 0.055, dmg, 0.05, 12); } }
 
     // ---- the carving (stage 5), the rest of it, as the drawings have it: in the upper windows' spandrels a scroll and a leaf reaching in
-    // along the arch; in the panel under the great portals' pediments a running scroll either side of a flower; on the long sides' lower
+    // along the arch (the portals' and the back's lower windows' fields carved with their surrounds, above); on the long sides' lower
     // windows, either side of the round in the frieze a scroll and two leaves, a flower on the round, a palmette on the hood's crown and a
     // half one at either end of it; along the string course's frieze, wherever it runs clear of them all, a running scroll
     const spandrel = (f, t, x, h, s, d) => { for (const m of [-1, 1]) put(f, [...volute(x, 0, 0.11 * s, Math.PI, 1.2, 1, 0.022 * s, m), lf(x - 0.12 * s, 0.06 * s, Math.PI + 0.12, 0.42 * s, 0.2 * s, 0.03 * s, 3, 0.35, 0, m),
       lf(x - 0.1 * s, 0.02 * s, Math.PI + 0.55, 0.3 * s, 0.13 * s, 0.025 * s, 2, 0.35, 0, m), flower(x, 0.17 * s, 0.06 * s, 5, 0.025 * s, m)], t, y(h), d); };
     for (const [f, dm] of ends){ for (const sd of [-1, 1]) spandrel(f, sd * 8.53, 1.36, 12.5, 1, 0.08);
       spandrel(f, 0, 1.95, 14.1, 1.3, dm + 0.08);
-      const ma = dm + (f === fF ? MP : 0) + 0.2;   // (the middle portal's attic, on its porch in front)
-      put(f, flower(0, 0, 0.17, 8, 0.05), 0, y(7.585), ma); for (const m of [-1, 1]) put(f, rinceau(1.96, 0.34, 0.016, m, ([a, b, z]) => [a + m * 1.21, b, z]), 0, y(7.585), ma); }
+    }
     for (const f of sides) for (const u of [-13.68, -7.76, -3.88, 0, 3.88, 7.76, 13.68]){ const d = Math.abs(u) > UP ? 0 : VP - VS, t = f === fS ? u : -u;
       spandrel(f, t, 0.9, 12.33, 0.75, d + 0.08);
       for (const m of [-1, 1]) put(f, [...volute(0.48, 0, 0.12, Math.PI / 2, 1.2, -1, 0.02, m), lf(0.3, 0.12, Math.PI / 2 - 0.6, 0.2, 0.1, 0.025, 2, 0.35, 0, m), lf(0.3, -0.1, -0.5, 0.26, 0.1, 0.025, 2, 0.35, 0, m)], t, y(6.56), d + 0.16);
