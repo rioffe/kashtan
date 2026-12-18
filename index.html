@@ -15124,6 +15124,7 @@ addEventListener('keydown', e => {
   if (k === 'KeyO' && mode === 'window') toggleLamp();
   if (k === 'KeyF' && mode === 'window') toggleWindow();
   if (k === 'KeyY'){ const ks = Object.keys(WEATHERS); setWeather(ks[(ks.indexOf(weather) + 1) % ks.length]); }
+  if (k === 'KeyJ'){ if (e.shiftKey) synBack(); else synJump(); }   // (to the synagogue, and back: see synJump)
 });
 addEventListener('keyup', e => keys.delete(e.code));
 /* debug: the street lamps' brightness. [ and ] (or ?lamps, or ?lampb=1.5) bring up the panel in the lower right corner: the brightness
@@ -15267,6 +15268,33 @@ function upOnTheRoof(){ const E = tallHouse(); if (!E || !started || fadeEl.styl
 function downFromTheRoof(){ const E = body.roof;
   fadeThen(() => { const [lx] = toLocal(E, camera.position.x, camera.position.z), p = toWorld(E, clamp(lx, -E.w / 2 + 1, E.w / 2 - 1), E.d / 2 + 1.6); p.y = 1.6;
     resetBody(); place(p, yawTo(p, new V3((GATE_X0 + GATE_X1) / 2, 0, STABU_FRONT)), 0.05); caption('Back down the stairs, three steps at a time.', 3.5); }); }
+// J (not on the controls line: a shortcut, for looking at it): to the synagogue on foot from wherever I am, off the bike, up from the desk,
+// away from the window, down from the tree or a roof, out of its hall. Four places, J again while still within 3 m of the last going on to
+// the next: across the street from its middle doors (the far pavement), at its gate, on its steps before the middle doors (where three taps
+// take me in), at the far corner of the crossing before its south-east corner. Shift+J: back to where I was before the first (the window,
+// the tree or the grass under it by their own ways in). ?s=…&at=syn1 to syn4: begin at one
+const SJ = { i: -1, p: null, back: null };
+function synSpot(i){ const X = SYN.x1, C = SYN.cz;   // (its yard's front at x1, the street STREET wide to the house fronts across it)
+  if (i === 0) return [new V3(X + STREET - 1.6, 0, C), Math.PI / 2, 0.38, 'The synagogue, from across the street.'];
+  if (i === 1) return [new V3(X + WALK - 0.3, 0, C), Math.PI / 2, 0.3, 'At the synagogue\u2019s gate.'];   // (the pavement's edge before it)
+  if (i === 2) return [new V3(SYN.cx + 20.55, 0, C), Math.PI / 2, 0.06, 'On the synagogue\u2019s steps, before its middle doors.'];   // (where SYN.enter stands me)
+  const p = new V3(X + STREET - 1.7, 0, SYN.z0 - STREET + 1.7); return [p, yawTo(p, new V3(SYN.cx + 6, 0, C)), 0.2, 'The synagogue, from the far corner of the crossing.']; }
+function synOnFoot(){ if (ZENIT.up) ZENIT.lower(); if (BIKE.riding) BIKE.dismount(false);   // (the bike left where it stands)
+  if (desk.on){ desk.on = false; desk.f = null; camera.near = 0.1; camera.updateProjectionMatrix(); }
+  mode = 'walk'; resetBody(); }
+function synGo(i, now = false){ const go = () => { synOnFoot(); const [p, yaw, pitch, text] = synSpot(i); body.feet = surf(p.x, p.z); p.y = body.feet + 1.6;
+    place(p, yaw, pitch); SJ.i = i; SJ.p = p.clone(); if (!now) caption(text, 3.5); };
+  now ? go() : fadeThen(go); }
+function synJump(){ if (!started || fadeEl.style.opacity === '1' || SYN.busy) return;
+  const p = camera.position, here = SJ.p && mode === 'walk' && Math.hypot(p.x - SJ.p.x, p.z - SJ.p.z) < 3;
+  if (!here) SJ.back = { p: p.clone(), yaw: cam.yaw, pitch: cam.pitch, mode, feet: body.feet, roof: body.roof, riding: BIKE.riding };
+  synGo(here ? (SJ.i + 1) % 4 : 0); }
+function synBack(){ const B = SJ.back; if (!B || !started || fadeEl.style.opacity === '1' || SYN.busy) return;
+  SJ.back = SJ.p = null; SJ.i = -1;
+  if (B.mode === 'window' || B.mode === 'climb' || B.mode === 'lie'){ setMode(B.mode); return; }
+  fadeThen(() => { synOnFoot(); const feet = B.riding ? surf(B.p.x, B.p.z) : B.feet;   // (on a roof or in the hall, its own floor; off the bike, the ground)
+    place(new V3(B.p.x, feet + 1.6, B.p.z), B.yaw, B.pitch); body.feet = feet; if (B.roof){ body.roof = B.roof; body.roofEdge = 0; }
+    caption('Back where I was.', 3); }); }
 function roofStep(dt, mx, mz, sp_){ const E = body.roof, p = camera.position; let walked = false;
   if (mx || mz){ const l = Math.hypot(mx, mz), v = Math.min(sp_, 3.6), vx = (fwd.x * mz + right.x * mx) / l * v * dt, vz = (fwd.z * mz + right.z * mx) / l * v * dt;   // (no running up here)
     const at = (x, z) => { const [a, b] = toLocal(E, x, z); return roofFree(E, a, b); };
@@ -15701,6 +15729,12 @@ const I18N = {   // English → [Russian, Latvian]
   'The ark, and the choir beside it. The synagogue was famous throughout the city for its cantors and its choir.': ['Ковчег, а рядом с ним — хор. Синагога славилась на весь город своими канторами и хором.', 'Svētais šķirsts un tam blakus koris. Sinagoga bija slavena visā pilsētā ar saviem kantoriem un kori.'],
   'Back down the women\u2019s stairs.': ['Обратно вниз по женской лестнице.', 'Atpakaļ lejā pa sieviešu kāpnēm.'],
   'Out into the yard; the doors shut behind me.': ['Наружу, во двор; двери закрылись за мной.', 'Ārā pagalmā; durvis aizvērās man aiz muguras.'],
+  // J, to the synagogue and back (see synJump)
+  'The synagogue, from across the street.': ['Синагога — с другой стороны улицы.', 'Sinagoga no ielas otras puses.'],
+  'At the synagogue\u2019s gate.': ['У ворот синагоги.', 'Pie sinagogas vārtiem.'],
+  'On the synagogue\u2019s steps, before its middle doors.': ['На ступенях синагоги, перед средними дверями.', 'Uz sinagogas pakāpieniem, pie vidējām durvīm.'],
+  'The synagogue, from the far corner of the crossing.': ['Синагога — с дальнего угла перекрёстка.', 'Sinagoga no krustojuma tālākā stūra.'],
+  'Back where I was.': ['Обратно, туда, где я был.', 'Atpakaļ, kur biju.'],
   'Kis-kis-kis… but the cat would not come in.': ['Кис-кис-кис… но кот так и не зашёл внутрь.', 'Kis-kis-kis… bet kaķis iekšā nenāca.'],
   'Stick to walk · drag to look · ⤒ to jump · ↩︎ to go back out': ['Джойстик — идти · тянуть пальцем — смотреть · ⤒ — прыжок · ↩︎ — выйти наружу', 'Kursorsvira — iet · velc ar pirkstu — skatīties · ⤒ — lēkt · ↩︎ — iziet ārā'],
   'WASD / arrows to walk · drag to look · Space to jump · Esc to go back out': ['WASD / стрелки — идти · тянуть мышью — смотреть · Пробел — прыжок · Esc — выйти наружу', 'WASD / bultiņas — iet · velc ar peli — skatīties · Atstarpe — lēkt · Esc — iziet ārā'],
@@ -16625,6 +16659,7 @@ function frame(){
   if (q.has('s') && !q.has('stand')){ started = true; $('intro').classList.add('gone'); $('ui').classList.remove('hidden'); mode = 'walk';
     S = +q.get('s'); TOD = +(q.get('tod') ?? 0.5); if (q.has('cactus')) PLANT_A = +q.get('cactus');   // (debug: the cactus's age, in seasons)
     place(new V3(+(q.get('x') ?? ROAD_X), 1.6, +(q.get('z') ?? -110)), +(q.get('yaw') ?? 0.15), +(q.get('pitch') ?? 0.12));
+    { const m = /^syn([1-4])$/.exec(q.get('at') || ''); if (m) synGo(+m[1] - 1, true); }   // (?at=syn1 to syn4: at the synagogue, see synJump)
     if (q.get('bushat')){ const [k, i] = q.get('bushat').split(','), b = ({ lilac: lilacData, ...WILD, ...BERRYB, ...Object.fromEntries(['apple', 'pear', 'plum'].map(t => [t, fruitSpots.filter(f => f.type === t).map(f => ({ p: new V3(f.x, 2.2, f.z) }))])) })[k][+i || 0], d = +(q.get('bushd') || 4), az = +(q.get('bushaz') || 0);   // debug: look at a bush
       const e = new V3(b.p.x + Math.cos(az) * d, 1.6, b.p.z + Math.sin(az) * d); place(e, yawTo(e, b.p), -0.08); }
     if (q.get('vegat')){ const [k, i] = q.get('vegat').split(','), it = VEG.items[k][+i || 0], d = +(q.get('vegd') || 1.4), e = new V3(it.p.x + d, 1.6, it.p.z + d * 0.45); place(e, yawTo(e, it.p), -+(q.get('vegp') || 0.75)); }   // debug: look at a crop

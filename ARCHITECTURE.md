@@ -84,14 +84,14 @@ The script runs from top to bottom, and the sections below are in that order.
 | 14123  | Hanukkah                                  | `HK`: the menorah, its candles and flames, the latkes, the dreidel and the kopecks, made on the first three taps on the sill in December; `hkTap`, `hkCatIn`, `hkFeedAt`, `hkHold`, `hkUpdate`; `roomWin`, `hkView`: my window seen through from the yard |
 | 14819  | New Year trees in the windows             | `XMAS`, `xmasTrees`, `xmasAt`: the holiday film's trees in four windows, mid-December to mid-January |
 | 14909  | season & time                             | `S`, `TOD`, the sun over Rīga, `SP()`, colour keys, `WEATHERS`, `updateEnv`, `updateSeasonal` |
-| 15069  | camera & controls                         | `mode`, input handlers, `setMode`, `goBack`, climbing, jumping, the tall house's roof |
-| 15282  | interactions                              | `shake` (kick the trunk), `roast` |
-| 15304  | audio                                     | `sfx` |
-| 15475  | UI / languages                            | `I18N`, `tr`, `caption`, the button bar, HUD, `syncButtons`, `syncCtx` |
-| 15818  | touch                                     | the stick and buttons |
-| 15836  | my Zenit                                  | `FILMS`; the darkroom, `develop` (run in a worker by `DARKROOM`); `PHOTOS` (IndexedDB); `photoCaption`, `photoSettings`; `ZENIT`: carrying it, the finder, the dials and the exposure, the depth pass, `capture`, the lab; `ALBUM` |
-| 16331  | begin                                     | the Begin button |
-| 16340  | main loop                                 | `walkStep`, the shaders compiled ahead (`compileFor`, `inSight`, `WARM`, `warmShaders`), `freeCanvases`, `frame()`, the URL debug harness, start-up |
+| 15069  | camera & controls                         | `mode`, input handlers, `setMode`, `goBack`, climbing, jumping, the tall house's roof; J to the synagogue and Shift+J back (`synJump`, `synBack`) |
+| 15310  | interactions                              | `shake` (kick the trunk), `roast` |
+| 15332  | audio                                     | `sfx` |
+| 15503  | UI / languages                            | `I18N`, `tr`, `caption`, the button bar, HUD, `syncButtons`, `syncCtx` |
+| 15852  | touch                                     | the stick and buttons |
+| 15870  | my Zenit                                  | `FILMS`; the darkroom, `develop` (run in a worker by `DARKROOM`); `PHOTOS` (IndexedDB); `photoCaption`, `photoSettings`; `ZENIT`: carrying it, the finder, the dials and the exposure, the depth pass, `capture`, the lab; `ALBUM` |
+| 16365  | begin                                     | the Begin button |
+| 16374  | main loop                                 | `walkStep`, the shaders compiled ahead (`compileFor`, `inSight`, `WARM`, `warmShaders`), `freeCanvases`, `frame()`, the URL debug harness, start-up |
 
 ## Lifecycle
 
@@ -1274,7 +1274,12 @@ states.
 | `oldcat` | the cat modelled in `index.html` instead of `models/cat.glb` (works without `s`) |
 | `drawn` | the synagogue's outside as it is being rebuilt to the three elevation drawings (`DRAWN`; its numbers in `docs/designs/synagogue-elevations/DIMENSIONS.md`), in place of the one the game has; the yard, its railing and the inside as they are |
 | `synin=hall`, `gallery`, `ark`, `door`, `enter` | in the synagogue: standing in the hall, on the gallery or before the ark, outside its open doors (held open), or walked in as by three taps (`SYN.debugIn`) |
+| `at=syn1`, `syn2`, `syn3`, `syn4` | standing at the synagogue: across the street from its middle doors (its whole front), at its gate, on its steps before the middle doors (where three taps take you in), at the far corner of the crossing before its south-east corner; J's four places (`synSpot`) |
 | `*at`, `*log` and others (`catat`, `bushat`, `flowat`, `gladat`, `bulblog`, `catlog`, `bikeride`, `talltap`, `chessct`, …) | place the camera at a given plant or the cat, fast-forward a system, or log its numbers; see the block at the end of *main loop* |
+
+**J.** Not on the controls line, nor in the README: from anywhere (off the bike, up from the desk, away from the window, down from the tree
+or a roof, out of the hall) to the synagogue on foot, at the first of `at=`'s four places; J again, while still within 3 m of where it
+put you, to the next; Shift+J back to where you were before the first (`synJump`, `synBack`). The captions are in `I18N`.
 
 **Console.** `window.__k` exposes `S`, `TOD`, `setMode`, `setSeason`, `setTime` and `camera`, and the Zenit (`ZENIT`: `raise`,
 `lower`, `press`, `dial(k, d)`, `cur()`, `sceneEV(place)`, `braced()`, `st()`, `rolls()`) and the store (`PHOTOS.roll(id)`), and the cat (`cat`, `CM`, the model's clips and state; `updateCat`) and Hanukkah's (`HK`, `hkArrange`, `hkCatIn`, `hkFeed`), the synagogue's (`SYN`: `enter`, `leave`, `stairs`, `door`, `SL`, `G`), and `walkStep`, `cam` and `body` to walk by hand. Several `window.__*` overrides are
