@@ -10063,6 +10063,30 @@ float anN3(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f)
   const IN = { FL: H.fl, GF: 7.6, GS: 7.2, GC: 15.0, EN: 15.2, CE: 17.2, WI: 11.3, UI: 17.3, CV: 6.8, CU: 12.8, PU: 14.3, SU: 15.5, BW: -16.55, ND: 17.97, NW: 3.7, NS: 10.7, PT: H.fl + 0.85, BT: H.fl + 0.51, SD: 8.45,
     COLS: [-13.0, -9.3, -5.625, -1.875, 1.875, 5.625, 9.3], PIERS: [-13.125, -9.375, -5.625, -1.875, 1.875, 5.625, 9.375, 13.125] };   // (the floors; the walls' inner faces; the colonnades' line; the entrance gallery's front; the vestibule's partition; the women's stairs' halls; the wall over the ark, over its cornice; how far back the ark's niche goes (short of the cornice outside, run on behind the middle bay), its half-width and where its arch springs; the ark's platform, the bimah; the stairs' doors; the columns along the sides; the piers between the side windows)
   IN.CP = [...[...IN.COLS, IN.CU].flatMap(u => [[u, IN.CV], [u, -IN.CV]]), [IN.CU, 2.27], [IN.CU, -2.27]];   // (the columns, both storeys)
+  // ---- the ark: a Meshy AI model of one, models/ark-meshy.glb (from Meshy_AI_Torah_Ark_Model_20261217_image-to-3d-texture.blend, which
+  // is not in the repository: cut to 15% of its triangles (491,618), its normals made again, its pictures 4096 and 2048 in WebP; 9.2 MB),
+  // with its own stepped base, balustrades and parochet; its front at the model's +z. Stood on the platform, its back against the niche's,
+  // 7.9 m high to its own proportions (7.33 m broad, 3.3 cm clear of the niche's sides; its top at 10.55, its crest over the foot of the
+  // window above); ?meshyark=H: H m (6.9, the old one's height, keeps it under the window's frame). Its parochet's tablets are painted
+  // again with the Ten Commandments in real letters (Meshy's were letter-like shapes): tools/ark_tablets.py on the -hq glb's colour
+  // picture, tools/ark_tablets_glb.py into each glb. Loaded when the hall is built, added to it when it comes; with ?meshyark or
+  // ?meshyark-hq in the address, from the start (the trailer waits for it). On a phone its colour picture is redrawn at 2048. Its wood
+  // (Meshy's is a bright red-orange) in the hall's mahogany, French-polished as the hall's is (see lac); &arkmah=K, K of the way from its
+  // own red to the mahogany (0 to 1), the polish the same; &noarkmah, Meshy's own wood and materials. ?meshyark-hq (or ?meshyark-hq=H):
+  // the model whole instead, models/ark-meshy-hq.glb (not in the repository: too big), as exported from the .blend, nothing slimmed
+  // (3,278,856 triangles, Meshy's own normals, its 8192 colour and 4096 normal and metal-roughness JPEGs; 170 MB), the same frame, so
+  // placed the same, its wood the same. ?oldark: the ark built here
+  // instead (its dais, cabinet, parochet, columns, entablature and crown; see SYN.build), as every film was made with. The eternal light,
+  // the menorahs on the rail's posts and the choir's stalls are the hall's either way
+  const ARKQ = new URLSearchParams(location.search), ARKHQ = ARKQ.has('meshyark-hq'), ARKF = ARKHQ ? 'models/ark-meshy-hq.glb' : 'models/ark-meshy.glb';
+  const ARKM = ARKQ.has('oldark') ? 0 : parseFloat(ARKQ.get('meshyark')) || parseFloat(ARKQ.get('meshyark-hq')) || 7.9;   // (its height; 0: the old one)
+  const ARKMAH = ARKM && !ARKQ.has('noarkmah') ? (k => isNaN(k) ? 1 : Math.min(1, Math.max(0, k)))(parseFloat(ARKQ.get('arkmah'))) : -1;   // (-1: Meshy's own)
+  SYN.ark = ARKM ? { loading: false, model: null, file: ARKF } : null;   // (for the trailer: it waits for the model to load, see lib.mjs's openGame)
+  let ARKM_GLB = null;
+  const arkLoad = () => ARKM_GLB || (SYN.ark.loading = true, ARKM_GLB = Promise.all([import('three/addons/loaders/GLTFLoader.js'), import('three/addons/libs/meshopt_decoder.module.js')])
+    .then(([{ GLTFLoader }, { MeshoptDecoder }]) => new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(ARKF)).then(g => { SYN.ark.loading = false; return SYN.ark.model = g.scene; })
+    .catch(e => { SYN.ark.loading = false; console.warn(ARKF + ' did not load', e); return null; }));
+  if (ARKM && (ARKQ.has('meshyark') || ARKHQ)) arkLoad();
   IN.PEWS = [];   // ([u0, u1, |v|0, |v|1, the first row, rows]: the blocks of pews)
   for (const [rows, v0, v1] of [[[[-11.3, 8], [4.6, 8]], 1.5, 5.9], [[[-2.85, 7]], 2.6, 5.9], [[[-12.25, 9], [-2.85, 7], [4.6, 8]], 8.1, 10.6]])
     for (const [u, n] of rows) IN.PEWS.push([u - 0.36, u + 0.95 * (n - 1) + 0.36, v0, v1, u, n]);
@@ -10217,8 +10241,9 @@ float anN3(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f)
     // "In the abundance of Your love I will come into Your house" in gold filigree, a band of tassels arched under it, a great tassel
     // at each end; the crown of the Torah; the Tablets, the commandments' opening words on them, in a gilt frame on a scrolled shelf; a
     // fringe along the foot. Its white ground cleared where it reached in from the edge, between the braid's knots and the fringe's
-    // strands. It comes a moment after the hall is built (till then the curtain is not drawn, and the ark shows)
-    const parocT = new THREE.TextureLoader().load('textures/parochet.webp'); parocT.colorSpace = THREE.SRGBColorSpace; parocT.anisotropy = 8;
+    // strands. It comes a moment after the hall is built (till then the curtain is not drawn, and the ark shows). The old ark's alone
+    // (?oldark): the Meshy one has its own
+    const parocT = ARKM ? null : new THREE.TextureLoader().load('textures/parochet.webp'); if (parocT){ parocT.colorSpace = THREE.SRGBColorSpace; parocT.anisotropy = 8; }
     // the words over the ark, gold on blue round its arch: "Know before Whom you stand"
     // (the strip runs round the arch from its right foot, over the top, to its left, its top outwards: the letters one by one from the right,
     // spaced out along four fifths of it, as Hebrew reads, a gilt lozenge between the words, their bodies about its middle (the lamed's
@@ -11549,9 +11574,11 @@ float anN3(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f)
       return { sconce: sconce(), crown: crown(), chandelier: chandelier() }; };
     const BRASS = candleKit(!PHONE);
 
-    // ---- the ark, in the niche on a dais of two steps: its cabinet of mahogany, the parochet before it; a pair of columns either side, the
-    // hall's in mahogany and gilt; over them the entablature and the arched crown, the Star of David in it
+    // ---- the ark built here (?oldark; the Meshy model's otherwise, see ARKM), in the niche on a dais of two steps: its cabinet of mahogany,
+    // the parochet before it; a pair of columns either side, the hall's in mahogany and gilt; over them the entablature and the arched
+    // crown, the Star of David in it
     const AD = PT + 0.34, extU = (B, s, depth, u, y, v) => { const g = new THREE.ExtrudeGeometry(s, { depth, bevelEnabled: false, curveSegments: 18 }); g.rotateY(Math.PI / 2); put(B, g, u, y, v); };
+    if (!ARKM){   // (?oldark only)
     bx(IAK, -IN.ND, -16.3, PT, PT + 0.17, -3.45, 3.45); bx(IAK, -IN.ND, -16.6, PT + 0.17, AD, -3.4, 3.4); bx(IGD, -16.33, -16.29, PT + 0.12, PT + 0.165, -3.46, 3.46);
     bx(IAK, -IN.ND, -17.15, AD, 7.0, -1.6, 1.6);
     // (the parochet hangs at its picture's proportions, as tall as the opening: hw, half its breadth, 1.26 m, the ark's mahogany showing
@@ -11575,6 +11602,33 @@ float anN3(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f)
       { const g = new THREE.TorusGeometry(1.77, 0.035, 6, 36, Math.PI); g.rotateY(Math.PI / 2); put(IGD, g, -16.64, 7.8, 0); }
       { const g = new THREE.TorusGeometry(1.44, 0.025, 6, 36, Math.PI); g.rotateY(Math.PI / 2); put(IGD, g, -16.64, 7.8, 0); }
       extU(IGD, star(0.6, 0.62), 0.05, -17.04, 8.5, 0); }
+    }   // (!ARKM)
+    // (the Meshy ark, see ARKM: turned to face the hall, scaled to its height, its back 2 cm off the niche's, on the platform; its own
+    // materials, lit as the hall's are (see synLit), the hall's reflections in them. On a phone its 4096 colour picture redrawn at 2048, as
+    // the canvases are (see phoneSized): 22 MB on the GPU rather than 89)
+    if (ARKM) arkLoad().then(R => { if (!R) return; R.rotation.y = Math.PI / 2; R.updateMatrixWorld(true);
+      let b = new THREE.Box3().setFromObject(R); R.scale.setScalar(ARKM / (b.max.y - b.min.y)); R.updateMatrixWorld(true);
+      b = new THREE.Box3().setFromObject(R); R.position.set(CX - IN.ND + 0.02 - b.min.x, PT - b.min.y, CZ - (b.min.z + b.max.z) / 2);
+      R.traverse(o => { if (!o.isMesh) return; o.castShadow = o.receiveShadow = true; const m0 = o.material, mah = ARKMAH >= 0, im = m0.map && m0.map.image;
+        if (PHONE && im && im.width > 2048){ const c = document.createElement('canvas'); c.width = c.height = 2048; c.getContext('2d').drawImage(im, 0, 0, 2048, 2048);
+          if (im.close) im.close(); m0.map.image = c; m0.map.needsUpdate = true; }
+        const m = mah && !PHONE ? new THREE.MeshPhysicalMaterial({ map: m0.map, color: m0.color, normalMap: m0.normalMap, normalScale: m0.normalScale, roughnessMap: m0.roughnessMap,
+          metalnessMap: m0.metalnessMap, roughness: m0.roughness, metalness: m0.metalness, side: m0.side, specularIntensity: 0.3, clearcoat: 1, clearcoatRoughness: 0.06 }) : m0;
+        m.fog = false; m.envMap = mah ? envLac : envIn; m.envMapIntensity = 1.0; o.material = synLit(m);
+        // (its wood in the mahogany, but with &noarkmah: told from the rest by its picture, whose wood is red-orange and not metal (green a
+        // tenth to a fifth of red, in linear light), its gilding and parochet metal (more than 0.5) and the gilding yellower (green 0.3 to 0.5
+        // of red). The wood's colour the hall's mahogany's mean (the ark's: mahT, times arkM's colour, in linear light), as light and dark as
+        // the picture is against its own wood's mean, 0.0527: its grain, figure and carving kept; its roughness the hall's lacquer's, the
+        // clear coat on the wood alone)
+        if (mah) shaderChain(m, 'arkMah', (sh) => { Object.assign(sh.uniforms, { uArkMah: { value: new THREE.Vector3(0.059, 0.0212, 0.0094) }, uArkMahK: { value: ARKMAH } });
+          sh.fragmentShader = 'uniform vec3 uArkMah; uniform float uArkMahK;\n' + sh.fragmentShader.replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>
+  float arkWood = (1.0 - smoothstep(0.15, 0.4, metalnessFactor)) * (1.0 - smoothstep(0.24, 0.34, diffuseColor.g / max(diffuseColor.r, 1e-4)));
+  diffuseColor.rgb = mix(diffuseColor.rgb, uArkMah * clamp(dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722)) / 0.0527, 0.2, 2.5), uArkMahK * arkWood);
+  roughnessFactor = mix(roughnessFactor, ${PHONE ? '0.22' : '0.6'}, arkWood);`).replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>
+  #ifdef USE_CLEARCOAT
+  material.clearcoat *= arkWood;
+  #endif`); }); });
+      G.add(R); SYN.arkMeshy = R; freeCanvases(R); compileFor(warmList(R)); });
     // the eternal light, red, hanging before the ark; the menorahs at the head of the steps, a crown of seven candles (see candleKit) on
     // each of the rail's posts either side of them (made up as the bimah's lamps' posts are: see the platform's)
     rod(IGD, L3(-15.25, CE - 0.08, 0), L3(-15.25, 7.32, 0), 0.008); for (let k = 0; k < 3; k++){ const a = k * TAU / 3; rod(IGD, L3(-15.25, 7.32, 0), L3(-15.25 + Math.cos(a) * 0.16, 7.05, Math.sin(a) * 0.16), 0.005); }

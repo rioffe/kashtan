@@ -10,11 +10,12 @@ Line numbers below are approximate and drift with every change. Each section of 
 - **One page, no build step.** The whole game is `index.html`: about 15,800 lines and 2.2 MB, of which the first hundred are the
   HTML and CSS of the overlay and the rest is a single `<script type="module">`.
 - **Three.js 0.160 from unpkg**, through an import map. The page also imports `mergeGeometries` / `mergeVertices` / `toCreasedNormals` from the addons,
-  and fetches `GLTFLoader` and the meshopt decoder only when the room needs the figurine. Two `modulepreload` links (after the
+  and fetches `GLTFLoader` and the meshopt decoder only when the room needs the figurine or the synagogue's hall its ark. Two `modulepreload` links (after the
   import map, which must come first) start fetching `three.module.js` and `BufferGeometryUtils.js` while the rest of the page is
   still downloading. Otherwise the fetch would wait for the whole inline script, which is most of the page's 2.1 MB.
 - **Everything is made in code at load time.** Geometry is built vertex by vertex, every texture is painted on a canvas, and all
-  sound is synthesised with the Web Audio API. The one binary asset is `models/bather.glb` (the porcelain figurine on the table).
+  sound is synthesised with the Web Audio API. The binary assets are `models/bather.glb` (the porcelain figurine on the table),
+  `models/ark-meshy.glb` (the synagogue's ark) and a few pictures in `textures/`.
   Besides that, the only download is the Google Fonts stylesheet, until a game of chess is started on Dad's board.
 - **Chess, fetched when first wanted.** The rules are [chess.js](https://github.com/jhlywa/chess.js) 1.4.0, from unpkg through
   the same import map, imported the first time you sit down by the board. The other side is Stockfish 19
@@ -38,6 +39,8 @@ Line numbers below are approximate and drift with every change. Each section of 
 | `index.html`        | the game                                                                |
 | `models/bather.glb` | the *Young bather* figurine (1.3 MB, meshopt-compressed, ~90k triangles) |
 | `textures/parochet.webp` | the ark's parochet, a picture made for it (751 by 1163 pixels, 200 KB), its white ground cleared where it reached in between the braid's knots and the fringe's strands |
+| `models/ark-meshy.glb` | the synagogue's ark: a Meshy AI model of one (9.2 MB, meshopt-compressed, 491,618 triangles; its colour picture 4096 by 4096, its normal and metal-roughness 2048, in WebP). Made from Meshy's export (`models/Meshy_AI_Torah_Ark_Model_20261217_image-to-3d-texture.blend`, 3.28M triangles, not in the repository) with glTF-Transform 4.5.1 and Blender: `simplify --ratio 0.15 --error 0.0005`, its normals made again in Blender (custom normals cleared, smooth by angle at 35°), its pictures resized, `webp --quality 88`, then `optimize --simplify false --texture-compress false --texture-size 4096 --compress meshopt`; its tablets painted by `tools/ark_tablets.py`. The model whole (`models/ark-meshy-hq.glb`, 170 MB, for `?meshyark-hq`) is not in the repository |
+| `tools/ark_tablets.py`, `tools/ark_tablets_glb.py` | the Ten Commandments on the ark's parochet's tablets, in real letters where Meshy painted letter-like shapes: the first paints them into the whole model's 8192 colour picture (each texel set on the model, the two panels found, their navy made again, the ten lines set in Noto Sans Hebrew), the second puts that picture into each glb (marking it, so neither is painted twice); the commands are in the first's docstring |
 | `textures/marble-red.webp`, `marble-white.webp` | the ark's platform's marble: photographs of Rosso Levanto (dark red, white veins) and Carrara (white, soft grey veins), cropped square, 1024 by 1024 pixels (180 KB, 20 KB) |
 | `models/cat.glb`    | the cat: "Cats - Simple" by Radik Bilalov, bought on Fab (1.7 MB, meshopt-compressed, 11,344 triangles, 50 bones, 44 clips); made from the pack by `tools/cat_export.py`. Neither the pack (`models/catsimple/`) nor `models/cat.glb` is in the repository (`.gitignore`). The model is licensed to us under the Fab Standard License, which lets it be shared on its own only with collaborators, through a private repository (fab.com/eula, 5(a)), and has us restrict players from taking it out of the game (4(c)): so it is kept in the private `rioffe/kashtan-assets`, the site's deploy copies it in, and the licence is written into it (`asset.copyright`), at the top of `index.html` and in the README. Without the model (in a clone of this repository, or with `?oldcat`) the cat modelled in `index.html` walks |
 | `.github/workflows/pages.yml` | the site's deploy, on every push to `main` (or `gh workflow run pages.yml`): Pages' Jekyll build of the repository, with `models/cat.glb` copied in from `rioffe/kashtan-assets`, read with a deploy key (the secret `ASSETS_DEPLOY_KEY`). Without the secret, as in a fork, the site is built without the model |
@@ -74,24 +77,24 @@ The script runs from top to bottom, and the sections below are in that order.
 | 6064   | the old city                              | the Art Nouveau facade sheet (`AN`), houses assembled from it, balconies, `buildBlock` over the grid; the back lots |
 | 7729   | St. Gertrude's                            | the church, its square and lindens, `CHURCH_CLOCK` |
 | 8341   | the Great Choral Synagogue                | the synagogue, its yard, railing and lindens; its middle doors (`SYN.door`); with `?drawn` (`DRAWN`), its outside rebuilt to the elevation drawings, in its place |
-| 10050  | the synagogue: inside                     | `IN`, `SYN.floor`, `SYN.inner`; `SYN.build` (the hall, made on the first visit); `SYN.enter`, `leave`, `stairs`, `walkIn`, `update`; the three taps on it are under *camera & controls* |
-| 11708  | smoke from the chimneys                   | `CHSMOKE` |
-| 11764  | weather                                   | clouds, rain, puddles, `updateWeather` |
-| 11890  | icicles                                   | |
-| 11932  | particles & creatures                     | `class Fall`, snowfall, fireflies, falling leaves, chestnuts, birds, the fire; fallen leaves and `LEAFCOV` |
-| 12485  | the neighbourhood cat                     | `cat`; the cat modelled here (`catOldBuild`, built only for `?oldcat` or when the model does not load), the mouse and the sparrow; the model (`catModel`, `cmPlay`, `catModelPre`, `catModelPost`); `POSES`, `catEpisode`, `catRoute`, `updateCat`, `catOldBody` |
-| 13382  | my Orlyonok                               | the bicycle, `BIKE` |
-| 14123  | Hanukkah                                  | `HK`: the menorah, its candles and flames, the latkes, the dreidel and the kopecks, made on the first three taps on the sill in December; `hkTap`, `hkCatIn`, `hkFeedAt`, `hkHold`, `hkUpdate`; `roomWin`, `hkView`: my window seen through from the yard |
-| 14819  | New Year trees in the windows             | `XMAS`, `xmasTrees`, `xmasAt`: the holiday film's trees in four windows, mid-December to mid-January |
-| 14909  | season & time                             | `S`, `TOD`, the sun over Rīga, `SP()`, colour keys, `WEATHERS`, `updateEnv`, `updateSeasonal` |
-| 15069  | camera & controls                         | `mode`, input handlers, `setMode`, `goBack`, climbing, jumping, the tall house's roof; J to the synagogue and Shift+J back (`synJump`, `synBack`) |
-| 15310  | interactions                              | `shake` (kick the trunk), `roast` |
-| 15332  | audio                                     | `sfx` |
-| 15503  | UI / languages                            | `I18N`, `tr`, `caption`, the button bar, HUD, `syncButtons`, `syncCtx` |
-| 15852  | touch                                     | the stick and buttons |
-| 15870  | my Zenit                                  | `FILMS`; the darkroom, `develop` (run in a worker by `DARKROOM`); `PHOTOS` (IndexedDB); `photoCaption`, `photoSettings`; `ZENIT`: carrying it, the finder, the dials and the exposure, the depth pass, `capture`, the lab; `ALBUM` |
-| 16365  | begin                                     | the Begin button |
-| 16374  | main loop                                 | `walkStep`, the shaders compiled ahead (`compileFor`, `inSight`, `WARM`, `warmShaders`), `freeCanvases`, `frame()`, the URL debug harness, start-up |
+| 10050  | the synagogue: inside                     | `IN`, the ark (`ARKM`, `arkLoad`), `SYN.floor`, `SYN.inner`; `SYN.build` (the hall, made on the first visit); `SYN.enter`, `leave`, `stairs`, `walkIn`, `update`; the three taps on it are under *camera & controls* |
+| 11762  | smoke from the chimneys                   | `CHSMOKE` |
+| 11818  | weather                                   | clouds, rain, puddles, `updateWeather` |
+| 11944  | icicles                                   | |
+| 11986  | particles & creatures                     | `class Fall`, snowfall, fireflies, falling leaves, chestnuts, birds, the fire; fallen leaves and `LEAFCOV` |
+| 12539  | the neighbourhood cat                     | `cat`; the cat modelled here (`catOldBuild`, built only for `?oldcat` or when the model does not load), the mouse and the sparrow; the model (`catModel`, `cmPlay`, `catModelPre`, `catModelPost`); `POSES`, `catEpisode`, `catRoute`, `updateCat`, `catOldBody` |
+| 13436  | my Orlyonok                               | the bicycle, `BIKE` |
+| 14177  | Hanukkah                                  | `HK`: the menorah, its candles and flames, the latkes, the dreidel and the kopecks, made on the first three taps on the sill in December; `hkTap`, `hkCatIn`, `hkFeedAt`, `hkHold`, `hkUpdate`; `roomWin`, `hkView`: my window seen through from the yard |
+| 14873  | New Year trees in the windows             | `XMAS`, `xmasTrees`, `xmasAt`: the holiday film's trees in four windows, mid-December to mid-January |
+| 14963  | season & time                             | `S`, `TOD`, the sun over Rīga, `SP()`, colour keys, `WEATHERS`, `updateEnv`, `updateSeasonal` |
+| 15123  | camera & controls                         | `mode`, input handlers, `setMode`, `goBack`, climbing, jumping, the tall house's roof; J to the synagogue and Shift+J back (`synJump`, `synBack`) |
+| 15364  | interactions                              | `shake` (kick the trunk), `roast` |
+| 15386  | audio                                     | `sfx` |
+| 15557  | UI / languages                            | `I18N`, `tr`, `caption`, the button bar, HUD, `syncButtons`, `syncCtx` |
+| 15906  | touch                                     | the stick and buttons |
+| 15924  | my Zenit                                  | `FILMS`; the darkroom, `develop` (run in a worker by `DARKROOM`); `PHOTOS` (IndexedDB); `photoCaption`, `photoSettings`; `ZENIT`: carrying it, the finder, the dials and the exposure, the depth pass, `capture`, the lab; `ALBUM` |
+| 16419  | begin                                     | the Begin button |
+| 16428  | main loop                                 | `walkStep`, the shaders compiled ahead (`compileFor`, `inSight`, `WARM`, `warmShaders`), `freeCanvases`, `frame()`, the URL debug harness, start-up |
 
 ## Lifecycle
 
@@ -448,8 +451,9 @@ matter, because by then the world is built.
 - **The landmarks.** St. Gertrude's and the synagogue are each built from a plan in local (u, v) metres around their middles.
   The synagogue's u runs along it, +u to its front (the portals, facing east up the street), v across it; `SYN.cx`, `SYN.cz` is
   its middle. Its middle doors are real (`SYN.door`: two leaves on hinges, `SYN.door.g`), and it has an inside, built only when it
-  is first wanted (`SYN.build`, about 200 ms, into its own group `SYN.G`: 88 meshes, some 590,000 vertices, 29 textures,
-  their canvases freed as soon as it is built). The constants are in `IN`: the floors (`FL`, the gallery's `GF`), the walls'
+  is first wanted (`SYN.build`, about 190 ms, into its own group `SYN.G`: 86 meshes, some 510,000 vertices, 27 textures,
+  their canvases freed as soon as it is built; with the ark, when it comes, 87, 980,000 and 30; with the old ark, 88, 590,000
+  and 28). The constants are in `IN`: the floors (`FL`, the gallery's `GF`), the walls'
   inner faces (`UI`, `WI`), the colonnades' line (`CV`), the entrance gallery's front (`CU`), the vestibule's partition (`PU`), the
   stairs' halls (`SU`). It reads the outside rather than repeating it: the windows' openings in the walls are `HOLES` (pushed by
   `deepWin` and `sideWindow`), their stained glass is `PICS` (the same pictures, drawn on the inner side too), and the middle
@@ -458,12 +462,27 @@ matter, because by then the world is built.
   panels in a frame, each in a gilt bead, a Star of David carved in a ring in the middle of every bay; the bimah railing's rounded handrail on top, larger, no lattice over it,
   tiered benches behind) along both sides and across the front over the vestibule; the coffered ceiling with a cove (see below); the bimah
   railed in arcades in the middle, a lamp on a carved gilt obelisk at each corner, pews facing the ark from either side, carved and panelled; two chandeliers of gilt and crystal over them; gilt sconces of four candles on the piers between the side windows; and at the back, in an arched niche on a raised
-  platform, the ark of dark mahogany between paired columns (the hall's lower ones, smaller, in mahogany and gilt) under an arched crown, its parochet navy and gold (`textures/parochet.webp`: a verse
-  on the valance, the crown of the Torah, the Tablets with the commandments' opening words; hung at the picture's proportions, 2.52
-  m wide, the ark's mahogany showing either side; it is loaded when the hall is built, and drawn once it comes), the ner tamid
+  platform, the ark (see below), the ner tamid
   before it, a menorah (a gilt crown of seven candles) on the rail's post either side of its steps, the choir's stalls either side. Round the niche's arch, gold on blue,
   *Know before Whom you stand*, its letters spaced along it; the arch rises into the cornice, which is broken over it. Nothing is known of how it looked inside: the comment
   over `IN` names the synagogues it is pieced together from.
+
+  The ark is a Meshy AI model of one, `models/ark-meshy.glb` (`ARKM`, after `IN`): carved and gilt, with its own stepped base,
+  balustrades and parochet, its tablets painted with the Ten Commandments. It is fetched when the hall is built (`arkLoad`;
+  with `?meshyark` or `?meshyark-hq` in the address, at load, for the trailer) and added to `SYN.G` when it comes
+  (`SYN.arkMeshy`): from a local server about 0.8 s after the build, with one frame of some 130 ms as its pictures go to the
+  GPU. It stands in the niche, its back 2 cm off the niche's, 7.9 m high to its own proportions (7.33 m broad, 3.3 cm clear of
+  the niche's sides, its crest over the foot of the window above; `?meshyark=6.9` keeps it under the window's frame). Its wood,
+  Meshy's bright red-orange, is the hall's mahogany (`arkMah`, a `shaderChain` step: wood told by the picture, red-orange and
+  not metal; its colour the mahogany's mean as light and dark as the picture is against its own wood's), with the hall's
+  lacquer (a `MeshPhysicalMaterial`, its clear coat on the wood alone, mirroring `envLac`); `&arkmah=K` goes K of the way,
+  `&noarkmah` leaves Meshy's materials as they are. On a phone its colour picture is redrawn at 2048 and its wood has the
+  phone's one sheen. Looking at it, a frame takes about 0.6 ms more than with the old ark (8.5 against 7.8 ms median, 1600 by
+  1000, M5 Max). The old ark, built here (`?oldark`; the trailer's films have it): of dark mahogany between paired columns (the
+  hall's lower ones, smaller, in mahogany and gilt) under an arched crown, its parochet navy and gold (`textures/parochet.webp`:
+  a verse on the valance, the crown of the Torah, the Tablets with the commandments' opening words; hung at the picture's
+  proportions, 2.52 m wide, the ark's mahogany showing either side; loaded, for it alone, when the hall is built, and drawn
+  once it comes).
 
   The columns are Vignola's Corinthian order, as `tools/column.py` builds it in Blender, made again in the page by
   `corinthian(M, H, pedestal, q)`: the module `M` (the shaft's lower radius: 0.235 m below, 0.185 m above, 0.181 m at the ark), the height `H` to the
@@ -477,7 +496,7 @@ matter, because by then the world is built.
   places as an `InstancedMesh`, in a warm greige marble (`colT`: honed, mottled in browns, matched to a photograph), gilt as the
   hall's frames are: the capital, the Attic base and, below, the pedestal's mouldings (above, the base stands on the gilt cap of a
   mahogany pier in the gallery's front). They cast no shadow: the walls and roof
-  keep the sun off them, and casting would draw another million triangles a frame. The ark's four columns are the lower one on its
+  keep the sun off them, and casting would draw another million triangles a frame. The old ark's four columns are the lower one on its
   pedestal, 0.77 times as large, to stand from the ark's dais to its entablature, and as fine as the upper ones (whose shaft is as
   thick): in the ark's lacquered mahogany (`arkM`), gilt where the hall's are. With `wood`, `creased` lays the grain in metres round
   the column, not a turn to a tile as the marble's. One geometry (27,000 triangles)
@@ -1229,7 +1248,7 @@ anything drawn over anything else.
 - `TOUCH` is true on a touch screen, or with `?touch`. It brings the touch controls and touch hints, and caps the pixel ratio
   at 1.5.
 - `PHONE` is true on a touch screen under 600 points across, or with `?phone`. Canvases over 2048 px are redrawn at 2048
-  (`phoneSized`), and the far shadow map is 2048².
+  (`phoneSized`), and so is the synagogue's ark's colour picture (22 MB on the GPU rather than 89); the far shadow map is 2048².
 
 An iPhone once ran out of memory loading the page (commit `0795c05`). The fixes are now load-bearing:
 
@@ -1272,6 +1291,9 @@ states.
 | `lamps`, `lampb=<k>` | the street-lamp panel, and a brightness multiplier |
 | `cactus=<age>`, `wo=1`, `lamp=0` | the cactus's age in seasons, window open, desk lamp off |
 | `oldcat` | the cat modelled in `index.html` instead of `models/cat.glb` (works without `s`) |
+| `oldark` | the synagogue's ark built in `index.html` instead of `models/ark-meshy.glb` (works without `s`) |
+| `meshyark=<H>`, `meshyark-hq[=<H>]` | the ark H m high (7.9 by default); `-hq`, the model whole, `models/ark-meshy-hq.glb` (not in the repository); with either, the model is fetched at load, not when the hall is built (`SYN.ark.loading`) |
+| `arkmah=<K>`, `noarkmah` | the ark's wood K of the way from Meshy's red to the hall's mahogany (1 by default); Meshy's own materials |
 | `drawn` | the synagogue's outside as it is being rebuilt to the three elevation drawings (`DRAWN`; its numbers in `docs/designs/synagogue-elevations/DIMENSIONS.md`), in place of the one the game has; the yard, its railing and the inside as they are |
 | `synin=hall`, `gallery`, `ark`, `door`, `enter` | in the synagogue: standing in the hall, on the gallery or before the ark, outside its open doors (held open), or walked in as by three taps (`SYN.debugIn`) |
 | `at=syn1`, `syn2`, `syn3`, `syn4` | standing at the synagogue: across the street from its middle doors (its whole front), at its gate, on its steps before the middle doors (where three taps take you in), at the far corner of the crossing before its south-east corner; J's four places (`synSpot`) |
