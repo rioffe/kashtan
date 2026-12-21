@@ -532,6 +532,8 @@ St. Gertrude's and the synagogue stay out of every shot, for films of their own.
 ```sh
 python3 make_landmarks.py --film church          # -> kashtan-church-en-1920x1080-landscape-107s.mp4
 python3 make_landmarks.py --film synagogue       # -> kashtan-synagogue-en-1920x1080-landscape-98s.mp4
+python3 make_landmarks.py --film synagogue --meshy       # the Meshy model in place of the one built here (-> ...-98s-meshy.mp4; --meshy u: its own proportions)
+python3 make_landmarks.py --film synagogue --meshy-hq    # the full Meshy model, models/synagogue-meshy-hq.glb (-> ...-98s-meshy-hq.mp4)
 python3 make_landmarks.py --film church --lang ru          # the words in Russian (lv: Latvian)
 python3 make_landmarks.py --film synagogue --size 720p --stills   # look at its shots first (work/synagogue/stills/)
 python3 make_landmarks.py --film church --music-only       # just the music -> work/church/music.wav
@@ -545,6 +547,15 @@ it, straight down on its plan, up its tower or its gable, and back from it over 
 words are its name, what the game knows of it (from the comments over its code: its architect, its years, its size),
 for the synagogue its burning in 1941 in the trailer's own words, and the game's title at the end.
 
+- **The Meshy shell** (`--meshy`, the synagogue only): the film with the Meshy AI model of the synagogue in place of
+  the one built in the game — the game's own `?meshy`, `models/synagogue-meshy.glb`; bare, it
+  is stretched to the built plan, `--meshy u` keeps its own proportions. The same twelve shots, music and words; the
+  film is named `-meshy` and its work folder `work/synagogue-meshy`. `--meshy-hq` (with or without `--meshy`) loads
+  the full model instead, `models/synagogue-meshy-hq.glb` (the game's `&meshyhq`; not in the repository: too big): every
+  one of its 5.68M triangles, Meshy's own normals and its full-size pictures (8192 colour, 4096 normal and roughness),
+  240 MB, where the game's is cut to a tenth, its normals made again and its pictures halved and in WebP. Close up
+  its carving is sharper and its outlines round; from across the street the two look the same. Named `-meshy-hq`,
+  its work folder `work/synagogue-meshy-hq`.
 - **The seasons** are the game's: the middle of January (snow lying and falling), the middle of May (the lindens in
   new leaf), the middle of July (their blossom), the end of October (gold). Each season's three shots are at
   different times of day; the changes of season are dissolves.
@@ -858,6 +869,8 @@ python3 make_symphony.py --video          # its film -> kashtan-symphony-1920x10
 python3 make_symphony.py --video --movement 3          # one movement's film, over that movement alone
 python3 make_symphony.py --video --movement 1,4,6   # some movements at a time, comma-separated, in the order given
 python3 make_symphony.py --video --new-cat          # with the game's new cat (models/cat.glb); newcat goes in the name
+python3 make_symphony.py --video --meshy           # the Meshy synagogue (models/synagogue-meshy.glb); meshy goes in the name
+python3 make_symphony.py --video --meshy-hq        # the full Meshy model (models/synagogue-meshy-hq.glb); meshy-hq goes in the name
 python3 make_symphony.py --video --tuned camera-debug-state.json   # the tuned cameras from the game's debug page
 python3 make_symphony.py --video --stills --size 720p  # look at its shots first (work/symphony/film/*/stills/)
 python3 make_symphony.py --video --progress            # now and then, how far the drawing has got and when the film will finish

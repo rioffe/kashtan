@@ -4,6 +4,8 @@ of day, from the streets round it and from above. Each with its name, what the g
 
     python3 make_landmarks.py --film church          # -> kashtan-church-en-1920x1080-landscape-107s.mp4
     python3 make_landmarks.py --film synagogue       # -> kashtan-synagogue-en-1920x1080-landscape-98s.mp4
+    python3 make_landmarks.py --film synagogue --meshy       # the Meshy model in place of the one built here (-> ...-98s-meshy.mp4; --meshy u: its own proportions)
+    python3 make_landmarks.py --film synagogue --meshy-hq    # the full Meshy model, models/synagogue-meshy-hq.glb (-> ...-98s-meshy-hq.mp4)
     python3 make_landmarks.py --film church --lang ru          # the words in Russian (lv: Latvian)
     python3 make_landmarks.py --film church --stills           # look at the shots first (first, middle and last frame of each)
     python3 make_landmarks.py --progress   # now and then, how far the drawing has got and when it will finish
@@ -237,8 +239,14 @@ def main():
     ap.add_argument('--out', help='output file (default: kashtan-FILM-LANG-WxH-LAYOUT-Ns.mp4 here)')
     ap.add_argument('--work', help='folder for the intermediate files (default: work/FILM)')
     ap.add_argument('--tuned', help='tuned camera parameters from the debug page (camera-debug-state.json): each tuned shot gets its tuned start and end poses and fovs')
+    ap.add_argument('--meshy', nargs='?', const='fit', choices=['fit', 'u'], help="the synagogue only: the Meshy model in place of the one built here (the game's ?meshy; models/synagogue-meshy.glb); bare: stretched to its plan (fit), u: its own proportions at 1.2")
+    ap.add_argument('--meshy-hq', action='store_true', help="with --meshy (bare --meshy if not given): the full Meshy model, models/synagogue-meshy-hq.glb (every triangle, Meshy's own normals, its full-size pictures; the game's &meshyhq) in place of the game's slimmed one; meshy-hq goes in the name")
     ap.add_argument('--port', type=int, default=0, help='port to serve the game on (default: any free one)')
     a = ap.parse_args()
+    if a.meshy_hq and not a.meshy:
+        a.meshy = 'fit'
+    if a.meshy and a.film != 'synagogue':
+        mt.die('--meshy is for the synagogue only (the church has no Meshy model)')
     sys.stdout.reconfigure(line_buffering=True)
     if a.list_shots:
         plan, _, total = plan_edit(a.fps, a.film)
@@ -265,9 +273,9 @@ def main():
     poster = mt.choose_poster(a, total, a.fps, mt.poster_time(plan, cards, total, a.fps))
     F = FILMS[a.film]; BPM, BAR, TAIL = F['bpm'], BEATS * 60 / F['bpm'], F['tail']
     layout = 'scope' if w / h > 2.1 else 'landscape' if w > h else 'square' if w == h else 'portrait'
-    tag = '-fluidsynth' if a.synth == 'fluidsynth' else ''
+    tag = ('-fluidsynth' if a.synth == 'fluidsynth' else '') + (('-meshy-hq' if a.meshy_hq else '-meshy') if a.meshy else '')
     out = os.path.abspath(a.out or os.path.join(HERE, f'kashtan-{a.film}-{a.lang}-{w}x{h}{mt.rate_tag(a.fps)}-{layout}-{round(total)}s{tag}.mp4'))
-    work = os.path.abspath(a.work or os.path.join(HERE, 'work', a.film))
+    work = os.path.abspath(a.work or os.path.join(HERE, 'work', a.film + (('-meshy-hq' if a.meshy_hq else '-meshy') if a.meshy else '')))
     print(f'{a.lang}: {w}x{h} {layout} at {a.fps} fps, drawn at {int(w * ss)}x{int(h * ss)}, {codec} CRF {crf}; {total:.1f} s, {len(plan)} shots, {BPM} a minute ({BAR:.3f} s a bar)')
     print('  ' + '  '.join(f"{s['name']} {s['dur']:.2f}" for s in plan))
 
@@ -284,7 +292,7 @@ def main():
     music = os.path.join(work, 'music-fluidsynth.wav' if a.synth == 'fluidsynth' else 'music.wav')
     sf = fetch(SOUNDFONT, os.path.join(HERE, 'work', 'soundfont', 'MuseScore_General.sf3')) if a.synth == 'fluidsynth' else None
     plan_json = {'lang': a.lang, 'width': w, 'height': h, 'fps': a.fps, 'supersample': ss, 'xf': 0, 'total': total, 'layout': layout, 'jpegq': 0.97 if a.best else 0.94,
-                 'shots': plan, 'cards': cards, 'shotFiles': ['shots.js', 'landmark-shots.js'] + (['tuned.js'] if tuned else []), 'gameMusic': False,
+                 'shots': plan, 'cards': cards, 'shotFiles': ['shots.js', 'landmark-shots.js'] + (['tuned.js'] if tuned else []), 'gameMusic': False, 'meshy': a.meshy, 'meshyHQ': a.meshy_hq,
                  'music': {'film': a.film, 'bpm': BPM, 'beats': BEATS, 'bars': sum(e[1] for e in F['edit']), 'tail': TAIL, 'out': music}}
     t0 = time.time()
 

@@ -34,6 +34,8 @@ export async function launch(puppeteer, work, tag, { width, height }){
 
 // open the patched game, skip its title screen, and wait for it to settle (the bather, the shaders, the textures). The cat is the one
 // modelled in the game (?oldcat), as every film was made with, unless the plan asks for the new one (newCat: models/cat.glb, waited for)
+// The synagogue is the one built here, unless the plan asks for the Meshy one (meshy: ?meshy, models/synagogue-meshy.glb, waited for;
+// meshyHQ too: &meshyhq, the full model, models/synagogue-meshy-hq.glb).
 // The synagogue's ark is the one built in the game (?oldark), as every film was made with, unless the plan asks for the game's own, the
 // Meshy model (meshyArk: ?meshyark, models/ark-meshy.glb, waited for; a number, its height in metres, else the game's 7.9; meshyArkHQ:
 // ?meshyark-hq, the full model, models/ark-meshy-hq.glb; arkMah: &arkmah=K, its wood K of the way to the hall's mahogany, where the game
@@ -42,11 +44,15 @@ export async function openGame(page, plan, { quiet = false } = {}){
   page.on('pageerror', e => console.log('page error:', e.message));
   if (!quiet) page.on('console', m => { const t = m.text(); if (/error/i.test(t) && !/GPU stall/.test(t)) console.log('page:', t.slice(0, 300)); });
   const ark = plan.meshyArk ? `&meshyark${plan.meshyArkHQ ? '-hq' : ''}${typeof plan.meshyArk === 'number' ? '=' + plan.meshyArk : ''}${plan.arkMah === false ? '&noarkmah' : plan.arkMah != null ? '&arkmah=' + plan.arkMah : ''}` : '&oldark';
-  await page.goto(`http://127.0.0.1:${plan.port}/index.html?s=1.62&tod=0.36&noui${plan.lang ? '&lang=' + plan.lang : ''}${plan.newCat ? '' : '&oldcat'}${ark}`, { waitUntil: 'load', timeout: 600000 });
+  await page.goto(`http://127.0.0.1:${plan.port}/index.html?s=1.62&tod=0.36&noui${plan.lang ? '&lang=' + plan.lang : ''}${plan.newCat ? '' : '&oldcat'}${plan.meshy ? '&meshy=' + plan.meshy : ''}${plan.meshy && plan.meshyHQ ? '&meshyhq' : ''}${ark}`, { waitUntil: 'load', timeout: 600000 });
   await page.waitForFunction(() => window.__T && window.__T.started, { timeout: 600000, polling: 500 });
   if (plan.newCat){
     await page.waitForFunction(() => !window.__T.cat.loading, { timeout: 600000, polling: 250 });
     if (!await page.evaluate(() => !!window.__T.cat.model)) throw new Error('--new-cat: the cat\'s model (models/cat.glb) did not load; make it with tools/cat_export.py (see its docstring)');
+  }
+  if (plan.meshy){
+    await page.waitForFunction(() => window.__T.SYN.meshy && !window.__T.SYN.meshy.loading, { timeout: 600000, polling: 250 });
+    if (!await page.evaluate(() => !!window.__T.SYN.meshy.model)) throw new Error(`--meshy: the Meshy synagogue (${await page.evaluate(() => window.__T.SYN.meshy.file)}) did not load (models/synagogue-meshy-hq.glb is not in the repository: see the ?meshy note in index.html)`);
   }
   if (plan.meshyArk){
     await page.waitForFunction(() => window.__T.SYN.ark && !window.__T.SYN.ark.loading, { timeout: 600000, polling: 250 });

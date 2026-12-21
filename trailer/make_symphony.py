@@ -12,6 +12,8 @@ MuseScore General SoundFont (brew install fluid-synth); and its film, the films'
     python3 make_symphony.py --video --progress   # now and then, how far the drawing has got and when the film will finish
     python3 make_symphony.py --video --tuned camera-debug-state.json   # each tuned shot (the landmarks' debug page) gets its tuned start and end poses and fovs
     python3 make_symphony.py --video --new-cat                # with the game's new cat (models/cat.glb, as the cat film's new-cat version has it) -> ...-newcat.mp4
+    python3 make_symphony.py --video --meshy                 # the Meshy synagogue in place of the one built here (-> ...-meshy.mp4; --meshy u: its own proportions)
+    python3 make_symphony.py --video --meshy-hq              # the full Meshy model, models/synagogue-meshy-hq.glb (-> ...-meshy-hq.mp4)
     python3 make_symphony.py --video --size 5160x2160 --fps 60 --best   # the highest quality: drawn at 8875x3715, 10-bit HEVC
 
 symphony-music.mjs writes each movement's notes (work/symphony/mvtN.json: part, time and length in seconds, note, velocity; and when
@@ -304,7 +306,7 @@ def video(a, work, sf, which):
 
     site = mt.build_site(film)
     srv, port = mt.serve(site, a.port)
-    base = {'newCat': a.new_cat, 'lang': 'en', 'width': w, 'height': h, 'fps': fps, 'supersample': ss, 'xf': 0, 'layout': layout, 'jpegq': 0.97 if a.best else 0.94, 'gameMusic': False, 'port': port, 'site': site}
+    base = {'newCat': a.new_cat, 'lang': 'en', 'width': w, 'height': h, 'fps': fps, 'supersample': ss, 'xf': 0, 'layout': layout, 'jpegq': 0.97 if a.best else 0.94, 'gameMusic': False, 'meshy': a.meshy, 'meshyHQ': a.meshy_hq, 'port': port, 'site': site}
     try:
         print('\npictures' if not a.stills else '\nstills')
         drawn = set()   # (the passes drawn again this run: a movement made from any of them is made again)
@@ -312,10 +314,12 @@ def video(a, work, sf, which):
             d, pj = os.path.join(film, name), os.path.join(film, name, 'plan.json')
             pt = {k: v for k, v in tuned.items() if k in {s['name'] for s in shots}}   # (this pass's tuned shots, by name)
             files = SHOT_FILES[f] + (['tuned.js'] if pt else [])
-            want = {k: base[k] for k in ('width', 'height', 'fps', 'supersample', 'jpegq', 'newCat')} | {'shots': shots, 'shotFiles': files}
+            want = {k: base[k] for k in ('width', 'height', 'fps', 'supersample', 'jpegq', 'newCat', 'meshy', 'meshyHQ')} | {'shots': shots, 'shotFiles': files}
             if a.reuse and not a.stills and os.path.exists(pj) and all(os.path.exists(os.path.join(d, 'clips', s['name'] + '.mp4')) for s in shots):
                 old = json.load(open(pj))
                 old.setdefault('newCat', False)   # (plans from before --new-cat opened the game with ?oldcat: the old cat, which False says)
+                old.setdefault('meshy', None)   # (plans from before --meshy had no Meshy synagogue, which None says)
+                old.setdefault('meshyHQ', False)   # (and before --meshy-hq, the slimmed model)
                 if {k: old.get(k) for k in want} == want:
                     print(f'  {name}: {len(shots)} shots, kept from the last render')
                     if prog:
@@ -376,7 +380,7 @@ def video(a, work, sf, which):
                             '-vf', f'scale={w}:{h},format=yuv420p,fade=t=in:st=0:d=0.8,fade=t=out:st={g - 0.8:.3f}:d=0.8', '-c:v', 'libx264', '-crf', str(mid), '-r', str(fps), gap], check=True)
             segs.append(gap)
     tag = '' if which == list(MOVEMENTS) else ('-' + '-'.join(map(str, which)) if len(which) > 1 else f'-{which[0]}-{MOVEMENTS[which[0]]}')
-    model_tag = '-newcat' if a.new_cat else ''   # (as the cat film's: the variant goes in the name)
+    model_tag = ('-newcat' if a.new_cat else '') + (('-meshy-hq' if a.meshy_hq else '-meshy') if a.meshy else '')   # (as the cat film's and the landmarks': the variant goes in the name)
     out = os.path.abspath(a.out or os.path.join(HERE, f'kashtan-symphony{tag}-{w}x{h}{mt.rate_tag(fps)}-{layout}-{round(total)}s{model_tag}.mp4'))
     ins = [x for s in segs for x in ('-i', s)]
     pix = 'yuv420p10le' if codec == 'hevc' else 'yuv420p'
@@ -425,6 +429,8 @@ def main():
     ap.add_argument('--reuse', action='store_true', help="with --video: keep each pass's pictures from the last render where its shots, size and frame rate are the same")
     ap.add_argument('--tuned', help='with --video: tuned camera parameters from the debug page (camera-debug-state.json): each tuned shot gets its tuned start and end poses and fovs')
     ap.add_argument('--new-cat', action='store_true', help="with --video: the game's new cat (models/cat.glb, the model bought on Fab and its clips) instead of the one modelled in index.html; newcat goes in the name")
+    ap.add_argument('--meshy', nargs='?', const='fit', choices=['fit', 'u'], help="with --video: the Meshy synagogue in place of the one built here (the game's ?meshy; models/synagogue-meshy.glb); bare: stretched to its plan (fit), u: its own proportions at 1.2")
+    ap.add_argument('--meshy-hq', action='store_true', help="with --video --meshy (bare --meshy if not given): the full Meshy model, models/synagogue-meshy-hq.glb (every triangle, Meshy's own normals, its full-size pictures; the game's &meshyhq) in place of the game's slimmed one; meshy-hq goes in the name")
     ap.add_argument('--work', default=os.path.join(HERE, 'work', 'symphony'), help='folder for the intermediate files')
     ap.add_argument('--out', help='output file (default: kashtan-symphony-N-NAME-fluidsynth.wav, or for the film kashtan-symphony-WxH-LAYOUT-Ns.mp4, here)')
     a = ap.parse_args()
@@ -439,6 +445,12 @@ def main():
     if not a.video and not a.movement:
         ap.error('--movement is needed (or --video)')
     which = parse_movement(a.movement) if a.movement else list(MOVEMENTS)
+    if a.meshy_hq and not a.meshy:
+        a.meshy = 'fit'
+    if a.meshy:
+        syn_all = [n for n in EDIT if any(x[0].startswith('s-') for x in EDIT[n])]
+        if not any(name.startswith('s-') for n in which for name, _, _ in EDIT[n]):
+            mt.die(f"--meshy is for the synagogue's shots; none of movements {', '.join(map(str, which))} has them (they are in {', '.join(map(str, syn_all))})")
     if hasattr(sys.stdout, 'reconfigure'):
         sys.stdout.reconfigure(line_buffering=True)  # type: ignore[attr-defined]
     os.makedirs(a.work, exist_ok=True)
