@@ -573,6 +573,9 @@ python3 make_inside.py --size 720p --stills     # look at its shots first (work/
 python3 make_inside.py --shots in-ark,in-paroch # only these shots, cut together, each with its own stretch of the music
 python3 make_inside.py --music-only             # just the music -> work/inside/music.wav
 python3 make_inside.py --size 5160x2160 --fps 60 --best   # the 2.39:1 master, 10-bit HEVC
+python3 make_inside.py --meshyark               # the game's ark, the Meshy model, in place of the one built here (-> ...-120s-meshyark.mp4)
+python3 make_inside.py --meshyark-hq            # the full Meshy ark (-> ...-120s-meshyark-hq.mp4)
+python3 make_inside.py --meshyark --no-arkmah   # its wood Meshy's own red, as the model came (-> ...-120s-meshyark-noarkmah.mp4)
 ```
 
 A day in May in the synagogue's prayer hall, as the game builds it (`SYN.build`), from the morning to the night: twelve
@@ -618,6 +621,19 @@ the front gallery, under the end card.
 - **The hall's pictures.** The films' copy of the game links the game's `textures/` beside `models/` (`build_site`):
   the hall loads its parochet and the platform's marble from there, and without them the ark showed bare mahogany and
   the platform dark.
+- **The ark** is the one built in the game's code (`?oldark`), as the film was made. With `--meshyark` it is the
+  game's own, the Meshy AI model of one, `models/ark-meshy.glb`, with its own stepped base, balustrades and parochet;
+  the eternal light, the menorahs and the choir's stalls stay. Bare, it is as the game has it, 7.9 m high and as broad
+  as the niche (7.33 m), its crest over the foot of the window above; `--meshyark 6.9` makes it as high as the old one
+  (6.4 m broad), under the window's frame. `--meshyark-hq` (with or without `--meshyark`) loads the full model,
+  `models/ark-meshy-hq.glb` (the game's `?meshyark-hq`; not in the repository): all 3.28M triangles, Meshy's own
+  normals, its full-size pictures (8192 colour, 4096 normal and metal-roughness), 170 MB, where the game's is cut to
+  15%, its normals made again and its pictures halved and in WebP; close up its carving is sharper. Its wood is the
+  hall's mahogany, polished as the hall's is, its gilding and parochet as they are, as the game has it; `--arkmah 0.5`
+  (the game's `&arkmah=0.5`) takes it half way from Meshy's bright red-orange, `--no-arkmah` (`&noarkmah`) leaves it
+  Meshy's. The film waits for the model to load (`openGame`). The same twelve shots, music and words; the film and its
+  work folder are named after it (`-meshyark`, `-meshyark-hq`, and what is not the game's: `-6.9m`, `-arkmah0.5`,
+  `-noarkmah`; e.g. `work/inside-meshyark-hq-6.9m`).
 
 ## The yard's films
 

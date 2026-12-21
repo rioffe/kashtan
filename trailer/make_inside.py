@@ -11,6 +11,11 @@ gallery, a chandelier, the bimah, the pews, the ark, the parochet, the marble be
     python3 make_inside.py --shots in-ark,in-night  # only these shots, cut together
     python3 make_inside.py --music-only             # just the music -> work/inside/music.wav
     python3 make_inside.py --size 5160x2160 --fps 60 --best   # the 2.39:1 master, 10-bit HEVC
+    python3 make_inside.py --meshyark               # the game's ark, the Meshy model, in place of the one built here (-> ...-120s-meshyark.mp4)
+    python3 make_inside.py --meshyark 6.9           # 6.9 m high, as the old one (the game's 7.9, as broad as the niche, by default; -> ...-meshyark-6.9m.mp4)
+    python3 make_inside.py --meshyark-hq            # the full Meshy ark, models/ark-meshy-hq.glb (-> ...-120s-meshyark-hq.mp4)
+    python3 make_inside.py --meshyark --arkmah 0.5  # its wood half way from Meshy's red to the hall's mahogany (the game's all the way; -> ...-meshyark-arkmah0.5.mp4)
+    python3 make_inside.py --meshyark --no-arkmah   # its wood Meshy's own red, as the model came (-> ...-meshyark-noarkmah.mp4)
 
 It uses the trailer's machinery (make_trailer.py, render.mjs, cards.mjs) with its own shots (inside-shots.js) and its own music
 (inside_music.py: an anthem for choir, strings, harp, woodwinds, horns and timpani, written note by note and played by FluidSynth through
@@ -94,9 +99,29 @@ def main():
     mt.poster_args(ap)
     ap.add_argument('--music-only', action='store_true', help='only make the music (work/inside/music.wav)')
     ap.add_argument('--out', help='output file (default: kashtan-synagogue-inside-LANG-WxH-LAYOUT-Ns.mp4 here)')
-    ap.add_argument('--work', default=os.path.join(HERE, 'work', 'inside'), help='folder for the intermediate files')
+    ap.add_argument('--work', help='folder for the intermediate files (default: work/inside, or with the Meshy ark work/inside-meshyark..., named as the film is)')
+    ap.add_argument('--meshyark', nargs='?', type=float, const=0.0, metavar='H', help="the game's ark, the Meshy model of one (models/ark-meshy.glb: see the note over ARKM in index.html), in place of the one built here, which the films have otherwise (?oldark): bare, as the game has it, 7.9 m high, as broad as the niche; H: H metres high, to its own proportions (6.9: as high as the old one); meshyark goes in the name, and the height if not 7.9")
+    ap.add_argument('--meshyark-hq', action='store_true', help="the full Meshy ark instead, models/ark-meshy-hq.glb (every one of its 3.28M triangles, Meshy's own normals, its full-size pictures; the game's ?meshyark-hq; not in the repository), with or without --meshyark; meshyark-hq goes in the name")
+    ap.add_argument('--arkmah', nargs='?', type=float, const=1.0, metavar='K', help="how far the Meshy ark's wood goes from its own red (0) to the hall's mahogany (1), French-polished as the hall's is, its gilding and parochet as they are (the game's &arkmah=K; bare --meshyark if neither is given): the game's, and so bare --meshyark's, is all the way; arkmahK goes in the name if K is not 1")
+    ap.add_argument('--no-arkmah', action='store_true', help="the Meshy ark's wood its own red, its materials as Meshy made them (the game's &noarkmah; bare --meshyark if neither is given); noarkmah goes in the name")
     ap.add_argument('--port', type=int, default=0, help='port to serve the game on (default: any free one)')
     a = ap.parse_args()
+    if a.no_arkmah and a.arkmah is not None:
+        mt.die('--arkmah and --no-arkmah: one or the other')
+    if (a.meshyark_hq or a.arkmah is not None or a.no_arkmah) and a.meshyark is None:
+        a.meshyark = 0.0
+    if a.meshyark is not None and a.meshyark < 0:
+        mt.die(f'--meshyark {a.meshyark:g}: want its height in metres (e.g. 6.9), or nothing for the game\'s (7.9)')
+    if a.meshyark == 7.9:
+        a.meshyark = 0.0   # (the game's own: so named as the bare one is)
+    if a.arkmah is not None and not 0 <= a.arkmah <= 1:
+        mt.die(f'--arkmah {a.arkmah:g}: want 0 to 1 (how far from its own red to the mahogany), or nothing for all the way')
+    if a.arkmah == 1:
+        a.arkmah = None   # (the game's own: so named as the bare one is)
+    # (the Meshy ark in the film's name and its work folder: -meshyark, -hq for the full model, its height if not 7.9, -arkmahK if its wood
+    # is not all the way to the mahogany, -noarkmah if Meshy's own)
+    tag = '' if a.meshyark is None else ('-meshyark' + ('-hq' if a.meshyark_hq else '') + (f'-{a.meshyark:g}m' if a.meshyark else '')
+                                         + ('-noarkmah' if a.no_arkmah else '' if a.arkmah is None else f'-arkmah{a.arkmah:g}'))
     sys.stdout.reconfigure(line_buffering=True)
     if a.list_shots:
         plan, _, total = plan_edit(a.fps)
@@ -121,15 +146,19 @@ def main():
     plan, cards, total = plan_edit(a.fps, only)
     poster = mt.choose_poster(a, total, a.fps, mt.poster_time(plan, cards, total, a.fps))
     layout = 'scope' if w / h > 2.1 else 'landscape' if w > h else 'square' if w == h else 'portrait'
-    out = os.path.abspath(a.out or os.path.join(HERE, f'kashtan-synagogue-inside-{a.lang}-{w}x{h}{mt.rate_tag(a.fps)}-{layout}-{round(total)}s.mp4'))
-    work = os.path.abspath(a.work)
+    out = os.path.abspath(a.out or os.path.join(HERE, f'kashtan-synagogue-inside-{a.lang}-{w}x{h}{mt.rate_tag(a.fps)}-{layout}-{round(total)}s{tag}.mp4'))
+    work = os.path.abspath(a.work or os.path.join(HERE, 'work', 'inside' + tag))
     print(f'{a.lang}: {w}x{h} {layout} at {a.fps} fps, drawn at {int(w * ss)}x{int(h * ss)}, {codec} CRF {crf}; {total:.1f} s, {len(plan)} shots, {BAR:.0f} s a bar')
     print('  ' + '  '.join(f"{s['name']} {s['dur']:.2f}" for s in plan))
+    if a.meshyark is not None:
+        print(f"  the ark: Meshy's{' (full)' if a.meshyark_hq else ''}, {a.meshyark or 7.9:g} m high"
+              + (", its wood Meshy's own" if a.no_arkmah else f", its wood {'in' if a.arkmah is None else f'{a.arkmah:g} of the way to'} the hall's mahogany"))
 
     os.makedirs(work, exist_ok=True)
     music = os.path.join(work, 'music.wav')
     plan_json = {'lang': a.lang, 'width': w, 'height': h, 'fps': a.fps, 'supersample': ss, 'xf': 0, 'total': total, 'layout': layout, 'jpegq': 0.97 if a.best else 0.94,
                  'shots': plan, 'cards': cards, 'shotFiles': ['shots.js', 'inside-shots.js'], 'gameMusic': False,
+                 'meshyArk': None if a.meshyark is None else (a.meshyark or True), 'meshyArkHQ': a.meshyark_hq, 'arkMah': False if a.no_arkmah else a.arkmah,
                  'music': {'bpm': inside_music.BPM, 'beats': 4, 'bars': sum(e[1] for e in EDIT), 'tail': TAIL, 'out': music}}
     t0 = time.time()
 
