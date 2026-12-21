@@ -28,7 +28,7 @@ current ones. The music is generative, so it's never quite the same twice.
 | My Room, 1080p, 111 s | `python3 make_room.py`, `--lang ru` or `--lang lv` likewise (see [My Room](#my-room)) |
 | The Four Seasons, 1080p, 120 s | `python3 make_seasons.py`, `--lang ru` or `--lang lv` likewise (see [The Four Seasons](#the-four-seasons)) |
 | Watch the Birdie!, 1080p, 116 s | `python3 make_photo.py`, `--lang ru` or `--lang lv` likewise (see [Watch the Birdie!](#watch-the-birdie)) |
-| Symphony "Kashtan", 20 min: the music; its film, 1080p | `python3 make_symphony.py --movement all`, or `--movement 1` to `6` for one movement; `python3 make_symphony.py --video` for the film (see [The symphony](#the-symphony)) |
+| Symphony "Kashtan", 20 min: the music; its film, 1080p | `python3 make_symphony.py --movement all`, or `--movement 1` to `6`, or a comma-separated list of them, for one or more movements; `python3 make_symphony.py --video` for the film (see [The symphony](#the-symphony)) |
 
 ## What you need
 
@@ -432,6 +432,7 @@ python3 make_cat.py --size 1080x1920            # for Instagram Reels: portrait,
 python3 make_cat.py --size 5160x2160 --fps 60 --best   # the 2.39:1 master, 10-bit HEVC (drawn at 1.72x)
 python3 make_cat.py --fps 60                    # 60 frames a second -> kashtan-cat-en-1920x1080-60fps-landscape-65s.mp4
 python3 make_cat.py --size 720p --stills        # look at its shots first (work/cat/stills/)
+python3 make_cat.py --progress                   # now and then, how far the drawing has got and when it will finish
 python3 make_cat.py --music-only                # just the music -> work/cat/music.wav
 python3 make_cat.py --synth fluidsynth         # the music through FluidSynth instead of Chrome's Web Audio -> ...-65s-fluidsynth.mp4
 python3 make_cat.py --new-cat                   # with the game's new cat (models/cat.glb) -> ...-65s-newcat.mp4
@@ -839,7 +840,11 @@ python3 make_symphony.py --movement all   # -> kashtan-symphony-fluidsynth.wav a
 python3 make_symphony.py --movement 4     # one movement -> kashtan-symphony-4-the-synagogue-fluidsynth.wav
 python3 make_symphony.py --video          # its film -> kashtan-symphony-1920x1080-landscape-1208s.mp4
 python3 make_symphony.py --video --movement 3          # one movement's film, over that movement alone
+python3 make_symphony.py --video --movement 1,4,6   # some movements at a time, comma-separated, in the order given
+python3 make_symphony.py --video --new-cat          # with the game's new cat (models/cat.glb); newcat goes in the name
+python3 make_symphony.py --video --tuned camera-debug-state.json   # the tuned cameras from the game's debug page
 python3 make_symphony.py --video --stills --size 720p  # look at its shots first (work/symphony/film/*/stills/)
+python3 make_symphony.py --video --progress            # now and then, how far the drawing has got and when the film will finish
 python3 make_symphony.py --video --size 5160x2160 --fps 60 --best   # the 2.39:1 master, 10-bit HEVC
 ```
 
@@ -869,6 +874,9 @@ movements bar by bar, the motifs and the orchestra.
   gives the next one's name (`cards.mjs`). There is no game sound, only the symphony. At 1080p a whole run takes about
   an hour (61 minutes, 2.9 GB at the default `--crf 16`); `--reuse` keeps the pictures, so changing the words or the
   music takes a few minutes.
+- **The cat** is the one modelled in the game's code (`?oldcat`), as the film was made. With `--new-cat` it is the game's
+  new cat, the model bought on Fab (`models/cat.glb`, which is not in the repository: `tools/cat_export.py` makes it), and
+  `cat-shots.js` frames it as the cat film's new-cat version has it (`catNew()`).
 
 ## The files
 
@@ -920,7 +928,7 @@ movements bar by bar, the motifs and the orchestra.
 | `photo-shots.js` | Its shots: the finder over the game (`phFinder`), the prints dealt (`phDeal`), the darkroom (`phDark`), the album (`phAlbum`, `phLeaves`), the cameras (`PSHOTS`), and the prints it shows (`PRINTS`, `PHOTO_TAKE`). Loaded after `cat-shots.js`. |
 | `photo-prints.mjs` | Takes the film's prints in the game, with the game's own Zenit, at the moment each shot's shutter goes, into `work/photo/prints/`; keeps those whose entry hasn't changed. |
 | `photo-music.mjs` | Its music: a foxtrot for a small band, into `work/photo/music.wav`; with `--midi`, the same notes into `work/photo/midi-events.json` for FluidSynth (`--synth fluidsynth`). |
-| `make_symphony.py` | The symphony's driver: `--movement 1` to `5`, or `all` for the whole; each part's General MIDI instrument, level and place (`PARTS`), the silences between the movements (`GAP`); FluidSynth plays it. With `--video`, its film: each movement's shots on its bar lines (`EDIT`), the words (`FILM_CARDS`), drawn a film at a time (`SHOT_FILES`). |
+| `make_symphony.py` | The symphony's driver: `--movement 1` to `6`, a comma-separated list of them, or `all` for the whole; each part's General MIDI instrument, level and place (`PARTS`), the silences between the movements (`GAP`); FluidSynth plays it. With `--video`, its film: each movement's shots on its bar lines (`EDIT`), the words (`FILM_CARDS`), drawn a film at a time (`SHOT_FILES`). |
 | `symphony-music.mjs` | The symphony's score, a function for each movement, into `work/symphony/mvtN.json`: each note's part, time, length, pitch and velocity. |
 | `sf2.mjs` | Reads a SoundFont (SF2, or SF3 with its samples Ogg-compressed): a General MIDI instrument's zones and samples. |
 | `smf.py` | Reads and writes Standard MIDI Files: a score's tracks, notes, tempo and bars; the MIDI FluidSynth plays. |

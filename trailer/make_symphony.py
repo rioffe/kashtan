@@ -7,7 +7,11 @@ MuseScore General SoundFont (brew install fluid-synth); and its film, the films'
                                               #    and kashtan-symphony-fluidsynth.mp3, tagged (MP3_TAGS), a chapter to each movement (CHAPTERS)
     python3 make_symphony.py --video          # -> kashtan-symphony-1920x1080-landscape-1208s.mp4: the whole symphony's film
     python3 make_symphony.py --video --movement 3          # one movement's film, over that movement alone
+    python3 make_symphony.py --video --movement 1,4,6 --stills   # some movements at a time, comma-separated, in the order given (here: their shots as stills)
     python3 make_symphony.py --video --stills --size 720p  # look at the shots first (work/symphony/film/*/stills/)
+    python3 make_symphony.py --video --progress   # now and then, how far the drawing has got and when the film will finish
+    python3 make_symphony.py --video --tuned camera-debug-state.json   # each tuned shot (the landmarks' debug page) gets its tuned start and end poses and fovs
+    python3 make_symphony.py --video --new-cat                # with the game's new cat (models/cat.glb, as the cat film's new-cat version has it) -> ...-newcat.mp4
     python3 make_symphony.py --video --size 5160x2160 --fps 60 --best   # the highest quality: drawn at 8875x3715, 10-bit HEVC
 
 symphony-music.mjs writes each movement's notes (work/symphony/mvtN.json: part, time and length in seconds, note, velocity; and when
@@ -20,11 +24,28 @@ import argparse, json, math, os, random, shutil, subprocess, sys, time
 import make_trailer as mt
 import smf
 from make_yard import fetch, SOUNDFONT
+from make_landmarks import load_tuned, tuned_js
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 MOVEMENTS = {1: 'the-yard', 2: 'the-gardens', 3: 'the-cat', 4: 'the-synagogue', 5: 'the-rowan', 6: 'our-chestnut'}
 # each movement's seed for the small variations in timing and velocity (the rowan's as its film's)
 SEED = {1: 1985, 2: 1986, 3: 1987, 4: 1988, 5: 1972, 6: 1989}
+
+
+def parse_movement(s):
+    """--movement: one movement, a comma-separated list of them (e.g. 1,4,6), or all; in the order given"""
+    if s == 'all':
+        return list(MOVEMENTS)
+    try:
+        which = [int(x) for x in s.split(',')]
+    except ValueError:
+        sys.exit(f'--movement {s}: want a movement number, a comma-separated list of them (e.g. 1,4,6), or all')
+    bad = [n for n in which if n not in MOVEMENTS]
+    if bad:
+        sys.exit(f'--movement {s}: no movement {bad[0]} (the movements: 1 to 6, or all)')
+    if len(set(which)) != len(which):
+        sys.exit(f'--movement {s}: a movement is listed twice')
+    return which
 # each part: General MIDI program, volume, pan (0 left, 64 centre, 127 right), reverb send; the orchestra seated as on a stage
 PARTS = {
     'vln1': (48, 108, 30, 70), 'vln2': (48, 96, 44, 70), 'vc': (42, 104, 92, 70), 'cb': (43, 100, 100, 70),
@@ -107,19 +128,19 @@ def mp3(wav, lengths, out):
     os.remove(chap)
 
 
-def whole(work, sf, out):
-    """all six movements, each rendered at its own level, joined with their silences, the whole normalized once to -1 dBFS; and the same
-    as an MP3 beside it, tagged, a chapter to each movement"""
+def whole(work, sf, out, which):
+    """the movements `which`, in order, each rendered at its own level, joined with their silences, the whole normalized once to -1 dBFS; and the
+    same as an MP3 beside it, tagged, a chapter to each movement"""
     lengths = {}
     parts, lst = [], os.path.join(work, 'symphony-list.txt')
-    for n in MOVEMENTS:
+    for n in which:
         subprocess.run(['node', os.path.join(HERE, 'symphony-music.mjs'), work, '--movement', str(n)], check=True)
         score = json.load(open(os.path.join(work, f'mvt{n}.json')))
-        lengths[n] = score['total'] + GAP.get(n, 0)
+        lengths[n] = score['total'] + (GAP.get(n, 0) if n != which[-1] else 0)   # (no silence after the last movement of the run)
         wav = os.path.join(work, f'mvt{n}-level.wav')
         render(score['events'], score['total'], sf, work, wav, SEED[n], normalize=False, fade=0.3 if GAP.get(n) == 0 else 2.0)
         parts.append(wav)
-        if GAP.get(n):
+        if GAP.get(n) and n != which[-1]:
             gap = os.path.join(work, f'gap{n}.wav')
             subprocess.run(['ffmpeg', '-loglevel', 'error', '-y', '-f', 'lavfi', '-i', 'anullsrc=r=48000:cl=stereo', '-t', str(GAP[n]), '-c:a', 'pcm_s16le', gap], check=True)
             parts.append(gap)
@@ -132,7 +153,7 @@ def whole(work, sf, out):
     subprocess.run(['ffmpeg', '-loglevel', 'error', '-y', '-i', joined, '-af', f'volume={-1 - peak:.2f}dB', '-c:a', 'pcm_s16le', out], check=True)
     for p in parts + [lst, joined]:
         os.remove(p)
-    print(f'  the whole symphony: peak {peak:.1f} dBFS before normalizing')
+    print(f'  the symphony: peak {peak:.1f} dBFS before normalizing')
     mp3(out, lengths, os.path.splitext(out)[0] + '.mp3')
     print('  ' + os.path.splitext(out)[0] + '.mp3')
 
@@ -183,15 +204,14 @@ EDIT = {
         ('s-glass', 56, 1.0), ('s-gable', 60, 0),                                                    #   the gardens, the room; the synagogue
         ('f-year', 63, 1.5), ('k-candles', 72, 1.0), ('k-window', 76, 1.5)],                         # everyone; its height; the end
 }
-# the words: [card in cards.mjs, in on this bar, out on this one (None: to the end), fade]; and each silence's card, the next movement's name
+# the words: [card in cards.mjs, in on this bar, out on this one (None: to the end), fade]; and each silence's card, the movement that follows it in this run
 FILM_CARDS = {1: [('sym-title', 0.3, 2.7, 0.8), ('sym-l-1', 0.6, 2.8, 0.5)], 4: [('synagogue-history', 35.6, 39.6, 0.8)],
               6: [('sym-l-6', 0.3, 2.6, 0.5), ('sym-end', 78.4, None, 1.2)]}
-GAP_CARD = {n: f'sym-m-{n + 1}' for n in GAP if GAP[n]}
 # each shot's film, by its name, and the shot files its page needs (each film's own after the trailer's, whose helpers they use); the
 # trailer's own shots (no prefix) are drawn with the yard's
 FILMS = [('k-', 'yard'), ('gd-', 'yard'), ('rw-', 'yard'), ('r-', 'room'), ('s-', 'landmark'), ('g-', 'landmark'), ('c-', 'cat'), ('b-', 'bike'), ('f-', 'seasons')]
 SHOT_FILES = {'yard': ['shots.js', 'yard-shots.js'], 'room': ['shots.js', 'room-shots.js'], 'landmark': ['shots.js', 'landmark-shots.js'],
-              'cat': ['shots.js', 'holiday-shots.js', 'cat-shots.js'], 'bike': ['shots.js', 'holiday-shots.js', 'bike-shots.js'],
+              'cat': ['shots.js', 'holiday-shots.js', 'cat-shots.js'], 'bike': ['shots.js', 'holiday-shots.js', 'hair.js', 'bike-shots.js'],
               'seasons': ['shots.js', 'seasons-shots.js']}
 film_of = lambda name: next((f for p, f in FILMS if name.startswith(p)), 'yard')
 
@@ -234,7 +254,7 @@ def black(path, frames, w, h, fps):
                     '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '6', '-pix_fmt', 'yuv444p', path], check=True)
 
 
-def video(a, work, sf):
+def video(a, work, sf, which):
     presets = {'720p': (1280, 720), '1080p': (1920, 1080), '1440p': (2560, 1440), '4k': (3840, 2160), '2160p': (3840, 2160)}
     try:
         w, h = presets.get(a.size.lower()) or tuple(int(v) for v in a.size.lower().split('x'))
@@ -249,7 +269,6 @@ def video(a, work, sf):
     codec = a.codec or ('hevc' if w > 4096 or h > 2304 or w * h > 4096 * 2304 else 'h264')
     crf = (14 if codec == 'hevc' else 12) if a.best and a.crf == 16 else a.crf
     mid = 4 if a.best else 10   # (the movements' and the silences' CRF, before the last encode)
-    which = [int(a.movement)] if a.movement and a.movement != 'all' else list(MOVEMENTS)
     film = os.path.join(work, 'film')
     os.makedirs(film, exist_ok=True)
     t0 = time.time()
@@ -264,40 +283,60 @@ def video(a, work, sf):
             n = which[0]; music = os.path.join(work, f'mvt{n}.wav')
             render(scores[n]['events'], scores[n]['total'], sf, work, music, SEED[n])
         else:
-            music = os.path.join(HERE, 'kashtan-symphony-fluidsynth.wav')
-            whole(work, sf, music)
+            music = os.path.join(HERE, 'kashtan-symphony-fluidsynth.wav') if which == list(MOVEMENTS) else os.path.join(work, 'symphony.wav')   # (the whole symphony's recording is a file of its own; a subset's stays in work)
+            whole(work, sf, music, which)
     plans = {n: plan_movement(n, scores[n], fps) for n in which}
     passes = {k: v for n in which for k, v in passes_of(n, plans[n][0]).items()}
+    tuned = load_tuned(a.tuned) if a.tuned else {}
+    if tuned:
+        in_run = {s['name'] for n in which for s in plans[n][0]}
+        for name in tuned:
+            if name not in in_run:
+                print(f'  note: tuned shot {name} is not in this run, ignored')
     total = sum(scores[n]['total'] + (GAP.get(n, 0) if n != which[-1] else 0) for n in which)
     poster = mt.choose_poster(a, total, fps, mt.poster_time(*plans[which[0]], scores[which[0]]['total'], fps))   # (the first movement's title)
     print(f'\n{w}x{h} {layout} at {fps} fps, drawn at {int(w * ss)}x{int(h * ss)}, {codec} CRF {crf}; {total:.1f} s, {sum(len(plans[n][0]) for n in which)} shots in {len(passes)} passes')
+    env = None   # (--progress: render.mjs then counts the run's frames in a file of its own, across the passes, and its lines are the run's whole)
+    prog = os.path.join(film, 'progress.json') if a.progress else None
+    if prog:
+        json.dump({'total': sum(s['frames'] for _, ss in passes.values() for s in ss), 'drawn': 0, 'ms': 0, 'at': round(time.time() * 1000)}, open(prog, 'w'))
+        env = {**os.environ, 'TRAILER_PROGRESS': prog}
 
     site = mt.build_site(film)
     srv, port = mt.serve(site, a.port)
-    base = {'lang': 'en', 'width': w, 'height': h, 'fps': fps, 'supersample': ss, 'xf': 0, 'layout': layout, 'jpegq': 0.97 if a.best else 0.94, 'gameMusic': False, 'port': port, 'site': site}
+    base = {'newCat': a.new_cat, 'lang': 'en', 'width': w, 'height': h, 'fps': fps, 'supersample': ss, 'xf': 0, 'layout': layout, 'jpegq': 0.97 if a.best else 0.94, 'gameMusic': False, 'port': port, 'site': site}
     try:
         print('\npictures' if not a.stills else '\nstills')
         drawn = set()   # (the passes drawn again this run: a movement made from any of them is made again)
         for name, (f, shots) in passes.items():
             d, pj = os.path.join(film, name), os.path.join(film, name, 'plan.json')
-            want = {k: base[k] for k in ('width', 'height', 'fps', 'supersample', 'jpegq')} | {'shots': shots, 'shotFiles': SHOT_FILES[f]}
+            pt = {k: v for k, v in tuned.items() if k in {s['name'] for s in shots}}   # (this pass's tuned shots, by name)
+            files = SHOT_FILES[f] + (['tuned.js'] if pt else [])
+            want = {k: base[k] for k in ('width', 'height', 'fps', 'supersample', 'jpegq', 'newCat')} | {'shots': shots, 'shotFiles': files}
             if a.reuse and not a.stills and os.path.exists(pj) and all(os.path.exists(os.path.join(d, 'clips', s['name'] + '.mp4')) for s in shots):
                 old = json.load(open(pj))
+                old.setdefault('newCat', False)   # (plans from before --new-cat opened the game with ?oldcat: the old cat, which False says)
                 if {k: old.get(k) for k in want} == want:
                     print(f'  {name}: {len(shots)} shots, kept from the last render')
+                    if prog:
+                        st = json.load(open(prog)); st['total'] -= sum(s['frames'] for s in shots); json.dump(st, open(prog, 'w'))   # (the kept pass's frames are not drawn again: out of the run's total)
                     continue
             shutil.rmtree(os.path.join(d, 'clips' if not a.stills else 'stills'), ignore_errors=True)
             os.makedirs(d, exist_ok=True)
-            json.dump({**base, 'total': sum(s['dur'] for s in shots), 'shots': shots, 'cards': [], 'shotFiles': SHOT_FILES[f]}, open(pj, 'w'), indent=1)
+            if pt:
+                with open(os.path.join(d, 'tuned.js'), 'w') as tf:
+                    tf.write(tuned_js(pt))
+                print(f'  tuned: {len(pt)} shots from {a.tuned}')
+            json.dump({**base, 'total': sum(s['dur'] for s in shots), 'shots': shots, 'cards': [], 'shotFiles': files}, open(pj, 'w'), indent=1)
             print(f'  {name}: {len(shots)} shots')
             drawn.add(name)
-            mt.node('render.mjs', 'stills' if a.stills else 'render', d)
+            mt.node('render.mjs', 'stills' if a.stills else 'render', d, env=env)
             if a.stills:
                 mt.contact_sheets(d, shots)
         if a.stills:
             return
         print('\nwords')
-        cards = sorted({c['card'] for n in which for c in plans[n][1]} | {GAP_CARD[n] for n in which[:-1] if n in GAP_CARD})
+        cards = sorted({c['card'] for n in which for c in plans[n][1]} | {f'sym-m-{which[i + 1]}' for i, n in enumerate(which[:-1]) if GAP.get(n)})
         json.dump({**base, 'total': total, 'shots': [], 'cards': [{'card': c} for c in cards]}, open(os.path.join(film, 'plan.json'), 'w'), indent=1)
         mt.node('cards.mjs', film)
     finally:
@@ -307,7 +346,7 @@ def video(a, work, sf):
     # between movements, the dark card with the next one's name for the silence
     print('\ntogether')
     segs = []
-    for n in which:
+    for i, n in enumerate(which):
         shots, cards = plans[n]
         d = os.path.join(film, f'm{n}')
         seg, stamp = os.path.join(d, 'movement.mp4'), os.path.join(d, 'movement.json')
@@ -333,11 +372,12 @@ def video(a, work, sf):
         segs.append(seg)
         if n != which[-1] and GAP.get(n):
             gap, g = os.path.join(film, f'gap{n}.mp4'), GAP[n]
-            subprocess.run(['ffmpeg', '-loglevel', 'error', '-y', '-loop', '1', '-framerate', str(fps), '-t', f'{g:.3f}', '-i', os.path.join(film, 'cards', GAP_CARD[n] + '.png'),
+            subprocess.run(['ffmpeg', '-loglevel', 'error', '-y', '-loop', '1', '-framerate', str(fps), '-t', f'{g:.3f}', '-i', os.path.join(film, 'cards', f'sym-m-{which[i + 1]}.png'),
                             '-vf', f'scale={w}:{h},format=yuv420p,fade=t=in:st=0:d=0.8,fade=t=out:st={g - 0.8:.3f}:d=0.8', '-c:v', 'libx264', '-crf', str(mid), '-r', str(fps), gap], check=True)
             segs.append(gap)
-    tag = f'-{which[0]}-{MOVEMENTS[which[0]]}' if len(which) == 1 else ''
-    out = os.path.abspath(a.out or os.path.join(HERE, f'kashtan-symphony{tag}-{w}x{h}{mt.rate_tag(fps)}-{layout}-{round(total)}s.mp4'))
+    tag = '' if which == list(MOVEMENTS) else ('-' + '-'.join(map(str, which)) if len(which) > 1 else f'-{which[0]}-{MOVEMENTS[which[0]]}')
+    model_tag = '-newcat' if a.new_cat else ''   # (as the cat film's: the variant goes in the name)
+    out = os.path.abspath(a.out or os.path.join(HERE, f'kashtan-symphony{tag}-{w}x{h}{mt.rate_tag(fps)}-{layout}-{round(total)}s{model_tag}.mp4'))
     ins = [x for s in segs for x in ('-i', s)]
     pix = 'yuv420p10le' if codec == 'hevc' else 'yuv420p'
     if codec == 'hevc':   # (10-bit HEVC, tagged hvc1 so QuickTime and Apple's decoders take it)
@@ -368,9 +408,10 @@ def video(a, work, sf):
 
 def main():
     ap = argparse.ArgumentParser(description='Make the symphony "Kashtan", through FluidSynth; or its film.', formatter_class=argparse.ArgumentDefaultsHelpFormatter)
-    ap.add_argument('--movement', choices=[str(n) for n in MOVEMENTS] + ['all'], help='which movement, or all: the whole symphony, one file (with --video: all if not given)')
+    ap.add_argument('--movement', help='which movement, or a comma-separated list of them (e.g. 1,4,6), or all: the whole symphony, one file (with --video: all if not given)')
     ap.add_argument('--video', action='store_true', help="the symphony's film: the films' shots on its bar lines, the symphony under them")
     ap.add_argument('--stills', action='store_true', help='with --video: only the first, middle and last frame of each shot, tiled')
+    ap.add_argument('--progress', action='store_true', help='with --video: now and then, how far the drawing has got and when the whole film will finish')
     ap.add_argument('--list-shots', action='store_true', help='list the shots, one movement at a time, and exit')
     ap.add_argument('--size', default='1920x1080', help='with --video: WIDTHxHEIGHT, or 720p, 1080p, 1440p, 4k')
     ap.add_argument('--fps', type=int, default=30, help='with --video: frames per second')
@@ -382,11 +423,13 @@ def main():
     ap.add_argument('--port', type=int, default=0, help='with --video: port to serve the game on (default: any free one)')
     mt.poster_args(ap, 'with --video: ')
     ap.add_argument('--reuse', action='store_true', help="with --video: keep each pass's pictures from the last render where its shots, size and frame rate are the same")
+    ap.add_argument('--tuned', help='with --video: tuned camera parameters from the debug page (camera-debug-state.json): each tuned shot gets its tuned start and end poses and fovs')
+    ap.add_argument('--new-cat', action='store_true', help="with --video: the game's new cat (models/cat.glb, the model bought on Fab and its clips) instead of the one modelled in index.html; newcat goes in the name")
     ap.add_argument('--work', default=os.path.join(HERE, 'work', 'symphony'), help='folder for the intermediate files')
     ap.add_argument('--out', help='output file (default: kashtan-symphony-N-NAME-fluidsynth.wav, or for the film kashtan-symphony-WxH-LAYOUT-Ns.mp4, here)')
     a = ap.parse_args()
     if a.list_shots:
-        which = [int(a.movement)] if a.movement and a.movement != 'all' else list(MOVEMENTS)
+        which = parse_movement(a.movement) if a.movement else list(MOVEMENTS)
         for n in which:
             shots = EDIT[n]
             print(f'movement {n} ({MOVEMENTS[n]}): {len(shots)} shots')
@@ -395,26 +438,29 @@ def main():
         return
     if not a.video and not a.movement:
         ap.error('--movement is needed (or --video)')
+    which = parse_movement(a.movement) if a.movement else list(MOVEMENTS)
     if hasattr(sys.stdout, 'reconfigure'):
         sys.stdout.reconfigure(line_buffering=True)  # type: ignore[attr-defined]
     os.makedirs(a.work, exist_ok=True)
     sf = fetch(SOUNDFONT, os.path.join(HERE, 'work', 'soundfont', 'MuseScore_General.sf3'))
     if a.video:
-        video(a, a.work, sf)
+        video(a, a.work, sf, which)
         return
-    if a.movement == 'all':
+    if which == list(MOVEMENTS):
         out = a.out or os.path.join(HERE, 'kashtan-symphony-fluidsynth.wav')
-        whole(a.work, sf, out)
+        whole(a.work, sf, out, which)
         print(out)
         return
-    n = int(a.movement)
-    subprocess.run(['node', os.path.join(HERE, 'symphony-music.mjs'), a.work, '--movement', str(n)], check=True)
-    score = json.load(open(os.path.join(a.work, f'mvt{n}.json')))
-    wav = os.path.join(a.work, f'mvt{n}.wav')
-    render(score['events'], score['total'], sf, a.work, wav, SEED[n])
-    out = a.out or os.path.join(HERE, f'kashtan-symphony-{n}-{MOVEMENTS[n]}-fluidsynth.wav')
-    shutil.copyfile(wav, out)
-    print(out)
+    if len(which) > 1 and a.out:
+        ap.error('--out is for one movement at a time (or all)')
+    for n in which:   # (each movement to its own file, as one alone would be)
+        subprocess.run(['node', os.path.join(HERE, 'symphony-music.mjs'), a.work, '--movement', str(n)], check=True)
+        score = json.load(open(os.path.join(a.work, f'mvt{n}.json')))
+        wav = os.path.join(a.work, f'mvt{n}.wav')
+        render(score['events'], score['total'], sf, a.work, wav, SEED[n])
+        out = a.out or os.path.join(HERE, f'kashtan-symphony-{n}-{MOVEMENTS[n]}-fluidsynth.wav')   # (--out only with one movement, checked above)
+        shutil.copyfile(wav, out)
+        print(out)
 
 
 if __name__ == '__main__':

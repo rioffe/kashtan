@@ -46,14 +46,27 @@ const grabDom = async (u, f) => { await step(u, f); return Buffer.from(await pag
 const frameOf = async (name, u, f) => domOf[name] ? grabDom(u, f) : Buffer.from(await grab(u, f), 'base64');
 const out = path.join(WORK, MODE === 'render' ? 'clips' : 'stills'); fs.mkdirSync(out, { recursive: true });
 
-// (--progress of the make_*.py scripts sets TRAILER_PROGRESS: the drawing's own clock, from the first shot to the last; the warm-up frames'
-// time is in the elapsed and not in the drawn, so the estimate is the honest one)
-const PROG = !!process.env.TRAILER_PROGRESS, totalFrames = plan.shots.reduce((n, s) => n + s.frames, 0);
+// (--progress of the make_*.py scripts sets TRAILER_PROGRESS: '1', a line now and then on how far this plan's drawing has got and when it
+// will finish; a file's path — the symphony's film, in its passes — the run's own count: the file holds the run's total frames and the
+// frames and time drawn so far, and each pass picks the count up where the last left it, the time between the passes counted in the
+// elapsed, so its lines and its estimate are the run's whole. The warm-up frames' time is in the elapsed and not in the drawn, so the
+// estimate is the honest one.)
+const TRAILER = process.env.TRAILER_PROGRESS || '';
+const SHARED = TRAILER && TRAILER !== '1' ? TRAILER : null;
+const ownFrames = plan.shots.reduce((n, s) => n + s.frames, 0);
+let totalFrames = ownFrames, drawnBefore = 0, msBefore = 0, shared = false;
+if (SHARED){
+  try {
+    const st = JSON.parse(fs.readFileSync(SHARED, 'utf8'));
+    totalFrames = st.total; drawnBefore = st.drawn; msBefore = st.ms + (st.at ? Date.now() - st.at : 0); shared = true;
+  } catch (e){ console.error(`  note: cannot read the progress file ${SHARED} (${e.message}): this pass reports only its own frames`); }
+}
 let drawn = 0; const tDraw = Date.now(); let lastWord = tDraw;
 const mins = s => s < 90 ? `${Math.round(s)} s` : `${(s / 60).toFixed(1)} min`;
+const save = () => { if (shared) fs.writeFileSync(SHARED, JSON.stringify({ total: totalFrames, drawn: drawnBefore + drawn, ms: msBefore + Date.now() - tDraw, at: Date.now() })); };
 const word = () => {
-  const el = (Date.now() - tDraw) / 1000, left = (totalFrames - drawn) * el / drawn;
-  console.log(`  progress ${Math.floor(100 * drawn / totalFrames)}% (${drawn}/${totalFrames} frames) · ${mins(el)} elapsed · ~${mins(left)} left · done ~${new Date(Date.now() + left * 1000).toTimeString().slice(0, 5)}`);
+  const el = (msBefore + Date.now() - tDraw) / 1000, dn = drawnBefore + drawn, left = (totalFrames - dn) * el / dn;
+  console.log(`  progress ${Math.floor(100 * dn / totalFrames)}% (${dn}/${totalFrames} frames) · ${mins(el)} elapsed · ~${mins(left)} left · done ~${new Date(Date.now() + left * 1000).toTimeString().slice(0, 5)}`);
 };
 for (const [k, s] of plan.shots.entries()){
   const i = names.indexOf(s.name); if (i < 0) throw new Error(`shot ${s.name} is not in ${(plan.shotFiles ?? ['shots.js']).join(' or ')}`);
@@ -73,11 +86,11 @@ for (const [k, s] of plan.shots.entries()){
     else if (picks[f]) fs.writeFileSync(path.join(out, `${String(k).padStart(2, '0')}-${s.name}-${picks[f]}.jpg`), await frameOf(s.name, u, f));
     else await step(u, f);
     drawn++;
-    if (PROG && Date.now() - lastWord >= 10000){ lastWord = Date.now(); word(); }
+    if (TRAILER && Date.now() - lastWord >= 10000){ lastWord = Date.now(); save(); word(); }
   }
   if (ff){ ff.stdin.end(); await new Promise(r => ff.on('close', r)); }
   await page.evaluate(() => SHOT_END());
   console.log(`  ${s.name.padEnd(10)} ${String(frames).padStart(4)} frames  ${((Date.now() - ts) / 1000).toFixed(1)} s`);
 }
-if (PROG){ const el = (Date.now() - tDraw) / 1000; console.log(`  drew ${drawn}/${totalFrames} frames in ${mins(el)} (${(drawn / el).toFixed(1)} frames/s)`); }
+if (TRAILER){ save(); const el = (Date.now() - tDraw) / 1000; console.log(`  drew ${drawn}/${ownFrames} frames in ${mins(el)} (${(drawn / el).toFixed(1)} frames/s)`); }
 await browser.close();
