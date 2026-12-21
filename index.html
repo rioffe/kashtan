@@ -8352,7 +8352,7 @@ float anN3(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f)
    proportions: 36 m by 24.5, the middle gable 23.5 m to its top. The yard paved, an iron railing on stone posts round it. Local u along it
    (its front at +u, to the east), v across it (its north side at -v) ---------- */
 { const SY = SYN, CX = SY.cx, CZ = SY.cz, UPS = new V3(0, 1, 0);
-  const SC0 = scene.children.length;   // (where this building's meshes begin: ?drawn hides them, its own in their place)
+  const MESHY = new URLSearchParams(location.search).has('meshy') && (new URLSearchParams(location.search).get('meshy') || 'fit'), SC0 = scene.children.length;   // (?meshy, for a look: the Meshy model in place of this one, see the end of the outside)
   const DRAWN = new URLSearchParams(location.search).has('drawn');   // (NEW, being built: the outside after the three elevations, in place of this one, see the end of the outside)
   const acc = () => ({ p: [], n: [], uv: [], i: [] }), WL = acc(), TM = acc(), PB = acc(), RF = acc(), WN = acc(), GD = acc(), IR = acc(), RL = acc(), PV = acc(), DWD = acc(), DWK = acc(), IRN = acc(), KH = acc(), STP = acc(), GLB = acc(), SOIL = acc(), FN = acc(), RK = acc(), FENCE = { panels: [], longs: [], shorts: [], legs: [], stiles: [], scrolls: [], yw: 0 };
   const P = (u, y, v) => [CX + u, y, CZ + v];
@@ -9207,7 +9207,7 @@ float anN3(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f)
     return g; });
   { const glM = new THREE.MeshStandardMaterial({ color: 0xf4ecda, roughness: 0.25, emissive: 0xffc27a, emissiveIntensity: 0 }), gm = mk(GLB, glM, false);   // (the door lamps' globes: lit as the street lamps are)
     gm.onBeforeRender = () => { glM.emissiveIntensity = 1.6 * LAMP.k.value * LAMP.b.value; }; }
-  if (DRAWN){ const I = STP.i, p = STP.p, out = [];   // (?drawn: these portals' steps left out, it has its own; the yard's edge, posts and planters kept)
+  if (MESHY || DRAWN){ const I = STP.i, p = STP.p, out = [];   // (?meshy, ?drawn: the portals' steps left out, the model has its own; the yard's edge, posts and planters kept)
     for (let k = 0; k < I.length; k += 3){ let u = 0, v = 0; for (let j = 0; j < 3; j++){ u += p[3 * I[k + j]]; v += p[3 * I[k + j] + 2]; } u = u / 3 - CX; v = v / 3 - CZ;
       if (!SYN.portals.some(Q => u - Q.u0 > Q.d0 - 0.05 && u - Q.u0 < Q.L1 + 7 * Q.td + 0.02 && Math.abs(v - Q.v) < Q.hw + 0.86)) out.push(I[k], I[k + 1], I[k + 2]); }
     STP.i = out; }
@@ -9258,9 +9258,27 @@ float anN3(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f)
     for (const [geo, list] of [[consoleGeo, MODS], [new THREE.BoxGeometry(0.1, 0.12, 0.12), DENS]]){ const im = new THREE.InstancedMesh(geo, trimM, list.length);
       list.forEach(([x, y, z, ry], k) => im.setMatrixAt(k, M.compose(Vp.set(x, y, z), Q.setFromAxisAngle(UPS, ry), S1))); im.castShadow = im.receiveShadow = true; scene.add(im); } }
 
-  // (?drawn: this building hidden, the yard, its railing, wall, posts and planters kept)
-  if (DRAWN){ for (const o of scene.children.slice(SC0)) if (!o.isLOD && ![paveT, rockT, soilT, stepT].includes(o.material && o.material.map)) o.visible = false;
+  // ---- for a look (?meshy): the Meshy AI model of it, models/synagogue-meshy.glb (9.98 MB, 567,894 triangles: made from Meshy_AI_Baroque
+  // _Grandeur_20261214_texture-3.blend, which is not in the repository, its two holes closed by tools/meshy_patch.py, cut to a tenth of
+  // its triangles, its normals made again, its pictures 4096 and 2048 in WebP; the commands in meshy_patch.py) standing in place of
+  // the one built here, the yard, its railing, wall, posts and planters kept. Its front at the model's +z, its walls x ±10.2, its long sides'
+  // end bays z -14.5 to 11.4, the middle ones -15.9 to 13.2, its steps out to 16.1, its top 20 up. ?meshy: stretched to this one's plan,
+  // 1.2 across and up, 1.351 along, its steps a little short of the gate; ?meshy=u: 1.2 every way, its own proportions, about this one's middle.
+  // &meshyhq: models/synagogue-meshy-hq.glb instead, for films: the patched model whole (5.68M triangles, Meshy's own normals, its 8192 and
+  // 4096 JPEGs; 240 MB, not in the repository: too big), the same frame, so placed the same
+  if (MESHY || DRAWN){ for (const o of scene.children.slice(SC0)) if (!o.isLOD && ![paveT, rockT, soilT, stepT].includes(o.material && o.material.map)) o.visible = false;
     SYN.winM = null; }   // (or SYN.update shows its windows again)
+  if (MESHY){ const uni = MESHY === 'u', sA = uni ? 1.2 : 1.351, a0 = uni ? -1.55 : -1.1;
+    const MF = new URLSearchParams(location.search).has('meshyhq') ? 'models/synagogue-meshy-hq.glb' : 'models/synagogue-meshy.glb';
+    SYN.meshy = { loading: true, model: null, file: MF };   // (for the trailer: the model loads below, asynchronously; see lib.mjs's openGame)
+    Promise.all([import('three/addons/loaders/GLTFLoader.js'), import('three/addons/libs/meshopt_decoder.module.js')])
+      .then(([{ GLTFLoader }, { MeshoptDecoder }]) => new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(MF))
+      .then(g => { const R = g.scene; R.scale.set(1.2, 1.2, sA); R.rotation.y = Math.PI / 2; R.position.set(CX - a0 * sA, SY.yp - 0.02, CZ);
+        R.traverse(o => { if (!o.isMesh) return; o.castShadow = o.receiveShadow = true; o.material = lampLit(o.material); });
+        scene.add(R); warmAlso(R);
+        SYN.meshy.model = R; SYN.meshy.loading = false;
+        const up = SYN.update; SYN.update = (dt) => { up(dt); R.visible = !SYN.inside; }; })   // (not inside: its walls are not the hall's)
+      .catch(e => { SYN.meshy.loading = false; console.warn(MF + ' did not load', e); }); }
 
   // ---- NEW (?drawn): the synagogue after the three elevations in docs/designs/synagogue-elevations (front.png, side.png, rear.png), to
   // their own proportions, scaled by the main cornice at 14.4 m, the front view's heights where they disagree: see DIMENSIONS.md there,

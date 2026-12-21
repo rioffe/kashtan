@@ -5,3 +5,5 @@ models/catsimple/
 models/cat.glb
 # the synagogue's ark whole, for films and stills (?meshyark-hq; 170 MB, past GitHub's 100 MB a file): see the note over ARKM in index.html
 models/ark-meshy-hq.glb
+# the Meshy synagogue whole, for films (&meshyhq, the trailer's --meshy-hq; 240 MB, past GitHub's 100 MB a file): see tools/meshy_patch.py
+models/synagogue-meshy-hq.glb
