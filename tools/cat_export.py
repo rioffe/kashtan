@@ -9,13 +9,14 @@ animations (the game moves the cat itself), then slim the result for the web as 
       --texture-compress webp --texture-size 1024 --simplify false --flatten false --join false --instance false
 
 What it does:
- - keeps the full mesh (Cat: 11,344 triangles), skinned to its 50 bones, and leaves the levels of detail out;
+ - keeps the full mesh (Cat: 11,344 triangles), skinned to its 50 bones, and one level of detail (Cat_LOD2: 6,002) for far off
+   and phones, whose material carries the pack's ginger coat (Albedo_5, at 512) for the tom; leaves the others out;
  - paints the pack's tuxedo (CatSimple_Albedo_3) into our cat: white stockings on the hind legs from mid-shin down, as
    ours has, and the tail black to its tip. The pack's six coats share one layout, so the white is taken from the white
    cat's coat (Albedo_2) and the black from the black cat's (Albedo_1), fur and all, blended in where the mesh says;
  - exports the clips the game uses (CLIPS), each as its own animation, sampled at the pack's 24 frames a second;
- - drops from the file every channel that holds its bone's rest value through a whole clip (4,120 of 6,600), which the
-   mixer would put back anyway: the file 1.71 MB instead of 2.42 MB;
+ - drops from the file every channel that holds its bone's rest value through a whole clip (7,813 of 12,450), which the
+   mixer would put back anyway: the file 2.84 MB;
  - writes the licence into the file (asset.copyright, which gltf-transform keeps): the model is the pack's, licensed to us
    under the Fab Standard License, for use in the game only. The licence (fab.com/eula, section 5(a)) lets us share it on its
    own only with collaborators, through a private repository: so it is kept in one (rioffe/kashtan-assets), never in this
@@ -31,6 +32,8 @@ NOTICE = ('"Cats - Simple" by Radik Bilalov, licensed from Fab under the Fab Sta
           '(https://rioffe.github.io/kashtan/). Not covered by Kashtan\'s MIT licence: not to be extracted from the game or used outside it.')
 BLEND_DIR = os.path.dirname(bpy.data.filepath)
 TEX = os.path.normpath(os.path.join(BLEND_DIR, '..', 'catsimple_textures', 'texture')) + os.sep
+
+GINGER = 'CatSimple_Albedo_5.png'   # the second cat's coat
 
 CLIPS = [
     # going: the game moves the cat; these keep it in place and are played as fast as it goes (their own speeds, measured on
@@ -50,8 +53,25 @@ CLIPS = [
     'JumpFw_IP', 'JumpStart_F_IP', 'JumpStart_Down_IP', 'JumpAir_up_F', 'JumpAir_low_F', 'JumpAir_horiz', 'JumpLand_F_IP', 'JumpUp2_end_IP',
     # eating (a latke on my sill), licking its chops, looking round
     'EatDrink_start', 'Eating', 'EatDrink_end', 'Lick', 'Idle_1', 'Idle_3',
-    # a pat at something with a fore paw
-    'Attack_L', 'Attack_R',
+    # a pat at something with a fore paw; up on the hind legs and down on something with both
+    'Attack_L', 'Attack_R', 'Attack_F', 'Attack_down',
+    # sharpening its claws: up a trunk or a door, and on the flat
+    'SharpenClaws_Vert', 'SharpenClaws_Horiz',
+    # standing: looking round, a long stretch, nosing about; scratching behind an ear, sitting
+    'Idle_2', 'Idle_4', 'Idle_5', 'Idle_6', 'Idle_7', 'Scratching',
+    # drinking (a puddle, a saucer)
+    'Drinking',
+    # its cheek rubbed along a hand
+    'Caress_idle', 'Caress_sit', 'Caress_lie',
+    # stalking: down into a crouch, waiting in it, creeping, the pounce, up again
+    'CrouchIdle_start', 'CrouchIdle_loop_1', 'CrouchIdle_loop_2', 'CrouchIdle_end', 'Crouch_F_IP', 'Attack_Crouch_IP',
+    # turning where it stands; the gaits on a curve
+    'Turn_L_IP', 'Turn_R_IP', 'Turn180_L_IP', 'Turn180_R_IP',
+    'Walk_L_IP', 'Walk_R_IP', 'Trot_L_IP', 'Trot_R_IP', 'Run_L_IP', 'Run_R_IP', 'RunFast_L_IP', 'RunFast_R_IP',
+    # leaps: pulled up over an edge, a landing where it stands, and on the run
+    'JumpUp1_end_IP', 'JumpUp3_end_IP', 'JumpLand_Place', 'JumpRun_IP',
+    # two cats facing off
+    'Combat_start', 'Combat_loop', 'Combat_end',
 ]
 
 # ---- the coat ----
@@ -133,9 +153,18 @@ for n in nt.nodes:
 bsdf = nt.nodes['Principled BSDF']
 for l in list(bsdf.inputs['Specular IOR Level'].links): nt.links.remove(l)
 
-# ---- only the full mesh ----
+# ---- the full mesh and one level of detail ----
+# (Cat_LOD2: for far off, and for phones. On the same skeleton and laid out on the coat as the full mesh is, so the game gives it our
+# cat's own material; the one it carries here brings the second cat's coat, the ginger, half as large)
 for o in list(bpy.data.objects):
-    if o.type == 'MESH' and o.name != 'Cat': bpy.data.objects.remove(o, do_unlink=True)
+    if o.type == 'MESH' and o.name not in ('Cat', 'Cat_LOD2'): bpy.data.objects.remove(o, do_unlink=True)
+lod = bpy.data.objects['Cat_LOD2']; lod.hide_render = False; lod.hide_set(False); lod.hide_viewport = False
+tom = bpy.data.materials.new('Cat_Ginger'); tom.use_nodes = True; tn = tom.node_tree
+gi = bpy.data.images.load(TEX + GINGER, check_existing=True); gi.scale(512, 512); gi.name = 'Cat_Ginger_Albedo'
+gi.filepath_raw = os.path.join(os.path.dirname(OUT), 'Cat_Ginger_Albedo.png'); gi.file_format = 'PNG'; gi.save()
+tx = tn.nodes.new('ShaderNodeTexImage'); tx.image = gi; tn.links.new(tx.outputs['Color'], tn.nodes['Principled BSDF'].inputs['Base Color'])
+tn.links.new(tx.outputs['Alpha'], tn.nodes['Principled BSDF'].inputs['Alpha'])
+lod.data.materials.clear(); lod.data.materials.append(tom)
 
 # ---- the clips, one NLA track each ----
 ad = arm.animation_data or arm.animation_data_create()

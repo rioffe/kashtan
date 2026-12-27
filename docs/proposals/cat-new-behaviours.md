@@ -1,7 +1,7 @@
 # What the new cat makes possible
 
-> - **Status:** a list, 2026-12-07. Nothing here is decided or built, except item 17 (the fur), built the same day. Each item
->   becomes its own change when it is picked.
+> - **Status:** a list, 2026-12-07. Item 17 (the fur) was built the same day; items 1 to 16 and 18 to 23 on 2026-12-26 (how they
+>   work: ARCHITECTURE.md, *Actors*). C stays left out. The text below is as it was written, before they were built.
 > - **Applies to:** the cat's model as first built in: `models/cat.glb` (made by `tools/cat_export.py` from "Cats - Simple",
 >   bought on Fab), played by `catModel`, `cmPlay`, `catModelPre` and `catModelPost` in `index.html` (see ARCHITECTURE.md,
 >   *Actors*).

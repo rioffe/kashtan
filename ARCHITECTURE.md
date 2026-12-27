@@ -45,7 +45,7 @@ Line numbers below are approximate and drift with every change. Each section of 
 | `tools/meshy_patch.py` | Blender script: closes the Meshy synagogue's two holes (tunnels from its outer surface into its hollow hall: the back's middle round window, a patch of the roof's right slope) with faces copied, UVs and all, from parts of it that are whole; `--check` fires rays from the hall to prove nothing escapes; `--renormal` makes the slimmed mesh's normals again |
 | `tools/ark_tablets.py`, `tools/ark_tablets_glb.py` | the Ten Commandments on the ark's parochet's tablets, in real letters where Meshy painted letter-like shapes: the first paints them into the whole model's 8192 colour picture (each texel set on the model, the two panels found, their navy made again, the ten lines set in Noto Sans Hebrew), the second puts that picture into each glb (marking it, so neither is painted twice); the commands are in the first's docstring |
 | `textures/marble-red.webp`, `marble-white.webp` | the ark's platform's marble: photographs of Rosso Levanto (dark red, white veins) and Carrara (white, soft grey veins), cropped square, 1024 by 1024 pixels (180 KB, 20 KB) |
-| `models/cat.glb`    | the cat: "Cats - Simple" by Radik Bilalov, bought on Fab (1.7 MB, meshopt-compressed, 11,344 triangles, 50 bones, 44 clips); made from the pack by `tools/cat_export.py`. Neither the pack (`models/catsimple/`) nor `models/cat.glb` is in the repository (`.gitignore`). The model is licensed to us under the Fab Standard License, which lets it be shared on its own only with collaborators, through a private repository (fab.com/eula, 5(a)), and has us restrict players from taking it out of the game (4(c)): so it is kept in the private `rioffe/kashtan-assets`, the site's deploy copies it in, and the licence is written into it (`asset.copyright`), at the top of `index.html` and in the README. Without the model (in a clone of this repository, or with `?oldcat`) the cat modelled in `index.html` walks |
+| `models/cat.glb`    | the cat: "Cats - Simple" by Radik Bilalov, bought on Fab (2.8 MB, meshopt-compressed, 11,344 triangles, and 6,002 for far off and phones, 50 bones, 83 clips, the pack's ginger coat for the tom); made from the pack by `tools/cat_export.py`. Neither the pack (`models/catsimple/`) nor `models/cat.glb` is in the repository (`.gitignore`). The model is licensed to us under the Fab Standard License, which lets it be shared on its own only with collaborators, through a private repository (fab.com/eula, 5(a)), and has us restrict players from taking it out of the game (4(c)): so it is kept in the private `rioffe/kashtan-assets`, the site's deploy copies it in, and the licence is written into it (`asset.copyright`), at the top of `index.html` and in the README. Without the model (in a clone of this repository, or with `?oldcat`) the cat modelled in `index.html` walks |
 | `.github/workflows/pages.yml` | the site's deploy, on every push to `main` (or `gh workflow run pages.yml`): Pages' Jekyll build of the repository, with `models/cat.glb` copied in from `rioffe/kashtan-assets`, read with a deploy key (the secret `ASSETS_DEPLOY_KEY`). Without the secret, as in a fork, the site is built without the model |
 | `tools/cat_export.py` | Blender script: the pack's tuxedo coat repainted as ours, the clips the game plays, exported to glTF and pruned of the channels that never move; the glTF-Transform commands that compress it are in its docstring |
 | `stockfish/`        | the chess engine for a game on Dad's board: Stockfish.js 19.0.1, lite and single-threaded (28 KB of script, a 1.8 MB `.wasm`), GPLv3 (`Copying.txt`; where its source is, in its `README.md`) |
@@ -85,19 +85,19 @@ The script runs from top to bottom, and the sections below are in that order.
 | 11836  | weather                                   | clouds, rain, puddles, `updateWeather` |
 | 11962  | icicles                                   | |
 | 12004  | particles & creatures                     | `class Fall`, snowfall, fireflies, falling leaves, chestnuts, birds, the fire; fallen leaves and `LEAFCOV` |
-| 12557  | the neighbourhood cat                     | `cat`; the cat modelled here (`catOldBuild`, built only for `?oldcat` or when the model does not load), the mouse and the sparrow; the model (`catModel`, `cmPlay`, `catModelPre`, `catModelPost`); `POSES`, `catEpisode`, `catRoute`, `updateCat`, `catOldBody` |
-| 13454  | my Orlyonok                               | the bicycle, `BIKE` |
-| 14195  | Hanukkah                                  | `HK`: the menorah, its candles and flames, the latkes, the dreidel and the kopecks, made on the first three taps on the sill in December; `hkTap`, `hkCatIn`, `hkFeedAt`, `hkHold`, `hkUpdate`; `roomWin`, `hkView`: my window seen through from the yard |
-| 14891  | New Year trees in the windows             | `XMAS`, `xmasTrees`, `xmasAt`: the holiday film's trees in four windows, mid-December to mid-January |
-| 14981  | season & time                             | `S`, `TOD`, the sun over Rīga, `SP()`, colour keys, `WEATHERS`, `updateEnv`, `updateSeasonal` |
-| 15141  | camera & controls                         | `mode`, input handlers, `setMode`, `goBack`, climbing, jumping, the tall house's roof; J to the synagogue and Shift+J back (`synJump`, `synBack`) |
-| 15382  | interactions                              | `shake` (kick the trunk), `roast` |
-| 15404  | audio                                     | `sfx` |
-| 15575  | UI / languages                            | `I18N`, `tr`, `caption`, the button bar, HUD, `syncButtons`, `syncCtx` |
-| 15924  | touch                                     | the stick and buttons |
-| 15942  | my Zenit                                  | `FILMS`; the darkroom, `develop` (run in a worker by `DARKROOM`); `PHOTOS` (IndexedDB); `photoCaption`, `photoSettings`; `ZENIT`: carrying it, the finder, the dials and the exposure, the depth pass, `capture`, the lab; `ALBUM` |
-| 16437  | begin                                     | the Begin button |
-| 16446  | main loop                                 | `walkStep`, the shaders compiled ahead (`compileFor`, `inSight`, `WARM`, `warmShaders`), `freeCanvases`, `frame()`, the URL debug harness, start-up |
+| 12557  | the neighbourhood cat                     | `cat`; the cat modelled here (`catOldBuild`, built only for `?oldcat` or when the model does not load), the mouse and the sparrow; the model (`catModel`, `cmPlay`, `catModelPre`, `catModelPost`); `POSES`, `catEpisode`, `catRoute`, `CAT_EPS`, `updateCat`, `catOldBody`; the saucer (`SAUCER`), the ginger tom (`TOM`) |
+| 13787  | my Orlyonok                               | the bicycle, `BIKE` |
+| 14528  | Hanukkah                                  | `HK`: the menorah, its candles and flames, the latkes, the dreidel and the kopecks, made on the first three taps on the sill in December; `hkTap`, `hkCatIn`, `hkFeedAt`, `hkHold`, `hkUpdate`; `roomWin`, `hkView`: my window seen through from the yard |
+| 15224  | New Year trees in the windows             | `XMAS`, `xmasTrees`, `xmasAt`: the holiday film's trees in four windows, mid-December to mid-January |
+| 15314  | season & time                             | `S`, `TOD`, the sun over Rīga, `SP()`, colour keys, `WEATHERS`, `updateEnv`, `updateSeasonal` |
+| 15474  | camera & controls                         | `mode`, input handlers, `setMode`, `goBack`, climbing, jumping, the tall house's roof; J to the synagogue and Shift+J back (`synJump`, `synBack`) |
+| 15715  | interactions                              | `shake` (kick the trunk), `roast` |
+| 15737  | audio                                     | `sfx` |
+| 15917  | UI / languages                            | `I18N`, `tr`, `caption`, the button bar, HUD, `syncButtons`, `syncCtx` |
+| 16278  | touch                                     | the stick and buttons |
+| 16296  | my Zenit                                  | `FILMS`; the darkroom, `develop` (run in a worker by `DARKROOM`); `PHOTOS` (IndexedDB); `photoCaption`, `photoSettings`; `ZENIT`: carrying it, the finder, the dials and the exposure, the depth pass, `capture`, the lab; `ALBUM` |
+| 16791  | begin                                     | the Begin button |
+| 16800  | main loop                                 | `walkStep`, the shaders compiled ahead (`compileFor`, `inSight`, `WARM`, `warmShaders`), `freeCanvases`, `frame()`, the URL debug harness, start-up |
 
 ## Lifecycle
 
@@ -878,8 +878,8 @@ Call it after changing the mode, season, time, weather or language.
   parameters for the cat wait for `cat.ready`.
   **The model** (`models/cat.glb`, "Cats - Simple" by Radik Bilalov, bought on Fab) is loaded at start-up, as the bather is, with
   GLTFLoader and the meshopt decoder. `tools/cat_export.py` made it from the pack's Blender file: the tuxedo coat repainted as
-  ours (white stockings on the hind legs from mid-shin, the tail black to its tip), 44 of the pack's clips, each its own NLA track,
-  and the channels that never move pruned away (4,120 of 6,600). The coat's alpha cuts out the fur's ragged edge and the whiskers:
+  ours (white stockings on the hind legs from mid-shin, the tail black to its tip), 83 of the pack's clips, each its own NLA track,
+  and the channels that never move pruned away (7,813 of 12,450). The coat's alpha cuts out the fur's ragged edge and the whiskers:
   `alphaTest` with alpha to coverage, so it stays opaque and casts its shadow. `catModel` sets it up under `cat.root`: an `eyeK`
   attribute, from the skin weights on the eye bones, lets the eyes glow at night (`CM.eye`, an `onBeforeCompile` hook); the
   eyelids' blink is taken from `Idle_1`; and an empty at the mouth (`mouthAt`, on the head bone, at the old head's scale) takes
@@ -918,6 +918,21 @@ Call it after changing the mode, season, time, weather or language.
   frame's on top of it: the head twisted further each frame, rolled on its side. On the
   Hanukkah sill a latke is eaten with the pack's own clips (`hkFeed`: up, `EatDrink_start`, `Eating`, `EatDrink_end`, `Lick`,
   and down to sit again).
+  **What it does of its own accord** (all of it only when `cmFree()`: the model has the clips, `cat.more`, and the cat is the game's own,
+  `cat.free`, which `catEpisode`, `summonCat` and `hkCatIn` set; a film that fills `cat.q` itself gets the cat as it was). `catChoose()` picks
+  an episode from the month, the weather and the hour, or leaves it to the usual three; `CAT_EPS` fills the queue: `garden` (sniffing about,
+  a sparrow stalked, a mouse pounced on, claws sharpened on a shed, something batted at), `puddle` (after rain, over the garages to drink
+  in the lane; `PUDS`), `saucer` (the milk by the cellar window, `SAUCER`: March to November), `roofs` (the steps between garages at a running
+  leap; in summer stretched out in the sun, `catSunny`), `tom` (March). The tree's is as it was, with its claws sharpened at the foot, a
+  heave-by-heave climb, and its legs let hang over the limb when it lies there. A step may carry `start`, `say` (a caption, once), `tick`,
+  `eye` (what it looks at), `hunt` (dropped when it turns false); `catAct(name)` queues one of `CM_ACTS`.
+  Going, it turns on the spot with the pack's `Turn_*` and rounds its corners (`catGoOn`, `catCurve`) with the gaits' left and right clips
+  mixed in by the curve (`CM.bend`). `catRoute` makes a rise of more than 0.8 m a `ledge` (a leap, its paws on the edge, a pull-up) and a fall of more
+  than 0.9 m a `drop`; `catLeap` moves the root through both and through the `pounce`. `cmLimbs` then solves the legs (`cmIK`, two bones and
+  the paw) onto the ground, the wall or the bark, and adds the ears and the tail; `catHear` turns an ear to a bell, a bird or the shaken tree.
+  Three taps on it within 2.8 m stroke it (`catStroke`). The sparrow is one of `BIRDS` asked down (`birdDown`, `b.hold`), and flies from you too.
+  The ginger tom (`TOM`) is a clone of the model in the pack's ginger coat (the material of `Cat_LOD2` carries it), made the first time it is March;
+  he has clips of his own playing but no queue. Beyond 15 m, and always on a phone, `Cat_LOD2` (6,002 triangles) is drawn.
   **The cat modelled here** walks with `?oldcat`, or when the model does not load. `catOldBuild()` builds it only then, and
   `catOldBody` poses it each frame. It is a jointed model with `POSES`. Its proportions are the walking film's (`walking cat.mov`,
   traced side on and overlaid): the legs `CAT_LEG` long against the
@@ -1293,6 +1308,7 @@ states.
 | `lang=en`, `lang=ru`, `lang=lv`, `phone`, `touch` | language and device class (these work without `s`) |
 | `lamps`, `lampb=<k>` | the street-lamp panel, and a brightness multiplier |
 | `cactus=<age>`, `wo=1`, `lamp=0` | the cactus's age in seasons, window open, desk lamp off |
+| `cat=<episode>` | the cat turns up at once: `tree`, `roofs`, `garden`, `puddle`, `saucer`, or `tom` (which needs March, or it goes to the gardens the first time while he loads) |
 | `oldcat` | the cat modelled in `index.html` instead of `models/cat.glb` (works without `s`) |
 | `oldark` | the synagogue's ark built in `index.html` instead of `models/ark-meshy.glb` (works without `s`) |
 | `meshyark=<H>`, `meshyark-hq[=<H>]` | the ark H m high (7.9 by default); `-hq`, the model whole, `models/ark-meshy-hq.glb` (not in the repository); with either, the model is fetched at load, not when the hall is built (`SYN.ark.loading`) |
