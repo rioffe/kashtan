@@ -93,11 +93,11 @@ The script runs from top to bottom, and the sections below are in that order.
 | 15474  | camera & controls                         | `mode`, input handlers, `setMode`, `goBack`, climbing, jumping, the tall house's roof; J to the synagogue and Shift+J back (`synJump`, `synBack`) |
 | 15715  | interactions                              | `shake` (kick the trunk), `roast` |
 | 15737  | audio                                     | `sfx` |
-| 15917  | UI / languages                            | `I18N`, `tr`, `caption`, the button bar, HUD, `syncButtons`, `syncCtx` |
-| 16278  | touch                                     | the stick and buttons |
-| 16296  | my Zenit                                  | `FILMS`; the darkroom, `develop` (run in a worker by `DARKROOM`); `PHOTOS` (IndexedDB); `photoCaption`, `photoSettings`; `ZENIT`: carrying it, the finder, the dials and the exposure, the depth pass, `capture`, the lab; `ALBUM` |
-| 16791  | begin                                     | the Begin button |
-| 16800  | main loop                                 | `walkStep`, the shaders compiled ahead (`compileFor`, `inSight`, `WARM`, `warmShaders`), `freeCanvases`, `frame()`, the URL debug harness, start-up |
+| 15920  | UI / languages                            | `I18N`, `tr`, `caption`, the button bar, HUD, `syncButtons`, `syncCtx` |
+| 16281  | touch                                     | the stick and buttons |
+| 16299  | my Zenit                                  | `FILMS`; the darkroom, `develop` (run in a worker by `DARKROOM`); `PHOTOS` (IndexedDB); `photoCaption`, `photoSettings`; `ZENIT`: carrying it, the finder, the dials and the exposure, the depth pass, `capture`, the lab; `ALBUM` |
+| 16794  | begin                                     | the Begin button |
+| 16806  | main loop                                 | `walkStep`, the shaders compiled ahead (`compileFor`, `inSight`, `WARM`, `warmShaders`), `freeCanvases`, `frame()`, the URL debug harness, start-up |
 
 ## Lifecycle
 
@@ -932,7 +932,7 @@ Call it after changing the mode, season, time, weather or language.
   the paw) onto the ground, the wall or the bark, and adds the ears and the tail; `catHear` turns an ear to a bell, a bird or the shaken tree.
   Three taps on it within 2.8 m stroke it (`catStroke`). The sparrow is one of `BIRDS` asked down (`birdDown`, `b.hold`), and flies from you too.
   The ginger tom (`TOM`) is a clone of the model in the pack's ginger coat (the material of `Cat_LOD2` carries it), made the first time it is March;
-  he has clips of his own playing but no queue. Beyond 15 m, and always on a phone, `Cat_LOD2` (6,002 triangles) is drawn.
+  he has clips of his own playing but no queue. The two yowl and hiss (`sfx.yowl`, `sfx.hiss`). Beyond 15 m, and always on a phone, `Cat_LOD2` (6,002 triangles) is drawn.
   **The cat modelled here** walks with `?oldcat`, or when the model does not load. `catOldBuild()` builds it only then, and
   `catOldBody` poses it each frame. It is a jointed model with `POSES`. Its proportions are the walking film's (`walking cat.mov`,
   traced side on and overlaid): the legs `CAT_LEG` long against the
@@ -1308,7 +1308,7 @@ states.
 | `lang=en`, `lang=ru`, `lang=lv`, `phone`, `touch` | language and device class (these work without `s`) |
 | `lamps`, `lampb=<k>` | the street-lamp panel, and a brightness multiplier |
 | `cactus=<age>`, `wo=1`, `lamp=0` | the cactus's age in seasons, window open, desk lamp off |
-| `cat=<episode>` | the cat turns up at once: `tree`, `roofs`, `garden`, `puddle`, `saucer`, or `tom` (which needs March, or it goes to the gardens the first time while he loads) |
+| `cat=<episode>` | the cat turns up at once: `tree`, `roofs`, `garden`, `puddle`, `saucer`, or `tom` (the page waits for him to be made; `s=0.95` is his March) |
 | `oldcat` | the cat modelled in `index.html` instead of `models/cat.glb` (works without `s`) |
 | `oldark` | the synagogue's ark built in `index.html` instead of `models/ark-meshy.glb` (works without `s`) |
 | `meshyark=<H>`, `meshyark-hq[=<H>]` | the ark H m high (7.9 by default); `-hq`, the model whole, `models/ark-meshy-hq.glb` (not in the repository); with either, the model is fetched at load, not when the hall is built (`SYN.ark.loading`) |

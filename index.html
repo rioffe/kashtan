@@ -13687,7 +13687,7 @@ const SAUCER = (() => { const g = new THREE.Group(), x = -5.35, p = new V3(x, 0,
    stand it as long as they can (TOM.T, seconds); then he goes, or ours does, and he sits there a while as if the roof were his */
 const TOM = { root: null, on: false, st: '', tr: [], ph: 0, over: false, here: false, busy: false };
 function tomLoad(){ if (TOM.busy || !cat.more || !cat.model.tomMap) return; TOM.busy = true;
-  import('three/addons/utils/SkeletonUtils.js').then(({ clone }) => { const K = cat.model, M = clone(K.M), B = {}, R = TOM.root = new THREE.Group(); let mesh, lod, fur;
+  return import('three/addons/utils/SkeletonUtils.js').then(({ clone }) => { const K = cat.model, M = clone(K.M), B = {}, R = TOM.root = new THREE.Group(); let mesh, lod, fur;
     M.traverse(o => { if (o.isBone) B[o.name] = o; else if (o.isSkinnedMesh){ if (o.geometry.isInstancedBufferGeometry) fur = o; else if (o.name === K.mesh.name) mesh = o; else lod = o; } });
     for (const c of B.head.children.filter(c => !c.isBone)) B.head.remove(c);   // (our cat's mouse and sparrow are not his)
     for (const n in B){ B[n].position.copy(K.rest[n].p); B[n].quaternion.copy(K.rest[n].q); } M.position.y = 0;
@@ -13704,8 +13704,8 @@ function tomGo(v){ TOM.st = 'go'; TOM.v = v; tomPlay('loco', { loop: true }); }
 function updateTom(dt){ if (!TOM.on) return; const R = TOM.root, D = K => cat.model.dur(K), ours = cat.where === 'tom' && cat.state === 'on'; let v = 0; TOM.t += dt;
   if (TOM.st === 'come'){ const d = Math.abs(R.position.z - TOM.to); v = d < 1.5 ? 0.6 : 1.15; R.position.z -= TOM.side * Math.min(d, v * dt); if (d < 0.01){ TOM.st = 'wait'; tomPlay('Idle_1', { loop: true }); } if (!ours) tomGo(1.2); }
   else if (TOM.st === 'wait'){ if (!ours) tomGo(1.2); else if (TOM.here){ TOM.st = 'off'; TOM.t = 0; tomPlay('Combat_start', { next: () => tomPlay('Combat_loop', { loop: true }) }); } }
-  else if (TOM.st === 'off'){ if ((TOM.yowl -= dt) < 0){ TOM.yowl = 1.6 + cmR() * 2.2; sfx.yowl(catNear(0.09)); }
-    if (TOM.t > TOM.T || !ours){ TOM.st = 'end'; TOM.over = !TOM.lose; TOM.t = 0;
+  else if (TOM.st === 'off'){ if ((TOM.yowl -= dt) < 0){ if (TOM.sung && cmR() < 0.45){ TOM.sung = false; TOM.yowl = 0.9 + cmR() * 1.1; sfx.hiss(catNear(0.1)); } else { TOM.sung = true; TOM.yowl = 2 + cmR() * 1.6; sfx.yowl(catNear(0.24)); } }   // (a hiss between two yowls, now and then)
+    if (TOM.t > TOM.T || !ours){ TOM.st = 'end'; TOM.over = !TOM.lose; TOM.t = 0; if (ours) sfx.hiss(catNear(0.13), 0.75);   // (the last word, from the one that goes)
       if (TOM.lose || !ours) tomPlay('Combat_end', { next: () => tomGo(2.9) }); } }
   else if (TOM.st === 'end' && !TOM.lose && TOM.t > 2.5){ TOM.st = 'sit'; TOM.t = 0; tomPlay('Combat_end', { next: () => tomPlay('Sit_start', { next: () => tomPlay('Sit_loop_2', { loop: true }) }) }); }
   else if (TOM.st === 'sit' && TOM.t > 14) tomPlay('Sit_end', { next: () => tomGo(0.8) }), TOM.st = 'up';
@@ -15859,7 +15859,7 @@ const sfx = (() => {
   }
   const this_ = {};
   return {
-    start(){ if (!ctx) init(); else ctx.resume(); },
+    start(){ if (!ctx) init(); else ctx.resume(); }, get up(){ return !!ctx; },
     toggle(){ musicOn = !musicOn; if (music) music.gain.setTargetAtTime(musicOn ? 0.85 : 0, ctx.currentTime, 0.5); return musicOn; },
     get on(){ return musicOn; },
     thunk(vol){ if (ctx) { tone(ctx.currentTime, 190, 70, vol, 0.14); noiseHit(ctx.currentTime, 'bandpass', 1800, vol * 0.5, 0.03); } },
@@ -15881,6 +15881,9 @@ const sfx = (() => {
       o.type = 'sawtooth'; o.frequency.setValueAtTime(b, t); o.frequency.linearRampToValueAtTime(b * 1.9, t + d * 0.6); o.frequency.linearRampToValueAtTime(b * 1.3, t + d); w.frequency.value = 7 + Math.random() * 4; wg.gain.value = b * 0.05; w.connect(wg); wg.connect(o.frequency);
       f.type = 'bandpass'; f.Q.value = 3; f.frequency.setValueAtTime(700, t); f.frequency.linearRampToValueAtTime(1500, t + d * 0.6); f.frequency.linearRampToValueAtTime(900, t + d);
       g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + 0.2); g.gain.setValueAtTime(v, t + d * 0.75); g.gain.exponentialRampToValueAtTime(0.0001, t + d); o.connect(f); f.connect(g); g.connect(amb); o.start(t); w.start(t); o.stop(t + d); w.stop(t + d); },
+    hiss(v, d = 0.4 + Math.random() * 0.3){ if (!ctx || v < 0.002) return; const t = ctx.currentTime, s = ctx.createBufferSource(), h = ctx.createBiquadFilter(), f = ctx.createBiquadFilter(), g = ctx.createGain();   // (breath forced out: a sharp start, then thinning)
+      s.buffer = noiseBuf; s.loop = true; h.type = 'highpass'; h.frequency.value = 1500; f.type = 'peaking'; f.Q.value = 0.9; f.gain.value = 9; f.frequency.setValueAtTime(3200, t); f.frequency.linearRampToValueAtTime(4600, t + 0.08); f.frequency.linearRampToValueAtTime(3400, t + d);
+      g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + 0.035); g.gain.linearRampToValueAtTime(v * 0.6, t + d * 0.6); g.gain.exponentialRampToValueAtTime(0.0001, t + d); s.connect(h); h.connect(f); f.connect(g); g.connect(amb); s.start(t, Math.random()); s.stop(t + d + 0.02); },
     creak(){ if (ctx){ const t = ctx.currentTime, o = ctx.createOscillator(), f = ctx.createBiquadFilter(), g = ctx.createGain(); o.type = 'sawtooth'; o.frequency.setValueAtTime(140, t); o.frequency.linearRampToValueAtTime(220, t + 0.35);
       f.type = 'bandpass'; f.frequency.value = 700; f.Q.value = 5; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.04, t + 0.05); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.45); o.connect(f); f.connect(g); g.connect(amb); o.start(t); o.stop(t + 0.5); noiseHit(t + 0.42, 'bandpass', 2200, 0.08, 0.02); } },
     step(kind, v = 1){ if (!ctx) return; const t = ctx.currentTime;
@@ -16797,6 +16800,9 @@ $('begin').onclick = () => {
   setTimeout(() => { $('hint').style.opacity = 0.35; }, 30000);
 };
 
+// opened by a link (?s=…), past the opening screen: the sound comes with the first click, tap or key (a browser lets it no sooner)
+{ const wake = () => { if (!started) return; if (!sfx.up) sfx.start(); removeEventListener('pointerup', wake, true); removeEventListener('keydown', wake, true); }; addEventListener('pointerup', wake, true); addEventListener('keydown', wake, true); }
+
 /* ============================== main loop ============================== */
 const clock = new THREE.Clock();
 const fwd = new V3(), right = new V3();
@@ -17171,7 +17177,7 @@ function frame(){
     if (q.has('gladlog')) console.log('GLAD plants', GLAD.plants.length, 'on beds', GLADBEDS.length, GLADBEDS.map(G => G.x.toFixed(1) + ',' + G.z1.toFixed(1)).join(' '), 'tris near/far', GLAD.SPK.meshes.length, GLAD.FOL.far.map(m => m.geometry.index.count / 3).join('/'), GLAD.SPK.far.map(m => m.geometry.index.count / 3).join('/'));
     if (q.get('tomat')){ const T = TOMATO.mounds[+q.get('tomat') || 0], d = +(q.get('tomd') || 2.2), e = new V3(T.x - d, 1.6, T.z + d * 0.35); place(e, yawTo(e, new V3(T.x, 0, T.z)), -+(q.get('tomp') || 0.42)); }
     if (q.has('tomlog')) console.log('TOMATO mounds', TOMATO.mounds.length, TOMATO.mounds.map(T => T.x.toFixed(1) + ',' + T.z.toFixed(1)).join(' '), 'plants', TOMATO.plants.length, 'fruits', TOMATO.fruits.length, TOMATO.parts.map(P => P.v.name + ' x' + P.list.length + ' ' + P.fol.geometry.index.count / 3).join(', '));
-    cat.ready.then(() => {   // (the cat's own: once its model is in)
+    cat.ready.then(async () => {   // (the cat's own: once its model is in)
     if (q.get('catwalk')){ const [x0, z0, x1, z1] = q.get('catwalk').split(',').map(Number); cat.state = 'on'; cat.root.visible = true; cat.where = 'garden'; cat.root.position.set(x0, catSurf(x0, z0), z0); cat.root.rotation.set(0, Math.atan2(x1 - x0, z1 - z0), 0);
       cat.q = [{ type: 'go', p: new V3(x1, catSurf(x1, z1), z1), speed: 0.9 }, { type: 'pose', pose: 'sit', dur: 1e9 }]; for (let i = 0; i < +(q.get('catwf') || 40); i++) updateCat(0.05, i * 0.05); window.__catFreeze = true;
       const cp = cat.root.position.clone(), d = +(q.get('catwd') || 1.2), a = +(q.get('catwa') || 1.57) + cat.root.rotation.y;
@@ -17193,6 +17199,7 @@ function frame(){
         console.log('CATLOG body.y', cat.body.position.y.toFixed(3), 'rx', cat.body.rotation.x.toFixed(3), '| skin', bb(cat.body.children.find(o => o.isMesh && o.geometry.index && o.geometry.attributes.color && o.visible)), '| head', bb(cat.head), '| tail', bb(cat.tail[0]));
         for (const L of cat.F.concat(cat.H)){ const v = new V3().setFromMatrixPosition(L.paw.matrixWorld).applyMatrix4(inv); console.log('CATLOG paw', v.toArray().map(x => x.toFixed(3)).join(',')); } }
       if (q.get('cl')){ const d = +q.get('cl'), ang = +(q.get('ca') || 0.8), cp = P.clone().add(new V3(0, +(q.get('cy') || 0.15), 0)); setTimeout(() => { mode = 'free'; if (q.get('catfov')){ camera.fov = +q.get('catfov'); camera.updateProjectionMatrix(); } const e = cp.clone().add(new V3(Math.sin(ang) * d, d * +(q.get('ch') || 0.3), Math.cos(ang) * d)); place(e, yawTo(e, cp), -Math.atan2(e.y - cp.y, Math.hypot(e.x - cp.x, e.z - cp.z))); }, 300); } }
+    if (q.get('cat') === 'tom') await tomLoad();   // (he is made only when asked for)
     if (q.get('cat')){ cat.force = q.get('cat'); cat.timer = 0; updateCat(0.01, 0);
       if (q.get('catlog')) console.log('CATQ', cat.q.map(s => s.type === 'go' ? s.p.toArray().map(v => v.toFixed(2)).join(',') + (s.jump ? ' J' : s.climb ? ' C' : '') : s.pose + ' ' + s.dur.toFixed(1)).join(' | ')); for (let i = 0; i < +(q.get('catff') || 0) * 20; i++) updateCat(0.05, i * 0.05); if (q.get('catfreeze')) window.__catFreeze = true;
       if (q.get('catlog') && cat.treePath) console.log('CATTREE ms', (cat.treePath.ms ?? 0).toFixed(1), 'points', cat.treePath.length);
