@@ -54,6 +54,7 @@ EN / RU / LV button (or `?lang=ru`, `?lang=lv`).
 **In the tree:** **W / S** or **E / Q** climb up and down · **A / D** shuffle along the branch · **F** shake the branch.
 
 **On the Orlyonok:** click the bike to get on · **W** pedal · **S** brake · **A / D** steer · **Space** rings the bell ·
+**O** shows me from outside, and again to go back to my own eyes ·
 **P** parks it where you are · **Esc** gets off at the door.
 
 **In my room** (**V**): **WASD** to move · click the window (**F**) to open it (walk up to it and lean out over the yard),
@@ -150,7 +151,9 @@ model.
 See [`setting.md`](setting.md) for the original brief.
 
 ## License
-[MIT](LICENSE), all but the cat's model. `models/cat.glb`, which the site serves, is "Cats - Simple" by Radik Bilalov,
+[MIT](LICENSE), all but the cat's model and mine. `models/me.glb`, me at twelve on the Orlyonok, was made in
+[Humanoit](https://github.com/azakhary/humanoit) and holds Epic's MetaHuman material; it isn't in this repository, and without it
+a simpler figure rides the bike. `models/cat.glb`, which the site serves, is "Cats - Simple" by Radik Bilalov,
 licensed to us from Fab under the Fab Standard License for use in this game only: it is not covered by the MIT licence, and
 may not be extracted from the game or used outside it. (The licence lets it be shared on its own only with collaborators,
 through a private repository: hence it is not here.) Three.js (MIT) and the Google Fonts the page loads (SIL OFL) keep their

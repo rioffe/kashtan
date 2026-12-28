@@ -100,7 +100,8 @@ function onBike(on){ const B = T.BIKE, cam = T.camera, fov = cam.fov, nr = cam.n
     B.root.traverse(o => { if (o.isGroup && o.children.length === 5 && o.children.every(c => c.isMesh && c.material && c.material.colorWrite === false)) o.userData.hat = true; }); } }
 // the rider seen from outside: a face, a strand of hair and a fur hat on his head (in the game the head is only a shadow, an egg with a nose and a hat of
 // boxes, so it never gets in the eye's way; that goes on casting the shadow, the face and the hat drawn where it is)
-function riderSeen(on){ let hatG = null; T.BIKE.root.traverse(o => { if (o.userData.hat) hatG = o; });
+function riderSeen(on){ const M = T.BIKE.ME; if (M && M.ready){ M.hideHead(!on); return; }   // (the Humanoit boy, models/me.glb, has a face, hair and hat of his own; what follows is for when he isn't there)
+  let hatG = null; T.BIKE.root.traverse(o => { if (o.userData.hat) hatG = o; });
   const F = face(), Hm = hair(); if (hatG && F.parent !== hatG.parent) hatG.parent.add(F);
   if (Hm.parent !== F) F.add(Hm);
   F.visible = on;

@@ -61,7 +61,8 @@ var fwdOf = q => V(-Math.sin(q.head), 0, -Math.cos(q.head)), rightOf = q => V(Ma
 var at3 = (q, y = 0) => V(q.x, q.ky + y, q.z);
 // through my eyes: the eye where the game puts it, turned dy from straight ahead (left is +), pitched p, leaning with the bike, bobbing a
 // little as I pedal
-function bpov(R, t, dy = 0, p = -0.2){ const q = rideAt(R, t, false), e = T.camera.position.clone(); if (!q.coast) e.y += Math.sin(q.crank * 2) * 0.006;
+function bpov(R, t, dy = 0, p = -0.2){ const q0 = R.get(t); T.cam.yaw = q0.head + dy; T.cam.pitch = p;   // (the game moves the eye with where it looks)
+  const q = rideAt(R, t, false), e = T.camera.position.clone(); if (!q.coast) e.y += Math.sin(q.crank * 2) * 0.006;
   withRoll(T.BIKE.roll * 0.5); return [e, q.head + dy, p]; }
 // behind on the path: back metres back along it, up high, looking at the rider (and ahead of him by ahead, at height ly)
 function chase(R, t, back, up, ly = 1.0, ahead = 2){ const q = rideAt(R, t), b = R.pos(q.s - back), a = R.pos(q.s + ahead);
@@ -138,7 +139,7 @@ var BSHOTS = [
   // SPRING (bars 2-9). Through my eyes: off from the door, the yard ahead, the chestnut in flower to the left. The game's own words for it
   { name: 'b-off', setup(){ world({ S: MAY, tod: 0.45, fov: 70 }); near(0.04); onBike(true); },
     ride: { pts: [[10.6, -148.3], [10.3, -146.2], [9.2, -143.9], [7.4, -141.8], [5.9, -139.4], [5.2, -136.6], [5.4, -133.8], [6.2, -131.4]], v: [[-1, 0], [0.1, 0.3], [2.5, 3.4], [4.5, 4.0]] },
-    cam(u){ const t = bt(u), k = bsm(bclamp((t - 1.0) / 2.8, 0, 1)); return bpov(rideOf(this), t, 0.75 * k, mix(-0.32, 0.22, k)); } },
+    cam(u){ const t = bt(u), k = bsm(bclamp((t - 1.0) / 2.8, 0, 1)); return bpov(rideOf(this), t, 0.75 * k, mix(T.BIKE.ME?.ready ? -0.6 : -0.32, 0.22, k)); } },
   // round the chestnut under its candles, the bell rung
   { name: 'b-candles', setup(){ world({ S: MAY, tod: 0.46, fov: 50 }); onBike(true); },
     ride: { pts: RING_WE, v: 4.2, at: [0.4, 2] },
@@ -209,7 +210,7 @@ var BSHOTS = [
   // turning under my hands, leaning into each; my eyes held more on the lane ahead than the bike's swing
   { name: 'b-snowpov', warm: 120, setup(){ world({ S: JAN, tod: 0.5, fov: 70, weather: 'rain' }); near(0.04); onBike(true); },
     ride: { pts: (() => { const P = []; for (let z = -128; z <= -92; z += 0.5) P.push([-8.4 + 0.6 * Math.sin((z + 128) / 8 * 2 * Math.PI), z]); return P; })(), v: 4.0, at: [0, 0] },
-    cam(u){ const t = bt(u), R = rideOf(this), dh = Math.PI - R.get(t).head; return bpov(R, t, Math.atan2(Math.sin(dh), Math.cos(dh)) * 0.45, -0.37); } },
+    cam(u){ const t = bt(u), R = rideOf(this), dh = Math.PI - R.get(t).head; return bpov(R, t, Math.atan2(Math.sin(dh), Math.cos(dh)) * 0.45, T.BIKE.ME?.ready ? -0.53 : -0.37); } },
   // a clear frosty day: round St. Gertrude's on the ring of Baznīcas iela, the snow on its roofs, the sky blue: alongside, looking up at it
   { name: 'b-church', setup(){ world({ S: 0.42, tod: 0.5, fov: 52, cloud: 0.08 }); onBike(true); },
     ride: { pts: (() => { const P = []; for (let k = 0; k <= 12; k++){ const a = 2.25 - k * 0.11; P.push([-172 + Math.cos(a) * 34, -217 + Math.sin(a) * 23.5]); } return P; })(), v: 4.2, at: [0, 3] },
@@ -246,6 +247,6 @@ function visBox(o){ const THREE = T.THREE, b = new THREE.Box3(), g = new THREE.B
   o.traverseVisible(m => { if (!m.isMesh || !m.geometry) return; if (!m.geometry.boundingBox) m.geometry.computeBoundingBox(); b.union(g.copy(m.geometry.boundingBox).applyMatrix4(m.matrixWorld)); }); return b; }
 SHOTS = SHOTS.concat(BSHOTS);
 window.SHOT_BEGIN = async (i, s) => { if (s) BC = s; const sh = SHOTS[i];
-  if (!BK.warm){ BK.warm = 1; face(); hair(); onBike(true); for (const S of [0.3, 2.3, 1.6]){ T.S = S; T.BIKE.update(); } onBike(false); }   // (the head, the hair, the hands, the jacket and the shirt made before the first shot: the sound pass keeps time)
+  if (!BK.warm){ BK.warm = 1; face(); hair(); onBike(true); if (T.BIKE.ME) await T.BIKE.ME.asked; for (const S of [0.3, 2.3, 1.6]){ T.S = S; T.BIKE.update(); } onBike(false); }   // (the head, the hair, the hands, the jacket and the shirt made before the first shot: the sound pass keeps time)
   BK.tickT = null; await sh.setup(); window.__camLock = sh.cam ? () => sh.cam(U.u, U.f) : null; };
 window.SHOT_END = () => { T.keys.clear(); T.mode = 'free'; near(0.1); sprayOff(); };

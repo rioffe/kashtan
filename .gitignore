@@ -7,3 +7,7 @@ models/cat.glb
 models/ark-meshy-hq.glb
 # the Meshy synagogue whole, for films (&meshyhq, the trailer's --meshy-hq; 240 MB, past GitHub's 100 MB a file): see tools/meshy_patch.py
 models/synagogue-meshy-hq.glb
+# me at twelve on the Orlyonok, made in Humanoit (tools/me_shrink.mjs): holds Epic's MetaHuman material, not covered by the MIT licence;
+# not to be committed, nor the Humanoit project or its exports
+models/me.glb
+*.humanoit

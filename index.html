@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- Kashtan is MIT-licensed (https://github.com/rioffe/kashtan), all but the cat's model, models/cat.glb: "Cats - Simple" by
+<!-- Kashtan is MIT-licensed (https://github.com/rioffe/kashtan), all but my own model, models/me.glb (made in Humanoit, with Epic's MetaHuman material), and the cat's, models/cat.glb: "Cats - Simple" by
      Radik Bilalov, licensed from Fab under the Fab Standard License for use in this game only. It is not covered by the MIT licence,
      and may not be extracted from the game or used outside it. -->
 <html lang="en">
@@ -61,15 +61,16 @@
   html,body{-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
   button{touch-action:manipulation}
   /* touch screens (iPad): a stick to walk, a button to jump */
-  #stick,#jumpBtn,#parkBtn,#backBtn{position:fixed;z-index:11;display:none;touch-action:none;background:var(--glass);border:1px solid var(--line);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-radius:50%}
+  #stick,#jumpBtn,#parkBtn,#viewBtn,#backBtn{position:fixed;z-index:11;display:none;touch-action:none;background:var(--glass);border:1px solid var(--line);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-radius:50%}
   #stick{left:calc(28px + env(safe-area-inset-left));bottom:calc(var(--ctl-b,170px) + env(safe-area-inset-bottom));width:132px;height:132px}
   #knob{position:absolute;left:50%;top:50%;width:56px;height:56px;margin:-28px;border-radius:50%;background:rgba(255,248,235,.85);box-shadow:0 4px 16px rgba(0,0,0,.3);pointer-events:none}
   #jumpBtn{right:calc(32px + env(safe-area-inset-right));bottom:calc(var(--ctl-b,170px) + 24px + env(safe-area-inset-bottom));width:84px;height:84px;color:var(--ink);font:500 30px var(--sans);cursor:pointer}
   #jumpBtn:active{background:rgba(255,248,235,.35)}
   #parkBtn{right:calc(134px + env(safe-area-inset-right));bottom:calc(var(--ctl-b,170px) + 34px + env(safe-area-inset-bottom));width:64px;height:64px;color:var(--ink);font:600 24px var(--sans);cursor:pointer}
+  #viewBtn{right:calc(42px + env(safe-area-inset-right));bottom:calc(var(--ctl-b,170px) + 122px + env(safe-area-inset-bottom));width:64px;height:64px;color:var(--ink);font:600 24px var(--sans);cursor:pointer}
   #backBtn{left:calc(16px + env(safe-area-inset-left));top:calc(76px + env(safe-area-inset-top));width:56px;height:56px;padding:0;line-height:1;color:var(--ink);font:500 26px var(--sans);cursor:pointer}
   #backBtn:active{background:rgba(255,248,235,.35)}
-  body.touch #stick.on,body.touch #jumpBtn.on,body.touch #parkBtn.on,body.touch #backBtn.on{display:block}
+  body.touch #stick.on,body.touch #jumpBtn.on,body.touch #parkBtn.on,body.touch #viewBtn.on,body.touch #backBtn.on{display:block}
   body.touch #caption{width:min(640px,calc(100% - 360px))}
   #ui.hidden{opacity:0;pointer-events:none}
   #ctx{display:flex;gap:8px;min-height:36px}
@@ -256,7 +257,7 @@
   </div>
   <div id="hint"></div>
 </div>
-<div id="stick"><div id="knob"></div></div><button id="jumpBtn" aria-label="Jump">⤒</button><button id="parkBtn" aria-label="Park the bike">P</button><button id="backBtn" aria-label="Back">↩︎</button><button id="zenBtn" aria-label="Zenit">📷</button>
+<div id="stick"><div id="knob"></div></div><button id="jumpBtn" aria-label="Jump">⤒</button><button id="parkBtn" aria-label="Park the bike">P</button><button id="viewBtn" aria-label="See myself from outside">O</button><button id="backBtn" aria-label="Back">↩︎</button><button id="zenBtn" aria-label="Zenit">📷</button>
 <div id="fade"></div>
 
 <script type="module">
@@ -14310,6 +14311,93 @@ const BIKE = (() => { const up = new V3(0, 1, 0), X = new V3(1, 0, 0), Z = new V
   const showHead = () => { const furM = new THREE.MeshStandardMaterial({ color: '#4a3a2c', roughness: 1 }), hairM = new THREE.MeshStandardMaterial({ color: '#6a4a2a', roughness: 0.9 }); body.head.traverse(o => { if (o.isMesh) o.material = o.parent === body.hat ? furM : o === body.hair ? hairM : skin; }); };   // (the debug views: the head drawn for real, not just as shadow)
   const ik = (a, c, l1, l2, hint) => { const d = c.clone().sub(a), L = Math.min(d.length(), l1 + l2 - 1e-4), dn = d.clone().normalize(), x = (l1 * l1 - l2 * l2 + L * L) / (2 * L), h = Math.sqrt(Math.max(0, l1 * l1 - x * x));
     const side = hint.clone().addScaledVector(dn, -hint.dot(dn)).normalize(); return a.clone().addScaledVector(dn, x).addScaledVector(side, h); };
+  // me from outside (O on the bike): the whole of me at twelve, tall and thin, my black hair that never lay down, my glasses in their square
+  // brown frames. Made in Humanoit (tools/me_shrink.mjs), models/me.glb: skinned, its clothes three tops one of which shows. Its bones are
+  // set here each frame: the seat on the saddle, a hand round each grip, the balls of the feet on the pedals, the joints between worked
+  // out. It is also the body I see from my own eyes, all but its
+  // head. Fetched as I walk up to the bike; without it (it isn't in the repository) both views show the body made here
+  const ME = { g: null, out: false, asked: false, ready: false, d: 2.6, pitch: 0.55 };
+  const cloths = () => { const cv = (w, h, fn, rx = 1, ry = 1) => { const t = tex(w, h, fn, { repeat: [rx, ry] }); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; }, std = (map, o) => new THREE.MeshStandardMaterial({ map, roughness: 0.95, side: THREE.DoubleSide, ...o });
+    const check = (g, X, Y, w) => { g.save(); g.translate(X, Y); g.scale(w / 256, w / 256); g.fillStyle = '#3d659c'; g.fillRect(0, 0, 256, 256); const band = (at, size, c, al) => { g.globalAlpha = al; g.fillStyle = c; g.fillRect(at, 0, size, 256); g.fillRect(0, at, 256, size); };
+      band(0, 74, '#101726', 0.45); band(92, 14, '#101726', 0.3); band(118, 7, '#e8e2d0', 0.7); band(196, 7, '#e8e2d0', 0.7); band(32, 5, '#c43a2c', 0.6); g.restore(); };   // (one repeat of the check)
+    const shirt = cv(1024, 512, (g, w, h) => { for (let x = 0; x < 8; x++) for (let y = 0; y < 4; y++) check(g, x * w / 8, y * h / 4, w / 8);   // (eight checks round me; the buttons up the front, where the picture's sides meet, and a pocket)
+      for (const x of [0, 1024]){ g.fillStyle = 'rgba(0,0,0,.16)'; g.fillRect(x - 17, 0, 34, 512); g.fillStyle = 'rgba(0,0,0,.5)'; g.fillRect(x + (x ? -18 : 16), 0, 2, 512); for (let y = 60; y < 500; y += 66){ g.fillStyle = '#e9e2d0'; g.beginPath(); g.arc(x, y, 6, 0, 7); g.fill(); } }
+      g.strokeStyle = 'rgba(0,0,0,.5)'; g.lineWidth = 2; g.strokeRect(62, 150, 84, 92); g.strokeRect(62, 150, 84, 16); });
+    const sleeve = cv(256, 256, g => check(g, 0, 0, 256), 0.65, 0.65);
+    const knit = (cols, rows, w, h, col, rx, ry) => cv(w, h, g => { const R = mkRng(1984), cw = w / cols, ch = h / rows; for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++){ const X = x * cw, Y = h - (y + 1) * ch; g.fillStyle = col(x, y); g.fillRect(X, Y, cw + 0.5, ch + 0.5);
+      g.fillStyle = `rgba(0,0,0,${0.2 + R() * 0.1})`; g.beginPath(); g.moveTo(X, Y); g.lineTo(X + cw / 2, Y + ch * 0.75); g.lineTo(X + cw, Y); g.lineTo(X + cw, Y + ch * 0.22); g.lineTo(X + cw / 2, Y + ch); g.lineTo(X, Y + ch * 0.22); g.fill(); } }, rx, ry);   // (the V of each stitch)
+    const wool = '#586b55', pale = '#d8cfb8', zig = (x, y) => { const z = Math.abs((x % 16) - 8); return [58, 68].some(q => y - q - z >= 0 && y - q - z < 3); };
+    const sweater = knit(128, 92, 1024, 736, (x, y) => zig(x, y) ? pale : wool, 1, 1), wools = knit(10, 15, 120, 120, () => wool, 1, 1);
+    const denim = cv(256, 256, (g, w, h) => { const R = mkRng(501); g.fillStyle = '#2c3a5c'; g.fillRect(0, 0, w, h); for (let i = 0; i < 9000; i++){ g.fillStyle = R() < 0.5 ? 'rgba(130,150,190,.16)' : 'rgba(10,14,30,.2)'; const x = R() * w, y = R() * h; g.fillRect(x, y, 1, 2 + R() * 5); } }, 4, 5);
+    const jersey = new THREE.MeshStandardMaterial({ color: '#e4e0d4', roughness: 0.95, side: THREE.DoubleSide });
+    return { shirt: std(shirt), sleeve: std(sleeve), sweater: std(sweater), wool: std(wools), denim: std(denim), jersey }; };
+  const meLoad = () => { if (ME.asked) return ME.asked; const V = V3, Qn = () => new THREE.Quaternion();
+    return ME.asked = Promise.all([import('three/addons/loaders/GLTFLoader.js'), import('three/addons/libs/meshopt_decoder.module.js')])
+      .then(([{ GLTFLoader }, { MeshoptDecoder }]) => new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync('models/me.glb')).then(gl => {
+      const g = new THREE.Group(), model = gl.scene, B = {}, rest = {}, at = {}, M = {}; g.add(model); model.updateMatrixWorld(true);
+      model.traverse(o => { if (o.isBone){ B[o.name] = o; rest[o.name] = o.getWorldQuaternion(Qn()); at[o.name] = o.getWorldPosition(new V()); } else if (o.isMesh) M[o.name] = o; });
+      const C = cloths(), low = (m, ok) => { const v = new V(); let y = 9; for (let i = 0; i < m.geometry.attributes.position.count; i++){ m.getVertexPosition(i, v); if (ok(v)) y = Math.min(y, v.y); } return y; };
+      const crotch = at.LeftUpLeg.y - 0.088, sole = low(M.shoes, () => true);   // (where I'd sit, and stand, in the pose it comes in)
+      for (const o of Object.values(M)){ o.castShadow = !/hair|lashes|eyes|lenses/.test(o.name); o.receiveShadow = o.name !== 'lenses'; o.frustumCulled = false; }
+      M.jeans.material = C.denim; M.tee.material = C.jersey;
+      { const m = M.hair.material; m.alphaTest = 0.16; m.alphaToCoverage = true; m.map.anisotropy = 8; m.color.setScalar(0.62); m.roughness = 0.85; m.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', THREE.ShaderChunk.normal_fragment_begin.replace('gl_FrontFacing ? 1.0 : - 1.0', '1.0')); }; m.customProgramCacheKey = () => 'meHair'; }   // (a strand lit alike from both sides)
+      M.frames.material.envMap = M.lenses.material.envMap = yardEnv; M.frames.material.envMapIntensity = 0.5; M.lenses.material.envMapIntensity = 1.2; M.lenses.renderOrder = 2;
+      // in the cold the fur hat, its flaps tied up; the hair under it only what shows below its band
+      const skull = at.Head.clone().add(P(0, 0.115, 0.006)), hatG = new THREE.Group(), furT = tex(256, 256, (c, w, h) => { const R = mkRng(77); c.fillStyle = '#3d2f25'; c.fillRect(0, 0, w, h); for (let i = 0; i < 7000; i++){ c.strokeStyle = R() < 0.5 ? 'rgba(120,95,72,.35)' : 'rgba(18,12,8,.4)'; const x = R() * w, y = R() * h; c.beginPath(); c.moveTo(x, y); c.lineTo(x + (R() - 0.5) * 7, y + 5 + R() * 9); c.stroke(); } }), fur = new THREE.MeshStandardMaterial({ map: furT, bumpMap: furT, bumpScale: 3, roughness: 1 });
+      { const c = body.hat.clone(); c.traverse(o => { if (o.isMesh){ o.material = fur; o.castShadow = o.receiveShadow = true; } }); c.visible = true; hatG.add(c); c.rotation.y = -Math.PI / 2; c.scale.setScalar(0.98); c.position.y = 0.006; hatG.position.copy(skull).sub(at.Head).applyQuaternion(rest.Head.clone().invert()); hatG.quaternion.copy(rest.Head).invert(); B.Head.add(hatG); }
+      const full = M.hair.geometry, under = full.clone(), band = skull.y + 0.03; { const v = new V(), keep = [], ix = full.index; const ys = new Float32Array(full.attributes.position.count); for (let i = 0; i < ys.length; i++){ M.hair.getVertexPosition(i, v); ys[i] = v.y; } for (let i = 0; i < ix.count; i += 3){ const a = ix.getX(i), b = ix.getX(i + 1), c = ix.getX(i + 2); if (Math.max(ys[a], ys[b], ys[c]) < band) keep.push(a, b, c); } under.setIndex(keep); }
+      // seen from my own eyes the head isn't drawn, only its shadow: the skin in two parts, below the jaw and above it
+      { const m = M.skin, ge = m.geometry, ix = ge.index, v = new V(), up = new Uint8Array(ge.attributes.position.count), lo = [], hi = [], cut = at.Head.y - 0.03; for (let i = 0; i < up.length; i++){ m.getVertexPosition(i, v); let w = 0; for (let c = 0; c < 4; c++) if (m.skeleton.bones[ge.attributes.skinIndex.getComponent(i, c)] === B.Head) w += ge.attributes.skinWeight.getComponent(i, c); up[i] = w > 0.35 || (v.y > cut && Math.abs(v.x) < 0.14) ? 1 : 0; }   // (the chin, lower than the joint, goes with the head)
+        for (let i = 0; i < ix.count; i += 3){ const a = ix.getX(i), b = ix.getX(i + 1), c = ix.getX(i + 2); (up[a] | up[b] | up[c] ? hi : lo).push(a, b, c); } ge.setIndex([...lo, ...hi]); ge.clearGroups(); ge.addGroup(0, lo.length, 0); ge.addGroup(lo.length, hi.length, 1); m.material = [m.material, m.material]; }
+      for (const m of [M.skin.material[0], M.arms.material]) m.color.setScalar(1.45);   // (lighter: in the shade here my hands and face went brown; the bare arms are a mesh and a material of their own)
+      const skinM = M.skin.material[0], hideHead = (on) => { M.skin.material[1] = on ? ghost : skinM; for (const k of ['hair', 'eyes', 'lashes', 'frames', 'lenses']) M[k].visible = !on; hatG.traverse(o => { if (o.isMesh) o.material = on ? ghost : fur; }); };
+      const eyeAt = (() => { const b = new THREE.Box3(), v = new V(); for (let i = 0; i < M.eyes.geometry.attributes.position.count; i++) b.expandByPoint(M.eyes.getVertexPosition(i, v)); return b.getCenter(new V()).sub(at.Head).applyQuaternion(rest.Head.clone().invert()); })(), eye = () => B.Head.localToWorld(eyeAt.clone());   // (between my eyes, wherever the head is)
+      const wear = (k) => { if (ME.worn === k) return; ME.worn = k; const tee = k === 'tee', chk = k === 'shirt'; M.tee.visible = M.arms.visible = tee; M.knit.visible = M.knitSleeves.visible = !tee; M.collar.visible = chk; M.knit.material = chk ? C.shirt : C.sweater; M.knitSleeves.material = chk ? C.sleeve : C.wool; M.collar.material = C.sleeve; hatG.visible = k === 'knit'; M.hair.geometry = k === 'knit' ? under : full; };
+      // the bones turned in my own space (x to my left, y up, z ahead), parents first
+      const now = {}, q = Qn(), tq = Qn(), place = (n, par, w) => { (now[n] ||= Qn()).copy(w); B[n].quaternion.copy(q.copy(now[par] || rest[par] || Qn()).invert()).multiply(w); }, turn = (n, par, by) => place(n, par, tq.copy(by).multiply(rest[n]));
+      const mx = new THREE.Matrix4(), basis = (dir, pole, out = Qn()) => { const y = dir.clone().normalize(), z = pole.clone().addScaledVector(y, -pole.dot(y)).normalize(); return out.setFromRotationMatrix(mx.makeBasis(new V().crossVectors(y, z), y, z)); };
+      const dirOf = (a, b) => at[b].clone().sub(at[a]).normalize(), len = (a, b) => at[a].distanceTo(at[b]), L = {};
+      for (const S of ['Left', 'Right']){ const l = L[S] = { a1: len(S + 'Arm', S + 'ForeArm'), a2: len(S + 'ForeArm', S + 'Hand'), l1: len(S + 'UpLeg', S + 'Leg'), l2: len(S + 'Leg', S + 'Foot') };
+        l.A1 = basis(dirOf(S + 'Arm', S + 'ForeArm'), P(0, 0, -1)).invert(); l.A2 = basis(dirOf(S + 'ForeArm', S + 'Hand'), P(0, 0, -1)).invert(); l.L1 = basis(dirOf(S + 'UpLeg', S + 'Leg'), P(0, 0, 1)).invert(); l.L2 = basis(dirOf(S + 'Leg', S + 'Foot'), P(0, 0, 1)).invert();
+        l.ball = at[S + 'ToeBase'].clone().sub(at[S + 'Foot']); l.ball.y = sole - at[S + 'Foot'].y;   // (from the ankle to under the ball of the foot)
+        // the hand closed round the grip: the bar lies in the crook of the fingers, and every joint past the knuckles is put on a circle round it, as far out as
+        // a finger is thick; the fingers over the top and under it, the thumb round the other way to meet them
+        l.across = at[S + 'HandPinky1'].clone().sub(at[S + 'HandIndex1']).normalize(); l.H = basis(dirOf(S + 'Hand', S + 'HandMiddle1'), l.across).invert();
+        { const hand = at[S + 'Hand'], ac = l.across, yy = dirOf(S + 'Hand', S + 'HandMiddle1'); yy.addScaledVector(ac, -yy.dot(ac)).normalize(); const zz = new V().crossVectors(ac, yy), rel = n => at[n].clone().sub(hand); if (rel(S + 'HandThumb3').dot(zz) < 0) zz.negate();   // (zz: out of the palm)
+          const R = 0.017 * SCL, kn = rel(S + 'HandMiddle1').add(rel(S + 'HandRing1')).multiplyScalar(0.5), cy = kn.dot(yy) - 0.012, cz = kn.dot(zz) + 0.0115 + R; l.grip = ac.clone().multiplyScalar(kn.dot(ac)).addScaledVector(yy, cy).addScaledVector(zz, cz);
+          const wrap = (names, tip, thick, way, squeeze) => { const p = rel(names[0]); let py = p.dot(yy) - cy, pz = p.dot(zz) - cz, par = B[names[0]].parent.name; const w = Qn(), done = {};
+            names.forEach((n, i) => { const next = names[i + 1], d = next ? at[next].clone().sub(at[n]) : at[n].clone().sub(at[names[i - 1]]).setLength(tip), side = d.dot(ac) * squeeze, len = Math.sqrt(Math.max(1e-8, d.lengthSq() - side * side)), r0 = Math.hypot(py, pz), r1 = clamp(R + thick, Math.abs(r0 - len) + 1e-4, r0 + len - 1e-4);
+              const a = Math.atan2(pz, py) + way * Math.acos(clamp((r0 * r0 + r1 * r1 - len * len) / (2 * r0 * r1), -1, 1)), ny = Math.cos(a) * r1, nz = Math.sin(a) * r1, to = ac.clone().multiplyScalar(side).addScaledVector(yy, ny - py).addScaledVector(zz, nz - pz).normalize();
+              w.setFromUnitVectors(d.normalize(), to).multiply(rest[n]); B[n].quaternion.copy((done[par] || rest[par]).clone().invert().multiply(w)); done[n] = w.clone(); par = n; py = ny; pz = nz; }); };
+          for (const f of ['Index', 'Middle', 'Ring', 'Pinky']) wrap([1, 2, 3].map(i => `${S}Hand${f}${i}`), 0.02, f === 'Pinky' ? 0.0065 : 0.0078, 1, 0.15);
+          wrap([2, 3].map(i => `${S}HandThumb${i}`), 0.024, 0.0095, -1, 0.6); } }
+      const two = (a, b, l1, l2, pole) => { const d = b.clone().sub(a), n = clamp(d.length(), 0.05, l1 + l2 - 0.002); d.normalize(); const u = (l1 * l1 - l2 * l2 + n * n) / (2 * n), h = Math.sqrt(Math.max(0, l1 * l1 - u * u)), pv = pole.clone().addScaledVector(d, -pole.dot(d)).normalize(), j = a.clone().addScaledVector(d, u).addScaledVector(pv, h);
+        return { up: j.clone().sub(a), lo: a.clone().addScaledVector(d, n).sub(j), pv }; };
+      const E = new THREE.Euler(), rot = (x, y, z) => Qn().setFromEuler(E.set(x, y, z)), home = B.Hips.position.clone(), hipUp = B.Hips.parent, SP = ['Spine', 'Spine1', 'Spine2'];
+      ME.fit = { hips: +(at.Hips.y - at.LeftUpLeg.y).toFixed(3) };
+      const poseMe = (dt) => { root.updateMatrixWorld(true); const mine = v => g.worldToLocal(v), s = st.steer;
+        const seat = mine(frame.localToWorld(P(SC.x + 0.0, SC.y + 0.076, 0))), hips = seat.clone().add(P(0, at.Hips.y - crotch - 0.012 + (Math.sin(st.crank * 2) * 0.002), 0)), tilt = rot(0.3, 0, 0), lean = rot(ME.pitch + 0.03 * clamp(st.v / 5) + 0.12 * Math.abs(s), s * 0.45, 0);   // (the shoulders turning with the bars, so the outer hand keeps its grip)
+        B.Hips.position.copy(hipUp.worldToLocal(g.localToWorld(hips.clone()))); turn('Hips', '', tilt);
+        const c = hips.clone(), bend = Qn(); let par = 'Hips'; for (let i = 0; i < 3; i++){ c.add(at[SP[i]].clone().sub(at[par]).applyQuaternion(i ? bend : tilt)); bend.copy(tilt).slerp(lean, (i + 1) / 3); turn(SP[i], par, bend); par = SP[i]; }
+        const look = rot(0.04, s * 0.7, 0); look.premultiply(rot(0, 0, 0)); turn('Neck', 'Spine2', lean.clone().slerp(look, 0.45)); turn('Head', 'Neck', look);
+        for (const S of ['Left', 'Right']){ const l = L[S], sd = S === 'Left' ? 1 : -1, gr = grips[sd > 0 ? 0 : 1];   // (my left is the bike's -z)
+          turn(S + 'Shoulder', 'Spine2', lean); const sh = at[S + 'Arm'].clone().sub(at.Spine2).applyQuaternion(lean).add(c);
+          const ga = mine(steer.localToWorld(gr.a.clone())), gb = mine(steer.localToWorld(gr.b.clone())), out = gb.clone().sub(ga).normalize(), mid = ga.clone().lerp(gb, 0.52), R3 = Qn(), wrist = new V(), way = P(-sd * 0.1, -0.5, 1).normalize(); let a;
+          for (let k = 0; k < 3; k++){ basis(way.addScaledVector(out, -out.dot(way)), out, R3).multiply(l.H); wrist.copy(mid).sub(l.grip.clone().applyQuaternion(R3)); a = two(sh, wrist, l.a1, l.a2, P(sd * 0.55, -1, -0.45)); if (k < 2) way.normalize().lerp(a.lo.clone().normalize(), 0.75); }   // (the hand in line with the forearm, as far as the grip lets it, so the wrist isn't kinked)
+          turn(S + 'Arm', S + 'Shoulder', basis(a.up, a.pv).multiply(l.A1)); turn(S + 'ForeArm', S + 'Arm', basis(a.lo, a.pv).multiply(l.A2)); turn(S + 'Hand', S + 'ForeArm', R3);
+          ME.fit['arm' + S] = +(sh.distanceTo(wrist) / (l.a1 + l.a2)).toFixed(3);
+          const hip = at[S + 'UpLeg'].clone().sub(at.Hips).applyQuaternion(tilt).add(hips), ped = mine(pedals[sd > 0 ? 0 : 1].localToWorld(P(0, 0.0128, 0))), heel = rot(0.1 + 0.1 * Math.max(0, (seat.y - 0.62 - ped.y)), 0, 0), ank = ped.clone().sub(l.ball.clone().applyQuaternion(heel));
+          const b = two(hip, ank, l.l1, l.l2, P(sd * 0.12, 0.5, 1)); turn(S + 'UpLeg', 'Hips', basis(b.up, b.pv).multiply(l.L1)); turn(S + 'Leg', S + 'UpLeg', basis(b.lo, b.pv).multiply(l.L2)); turn(S + 'Foot', S + 'Leg', heel);
+          ME.fit['leg' + S] = +(hip.distanceTo(ank) / (l.l1 + l.l2)).toFixed(3); } };
+      g.rotation.y = Math.PI / 2; g.scale.setScalar(1 / SCL); g.visible = false; root.add(g); Object.assign(ME, { g, wear, poseMe, hideHead, eye, M, B, ready: true }); wear('shirt'); warmAlso(g); if (st.riding) showMe(); })
+      .catch(e => { console.warn('models/me.glb did not load: the body made here is shown from outside instead', e); }); };
+  const showMe = () => { const boy = ME.ready, solid = ME.out && !ME.ready; if (ME.g){ ME.g.visible = st.riding && boy; ME.hideHead(!ME.out); } me.visible = st.riding && !boy; for (const h of hands) h.visible = st.riding && !boy;
+    if (solid !== !!ME.solid){ ME.solid = solid; if (solid) showHead(); else body.head.traverse(o => { if (o.isMesh) o.material = ghost; }); } };   // (from inside, the head is only in the shadows again)
+  const view = (out = !ME.out) => { if (!st.riding) return; ME.out = out; if (out) meLoad(); showMe(); camera.fov = out ? 50 : 74; camera.near = out ? 0.1 : 0.04; camera.updateProjectionMatrix(); cam.yaw = st.head; cam.pitch = out ? -0.16 : -0.62; ME.d = 2.6; };
+  // the view from outside: behind me and a little above, turned by dragging, pulled in short of a wall
+  const outside = (dt) => { cam.pitch = clamp(cam.pitch, -1.2, 0.12); const cp = Math.cos(cam.pitch), bx = Math.sin(cam.yaw) * cp, by = -Math.sin(cam.pitch), bz = Math.cos(cam.yaw) * cp, ty = st.ky + 1.0; let d = 0.7;
+    for (; d < 2.9; d += 0.1){ const x = st.x + bx * (d + 0.25), z = st.z + bz * (d + 0.25); if (inHome(x, z) ? surf(x, z) > ty + by * d : !onStreet(x, z, 0.1)) break; }
+    ME.d += (d - ME.d) * (d < ME.d ? 1 : Math.min(1, dt * 3)); camera.position.set(st.x + bx * ME.d, Math.max(st.ky + 0.25, ty + by * ME.d), st.z + bz * ME.d); };
   // where it leans: against the wall to the right of our entrance (the second, 10-17), the front wheel turned in to the wall
   const DOOR = new V3(9, 0, BZ), LEAN = { p: new V3(), rx: -0.24, ry: 0, steer: 0.42 };
   const benchIn = (x, z, m) => BENCHES.some(b => { const dx = x - b.x, dz = z - b.z, c = Math.cos(b.ry), sn = Math.sin(b.ry), lx = dx * c - dz * sn, lz = dx * sn + dz * c; return Math.abs(lx) < 0.97 + m && lz > -0.36 - m && lz < 0.25 + m; });   // (a bench: 1.9 m of slats, its back behind)
@@ -14319,7 +14407,7 @@ const BIKE = (() => { const up = new V3(0, 1, 0), X = new V3(1, 0, 0), Z = new V
   const st = { riding: false, v: 0, steer: 0, head: Math.PI, lean: 0, crank: 0, roll: 0, x: 0, z: 0, bob: 0, tick: 0, pedal: 0, bump: 0, inPlace: false };
   const pose = (steerA) => { steer.quaternion.setFromAxisAngle(axis.clone().negate(), steerA); };
   const park = () => { root.position.set(0, 0, 0); root.rotation.set(0, 0, 0); pose(LEAN.steer); root.rotation.set(LEAN.rx, LEAN.ry, 0); root.updateMatrixWorld(true);
-    const bb = new THREE.Box3().setFromObject(frame, true), x = DOOR.x + 1.95, z = BZ + 0.015 - bb.min.z; root.position.set(x, -bb.min.y + kerbY(x, z), z); drive(0.6); me.visible = false; for (const h of hands) h.visible = false; st.riding = false; };   // (on the strip along the wall)
+    const bb = new THREE.Box3().setFromObject(frame, true), x = DOOR.x + 1.95, z = BZ + 0.015 - bb.min.z; root.position.set(x, -bb.min.y + kerbY(x, z), z); drive(0.6); st.riding = false; showMe(); };   // (on the strip along the wall)
   park();
   // ride: pedal, brake, steer; it leans into the turns; the cranks go round only while you pedal (and back a little when you brake: the coaster brake)
   const L = 1.045 * SCL, ray = new THREE.Raycaster(), ndc = new THREE.Vector2(); let down = null, prevFov = 62;
@@ -14337,7 +14425,7 @@ const BIKE = (() => { const up = new V3(0, 1, 0), X = new V3(1, 0, 0), Z = new V
     return out.filter(c => !lilacData.some(L => Math.hypot(c.w.x - L.p.x, c.w.z - L.p.z) < 0.95 * L.s + 0.8)); };   // (not into a lilac)
   const PARKSAY = { chestnut: 'I leaned my bike against the chestnut.', rowan: 'I leaned my bike against the rowan.', fence: 'I leaned my bike against the garden fence.', garages: 'I leaned my bike against the garages.',
     wall: 'I leaned my bike against the wall.', house: 'I leaned my bike against the house.', workshop: 'I leaned my bike against the workshop wall.' };
-  const getOff = () => { st.riding = false; st.v = 0; me.visible = false; for (const h of hands) h.visible = false; camera.fov = prevFov; camera.near = 0.1; camera.updateProjectionMatrix(); };
+  const getOff = () => { st.riding = false; st.v = 0; showMe(); camera.fov = prevFov; camera.near = 0.1; camera.updateProjectionMatrix(); };
   // against the chestnut: its trunk flares at the foot and six buttress roots run out two metres from it, so there the bike is fitted to the
   // wood itself: a height map of the trunk and the roots (and for each height, how far it is to the wood), the bike's own shape turned this
   // way and that and pushed in sideways until it touches. It has to touch high up (the bars, the saddle, the top tube, a mudguard), never
@@ -14431,8 +14519,8 @@ const BIKE = (() => { const up = new V3(0, 1, 0), X = new V3(1, 0, 0), Z = new V
     const { n, head } = st.parked, f = P(-Math.sin(head), 0, -Math.cos(head)), o = root.position;
     for (let r = 0; r < 2.6; r += 0.1) for (const sd of [1, -1]){ const x = o.x + n.x * r * sd, z = o.z + n.z * r * sd; if (!blocked(x, z) && !blocked(x + f.x * 0.75, z + f.z * 0.75) && !blocked(x - f.x * 0.65, z - f.z * 0.65)) return [x, z, head]; }
     return [DOOR.x + 1.6, BZ + 1.7, Math.PI]; };
-  const mount = () => { if (st.riding || mode !== 'walk') return; fadeThen(() => { st.riding = true; st.v = 0; st.steer = 0; st.lean = 0; [st.x, st.z, st.head] = startFrom(); st.ky = kerbY(st.x, st.z); cam.yaw = st.head; cam.pitch = -0.48;
-      me.visible = true; if (new URLSearchParams(location.search).has('bikebody')){ const furM = new THREE.MeshStandardMaterial({ color: '#4a3a2c', roughness: 1 }), hairM = new THREE.MeshStandardMaterial({ color: '#6a4a2a', roughness: 0.9 }); body.head.traverse(o => { if (o.isMesh) o.material = o.parent === body.hat ? furM : o === body.hair ? hairM : skin; }); } if (!handGeo){ handGeo = buildHand(); for (const h of hands) h.geometry = handGeo; } for (const h of hands) h.visible = true; seasonWear(); prevFov = camera.fov; camera.fov = 74; camera.near = 0.04; camera.updateProjectionMatrix(); resetBody(); step(0, 0, 0);
+  const mount = () => { if (st.riding || mode !== 'walk') return; fadeThen(() => { st.riding = true; st.v = 0; st.steer = 0; st.lean = 0; [st.x, st.z, st.head] = startFrom(); st.ky = kerbY(st.x, st.z); cam.yaw = st.head; cam.pitch = -0.62;
+      me.visible = true; if (new URLSearchParams(location.search).has('bikebody')){ const furM = new THREE.MeshStandardMaterial({ color: '#4a3a2c', roughness: 1 }), hairM = new THREE.MeshStandardMaterial({ color: '#6a4a2a', roughness: 0.9 }); body.head.traverse(o => { if (o.isMesh) o.material = o.parent === body.hat ? furM : o === body.hair ? hairM : skin; }); } if (!handGeo){ handGeo = buildHand(); for (const h of hands) h.geometry = handGeo; } seasonWear(); prevFov = camera.fov; camera.fov = 74; camera.near = 0.04; camera.updateProjectionMatrix(); resetBody(); meLoad(); if (ME.out) view(true); else showMe(); step(0, 0, 0);
       if (!st.said){ st.said = 1; caption('My own Orlyonok. The year I turned twelve, my parents finally bought me one.', 6); } }); };
   const dismount = (toDoor = true) => { if (!st.riding) return; const go = () => { st.parked = null; park(); camera.fov = prevFov; camera.near = 0.1; camera.updateProjectionMatrix();
       if (toDoor){ const p = new V3(DOOR.x + 0.4, 1.6, BZ + 2.6); place(p, yawTo(p, root.position), -0.12); resetBody(); } };
@@ -14460,7 +14548,7 @@ const BIKE = (() => { const up = new V3(0, 1, 0), X = new V3(1, 0, 0), Z = new V
     root.position.set(st.x, st.ky, st.z); root.rotation.set(st.lean, st.head + Math.PI / 2, 0); root.updateMatrixWorld(true);
     // me on it: the hips on the saddle, the feet on the pedals, the knees forward; the shoulders behind the bars, the elbows out
     frame.updateMatrixWorld(true); const toMe = (v) => me.worldToLocal(v);
-    for (const lg of legs){ const pw = pedals[lg.s > 0 ? 1 : 0].getWorldPosition(new V3()); const foot = toMe(pw), hip = P(SC.x + 0.02, SC.y + 0.06, lg.s * 0.085), ank = foot.clone().add(P(-0.114, 0.088, 0));
+    if (me.visible) for (const lg of legs){ const pw = pedals[lg.s > 0 ? 1 : 0].getWorldPosition(new V3()); const foot = toMe(pw), hip = P(SC.x + 0.02, SC.y + 0.06, lg.s * 0.085), ank = foot.clone().add(P(-0.114, 0.088, 0));
       const knee = ik(hip, ank, 0.39, 0.38, P(1, 0.15, lg.s * 0.25)), shin = ank.clone().sub(knee).normalize();
       const Lp = limbPath(hip.clone().addScaledVector(knee.clone().sub(hip).normalize(), -0.02), knee, ank, LEG_UP, LEG_LO, 0.08, null, ZL, ank.clone().addScaledVector(shin, 0.022), LEG_HEM);
       if (st.summer){ const c = Lp.sA * 0.72; fillTube(lg.clothT, Lp, 0, c, 0.011, 0.006); fillTube(lg.skinT, Lp, c - 0.04, Lp.sW, 0, 0); lg.skinT.visible = true; }   // (shorts, and bare knees)
@@ -14468,20 +14556,22 @@ const BIKE = (() => { const up = new V3(0, 1, 0), X = new V3(1, 0, 0), Z = new V
       lg.hipB.position.copy(Lp.pts[0]); lg.hipB.scale.setScalar(Lp.rad[0][0] + (st.summer ? 0.011 : 0.005));   // (the top of the thigh closed, round, into the seat)
       span(lg.sock, ank.clone().add(P(0, -0.02, 0)), ank.clone().add(P(0, 0.05, 0)));
       lg.shoe.position.copy(foot.clone().add(P(0, 0.012, 0))); lg.shoe.rotation.set(0, 0, 0); }
-    for (const am of arms){ const h = hands[am.s > 0 ? 1 : 0], sh = SHO(am.s); me.getWorldQuaternion(meQ).invert();
+    if (me.visible) for (const am of arms){ const h = hands[am.s > 0 ? 1 : 0], sh = SHO(am.s); me.getWorldQuaternion(meQ).invert();
       const Win = toMe(h.localToWorld(P(-0.028, 0.030, 0.000))), Wst = toMe(h.localToWorld(P(-0.052, 0.030, 0.000))), ax = Win.clone().sub(Wst).normalize(), zh = new V3().setFromMatrixColumn(h.matrixWorld, 2).applyQuaternion(meQ).normalize();   // (the hand's own wrist, and the line into the palm along the wrist's own axis, so the forearm meets it without a step)
       const hint = P(-0.3, -0.62, am.s * 0.18), elb = ik(sh, Wst, 0.25, 0.2, hint);   // (the elbow down and behind the shoulder-wrist line, so the upper arm hangs by the side and the forearm runs on to the bars)
       const Ap = limbPath(sh.clone(), elb, Wst, ARM_UP, ARM_LO, 0.05, ax, zh, Win, ARM_IN);
       const cuff = st.summer ? Ap.sA * 0.45 : st.cold ? Ap.sW - 0.022 : Ap.sJ + (Ap.sW - Ap.sJ) * 0.25;   // (a T-shirt's short sleeve; the shirt's rolled up below the elbow; the jacket's to the wrist)
       fillTube(am.clothT, Ap, 0, cuff, st.cold ? 0.011 : 0.006, 0.004); fillTube(am.skinT, Ap, Math.max(0, cuff - 0.04), Ap.sEnd, 0, 0); }
     // the eye, on the bike, with it leaning; a little bob with the pedalling and the bumps
-    const e = root.localToWorld(EYE.clone().add(P(0, Math.sin(st.crank * 2) * 0.006 * (pedal ? 1 : 0) + Math.sin(st.bump * 40) * 0.01 * st.bump, 0)));
-    camera.position.copy(e); const off = clamp(wrapA(cam.yaw - st.head), -1.45, 1.45); cam.yaw = st.head + off; cam.pitch = clamp(cam.pitch, -1.05, 0.45); st.roll = -st.lean * 0.85;
+    if (ME.ready) ME.poseMe(dt);   // (first the body, as the view is from its own eyes; without the model, from where the one made here has them; a little back from where they are, so that my hands come into sight without my looking for them, and forward to them as I look down or aside, clear of my collar)
+    const e = root.localToWorld((ME.ready ? root.worldToLocal(ME.eye()).add(P(-0.12, 0.01, 0).multiplyScalar(THREE.MathUtils.smoothstep(cam.pitch, -1.0, -0.65) * (1 - THREE.MathUtils.smoothstep(Math.abs(wrapA(cam.yaw - st.head)), 0.5, 1.1)))) : EYE.clone()).add(P(0, Math.sin(st.crank * 2) * 0.006 * (pedal ? 1 : 0) + Math.sin(st.bump * 40) * 0.01 * st.bump, 0)));
+    camera.position.copy(e); const off = ME.out ? wrapA(cam.yaw - st.head) : clamp(wrapA(cam.yaw - st.head), -1.45, 1.45); cam.yaw = st.head + off; cam.pitch = clamp(cam.pitch, -1.05, 0.45); st.roll = ME.out ? 0 : -st.lean * 0.85; if (ME.out) outside(dt);
     if (!pedal && Math.abs(st.v) > 0.6){ st.tick += dt * st.v * 9; if (st.tick > 1){ st.tick -= 1; sfx.tick(Math.min(1, st.v / 4)); } }   // the freewheel, ticking
   };
   const seasonWear = () => { const cold = S < 0.95 || S > 3.4, summer = S > 1.7 && S < 2.95; st.cold = cold;   // a T-shirt and shorts in summer, a jacket and trousers otherwise
     trouserM.color.set(summer ? '#30406a' : '#2a3048'); sleeveM.color.set(cold ? '#3a4a3a' : '#c8b896');
     st.summer = summer; const warm = Math.floor(S) % 4 === 1 || Math.floor(S) % 4 === 2; for (const lg of legs){ lg.shoe.userData.v.keds.visible = warm; lg.shoe.userData.v.boots.visible = !warm; }   // (Keds in spring and summer, boots in autumn and winter)
+    if (ME.ready) ME.wear(cold ? 'knit' : summer ? 'tee' : 'shirt');
     body.torso.geometry = torsoGeo(cold, standing); body.hat.visible = cold; body.hair.visible = !cold; };
   const pickBike = (e) => { ndc.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); ray.setFromCamera(ndc, camera); const h = ray.intersectObject(frame, true); return h.length && h[0].distance < 4; };
   renderer.domElement.addEventListener('pointerdown', e => { down = { x: e.clientX, y: e.clientY }; });
@@ -14522,7 +14612,7 @@ const BIKE = (() => { const up = new V3(0, 1, 0), X = new V3(1, 0, 0), Z = new V
     root.updateMatrixWorld(true);
     showHead();
     Object.assign(orbitV, { tx: root.position.x, ty: root.position.y + 0.95, tz: root.position.z }); };
-  return { get riding(){ return st.riding; }, get roll(){ return st.roll; }, st, root, mount, dismount, step, parkHere, paint, paintDS, set paintEnv(v){ paintEnv = v; }, bell(){ if (st.riding){ sfx.bell(); bellLever.flick(); catHear(root.position); } }, update(){ bellLever.update(); if (st.riding) seasonWear(); const kd = 0.25 + 0.75 * env.day; paint.envMapIntensity = paintDS.envMapIntensity = paintEnv * kd; chrome.envMapIntensity = badgeM.envMapIntensity = kd; bandM.envMapIntensity = lvM.envMapIntensity = 0.9 * kd; leather.envMapIntensity = 0.3 * kd; }, stand, body, orbitV, blocked, showHead };
+  return { get riding(){ return st.riding; }, get roll(){ return st.roll; }, st, root, mount, dismount, step, parkHere, paint, paintDS, set paintEnv(v){ paintEnv = v; }, bell(){ if (st.riding){ sfx.bell(); bellLever.flick(); catHear(root.position); } }, update(){ bellLever.update(); if (!ME.asked && mode === 'walk' && camera.position.distanceTo(root.position) < 12) meLoad(); if (st.riding) seasonWear(); const kd = 0.25 + 0.75 * env.day; paint.envMapIntensity = paintDS.envMapIntensity = paintEnv * kd; chrome.envMapIntensity = badgeM.envMapIntensity = kd; bandM.envMapIntensity = lvM.envMapIntensity = 0.9 * kd; leather.envMapIntensity = 0.3 * kd; }, stand, body, orbitV, blocked, showHead, view, ME };
 })();
 
 /* ============================== Hanukkah ============================== */
@@ -15523,6 +15613,7 @@ addEventListener('keydown', e => {
   if ((k === 'KeyF' && mode !== 'window') || k === 'KeyK') shake();
   if (k === 'KeyR') roast();
   if (k === 'KeyB') buildSnowman();
+  if (k === 'KeyO' && BIKE.riding && mode === 'walk'){ if (!e.repeat) BIKE.view(); return; }   // (me on it from outside, and back to my own eyes)
   if (k === 'KeyP' && BIKE.riding){ BIKE.parkHere(); return; }   // (park the bike right here)
   if (k === 'Space'){ e.preventDefault(); if (BIKE.riding) BIKE.bell(); else if (mode === 'walk') jumpOrClimb(); }
   if (k === 'KeyM') toggleMusic();
@@ -16130,8 +16221,8 @@ const I18N = {   // English → [Russian, Latvian]
   // roofs
   'From the last garage you could reach the rowan. We often climbed up here to pick its berries.': ['С последнего гаража можно было дотянуться до рябины. Мы часто залезали сюда за её ягодами.', 'No pēdējās garāžas varēja aizsniegt pīlādzi. Mēs bieži kāpām šeit augšā plūkt tā ogas.'],
   'My own Orlyonok. The year I turned twelve, my parents finally bought me one.': ['Мой собственный «Орлёнок». В двенадцать лет родители наконец купили мне его.', 'Mans paša «Orļonoks». Kad man palika divpadsmit, vecāki beidzot man to nopirka.'],
-  'W to pedal · S to brake · A / D to steer · drag to look round · Space rings the bell · P to park it here · Esc to get off at the door': ['W — крутить педали · S — тормоз · A / D — руль · тяни, чтобы осмотреться · пробел — звонок · P — поставить здесь · Esc — слезть у подъезда', 'W — mīt pedāļus · S — bremzēt · A / D — stūrēt · velc, lai paskatītos apkārt · atstarpe — zvaniņš · P — novietot šeit · Esc — nokāpt pie durvīm'],
-  'Stick up to pedal, down to brake, sideways to steer · ⤒ rings the bell · P parks it here · drag to look · ↩︎ to get off at the door': ['Стик вверх — педали, вниз — тормоз, в стороны — руль · ⤒ — звонок · P — поставить здесь · тяни, чтобы осмотреться · ↩︎ — слезть у подъезда', 'Kursoru uz augšu — pedāļi, uz leju — bremze, uz sāniem — stūre · ⤒ — zvaniņš · P — novietot šeit · velc, lai paskatītos · ↩︎ — nokāpt pie durvīm'],
+  'W to pedal · S to brake · A / D to steer · drag to look round · Space rings the bell · O to see myself from outside · P to park it here · Esc to get off at the door': ['W — крутить педали · S — тормоз · A / D — руль · тяни, чтобы осмотреться · пробел — звонок · O — посмотреть на себя со стороны · P — поставить здесь · Esc — слезть у подъезда', 'W — mīt pedāļus · S — bremzēt · A / D — stūrēt · velc, lai paskatītos apkārt · atstarpe — zvaniņš · O — paskatīties uz sevi no malas · P — novietot šeit · Esc — nokāpt pie durvīm'],
+  'Stick up to pedal, down to brake, sideways to steer · ⤒ rings the bell · O shows me from outside · P parks it here · drag to look · ↩︎ to get off at the door': ['Стик вверх — педали, вниз — тормоз, в стороны — руль · ⤒ — звонок · O — посмотреть на себя со стороны · P — поставить здесь · тяни, чтобы осмотреться · ↩︎ — слезть у подъезда', 'Kursoru uz augšu — pedāļi, uz leju — bremze, uz sāniem — stūre · ⤒ — zvaniņš · O — paskatīties uz sevi no malas · P — novietot šeit · velc, lai paskatītos · ↩︎ — nokāpt pie durvīm'],
   'I leaned my bike against the chestnut.': ['Я прислонил велосипед к каштану.', 'Es atbalstīju riteni pret kastaņu.'],
   'I leaned my bike against the rowan.': ['Я прислонил велосипед к рябине.', 'Es atbalstīju riteni pret pīlādzi.'],
   'I leaned my bike against the garden fence.': ['Я прислонил велосипед к забору огородов.', 'Es atbalstīju riteni pret dārziņu sētu.'],
@@ -16247,13 +16338,13 @@ function syncButtons(){
   const hints = TOUCH ? { walk: 'Stick to walk (push it all the way to run) · drag to look · ⤒ to jump, or clamber onto a roof',
     window: 'Stick to move · drag to look · tap the window to open it, the lamp to switch it, a book to open it', climb: 'Higher / Lower to climb · stick to shuffle along the branch · drag to look', lie: 'Drag to look around · ↩︎ to get up' } : { walk: 'WASD / arrows to walk · drag to look · Shift run · Space jump, or clamber onto the roofs · E at the trunk to climb · F shake the tree · B snowman (in winter)',
     window: 'Drag to look · WASD to move · click the window (F) to open it · the lamp (O) to switch it · the chair (X) to sit at the table', climb: 'W / S or E / Q to climb up and down · A / D to shuffle along the branch · drag to look · F to shake', lie: 'Drag to look around · Esc to get up' };
-  $('hint').textContent = tr(BIKE.riding ? (TOUCH ? 'Stick up to pedal, down to brake, sideways to steer · ⤒ rings the bell · P parks it here · drag to look · ↩︎ to get off at the door' : 'W to pedal · S to brake · A / D to steer · drag to look round · Space rings the bell · P to park it here · Esc to get off at the door') : body.roof && mode === 'walk' ? (TOUCH ? 'Stick to walk · drag to look · ⤒ to jump · ↩︎ to go back down' : 'WASD / arrows to walk · drag to look · Space to jump · Esc to go back down') : SYN.inside && mode === 'walk' ? (TOUCH ? 'Stick to walk · drag to look · ⤒ to jump · ↩︎ to go back out' : 'WASD / arrows to walk · drag to look · Space to jump · Esc to go back out') : hints[mode] || '')
+  $('hint').textContent = tr(BIKE.riding ? (TOUCH ? 'Stick up to pedal, down to brake, sideways to steer · ⤒ rings the bell · O shows me from outside · P parks it here · drag to look · ↩︎ to get off at the door' : 'W to pedal · S to brake · A / D to steer · drag to look round · Space rings the bell · O to see myself from outside · P to park it here · Esc to get off at the door') : body.roof && mode === 'walk' ? (TOUCH ? 'Stick to walk · drag to look · ⤒ to jump · ↩︎ to go back down' : 'WASD / arrows to walk · drag to look · Space to jump · Esc to go back down') : SYN.inside && mode === 'walk' ? (TOUCH ? 'Stick to walk · drag to look · ⤒ to jump · ↩︎ to go back out' : 'WASD / arrows to walk · drag to look · Space to jump · Esc to go back out') : hints[mode] || '')
     + (ZENIT.carried && !BIKE.riding ? tr(TOUCH ? ' · 📷 raises my Zenit' : ' · Z raises my Zenit') : '');   // (my Zenit with me: how to look through it)
   if (mode === 'window' && desk.on) $('hint').textContent = tr(TOUCH ? 'Drag to look around · tap a thing to look at it · ↩︎ to step back' : 'Drag to look around · click a thing to look at it · Esc to step back') + (ZENIT.carried ? tr(TOUCH ? ' · 📷 raises my Zenit' : ' · Z raises my Zenit') : '');   // (sitting at the table, by the board, at the shelf: nothing to walk with)
   if (ZENIT.up) $('hint').textContent = tr(ZENIT.isB ? (TOUCH ? 'Hold a finger down for as long as the shutter should stay open, and tap again to wind the film on · ‹ › set the speed, the aperture and the focus · ↩︎ to lower the camera' : 'Hold the button (or Space) down for as long as the shutter should stay open, and click again to wind the film on · the wheel (or < >) sets the speed, Shift and the wheel (or - +) the aperture, Alt and the wheel (or [ ]) the focus · Z or Esc to lower the camera')
     : TOUCH ? 'Tap to take the picture, and again to wind the film on · ‹ › set the speed, the aperture and the focus · drag to aim · ↩︎ to lower the camera' : 'Click or Space to take the picture, and again to wind the film on · the wheel (or < >) sets the speed, Shift and the wheel (or - +) the aperture, Alt and the wheel (or [ ]) the focus · drag to aim · Z or Esc to lower the camera');
   document.body.classList.toggle('sit', mode === 'window' && desk.on);   // (sitting: at the table, on the sofa by the board, at the shelf)
-  $('stick').classList.toggle('on', mode === 'walk' || mode === 'window' && !desk.on || mode === 'climb'); $('jumpBtn').classList.toggle('on', mode === 'walk'); $('parkBtn').classList.toggle('on', BIKE.riding); $('backBtn').classList.toggle('on', started && (BIKE.riding || mode !== 'walk' || !!body.roof || SYN.inside || ZENIT.up));
+  $('stick').classList.toggle('on', mode === 'walk' || mode === 'window' && !desk.on || mode === 'climb'); $('jumpBtn').classList.toggle('on', mode === 'walk'); $('parkBtn').classList.toggle('on', BIKE.riding); $('viewBtn').classList.toggle('on', BIKE.riding); $('backBtn').classList.toggle('on', started && (BIKE.riding || mode !== 'walk' || !!body.roof || SYN.inside || ZENIT.up));
   placeSticks();
 }
 let ctxState = '';
@@ -16289,6 +16380,7 @@ const stick = { x: 0, y: 0, m: 0, id: null };
   el.addEventListener('pointerdown', e => { e.preventDefault(); stick.id = e.pointerId; try { el.setPointerCapture(e.pointerId); } catch (_) {} move(e); });
   el.addEventListener('pointermove', e => { if (e.pointerId === stick.id) move(e); });
   el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end); el.addEventListener('lostpointercapture', end);
+  $('viewBtn').addEventListener('pointerdown', e => { e.preventDefault(); BIKE.view(); });
   $('parkBtn').addEventListener('pointerdown', e => { e.preventDefault(); BIKE.parkHere(); });
   $('backBtn').addEventListener('pointerdown', e => { e.preventDefault(); goBack(); });
   $('jumpBtn').addEventListener('pointerdown', e => { e.preventDefault(); if (BIKE.riding) BIKE.bell(); else if (mode === 'walk') jumpOrClimb(); });
