@@ -78,27 +78,27 @@ The script runs from top to bottom, and the sections below are in that order.
 | 3627   | gardens                                   | plots, sheds, orchard, the leafy bushes (`LEAFY`), fruit trees, beds and crops, the rowan, the workshops |
 | 4828   | what you can stand on                     | `surf()`, `bedY()`, `catSurf()`, ladders |
 | 4867   | Virginia creeper … snowmen                | the creeper, lying snow, flowers (`FLORA`), peonies and dahlias (`BORDER`), bulbs, snowmen |
-| 6065   | the old city                              | the Art Nouveau facade sheet (`AN`), houses assembled from it, balconies, `buildBlock` over the grid; the back lots |
-| 7730   | St. Gertrude's                            | the church, its square and lindens, `CHURCH_CLOCK` |
-| 8342   | the Great Choral Synagogue                | the synagogue, its yard, railing and lindens; its middle doors (`SYN.door`); with `?drawn` (`DRAWN`), its outside rebuilt to the elevation drawings, in its place; with `?meshy` (`MESHY`), the Meshy model of it |
-| 10069  | the synagogue: inside                     | `IN`, the ark (`ARKM`, `arkLoad`), `SYN.floor`, `SYN.inner`; `SYN.build` (the hall, made on the first visit); `SYN.enter`, `leave`, `stairs`, `walkIn`, `update`; the three taps on it are under *camera & controls* |
-| 11781  | smoke from the chimneys                   | `CHSMOKE` |
-| 11837  | weather                                   | clouds, rain, puddles, `updateWeather` |
-| 11963  | icicles                                   | |
-| 12005  | particles & creatures                     | `class Fall`, snowfall, fireflies, falling leaves, chestnuts, birds, the fire; fallen leaves and `LEAFCOV` |
-| 12558  | the neighbourhood cat                     | `cat`; the cat modelled here (`catOldBuild`, built only for `?oldcat` or when the model does not load), the mouse and the sparrow; the model (`catModel`, `cmPlay`, `catModelPre`, `catModelPost`); `POSES`, `catEpisode`, `catRoute`, `CAT_EPS`, `updateCat`, `catOldBody`; the saucer (`SAUCER`), the ginger tom (`TOM`) |
-| 13788  | my Orlyonok                               | the bicycle, `BIKE` |
-| 14625  | Hanukkah                                  | `HK`: the menorah, its candles and flames, the latkes, the dreidel and the kopecks, made on the first three taps on the sill in December; `hkTap`, `hkCatIn`, `hkFeedAt`, `hkHold`, `hkUpdate`; `roomWin`, `hkView`: my window seen through from the yard |
-| 15321  | New Year trees in the windows             | `XMAS`, `xmasTrees`, `xmasAt`: the holiday film's trees in four windows, mid-December to mid-January |
-| 15411  | season & time                             | `S`, `TOD`, the sun over Rīga, `SP()`, colour keys, `WEATHERS`, `updateEnv`, `updateSeasonal` |
-| 15571  | camera & controls                         | `mode`, input handlers, `setMode`, `goBack`, climbing, jumping, the tall house's roof; J to the synagogue and Shift+J back (`synJump`, `synBack`) |
-| 15813  | interactions                              | `shake` (kick the trunk), `roast` |
-| 15835  | audio                                     | `sfx` |
-| 16018  | UI / languages                            | `I18N`, `tr`, `caption`, the button bar, HUD, `syncButtons`, `syncCtx` |
-| 16379  | touch                                     | the stick and buttons |
-| 16398  | my Zenit                                  | `FILMS`; the darkroom, `develop` (run in a worker by `DARKROOM`); `PHOTOS` (IndexedDB); `photoCaption`, `photoSettings`; `ZENIT`: carrying it, the finder, the dials and the exposure, the depth pass, `capture`, the lab; `ALBUM` |
-| 16893  | begin                                     | the Begin button |
-| 16905  | main loop                                 | `walkStep`, the shaders compiled ahead (`compileFor`, `inSight`, `WARM`, `warmShaders`), `freeCanvases`, `frame()`, the URL debug harness, start-up |
+| 6065   | the old city                              | the Art Nouveau facade sheet (`AN`), the town in relief (`KITS`), houses assembled from them, balconies, `buildBlock` over the grid; the back lots |
+| 8322   | St. Gertrude's                            | the church, its square and lindens, `CHURCH_CLOCK` |
+| 8934   | the Great Choral Synagogue                | the synagogue, its yard, railing and lindens; its middle doors (`SYN.door`); with `?drawn` (`DRAWN`), its outside rebuilt to the elevation drawings, in its place; with `?meshy` (`MESHY`), the Meshy model of it |
+| 10661  | the synagogue: inside                     | `IN`, the ark (`ARKM`, `arkLoad`), `SYN.floor`, `SYN.inner`; `SYN.build` (the hall, made on the first visit); `SYN.enter`, `leave`, `stairs`, `walkIn`, `update`; the three taps on it are under *camera & controls* |
+| 12373  | smoke from the chimneys                   | `CHSMOKE` |
+| 12429  | weather                                   | clouds, rain, puddles, `updateWeather` |
+| 12555  | icicles                                   | |
+| 12597  | particles & creatures                     | `class Fall`, snowfall, fireflies, falling leaves, chestnuts, birds, the fire; fallen leaves and `LEAFCOV` |
+| 13150  | the neighbourhood cat                     | `cat`; the cat modelled here (`catOldBuild`, built only for `?oldcat` or when the model does not load), the mouse and the sparrow; the model (`catModel`, `cmPlay`, `catModelPre`, `catModelPost`); `POSES`, `catEpisode`, `catRoute`, `CAT_EPS`, `updateCat`, `catOldBody`; the saucer (`SAUCER`), the ginger tom (`TOM`) |
+| 14380  | my Orlyonok                               | the bicycle, `BIKE` |
+| 15217  | Hanukkah                                  | `HK`: the menorah, its candles and flames, the latkes, the dreidel and the kopecks, made on the first three taps on the sill in December; `hkTap`, `hkCatIn`, `hkFeedAt`, `hkHold`, `hkUpdate`; `roomWin`, `hkView`: my window seen through from the yard |
+| 15913  | New Year trees in the windows             | `XMAS`, `xmasTrees`, `xmasAt`: the holiday film's trees in four windows, mid-December to mid-January |
+| 16003  | season & time                             | `S`, `TOD`, the sun over Rīga, `SP()`, colour keys, `WEATHERS`, `updateEnv`, `updateSeasonal` |
+| 16163  | camera & controls                         | `mode`, input handlers, `setMode`, `goBack`, climbing, jumping, the tall house's roof; J to the synagogue and Shift+J back (`synJump`, `synBack`) |
+| 16405  | interactions                              | `shake` (kick the trunk), `roast` |
+| 16427  | audio                                     | `sfx` |
+| 16610  | UI / languages                            | `I18N`, `tr`, `caption`, the button bar, HUD, `syncButtons`, `syncCtx` |
+| 16971  | touch                                     | the stick and buttons |
+| 16990  | my Zenit                                  | `FILMS`; the darkroom, `develop` (run in a worker by `DARKROOM`); `PHOTOS` (IndexedDB); `photoCaption`, `photoSettings`; `ZENIT`: carrying it, the finder, the dials and the exposure, the depth pass, `capture`, the lab; `ALBUM` |
+| 17485  | begin                                     | the Begin button |
+| 17497  | main loop                                 | `walkStep`, the shaders compiled ahead (`compileFor`, `inSight`, `WARM`, `warmShaders`), `freeCanvases`, `frame()`, the URL debug harness, start-up |
 
 ## Lifecycle
 
@@ -452,6 +452,34 @@ matter, because by then the world is built.
   reach, is not drawn (as one mesh, all of it went into the near shadow map every frame). Their chimneys are plain stacks
   (`chimneyInto(…, 'box')`: the courses a pixel or less so far off), they are left out of `EAVES` and `BIC` (no icicles, nothing to
   stand on), and only their chimneys within 150 m of `TOWN`, which can be among the nearest 150, are given to the smoke (`OUTCHIM`).
+- **The town in relief** (`KITS`). While `AN` is painted, every part laid down with `part()` is also noted, its outline, kind and
+  relief, in `AN.recs`; masks, lions, garlands and wreaths are noted by name (`sculpt`). `KITS` makes each column of the sheet into
+  a bay 3.6 m wide from its notes: the wall with its openings cut in it, glass 20 cm back behind raised glazing bars, surrounds,
+  sills and pilasters raised, belts and cornices moulded, the sculptures modelled (`SCULPT`). It keeps the sheet's UVs, so its
+  paint, night windows, damp and snow are the picture's. `building` and `cornerTower` note where each bay stands (`addBay`, in `BAYS`).
+  `KITS.lod()`, once a frame, fills instanced meshes with the bays round the eye: whole within `R1` (55 m), plainer to `R2` (140 m), each going
+  back only a little further out than it came. How far each has gone over is in a small texture, `BAYEYE.st`, by its number in `BAYS`; the flat
+  faces carry that number (`aBay`) and are dropped in the vertex shader (`bayHide`) once their bay stands. A bay changing over fades in
+  `FADE` seconds (0.6), the two sharing the pixels by a dither, in meshes of their own (`bayFade`, `BAYEYE.fades`), so that only what is fading
+  pays for the `discard`; after a jump of over 25 m there is no fading. Kinds of bay are made when first in reach, 5 ms a frame; until then the
+  flat one stands. The rooms and curtains behind the glass are one shader's at every distance: the modelled panes know where in their window
+  each point is, the picture's look it up in `paneMap`.
+  The balconies are kits too, but made from nothing in the picture (`balc(what, type, v)`, sizes in `BAL`): `bal` the stone (slab,
+  consoles, balustrade), `rail` the wrought iron in three patterns, `box` the flower boxes and `flor` the flowers, which are out only while
+  `BLOOMS()` says so (April to September or so). Only within `R1`; further off stand the plain ones `balcony` and `farBalcony` make, hidden by `bayHide` near by.
+  A part drawn sunk (negative relief) is taken for an opening, unless it runs right across the bay: then it is a course in the wall, and what
+  lies between two of them is raised.
+  Courses and single stones are cut round whatever stands in the wall (`fit`): an opening with all that frames it (`FR`) is one shape, and the
+  stones stop at its line, so an arch keeps all its stones. The courses run a hair past the bay's edges, so no seam shows from bay to bay.
+  Glazed tiles (`tiles()`) are noted a whole field at a time and built tile by tile (`tiled`); their glaze, embossing and reflections are in
+  `facadeMat`'s shader, told by `vKit.y` 0.7 (`aKit` is kept as bytes: only 0 to 1 gets through).
+  `cornerTower` stands clear of the corner house's cornice and as high as its roof needs; its sides against the roof have no windows.
+  So a new ornament drawn with `part()` or `sculpt()` in a column is in relief without more work. Nothing is modelled for the
+  blind walls, or past `TOWN`'s outskirts. The flat walls still cast the houses' shadows.
+- **The numbers and the years** (`SIGNS`, after the houses). `building` notes each house's plate and year in `HOUSES`. The numbers run along
+  each street, even on one side and odd on the other, the sides brought level at every block, and Stabu's shifted so that the house by the
+  gateway is 78. The plates are one mesh; the years' numerals are traced from a serif bold and instanced within 90 m of the eye. Over a door
+  they stand on a tablet of their own. A shop's board in `building` goes over a shop's window, never over a door.
 - **The landmarks.** St. Gertrude's and the synagogue are each built from a plan in local (u, v) metres around their middles.
   The synagogue's u runs along it, +u to its front (the portals, facing east up the street), v across it; `SYN.cx`, `SYN.cz` is
   its middle. Its middle doors are real (`SYN.door`: two leaves on hinges, `SYN.door.g`), and it has an inside, built only when it
@@ -1289,6 +1317,9 @@ The Zenit's depth pass holds two render targets and a readback buffer only while
 A picture is at most 1800 px wide, its canvases shrunk to 1×1 once encoded, and the album revokes its object URLs when it
 shuts or a print is taken out.
 
+The bays in relief are drawn less far on a phone (20 m whole, 45 m plainer) and on a tablet (34 m, 85 m), and their arrays are let go once
+uploaded. On an M5 Max they add about 1 ms to a frame, some 1 to 2 million triangles in a street.
+
 So don't hold on to canvases or vertex arrays after building, and try changes on a phone, or at least with `?phone`.
 
 ## Debugging and checking changes
@@ -1315,6 +1346,7 @@ states.
 | `cactus=<age>`, `wo=1`, `lamp=0` | the cactus's age in seasons, window open, desk lamp off |
 | `cat=<episode>` | the cat turns up at once: `tree`, `roofs`, `garden`, `puddle`, `saucer`, or `tom` (the page waits for him to be made; `s=0.95` is his March) |
 | `oldcat` | the cat modelled in `index.html` instead of `models/cat.glb` (works without `s`) |
+| `oldtown` | the town's houses flat everywhere, their fronts only painted (`KITS` off), for comparison (works without `s`) |
 | `oldark` | the synagogue's ark built in `index.html` instead of `models/ark-meshy.glb` (works without `s`) |
 | `meshyark=<H>`, `meshyark-hq[=<H>]` | the ark H m high (7.9 by default); `-hq`, the model whole, `models/ark-meshy-hq.glb` (not in the repository); with either, the model is fetched at load, not when the hall is built (`SYN.ark.loading`) |
 | `arkmah=<K>`, `noarkmah` | the ark's wood K of the way from Meshy's red to the hall's mahogany (1 by default); Meshy's own materials |

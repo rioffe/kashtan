@@ -6112,7 +6112,7 @@ const AN = (() => {
     Q: (a, b, x, y) => (ops.push(c => c.quadraticCurveTo(px(a), py(b), px(x), py(y))), o),
     C: (a, b, c2, d, x, y) => (ops.push(c => c.bezierCurveTo(px(a), py(b), px(c2), py(d), px(x), py(y))), o),
     A: (x, y, r, a0, a1) => (ops.push(c => c.arc(px(x), py(y), r * PPM, -a0, -a1, a1 > a0)), o),
-    E: (x, y, rx, ry) => (ops.push(c => { c.moveTo(px(x + rx), py(y)); c.ellipse(px(x), py(y), rx * PPM, ry * PPM, 0, 0, TAU); }), o),
+    E: (x, y, rx, ry) => (o.ell = true, ops.push(c => { c.moveTo(px(x + rx), py(y)); c.ellipse(px(x), py(y), rx * PPM, ry * PPM, 0, 0, TAU); }), o),
     R: (x, y, w, h) => (ops.push(c => c.rect(px(x), py(y + h), w * PPM, h * PPM)), o),
     Z: () => (ops.push(c => c.closePath()), o) }; return o; };
   const poly = (pts) => { const p = P(); pts.forEach(([x, y], i) => i ? p.L(x, y) : p.M(x, y)); return p.Z(); };
@@ -6120,8 +6120,22 @@ const AN = (() => {
     if (stroke){ c.lineWidth = stroke * PPM; c.lineCap = c.lineJoin = 'round'; c.strokeStyle = style; c.stroke(); } else { c.fillStyle = style; c.fill(); } c.restore(); };
   let KC = {}, REP = false;   // (REP: the column being drawn repeats along a house, bay after bay: its windows' and its courtyard's, the blind walls)
   const TINT = { wall: 255, trim: 100, orn: 110, stone: 40, brick: 0, glass: 0, frame: 0, metal: 0, door: 0, tile: 0, dark: 80, sign: 0, roof: 0 };
+  // the notes of what is laid down (see KITS): each part's outline in metres, traced from its steps, its kind, its relief; a sculpture by its name
+  let REC = null; const RECS = { a: {}, b: {} };
+  const trace = p => { const subs = [], cl = []; let cur = null; const X = x => (x - X0) / PPM, Y = y => (Y0 + CH - y) / PPM, add = (x, y) => { if (!cur){ cur = []; subs.push(cur); cl.push(false); } cur.push([X(x), Y(y)]); };
+    const arc = (cx, cy, rx, ry, a0, a1) => { const r = rx / PPM, n = Math.max(3, Math.ceil(Math.abs(a1 - a0) / (r > 0.45 ? 0.2 : r > 0.15 ? 0.32 : 0.55))); for (let i = 0; i <= n; i++){ const a = a0 + (a1 - a0) * i / n; add(cx + Math.cos(a) * rx, cy + Math.sin(a) * ry); } };
+    const c = { moveTo(x, y){ cur = null; add(x, y); }, lineTo: add, closePath(){ if (subs.length) cl[subs.length - 1] = true; }, rect(x, y, w, h){ cur = null; add(x, y); add(x + w, y); add(x + w, y + h); add(x, y + h); cl[subs.length - 1] = true; cur = null; },
+      quadraticCurveTo(a, b, x, y){ const [u, v] = cur[cur.length - 1], x0 = u * PPM + X0, y0 = Y0 + CH - v * PPM; for (let i = 1; i <= 8; i++){ const t = i / 8, q = 1 - t; add(q * q * x0 + 2 * q * t * a + t * t * x, q * q * y0 + 2 * q * t * b + t * t * y); } },
+      bezierCurveTo(a, b, d, e, x, y){ const [u, v] = cur[cur.length - 1], x0 = u * PPM + X0, y0 = Y0 + CH - v * PPM; for (let i = 1; i <= 10; i++){ const t = i / 10, q = 1 - t; add(q * q * q * x0 + 3 * q * q * t * a + 3 * q * t * t * d + t * t * t * x, q * q * q * y0 + 3 * q * q * t * b + 3 * q * t * t * e + t * t * t * y); } },
+      arc(x, y, r, a0, a1){ arc(x, y, r, r, a0, a1); }, ellipse(x, y, rx, ry){ arc(x, y, rx, ry, 0, TAU); cl[subs.length - 1] = true; } };
+    for (const op of p.ops) op(c); return [subs, cl]; };
+  const bounds = subs => { let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (const q of subs) for (const [x, y] of q){ x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); } return { x0, x1, y0, y1, w: x1 - x0, h: y1 - y0, cx: (x0 + x1) / 2, cy: (y0 + y1) / 2 }; };
+  const note = (kind, p, relief, stroke) => { if (!REC || !relief && !stroke && !['glass', 'metal'].includes(kind)) return; const [subs, c] = trace(p); if (!subs.length || !stroke && subs[0].length < 3) return;
+    REC.parts.push({ k: kind, p: subs, c, r: relief, s: stroke, b: bounds(subs), e: subs.length === 1 && p.ell }); };
+  const sculpt = (sc, b, a, draw) => { const R = REC; if (R) R.parts.push({ k: 'orn', sc, a, r: 1, s: 0, b: { ...b, w: b.x1 - b.x0, h: b.y1 - b.y0, cx: (b.x0 + b.x1) / 2, cy: (b.y0 + b.y1) / 2 } }); REC = null; draw(); REC = R; };
+  const noted = (sh, c, D, type, draw) => { REC = RECS[sh][c] = { D, type, parts: [], rust: [], uv: null }; draw(); REC = null; };
   // lay a part down: in its colour, raised (or sunk) with a rim of light along its top and left and of shade along its bottom and right
-  const part = (kind, p, relief = 0, col = null, stroke = 0) => {
+  const part = (kind, p, relief = 0, col = null, stroke = 0) => { note(kind, p, relief, stroke);
     if (relief){ const s = 1.2 * Math.abs(relief), dk = 'rgba(30,24,18,.36)', lt = 'rgba(255,250,240,.36)';
       lay(g, p, relief > 0 ? dk : lt, s, s, stroke); lay(g, p, relief > 0 ? lt : dk, -s * 0.55, -s * 0.55, stroke); }
     lay(g, p, col || KC[kind], 0, 0, stroke);
@@ -6129,7 +6143,8 @@ const AN = (() => {
     const t = TINT[kind]; lay(m[2], p, `rgb(${t},${t},${t})`, 0, 0, stroke); };
   const smear = (p, style, stroke = 0) => lay(g, p, style, 0, 0, stroke);   // (colour only: soot, rust, stains, shadow)
   const band = (row, y0, y1) => { m[1].fillStyle = `rgb(${row * 16 + 8},0,0)`; m[1].fillRect(X0, py(y1), CW, (y1 - y0) * PPM); };
-  const vgrad = (x, w, y0, y1, c0, c1) => { const a = py(y0), b = py(y1), gr = g.createLinearGradient(0, a, 0, b); gr.addColorStop(0, c0); gr.addColorStop(1, c1);
+  const vgrad = (x, w, y0, y1, c0, c1, n = w < 3.5 ? 5 : 1) => { if (n > 1){ const e = Math.min(0.05, w * 0.1), k = g.globalAlpha; g.globalAlpha = k / n; for (let i = 0; i < n; i++) vgrad(x + e * i, w - 2 * e * i, y0, y1, c0, c1, 1); g.globalAlpha = k; return; }   // (a run of dirt soft at its sides)
+    const a = py(y0), b = py(y1), gr = g.createLinearGradient(0, a, 0, b); gr.addColorStop(0, c0); gr.addColorStop(1, c1);
     g.fillStyle = gr; g.fillRect(px(x), Math.min(a, b), w * PPM, Math.abs(b - a)); };
 
   // the outline of a window or a door, with its head: square, a low arch, round, rounded at the shoulders, the Jugendstil one with its top
@@ -6162,27 +6177,29 @@ const AN = (() => {
     if (o.sill !== false){ part('trim', P().R(x - 0.09, y - 0.11, w + 0.18, 0.11), 0.7); vgrad(x - 0.04, w + 0.08, y - 0.11, y - 0.11 - (0.4 + r() * 1.3) * KC.age, 'rgba(50,42,32,.26)', 'rgba(50,42,32,0)'); } };
   const pick2 = (r, a) => a[r() * a.length | 0];
   // ornaments, all in raised stucco
-  const face = (cx, cy, s) => {   // a woman's face, her hair flowing out to both sides and down
+  const face = (cx, cy, s) => sculpt('face', { x0: cx - 0.2 * s, x1: cx + 0.2 * s, y0: cy - 0.2 * s, y1: cy + 0.2 * s }, [cx, cy, s], () => {   // a woman's face, her hair flowing out to both sides and down
     for (const sd of [-1, 1]) part('orn', P().M(cx, cy + 0.2 * s).C(cx + sd * 0.4 * s, cy + 0.3 * s, cx + sd * 0.44 * s, cy - 0.14 * s, cx + sd * 0.26 * s, cy - 0.36 * s).C(cx + sd * 0.2 * s, cy - 0.18 * s, cx + sd * 0.12 * s, cy - 0.12 * s, cx, cy - 0.08 * s).Z(), 1);
     part('orn', P().E(cx, cy, 0.11 * s, 0.15 * s), 1.1);
     part('orn', P().M(cx - 0.17 * s, cy + 0.1 * s).Q(cx, cy + 0.34 * s, cx + 0.17 * s, cy + 0.1 * s).Q(cx, cy + 0.2 * s, cx - 0.17 * s, cy + 0.1 * s).Z(), 0.8);
     for (const sd of [-1, 1]) smear(P().E(cx + sd * 0.042 * s, cy + 0.02 * s, 0.024 * s, 0.009 * s), 'rgba(70,58,46,.55)');
-    smear(P().E(cx, cy - 0.08 * s, 0.025 * s, 0.008 * s), 'rgba(90,70,56,.45)'); };
-  const lion = (cx, cy, s) => { for (let i = 0; i < 12; i++){ const a = i / 12 * TAU; part('orn', P().E(cx + Math.cos(a) * 0.17 * s, cy + Math.sin(a) * 0.17 * s, 0.075 * s, 0.075 * s), 0.8); }
+    smear(P().E(cx, cy - 0.08 * s, 0.025 * s, 0.008 * s), 'rgba(90,70,56,.45)'); });
+  const lion = (cx, cy, s) => sculpt('lion', { x0: cx - 0.24 * s, x1: cx + 0.24 * s, y0: cy - 0.24 * s, y1: cy + 0.24 * s }, [cx, cy, s], () => { for (let i = 0; i < 12; i++){ const a = i / 12 * TAU; part('orn', P().E(cx + Math.cos(a) * 0.17 * s, cy + Math.sin(a) * 0.17 * s, 0.075 * s, 0.075 * s), 0.8); }
     part('orn', P().E(cx, cy, 0.14 * s, 0.15 * s), 1.1); part('orn', P().E(cx, cy - 0.07 * s, 0.065 * s, 0.05 * s), 0.8);
     for (const sd of [-1, 1]) smear(P().E(cx + sd * 0.05 * s, cy + 0.04 * s, 0.022 * s, 0.012 * s), 'rgba(60,48,38,.6)');
-    part('metal', P().E(cx, cy - 0.2 * s, 0.09 * s, 0.09 * s), 0, '#4a4440', 0.018 * s); };   // (with a ring in its jaws)
-  const garland = (x0, x1, y, sag) => { part('orn', P().M(x0, y).Q((x0 + x1) / 2, y - 2 * sag, x1, y).L(x1, y - 0.06).Q((x0 + x1) / 2, y - 2 * sag - 0.12, x0, y - 0.06).Z(), 0.9);
+    part('metal', P().E(cx, cy - 0.2 * s, 0.09 * s, 0.09 * s), 0, '#4a4440', 0.018 * s); });   // (with a ring in its jaws)
+  const garland = (x0, x1, y, sag) => sculpt('garland', { x0, x1, y0: y - sag - 0.1, y1: y }, [x0, x1, y, sag], () => { part('orn', P().M(x0, y).Q((x0 + x1) / 2, y - 2 * sag, x1, y).L(x1, y - 0.06).Q((x0 + x1) / 2, y - 2 * sag - 0.12, x0, y - 0.06).Z(), 0.9);
     for (let i = 1; i < 7; i++){ const t = i / 7, xx = x0 + (x1 - x0) * t, yy = y - 0.03 - 4 * sag * t * (1 - t) - 0.05; part('orn', P().E(xx, yy, 0.05, 0.045), 0.7); }
-    for (const xx of [x0, x1]) part('orn', P().E(xx, y + 0.02, 0.06, 0.06), 0.8); };
+    for (const xx of [x0, x1]) part('orn', P().E(xx, y + 0.02, 0.06, 0.06), 0.8); });
   const drop = (x, y, n = 4, s = 1) => { part('orn', P().M(x, y).L(x, y - n * 0.13 * s), 0.6, null, 0.025); for (let i = 0; i < n; i++) part('orn', P().E(x, y - (i + 0.5) * 0.13 * s, (0.065 - i * 0.01) * s, 0.055 * s), 0.7); };
-  const wreath = (cx, cy, R) => { for (let i = 0; i < 14; i++){ const a = i / 14 * TAU; part('orn', P().E(cx + Math.cos(a) * R, cy + Math.sin(a) * R, 0.06, 0.04), 0.7); } part('orn', P().E(cx, cy, 0.05, 0.05), 0.6); };
+  const wreath = (cx, cy, R) => sculpt('wreath', { x0: cx - R, x1: cx + R, y0: cy - R, y1: cy + R }, [cx, cy, R], () => { for (let i = 0; i < 14; i++){ const a = i / 14 * TAU; part('orn', P().E(cx + Math.cos(a) * R, cy + Math.sin(a) * R, 0.06, 0.04), 0.7); } part('orn', P().E(cx, cy, 0.05, 0.05), 0.6); });
   const ausek = (cx, cy, R) => {   // Auseklis, the morning star of the folk signs
     const pts = []; for (let i = 0; i < 16; i++){ const a = i / 16 * TAU + Math.PI / 16, rr = i % 2 ? R * 0.42 : R; pts.push([cx + Math.cos(a) * rr, cy + Math.sin(a) * rr]); } part('orn', poly(pts), 0.9); };
   const sunrise = (cx, cy, R, n) => { for (let i = 0; i < n; i++){ const a = (i + 0.5) / n * Math.PI; part('orn', poly([[cx + Math.cos(a - 0.06) * R * 0.45, cy + Math.sin(a - 0.06) * R * 0.45], [cx + Math.cos(a) * R, cy + Math.sin(a) * R], [cx + Math.cos(a + 0.06) * R * 0.45, cy + Math.sin(a + 0.06) * R * 0.45]]), 0.7); }
     part('orn', P().M(cx - R * 0.4, cy).A(cx, cy, R * 0.4, Math.PI, 0).Z(), 0.9); };
   const squares = (x, y, n, s, gap) => { for (let i = 0; i < n; i++) part('orn', P().R(x + i * (s + gap), y, s, s), 0.8); };
-  const tiles = (x, y, w, h, s) => { for (let i = 0; i * s < w - 1e-6; i++) for (let j = 0; j * s < h - 1e-6; j++) part('tile', P().R(x + i * s + 0.01, y + j * s + 0.01, s - 0.02, s - 0.02), 0, (i + j) % 2 ? KC.tile : KC.tile2); };
+  const GLAZE = ['#2f7562', '#2c5596', '#6d7f2c', '#ddd5bd', '#1d2c36'];   // (the tiles' glazes: green, cobalt, olive; cream, near black)
+  const tiles = (x, y, w, h, s) => { if (REC){ const nx = Math.ceil(w / s - 1e-6), ny = Math.ceil(h / s - 1e-6), W = nx * s, H_ = ny * s; REC.parts.push({ k: 'tile', p: [], r: 0, s: 0, tl: { x, y, s, nx, ny, c: Math.max(0, GLAZE.indexOf(KC.tile)) + 3 * Math.max(0, GLAZE.indexOf(KC.tile2) - 3) }, b: { x0: x, x1: x + W, y0: y, y1: y + H_, w: W, h: H_, cx: x + W / 2, cy: y + H_ / 2 } }); }   // (a whole field of them noted as one, for KITS)
+    for (let i = 0; i * s < w - 1e-6; i++) for (let j = 0; j * s < h - 1e-6; j++) part('tile', P().R(x + i * s + 0.01, y + j * s + 0.01, s - 0.02, s - 0.02), 0, (i + j) % 2 ? KC.tile : KC.tile2); };
   const bricks = (x, y, w, h) => { part('brick', P().R(x, y, w, h)); for (let yy = y + 0.13; yy < y + h; yy += 0.13) smear(P().R(x, yy, w, 0.022), 'rgba(170,150,130,.55)');
     for (let yy = y, k = 0; yy < y + h; yy += 0.13, k++) for (let xx = x + (k % 2) * 0.13; xx < x + w; xx += 0.26) smear(P().R(xx, yy, 0.02, 0.13), 'rgba(170,150,130,.5)'); };
   // plaster fallen off down to the brick: a ragged patch, its edge broken and dark
@@ -6190,6 +6207,15 @@ const AN = (() => {
     const p = poly(pts); part('brick', p); g.save(); g.beginPath(); for (const op of p.ops) op(g); g.clip();
     for (let yy = cy - R * 1.6, k = 0; yy < cy + R * 1.6; yy += 0.13, k++){ smear(P().R(cx - R * 2, yy, R * 4, 0.022), 'rgba(160,140,118,.6)'); for (let xx = cx - R * 2 + (k % 2) * 0.13; xx < cx + R * 2; xx += 0.26) smear(P().R(xx, yy, 0.02, 0.13), 'rgba(160,140,118,.55)'); }
     g.restore(); smear(p, 'rgba(60,50,40,.55)', 0.04); };
+
+  // the Jugendstil's own line, the whiplash: a lily on its stem between two leaves, long curves lashing back from its foot; w broad, h high
+  const whip = (cx, y, w, h) => { for (const s of [-1, 1]){ part('orn', P().M(cx, y).C(cx + s * w * 0.3, y - h * 0.12, cx + s * w * 0.56, y + h * 0.3, cx + s * w * 0.44, y + h * 0.62).C(cx + s * w * 0.38, y + h * 0.8, cx + s * w * 0.24, y + h * 0.66, cx + s * w * 0.31, y + h * 0.5), 0.9, null, 0.045);
+      part('orn', P().M(cx, y + h * 0.06).C(cx + s * w * 0.1, y + h * 0.1, cx + s * w * 0.24, y + h * 0.3, cx + s * w * 0.13, y + h * 0.72), 0.9, null, 0.04);
+      part('orn', P().M(cx + s * 0.012, y + h * 0.5).C(cx + s * h * 0.3, y + h * 0.55, cx + s * h * 0.3, y + h * 0.85, cx + s * h * 0.42, y + h * 0.98).C(cx + s * h * 0.2, y + h * 1.0, cx + s * h * 0.06, y + h * 0.8, cx + s * 0.012, y + h * 0.5).Z(), 0.9); }
+    part('orn', P().M(cx, y).L(cx, y + h * 0.55), 0.9, null, 0.035); part('orn', P().E(cx, y + h * 0.76, h * 0.085, h * 0.26), 1); };
+  // a medallion, three fillets hung from it, as down half the fronts in Riga
+  const medal = (cx, y, R, L) => { part('orn', P().E(cx, y, R, R), 0.7); part('orn', P().E(cx, y, R * 0.72, R * 0.72), 0.8, null, 0.03); part('orn', P().E(cx, y, R * 0.3, R * 0.3), 0.9);
+    for (const k of [-1, 0, 1]){ const l = L * (k ? 0.72 : 1); part('trim', P().R(cx + k * R * 0.55 - 0.022, y - R - l, 0.044, l + R * 0.2), 0.8); part('orn', P().E(cx + k * R * 0.55, y - R - l - 0.035, 0.04, 0.04), 0.8); } };
 
   // the designs
   const STY = ['eclectic', 'perpendicular', 'romantic', 'geometric'], designs = [];
@@ -6207,7 +6233,7 @@ const AN = (() => {
     D.top = pk(['hip', 'dome', 'hip', 'flat']);   // over the bay window
     D.frame = pk(['#ece8de', '#ece8de', '#e4ded2', '#efe9dc', '#5e4230', '#6a5038']);
     D.KC = { wall: '#e7e1d4', trim: '#f5f1e8', orn: '#f2ede2', stone: st === 'romantic' ? pk(['#8b8678', '#7e7a70', '#958c7c']) : '#a7a195', brick: '#8e4e3a', frame: D.frame, metal: '#2c2a28',
-      door: pk(['#4e3424', '#3e4a3c', '#5a3c2c', '#46423c', '#3c3a44']), tile: pk(['#4f7d70', '#47658e', '#6a7d48']), tile2: pk(['#d8d2c0', '#2e3e44']), dark: '#3a352e', sign: pk(['#2e3a30', '#2c2e3a', '#3a2a26']), age: D.age };
+      door: pk(['#4e3424', '#3e4a3c', '#5a3c2c', '#46423c', '#3c3a44']), tile: pk(GLAZE.slice(0, 3)), tile2: pk(GLAZE.slice(3)), dark: '#3a352e', sign: pk(['#2e3a30', '#2c2e3a', '#3a2a26']), age: D.age };
     // the balcony on the axis: a plain slab with an iron railing; a bowed concrete one with a pot-bellied railing; a round one, ribbed beneath down
     // to a knob; a solid stucco balustrade on two great consoles; fat fluted balusters; the grand one, painted with leaves, geraniums along it
     D.bal = D.axis !== 'balcony' ? null : pk(st === 'eclectic' ? ['solid', 'grand', 'iron', 'round', 'grand'] : st === 'perpendicular' ? ['baluster', 'iron', 'bow', 'solid'] : st === 'romantic' ? ['iron', 'solid', 'round'] : ['bow', 'baluster', 'iron', 'bow']);
@@ -6242,7 +6268,7 @@ const AN = (() => {
     // the ground floor
     part('stone', P().R(0, 0, 3.6, 0.6), 0.5);
     if (D.ground === 'stone'){ for (let y = 0.6, k = 0; y < g0 - 0.25; y += 0.42, k++){ let x = -(k % 2) * 0.35; while (x < 3.6){ const w = rr(0.45, 0.9); part('stone', P().R(Math.max(0, x) + 0.015, y + 0.015, Math.min(w, 3.6 - Math.max(0, x)) - 0.03, 0.39), 0.9, `hsl(40,${6 + r() * 6}%,${44 + r() * 12}%)`); x += w; } } }
-    else if (D.ground === 'rust'){ for (let y = 0.95; y < g0 - 0.3; y += 0.42) { smear(P().R(0, y, 3.6, 0.035), 'rgba(40,34,28,.45)'); smear(P().R(0, y - 0.025, 3.6, 0.02), 'rgba(255,250,240,.3)'); } }
+    else if (D.ground === 'rust'){ if (REC) REC.rust.push([0.62, 0.95, 0.42, false, 0.12], [0.95, g0 - 0.2, 0.42, false, 0.12]); for (let y = 0.95; y < g0 - 0.3; y += 0.42) { smear(P().R(0, y, 3.6, 0.035), 'rgba(40,34,28,.45)'); smear(P().R(0, y - 0.025, 3.6, 0.02), 'rgba(255,250,240,.3)'); } }
     if (type === 'E'){   // the entrance: a tall arched portal, a stone surround, the doors with their fanlight, the year over it
       const dw = 1.85, dh = 3.35, dx = 0.875;
       if (st === 'romantic'){ for (let i = 0; i < 9; i++){ const a0 = i / 9 * Math.PI, a1 = (i + 1) / 9 * Math.PI, R0 = dw / 2 + 0.05, R1 = dw / 2 + 0.42, cx = 1.8, cy = dh - dw / 2;
@@ -6257,10 +6283,12 @@ const AN = (() => {
         const gl = g.createLinearGradient(0, py(dh - dw / 2 - 0.3), 0, py(1.95)); gl.addColorStop(0, '#3a464e'); gl.addColorStop(1, '#151b1f'); part('glass', P().R(lx + 0.08, 1.95, dw / 2 - 0.28, dh - dw / 2 - 2.35), 0, gl); }
       part('dark', P().R(1.8 - 0.01, 0.6, 0.02, dh - 0.6 - dw / 2), 0, '#20140c');
       if (st === 'eclectic') face(1.8, dh + 0.22, 1.1); else if (st === 'romantic') ausek(1.8, dh + 0.35, 0.22);
-      else { g.font = `bold ${0.26 * PPM | 0}px serif`; g.textAlign = 'center'; g.fillStyle = 'rgba(70,60,50,.7)'; g.fillText(String(1899 + (D.i * 7 % 13)), px(1.8), py(dh + 0.32)); g.textAlign = 'left'; }
-      part('metal', P().R(2.9, 2.25, 0.36, 0.22), 0, '#1d3b86'); g.fillStyle = '#e8e8e8'; g.font = `bold ${0.15 * PPM | 0}px sans-serif`; g.fillText(String(3 + D.i * 5 % 40), px(2.96), py(2.3)); }
+      else { const y0 = dh + 0.3, hT = Math.min(0.36, g0 - 0.2 - y0); part('trim', P().R(1.32, y0, 0.96, hT), 1.5); if (REC) REC.parts[REC.parts.length - 1].tab = true; part('orn', P().R(1.355, y0 + 0.035, 0.89, hT - 0.07), 0.6, null, 0.022);   // (the year, raised, on a tablet standing out from the courses: see SIGNS)
+        D.yearAt = { t: 'E', y: y0 + hT * 0.21, h: hT * 0.58, d: 0.086, year: 1899 + D.i * 7 % 13 }; }
+      D.plate = [3.29, 2.36]; }
     else if (D.ground === 'shop'){   // a shop: its window the bay's width, a board for the name over it, a low panel under it
       part('sign', P().R(0.25, g0 - 1.05, 3.1, 0.6), 0.5); part('door', P().R(0.3, 0.6, 3.0, g0 - 1.75), 0.4);
+      part('trim', P().R(0.12, g0 - 0.43, 3.36, 0.13), 1); for (const x of [0.1, 3.34]){ part('door', P().R(x, 0.6, 0.16, g0 - 1.05), 0.9); part('orn', P().E(x + 0.08, g0 - 0.72, 0.065, 0.1), 0.9); } part('orn', P().R(0.33, g0 - 0.98, 2.94, 0.46), 0.6, '#b9a468', 0.018);   // (a cornice over the board, a strip up each side, a gilt line round it)
       const gr = g.createLinearGradient(px(0.4), py(g0 - 1.15), px(2.4), py(1.1)); gr.addColorStop(0, '#5e6c74'); gr.addColorStop(0.5, '#2c363c'); gr.addColorStop(1, '#161c20');
       part('glass', P().R(0.42, 1.1, 2.76, g0 - 2.35), 0, gr); part('frame', P().R(0.42, 1.1, 2.76, g0 - 2.35), 0, KC.door, 0.06);
       part('frame', P().M(0.42, g0 - 1.75).L(3.18, g0 - 1.75), 0, KC.door, 0.05); part('frame', P().M(1.8, 1.1).L(1.8, g0 - 1.25), 0, KC.door, 0.05);
@@ -6268,13 +6296,13 @@ const AN = (() => {
     else { const head = D.ground === 'arch' ? 'round' : D.ground === 'stone' ? 'seg' : 'seg', w = D.winW + 0.1;
       win(r, 1.8 - w / 2, 1.05, w, g0 - 1.75, { head, sur: D.ground === 'stone' ? 0 : 0.1, panes: st === 'romantic' ? 3 : 0 });
       if (D.ground === 'arch' || st === 'eclectic') part('orn', poly([[1.66, g0 - 0.62], [1.94, g0 - 0.62], [1.98, g0 - 0.34], [1.62, g0 - 0.34]]), 0.9); }
-    if (type === 'A' && D.axis === 'erker') for (const cx of [0.95, 2.65]){ part('orn', P().M(cx - 0.18, g0).L(cx + 0.18, g0).L(cx + 0.1, g0 - 0.3).C(cx + 0.1, g0 - 0.6, cx - 0.12, g0 - 0.45, cx - 0.08, g0 - 0.75).L(cx - 0.18, g0 - 0.3).Z(), 1); }   // the consoles that carry the bay window
+    if (new URLSearchParams(location.search).has('oldtown') && type === 'A' && D.axis === 'erker') for (const cx of [0.95, 2.65]){ part('orn', P().M(cx - 0.18, g0).L(cx + 0.18, g0).L(cx + 0.1, g0 - 0.3).C(cx + 0.1, g0 - 0.6, cx - 0.12, g0 - 0.45, cx - 0.08, g0 - 0.75).L(cx - 0.18, g0 - 0.3).Z(), 1); }   // the consoles that carry the bay window
     // the belt over the ground floor
     part('trim', P().R(0, g0 - 0.2, 3.6, 0.24), 0.8);
     if (st === 'romantic') bricks(0, g0 + 0.04, 3.6, 0.26);
     // the storeys
     for (let k = 1; k <= D.n; k++){ const y0 = g0 + (k - 1) * f, head = D.heads[k - 1], sill = y0 + (k === 1 ? 0.78 : 0.85), h = f * (k === 1 ? 0.62 : head === 'round' ? 0.6 : 0.56), top = k === D.n;
-      const o = { head, sur: st === 'eclectic' ? (k === 1 ? 0.13 : 0.08) : st === 'perpendicular' ? 0.06 : st === 'geometric' ? 0.05 : 0, ears: st === 'eclectic' && k === 1, grid: st === 'romantic' ? 3 : st === 'perpendicular' && k > 1 ? 2 : 0, panes: st === 'romantic' ? 2 : 0 };
+      const o = { head, sur: st === 'eclectic' ? (k === 1 ? 0.13 : 0.08) : st === 'perpendicular' ? 0.06 : st === 'geometric' ? 0.1 : 0, ears: st === 'eclectic' && k === 1, grid: st === 'romantic' ? 3 : st === 'perpendicular' && k > 1 ? 2 : 0, panes: st === 'romantic' ? 2 : 0 };
       const rw = type === 'E' ? rN : r;
       if (type === 'A'){
         if (D.axis === 'erker'){ for (const [x, w] of [[0.8, 0.4], [1.32, 0.96], [2.4, 0.4]]) win(rw, x, sill, w, h, { ...o, sur: 0, ears: false }); }
@@ -6293,7 +6321,12 @@ const AN = (() => {
       else if (st === 'perpendicular'){ part('wall', P().R(1.8 - D.winW / 2, y0 + 0.12, D.winW, 0.55), -0.8); for (let i = 1; i < 6; i++) smear(P().R(1.8 - D.winW / 2 + i * D.winW / 6, y0 + 0.16, 0.025, 0.47), 'rgba(60,52,42,.3)'); }
       else if (st === 'romantic'){ bricks(0, y0 + 0.1, 3.6, 0.13); if (type === 'A' && k === 2) ausek(1.8, sill + h + 0.42, 0.24); }
       else { squares(1.8 - 0.36, sill + h + 0.28, 4, 0.14, 0.06); if (k === 1) tiles(1.8 - D.winW / 2, y0 + 0.2, D.winW, 0.28, 0.14); }
-      if (top && st === 'eclectic' && type !== 'A') drop(1.8, sill + h + 0.55, 3, 0.9); }
+      if (top && st === 'eclectic' && type !== 'A') drop(1.8, sill + h + 0.55, 3, 0.9);
+      const gapUp = y0 + f + (k === D.n ? D.Hc - 1.0 - y0 - f : 0.72) - (sill + h);   // (the room over the window: to the next one's sill, or the frieze)
+      if (st === 'perpendicular' && !(type === 'A' && D.axis === 'balcony')) whip(1.8, sill + h + 0.12, type === 'A' && D.axis === 'erker' ? 1.0 : 1.5, Math.min(0.55, gapUp - 0.3));
+      if (st === 'geometric' && top && type !== 'A') for (const x of [0.5, 3.1]) medal(x, sill + h - 0.1, 0.2, f * 0.42);
+      if (st === 'eclectic' && k > 1 && !D.paired && type !== 'A') for (const s of [-1, 1]) part('orn', P().M(1.8 + s * (D.winW / 2 + 0.16), sill + h * 0.95).C(1.8 + s * (D.winW / 2 + 0.44), sill + h * 0.9, 1.8 + s * (D.winW / 2 + 0.4), sill + h * 0.62, 1.8 + s * (D.winW / 2 + 0.22), sill + h * 0.68).C(1.8 + s * (D.winW / 2 + 0.12), sill + h * 0.74, 1.8 + s * (D.winW / 2 + 0.26), sill + h * 0.8, 1.8 + s * (D.winW / 2 + 0.29), sill + h * 0.74), 0.9, null, 0.045); }
+    if (st === 'geometric' && !D.pil && !(type === 'A' && D.axis === 'erker')) for (const x of [0, 3.45]) part('wall', P().R(x, g0 + 0.06, 0.15, Hc - 1.02 - g0), 0.7);   // (flat strips up between the bays)
     // pilasters at the bay's edges, from the belt up into the frieze
     if (D.pil){ for (const x of [0, 3.42]){ part('trim', P().R(x, g0 + 0.05, 0.18, Hc - 0.45 - g0 - 0.05), 0.9); smear(P().R(x + 0.08, g0 + 0.2, 0.02, Hc - g0 - 1.2), 'rgba(60,52,42,.35)'); drop(x + 0.09, Hc - 1.0, 3, 0.8); squares(x + 0.02, Hc - 0.85, 1, 0.14, 0); } }
     // the frieze and the cornice
@@ -6317,12 +6350,12 @@ const AN = (() => {
   const weather = (r, D, k) => { const a = D.age * k, Hc = D.Hc;
     vgrad(0, 3.6, Hc - 0.5, Hc - 3.2, `rgba(36,32,26,${0.35 * a})`, 'rgba(36,32,26,0)');
     vgrad(0, 3.6, 0, 1.4, `rgba(40,36,30,${0.42 * a})`, 'rgba(40,36,30,0)'); if (REP) return;
-    for (let i = 0; i < 26 * a; i++){ const x = px(r() * 3.6), y = py(r() * Hc), rx = (0.2 + r() * 0.5) * PPM, k = 1.5 + r() * 2.5, dk = r() < 0.7, al = 0.04 + 0.06 * r();   // damp and dirt, soft-edged, running down
+    for (let i = 0; i < 26 * a; i++){ const u = r(), y = py(r() * Hc), rm = 0.2 + r() * 0.5, x = px(rm + u * (3.6 - 2 * rm)), rx = rm * PPM, k = 1.5 + r() * 2.5, dk = r() < 0.7, al = 0.04 + 0.06 * r();   // damp and dirt, soft-edged, running down
       g.save(); g.translate(x, y); g.scale(1, k); const gr = g.createRadialGradient(0, 0, 0, 0, 0, rx); gr.addColorStop(0, dk ? `rgba(48,42,34,${al})` : `rgba(255,250,240,${al})`); gr.addColorStop(1, 'rgba(48,42,34,0)'); g.fillStyle = gr; g.beginPath(); g.arc(0, 0, rx, 0, TAU); g.fill(); g.restore(); }
     for (let i = 0; i < 6 * a; i++) vgrad(r() * 3.5, 0.04 + r() * 0.12, Hc - 0.45, Hc - 1.5 - r() * 6, 'rgba(40,36,30,.2)', 'rgba(40,36,30,0)');   // rain run off the cornice
     for (let i = 0; i < 3 * a; i++){ let x = r() * 3.6, y = 1 + r() * (Hc - 2); const p = P().M(x, y); for (let j = 0; j < 5; j++){ x += (r() - 0.5) * 0.25; y -= 0.1 + r() * 0.25; p.L(x, y); } smear(p, 'rgba(50,42,34,.45)', 0.012); } };
 
-  for (const D of designs) ['N', 'A', 'E', 'C'].forEach((t, j) => column(D.i * 4 + j, D, t));
+  for (const D of designs) ['N', 'A', 'E', 'C'].forEach((t, j) => noted('a', D.i * 4 + j, D, t, () => column(D.i * 4 + j, D, t)));
   // two blind walls: the bare sides of houses taller than their neighbours, the plaster coming off them in sheets. (Bare in the picture: a blind wall
   // is this one column again and again, so its damp, its streaks and its fallen plaster all come from the wall itself, in the facades' material)
   FIRE.forEach((c, j) => { X0 = (c % NC) * CW; Y0 = Math.floor(c / NC) * CH; KC = designs[0].KC;
@@ -6392,7 +6425,7 @@ const AN = (() => {
       part('glass', plaster ? P().R(dx + 0.05, fy + 0.04, dw - 0.1, 0.46) : outline(dx, fy, dw, dw / 2, 'round'), 0, gl); part('frame', P().M(dx, fy).L(dx + dw, fy), 0, KC.door, 0.07);
       for (const lx of [dx + 0.08, dx + dw / 2 + 0.04]) part('door', P().R(lx, 0.6, dw / 2 - 0.12, fy - 0.8), 0.6);
       part('dark', P().R(dx + dw / 2 - 0.01, 0.45, 0.02, fy - 0.45), 0, '#20140c');
-      part('metal', P().R(2.75, 2.2, 0.36, 0.22), 0, '#1d3b86'); g.fillStyle = '#e8e8e8'; g.font = `bold ${0.15 * PPM | 0}px sans-serif`; g.fillText(String(2 + D.i * 7 % 60), px(2.81), py(2.25)); }
+      D.plate = [3.05, 2.31]; }
     else if (D.ground === 'shop' && !C_){   // a shop: shuttered doors under a flat arch of brick, its board over them
       part('dark', P().R(0.65, 0.45, 2.3, g0 - 1.62), -0.5); part('door', P().R(0.72, 0.5, 2.16, g0 - 1.72));
       for (let x = 0.8; x < 2.9; x += 0.12) smear(P().R(x, 0.55, 0.015, g0 - 1.8), 'rgba(20,14,10,.35)');
@@ -6419,7 +6452,7 @@ const AN = (() => {
     BR(P().R(0, Hc - 0.45, 3.6, 0.15), 0.8, 0.1); BR(P().R(0, Hc - 0.3, 3.6, 0.15), 0.8, 0.05); BR(P().R(0, Hc - 0.15, 3.6, 0.15), 0.8, 0); part('metal', P().R(0, Hc - 0.05, 3.6, 0.05), 0, '#6a6c6a');
     // time: soot, damp
     weather(r, D, C_ ? 0.75 : 0.6); };
-  for (const D of bdesigns){ if (D.i === 4 || D.i === 6) continue; D.pat = brickPat(D.bc, D.mo, 777 + D.i); ['N', 'A', 'E', 'C'].forEach((t, j) => bcolumn(D.i * 4 + j, D, t)); }   // (the two red ones of bare brick never stood: see below)
+  for (const D of bdesigns){ if (D.i === 4 || D.i === 6) continue; D.pat = brickPat(D.bc, D.mo, 777 + D.i); ['N', 'A', 'E', 'C'].forEach((t, j) => noted('b', D.i * 4 + j, D, t, () => bcolumn(D.i * 4 + j, D, t))); }   // (the two red ones of bare brick never stood: see below)
   BFIRE.forEach((c, j) => { X0 = (c % NC) * CW; Y0 = Math.floor(c / NC) * CH; KC = bdesigns[j * 3].KC;   // brick blind walls (bare too: see the plaster ones)
     part('brick', P().R(0, 0, 3.6, 28.8), 0, bdesigns[j * 3].pat); band(15, 0, 28.8); });
   // ---- and the red brick. No house of those years was bare red brick: red brick was laid as ornament, on fronts of four and five storeys whose
@@ -6470,7 +6503,7 @@ const AN = (() => {
             part(kind, P().R(xa + 0.016, y + 0.016, xb - xa - 0.032, hh - 0.032), 0.9, `hsl(${34 + r() * 10},${4 + r() * 5}%,${D.stoneL + r() * 9}%)`);
             for (let i = 0; i < 4; i++) smear(P().E(xa + r() * (xb - xa), y + r() * hh, 0.03 + r() * 0.07, 0.02 + r() * 0.05), r() < 0.5 ? 'rgba(40,36,30,.2)' : 'rgba(255,250,240,.16)');
             x += w; } } }
-      else { part(kind, P().R(0, y0, 3.6, y1 - y0));
+      else { part(kind, P().R(0, y0, 3.6, y1 - y0)); if (REC) REC.rust.push([y0, y1, 0.45, true, 0.13]);
         for (let y = y0, k = 0; y < y1 - 0.1; y += 0.45, k++){ const yt = Math.min(y + 0.45, y1);
           if (yt < y1 - 0.05){ smear(P().R(0, yt - 0.025, 3.6, 0.05), 'rgba(36,30,24,.5)'); smear(P().R(0, yt - 0.065, 3.6, 0.03), 'rgba(255,250,240,.3)'); }
           for (let x = (k % 2) * 0.6 + 0.3; x < 3.6; x += 1.2) smear(P().R(x, y + 0.02, 0.025, yt - y - 0.05), 'rgba(36,30,24,.28)'); } } };
@@ -6502,7 +6535,7 @@ const AN = (() => {
       for (const lx of [dx + 0.08, dx + dw / 2 + 0.04]){ part('door', P().R(lx, y0 + 0.15, dw / 2 - 0.12, 0.8), 0.6); part('door', P().R(lx, y0 + 1.1, dw / 2 - 0.12, fy - y0 - 1.3), 0.6);
         const g2 = g.createLinearGradient(0, py(fy - 0.3), 0, py(y0 + 1.25)); g2.addColorStop(0, '#3a464e'); g2.addColorStop(1, '#151b1f'); part('glass', P().R(lx + 0.08, y0 + 1.25, dw / 2 - 0.28, fy - y0 - 1.65), 0, g2); }
       part('dark', P().R(dx + dw / 2 - 0.01, y0, 0.02, fy - y0), 0, '#20140c'); };
-    const plate = (x, y) => { part('metal', P().R(x, y, 0.36, 0.22), 0, '#1d3b86'); g.fillStyle = '#e8e8e8'; g.font = `bold ${0.15 * PPM | 0}px sans-serif`; g.fillText(String(5 + D.i * 7 % 50), px(x + 0.06), py(y + 0.05)); };
+    const plate = (x, y) => { D.plate = [Math.min(3.34, x + 0.24), y + 0.11]; };   // (the house's number: see SIGNS)
     const consoles = () => { for (const cx of [0.95, 2.65]) part('trim', P().M(cx - 0.18, g0).L(cx + 0.18, g0).L(cx + 0.1, g0 - 0.3).C(cx + 0.1, g0 - 0.6, cx - 0.12, g0 - 0.45, cx - 0.08, g0 - 0.75).L(cx - 0.18, g0 - 0.3).Z(), 1); };   // under a bay window
     const dentils = (y) => { part('trim', P().R(0, y, 3.6, 0.45), 1); for (let x = 0.05; x < 3.6; x += 0.18) smear(P().R(x, y + 0.02, 0.08, 0.1), 'rgba(40,34,28,.45)'); smear(P().R(0, y - 0.05, 3.6, 0.05), 'rgba(40,34,28,.35)'); };
     const finial = (H) => { part('orn', P().R(1.74, H - 0.05, 0.12, 0.35), 0.8); part('orn', P().E(1.8, H + 0.36, 0.09, 0.09), 0.8); };
@@ -6638,12 +6671,12 @@ const AN = (() => {
       if (D.gable){ const G = gablePts(D).map(([x, y]) => [x, Hc + y]), gp = poly(G); part('wall', gp, 0.5); part('trim', gp, 0.5, null, 0.1);
         for (const x of [0.12, 3.08]){ part('wall', P().R(x, Hc - 0.5, 0.4, H - Hc + 0.5), 0.9); part('trim', P().R(x - 0.04, H - 0.12, 0.48, 0.12), 0.8); }
         win(r, 1.8 - 0.42, Hc + 0.3, 0.84, 1.0, { grid: 3, sur: 0.06 }); part('orn', P().R(1.0, Hc + 1.5, 1.6, 0.5), 0.6); sunrise(1.8, Hc + 1.55, 0.45, 9);
-        g.font = `bold ${0.34 * PPM | 0}px serif`; g.textAlign = 'center'; g.fillStyle = 'rgba(80,70,58,.75)'; g.fillText(String(D.year), px(1.8), py(H - 0.62)); g.textAlign = 'left'; } }
+        D.yearAt = { t: 'A', y: H - 0.64, h: 0.28, year: D.year }; } }
     // the dormer: plaster, square-headed under a little cornice, small panes
     if (N_){ part('wall', P().R(1.15, Hc + 0.35, 1.3, 2.0)); part('trim', P().R(1.15, Hc + 0.35, 1.3, 2.0), 0.5, null, 0.08); part('trim', P().R(1.05, Hc + 2.2, 1.5, 0.15), 1);
       win(r, 1.4, Hc + 0.72, 0.8, 1.25, { grid: 3, sur: 0.05, tr: 0.7 }); }
     weather(r, D, 0.75); }); };
-  for (const D of rdesigns){ D.pat = brickPat2(D.bc, D.mo, 919 + D.i, D.fam === 'castle' ? 0.42 : 0.16, D.fam === 'castle' ? 0.13 : 0.02); ['N', 'A', 'E', 'C'].forEach((t, j) => rcolumn(D.i * 4 + j, D, t)); }
+  for (const D of rdesigns){ D.pat = brickPat2(D.bc, D.mo, 919 + D.i, D.fam === 'castle' ? 0.42 : 0.16, D.fam === 'castle' ? 0.13 : 0.02); ['N', 'A', 'E', 'C'].forEach((t, j) => noted('b', D.i * 4 + j, D, t, () => rcolumn(D.i * 4 + j, D, t))); }
   // their blind walls: bare red brick (two), and plaster (two) for the Jugendstil fronts (bare too: see the first ones)
   [56, 57, 58, 59].forEach((c, j) => { X0 = (c % NC) * CW; Y0 = Math.floor(c / NC) * CH; const R0 = rdesigns[j < 2 ? j : 4]; KC = R0.KC;
     if (j < 2) part('brick', P().R(0, 0, 3.6, 28.8), 0, R0.pat); else part('wall', P().R(0, 0, 3.6, 28.8), 0, '#ddd5c5');
@@ -6702,7 +6735,7 @@ const AN = (() => {
     const frame = (x, y, w, h, ears, head = 'rect') => { SU(outline(x, y, w, h, head, 0.13)); if (ears) for (const xx of [x - 0.23, x + w + 0.13]) SU(P().R(xx, y + h - 0.3, 0.1, 0.43)); SU(P().R(x - 0.2, y - 0.14, w + 0.4, 0.14), 0.9); };
     const hoodC = (x, w, y, cons) => { if (cons) for (const cx of [x - 0.2, x + w + 0.2]) SU(P().M(cx - 0.07, y).L(cx + 0.07, y).L(cx + 0.05, y - 0.32).Q(cx, y - 0.42, cx - 0.05, y - 0.32).Z(), 0.9);
       SU(P().R(x - 0.27, y, w + 0.54, 0.15), 1.1); smear(P().R(x - 0.27, y - 0.03, w + 0.54, 0.03), 'rgba(36,30,24,.35)'); };
-    const pedT = (x, w, y) => { hoodC(x, w, y, true); SU(poly([[x - 0.3, y + 0.15], [x + w + 0.3, y + 0.15], [x + w / 2, y + 0.68]]), 1.0); smear(poly([[x - 0.06, y + 0.21], [x + w + 0.06, y + 0.21], [x + w / 2, y + 0.55]]), 'rgba(40,34,28,.14)'); };
+    const pedT = (x, w, y, up = 0.53) => { hoodC(x, w, y, true); SU(poly([[x - 0.3, y + 0.15], [x + w + 0.3, y + 0.15], [x + w / 2, y + 0.15 + up]]), 1.0); smear(poly([[x - 0.06, y + 0.15 + up * 0.11], [x + w + 0.06, y + 0.15 + up * 0.11], [x + w / 2, y + 0.15 + up * 0.75]]), 'rgba(40,34,28,.14)'); };
     const pedS = (x, w, y) => { hoodC(x, w, y, true); const cx = x + w / 2, hw = w / 2 + 0.3, rise = 0.42, R = (hw * hw + rise * rise) / (2 * rise), a = Math.atan2(R - rise, hw), cy = y + 0.15 + rise - R;
       SU(P().M(cx + hw, y + 0.15).A(cx, cy, R, a, Math.PI - a).Z(), 1.0); smear(P().M(cx + hw - 0.25, y + 0.21).A(cx, cy, R - 0.12, Math.acos((hw - 0.25) / (R - 0.12)), Math.PI - Math.acos((hw - 0.25) / (R - 0.12))).Z(), 'rgba(40,34,28,.13)'); };
     const apron = (x, w, y) => { SU(P().R(x - 0.05, y - 0.6, w + 0.1, 0.46), 0.6); smear(P().R(x + 0.08, y - 0.5, w - 0.16, 0.26), 'rgba(40,34,28,.1)'); };
@@ -6760,14 +6793,15 @@ const AN = (() => {
 
     if (fam === 'ystucco'){
       // the ground floor rusticated stucco: square windows under fanned voussoirs, or round-headed ones with keystones and a portal under a pediment
-      rustic(0.55, g0, 'stuc', false); part('stone', P().R(0, 0, 3.6, 0.55), 0.5);
+      rustic(0.55, g0 - (v ? 0.5 : 0.3), 'stuc', false); part('stone', P().R(0, 0, 3.6, 0.55), 0.5);
       // over it: a red band with lozenges on it (v1), or a broad stucco band
-      if (v){ part('brick', P().R(0, g0 - 0.5, 3.6, 0.34), 0.3, '#b08676'); for (const cx of [0.9, 2.7]) SU(poly([[cx - 0.22, g0 - 0.33], [cx, g0 - 0.21], [cx + 0.22, g0 - 0.33], [cx, g0 - 0.45]]), 0.7); SU(P().R(0, g0 - 0.16, 3.6, 0.18), 0.9); }
+      if (v){ part('brick', P().R(0, g0 - 0.5, 3.6, 0.34), 0.3, '#b08676'); if (REC) REC.parts[REC.parts.length - 1].flat = true; for (const cx of [0.9, 2.7]) for (const [a, b] of [[0.24, 0.125], [0.13, 0.068]]) SU(poly([[cx - a, g0 - 0.33], [cx, g0 - 0.33 + b], [cx + a, g0 - 0.33], [cx, g0 - 0.33 - b]]), 0.6); SU(P().R(0, g0 - 0.16, 3.6, 0.18), 0.9); }
       else { SU(P().R(0, g0 - 0.3, 3.6, 0.32), 0.9); smear(P().R(0, g0 - 0.32, 3.6, 0.04), 'rgba(36,30,24,.4)'); }
-      if (E_){ if (v){ const dw = 1.6, dx = 1.0, dh = g0 - 0.95 - 0.55;
+      if (E_){ if (v){ const dw = 1.6, dx = 1.0, dh = g0 - 1.7, yp = g0 - 0.94;   // (its pediment a low one, all of it under the red band)
+         
           SU(outline(dx, 0.55, dw, dh, 'round', 0.16), 0.9); doors(dx, 0.55, dw, dh, 'round'); vRing(dx - 0.02, 0.55, dw + 0.04, dh + 0.02, 'round', 0.2, 'stuc', true);
-          for (const cx of [dx - 0.32, dx + dw + 0.32]) SU(P().M(cx - 0.1, g0 - 0.45).L(cx + 0.1, g0 - 0.45).L(cx + 0.06, g0 - 1.0).Q(cx, g0 - 1.12, cx - 0.06, g0 - 1.0).Z(), 0.9);
-          pedT(dx - 0.12, dw + 0.24, g0 - 0.45); }
+          for (const cx of [dx - 0.32, dx + dw + 0.32]) SU(P().M(cx - 0.1, yp).L(cx + 0.1, yp).L(cx + 0.06, yp - 0.5).Q(cx, yp - 0.62, cx - 0.06, yp - 0.5).Z(), 0.9);
+          pedT(dx - 0.12, dw + 0.24, yp, 0.27); }
         else { const dw = 1.5, dx = 1.05, dh = Math.min(2.9, g0 - 1.45); SU(P().R(dx - 0.14, 0.55, dw + 0.28, dh + 0.1), 0.8); doors(dx, 0.55, dw, dh, 'rect'); jack(dx, dw, 0.55 + dh); }
         plate(3.0, 2.2); }
       else { const w = D.winW + 0.1, x = 1.8 - w / 2, y = 1.0, h = g0 - 1.95;
@@ -6860,11 +6894,11 @@ const AN = (() => {
     // the mansard's dormer: clad in red-painted iron, a plain window
     if (N_ && D.dorm === 'rect'){ part('metal', P().R(1.15, Hc + 0.35, 1.3, 2.0), 0, '#8a4a3e'); part('metal', P().R(1.05, Hc + 2.2, 1.5, 0.15), 0.8, '#7a4034'); sq(1.4, Hc + 0.72, 0.8, 1.25, { grid: 0 }); }
     weather(r, D, 0.7); }); };
-  for (const D of ydesigns){ D.pat = brickPat2(D.bc, D.mo, 1919 + D.i, D.fam === 'ygable' ? 0.3 : 0.24, 0.06); ['N', 'A', 'E', 'C'].forEach((t, j) => ycolumn(D.i * 4 + j, D, t)); }
+  for (const D of ydesigns){ D.pat = brickPat2(D.bc, D.mo, 1919 + D.i, D.fam === 'ygable' ? 0.3 : 0.24, 0.06); ['N', 'A', 'E', 'C'].forEach((t, j) => noted('b', D.i * 4 + j, D, t, () => ycolumn(D.i * 4 + j, D, t))); }
   const BSH = finish(SH), UVb = (c, u, y) => [((c % NC) * CW + u * CW) / AW, 1 - (Math.floor(c / NC) * CH + CH - y * PPM) / 3072];
 
   // ---- the balconies' parts, drawn once (1024 x 1024): bands for the parapets a run of balcony long (the stucco balustrade on its piers; the fat
-  // fluted balusters; the parapet painted with leaves), the ribbed underside of the round ones, geraniums, the consoles' faces, plain stucco, concrete
+  // fluted balusters; the grand one's carved parapet), the ribbed underside of the round ones, geraniums, the consoles' faces, plain stucco, concrete
   const PRT = {}, reg = (k, x, y, w, h) => { PRT[k] = [(x + 2) / 1024, 1 - (y + h - 2) / 1024, (x + w - 2) / 1024, 1 - (y + 2) / 1024]; };
   reg('bal1', 0, 0, 1024, 128); reg('bal2', 0, 128, 1024, 128); reg('orn', 0, 256, 1024, 128); reg('under', 0, 384, 1024, 128); reg('flow', 0, 512, 1024, 128);
   reg('cons', 0, 640, 256, 256); reg('cons2', 256, 640, 256, 256); reg('plain', 512, 640, 256, 256); reg('conc', 768, 640, 256, 256);
@@ -6884,11 +6918,14 @@ const AN = (() => {
     c.fillStyle = '#ddd7c8'; c.fillRect(440, 150, 128, 86); c.strokeStyle = 'rgba(70,60,48,.6)'; c.lineWidth = 3; for (const rad of [14, 26]){ c.beginPath(); c.arc(504, 193, rad, 0, TAU); c.stroke(); }
     for (let i = 0; i < 8; i++){ const a = i / 8 * TAU; c.beginPath(); c.moveTo(504 + Math.cos(a) * 14, 193 + Math.sin(a) * 14); c.lineTo(504 + Math.cos(a) * 34, 193 + Math.sin(a) * 30); c.stroke(); }
     vgr(0, 128, 1024, 22, '#ece6d8', '#c4bdae'); vgr(0, 236, 1024, 20, '#d4cdbe', '#aea798');
-    // the parapet painted with leaves: dark green fans and red-brown rosettes on pale stucco
-    c.fillStyle = '#e6dfd0'; c.fillRect(0, 256, 1024, 128); vgr(0, 256, 1024, 14, '#f0ebe0', '#cbc4b4'); vgr(0, 372, 1024, 12, '#d0c9b9', '#b0a999');
-    for (let x = 64; x < 1024; x += 128){ for (let i = -3; i <= 3; i++){ const a = -Math.PI / 2 + i * 0.36; c.fillStyle = i % 2 ? '#3f5a48' : '#4d6b56'; c.beginPath(); c.ellipse(x + Math.cos(a) * 26, 330 + Math.sin(a) * 26, 22, 8, a, 0, TAU); c.fill(); }
-      c.fillStyle = '#8a4a3a'; c.beginPath(); c.arc(x, 330, 11, 0, TAU); c.fill(); c.fillStyle = '#c9b48a'; c.beginPath(); c.arc(x, 330, 5, 0, TAU); c.fill();
-      c.strokeStyle = '#3f5a48'; c.lineWidth = 4; c.beginPath(); c.moveTo(x + 30, 352); c.bezierCurveTo(x + 50, 370, x + 76, 370, x + 98, 352); c.stroke(); }
+    // the grand one's parapet, carved: a mask in the middle panel (the front's middle is the picture's), a garland in the panel either side, piers
+    { const L = '#e6dfd0', D_ = 'rgba(52,42,30,', px = m => 512 + m * 1024 / 4.4, box = (a, b) => { c.fillStyle = '#ece6d9'; c.fillRect(px(a), 272, px(b) - px(a), 96); c.strokeStyle = D_ + '.45)'; c.lineWidth = 2; c.strokeRect(px(a) + 4, 278, px(b) - px(a) - 8, 84); c.fillStyle = D_ + '.3)'; c.fillRect(px(b), 272, 3, 96); };
+      const lump = (x, y, w, h) => { c.fillStyle = D_ + '.4)'; c.beginPath(); c.ellipse(x + 2, y + 3, w, h, 0, 0, TAU); c.fill(); c.fillStyle = '#f0eade'; c.beginPath(); c.ellipse(x, y, w, h, 0, 0, TAU); c.fill(); };
+      c.fillStyle = L; c.fillRect(0, 256, 1024, 128); box(-0.42, 0.42); for (const s of [-1, 1]) for (const [a, b] of [[0.98, 1.15], [1.2, 1.38], [1.88, 2.18]]) box(Math.min(s * a, s * b), Math.max(s * a, s * b));
+      for (const s of [-1, 1]) for (const m of [0.7, 1.63]){ const w = 0.2; for (let i = 0; i <= 10; i++){ const k = i / 10 * 2 - 1; lump(px(s * m + k * w), 296 + 26 * (1 - k * k), 6 + 4 * (1 - k * k), 6 + 3 * (1 - k * k)); } for (const k of [-1, 1]){ lump(px(s * m + k * w), 292, 6, 6); lump(px(s * m + k * w), 316, 2.5, 12); } }
+      for (const s of [-1, 1]) for (let i = 0; i < 4; i++){ c.lineCap = 'round'; for (const [col, dx, lw] of [[D_ + '.4)', 2, 6], ['#f0eade', 0, 5]]){ c.strokeStyle = col; c.lineWidth = lw; c.beginPath(); c.moveTo(512 + dx, 288); c.bezierCurveTo(512 + s * (20 + i * 5) + dx, 280, 512 + s * (30 + i * 5) + dx, 320, 512 + s * (24 + i * 9) + dx, 352 - i * 3); c.stroke(); } }
+      lump(512, 316, 16, 23); c.fillStyle = D_ + '.45)'; for (const s of [-1, 1]){ c.beginPath(); c.ellipse(512 + s * 6, 311, 3.5, 2, 0, 0, TAU); c.fill(); } c.fillRect(507, 326, 10, 2); vgr(510, 312, 4, 10, 'rgba(255,252,244,.6)', D_ + '.35)');
+      vgr(0, 256, 1024, 16, '#f2ede2', '#c4bcac'); vgr(0, 368, 1024, 16, '#dcd5c6', '#aaa292'); }
     // the ribbed underside of a round balcony
     c.fillStyle = '#d8d1c2'; c.fillRect(0, 384, 1024, 128); for (let x = 0; x < 1024; x += 32){ const gr = c.createLinearGradient(x, 0, x + 32, 0); gr.addColorStop(0, 'rgba(255,250,240,.35)'); gr.addColorStop(0.5, 'rgba(40,34,26,.05)'); gr.addColorStop(1, 'rgba(40,34,26,.4)'); c.fillStyle = gr; c.fillRect(x, 384, 32, 128); }
     vgr(0, 384, 1024, 20, 'rgba(255,250,240,.4)', 'rgba(255,250,240,0)');
@@ -6925,8 +6962,410 @@ const AN = (() => {
     c.font = `${ru.length > 12 ? 22 : 26}px sans-serif`; c.fillStyle = 'rgba(232,226,206,.85)'; c.fillText(ru, x + 256, y + 82);
     for (let k = 0; k < 30; k++){ c.fillStyle = `rgba(${sr() < 0.5 ? '20,16,12' : '200,190,170'},${0.08 + sr() * 0.12})`; c.fillRect(x + sr() * 500, y + sr() * 92, 2 + sr() * 30, 1 + sr() * 4); } }); }, { srgb: true });
   signs.wrapS = signs.wrapT = THREE.ClampToEdgeWrapping;
-  return { color, mask, designs, gablePts, UV, FIRE, rail, signs, NSIGN: SIGNS.length, bdesigns, rdesigns, ydesigns, bcolor: BSH.color, bmask: BSH.mask, UVb, BFIRE, PRT, parts, rail2 };
+  for (const c in RECS.a) RECS.a[c].uv = (u, y) => UV(+c, u, y); for (const c in RECS.b) RECS.b[c].uv = (u, y) => UVb(+c, u, y);
+  return { recs: RECS, color, mask, designs, gablePts, UV, FIRE, rail, signs, NSIGN: SIGNS.length, bdesigns, rdesigns, ydesigns, bcolor: BSH.color, bmask: BSH.mask, UVb, BFIRE, PRT, parts, rail2 };
 })();
+/* ---------- the town in relief. The houses' fronts are drawn once, flat, into their pictures (AN); as they are drawn, every part laid down (a
+   surround, a sill, a pilaster, a glazing bar, a mask) is noted with its outline (AN.recs). Here each column of the picture is made from those
+   notes into a thing, a bay of a house 3.6 m wide: the wall with its openings cut in it, the glass set back in them behind its bars, what is
+   raised raised, the belts and the cornice moulded, the masks, lions, garlands and wreaths modelled. The bays round the eye are drawn from
+   these (KITS: whole within R1, plainer to R2), instanced, and the flat ones they stand for not drawn (BAYEYE, bayHide), the one fading into the other; beyond, the picture on
+   the wall, as before. ?oldtown: the flat ones everywhere ---------- */
+const BAYS = [], BAYEYE = { st: { value: null }, bloom: { value: 1 }, fades: [] }, OLDTOWN = new URLSearchParams(location.search).has('oldtown');
+// how far each bay (its number in BAYS) has gone over: r, from the plainer to the whole; g, from the flat to the modelled (0 to 1, in BAYEYE.st). A
+// flat face that stands for a bay (aBay: the bay's number, and 1) isn't drawn once the bay itself is; while one gives way to the other they
+// share the pixels between them (fade: a mesh of the same faces, for those only, so that the rest needn't pay for it)
+const BAYSTATE = 'uniform highp sampler2D uBaySt; vec2 baySt(float n){ int i = int(n + 0.5); return texelFetch(uBaySt, ivec2(i % 128, i / 128), 0).rg; }\n', BAYDITHER = 'float bayDither(){ return 0.002 + 0.996 * fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))); }\n', GONE = 'gl_Position = vec4(2.0, 2.0, 2.0, 1.0);';
+function bayHide(mat, r = 'g', fade = false){ return shaderChain(mat, 'bayHide' + r + fade, sh => { sh.uniforms.uBaySt = BAYEYE.st;
+  sh.vertexShader = 'attribute vec3 aBay; ' + (fade ? 'flat varying float vBayQ; ' : '') + BAYSTATE + sh.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>\n { float q = aBay.z > 0.5 ? baySt(aBay.x).${r} : 0.0; ${fade ? `vBayQ = q; if (q <= 0.0 || q >= 1.0) ${GONE}` : `if (q > 0.0) ${GONE}`} }`);
+  if (fade) sh.fragmentShader = 'flat varying float vBayQ;\n' + BAYDITHER + sh.fragmentShader.replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n if (bayDither() < vBayQ) discard;'); }); }
+// the same for the modelled bays giving way or coming (aBayN: the bay's number; for the plainer, −1 less it)
+function bayFade(mat){ return shaderChain(mat, 'bayFade', sh => { sh.uniforms.uBaySt = BAYEYE.st;
+  sh.vertexShader = 'attribute float aBayN; flat varying vec2 vBayR;\n' + BAYSTATE + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n { vec2 q = baySt(aBayN < -0.5 ? -aBayN - 1.0 : aBayN); vBayR = aBayN < -0.5 ? q : vec2(0.0, q.r); }');
+  sh.fragmentShader = 'flat varying vec2 vBayR;\n' + BAYDITHER + sh.fragmentShader.replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n { float d = bayDither(); if (d < vBayR.x || d >= vBayR.y) discard; }'); }); }
+const BLOOMS = () => { const s = ((S % 4) + 4) % 4; return s > 1.05 && s < 2.75; };   // (the balconies' flowers are out)
+const KITS = (() => {
+  const TAU_ = Math.PI * 2, sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], nrm = a => { const l = Math.hypot(...a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
+  const area = p => { let s = 0; for (let i = 0; i < p.length; i++){ const a = p[i], b = p[(i + 1) % p.length]; s += a[0] * b[1] - b[0] * a[1]; } return s / 2; };
+  const boxOf = p => { let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (const [x, y] of p){ if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; } return { x0, x1, y0, y1, w: x1 - x0, h: y1 - y0, cx: (x0 + x1) / 2, cy: (y0 + y1) / 2 }; };
+  const clean = p => { const o = []; for (const q of p) if (!o.length || Math.hypot(q[0] - o[o.length - 1][0], q[1] - o[o.length - 1][1]) > 0.004) o.push(q); while (o.length > 2 && Math.hypot(o[0][0] - o[o.length - 1][0], o[0][1] - o[o.length - 1][1]) < 0.004) o.pop(); return o; };
+  // a polygon cut to a rectangle
+  const clipTo = (p, x0, x1, y0, y1) => { for (const [ax, v, s] of [[0, x0, 1], [0, x1, -1], [1, y0, 1], [1, y1, -1]]){ const o = []; for (let i = 0; i < p.length; i++){ const a = p[i], b = p[(i + 1) % p.length], da = (a[ax] - v) * s, db = (b[ax] - v) * s;
+      if (da >= 0) o.push(a); if ((da >= 0) !== (db >= 0)){ const t = da / (da - db); o.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]); } } p = o; if (p.length < 3) return []; } return p; };
+
+  // ---- the makings of a bay: surfaces put into one buffer. fr: the frame a part stands in (the wall's; the bay window's front; its sides)
+  const maker = (uvAt, lite) => { const B = { p: [], n: [], uv: [], k: [], i: [] };
+    let fr = { o: [-1.8, 0, 0], x: [1, 0, 0], z: [0, 0, 1] };
+    const at = (x, y, d) => [fr.o[0] + fr.x[0] * x + fr.z[0] * d, fr.o[1] + y, fr.o[2] + fr.x[2] * x + fr.z[2] * d], dir = (x, y, d) => [fr.x[0] * x + fr.z[0] * d, y, fr.x[2] * x + fr.z[2] * d];
+    const v = (q, n, uv, sh = 0, gl = 0, a = 0, b = 0) => { B.p.push(...at(...q)); B.n.push(...dir(...n)); B.uv.push(...uv); B.k.push(sh, gl, a, b); return B.p.length / 3 - 1; };
+    // a triangle, wound to face the way its first corner's normal looks
+    const tri = (a, b, c) => { const P = i => [B.p[i * 3], B.p[i * 3 + 1], B.p[i * 3 + 2]], n = cross(sub(P(b), P(a)), sub(P(c), P(a)));
+      const m = [0, 1, 2].map(j => B.n[a * 3 + j] + B.n[b * 3 + j] + B.n[c * 3 + j]); if (n[0] * m[0] + n[1] * m[1] + n[2] * m[2] >= 0) B.i.push(a, b, c); else B.i.push(a, c, b); };
+    const quad = (a, b, c, d) => { tri(a, b, c); tri(a, c, d); };
+    // each corner of a closed outline: the way out from it on either side of it (one where it bends little), and how far to come in for an even edge
+    const corners = (p, ccw) => { const n = p.length, e = p.map((a, i) => { const b = p[(i + 1) % n], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return ccw ? [(b[1] - a[1]) / l, -(b[0] - a[0]) / l] : [-(b[1] - a[1]) / l, (b[0] - a[0]) / l]; });
+      return p.map((_, i) => { const a = e[(i + n - 1) % n], b = e[i], m = [a[0] + b[0], a[1] + b[1]], l = Math.hypot(...m) || 1, u = [m[0] / l, m[1] / l], c = Math.max(0.35, u[0] * a[0] + u[1] * a[1]), s = a[0] * b[0] + a[1] * b[1] > 0.8; return { a: s ? u : a, b: s ? u : b, m: [u[0] / c, u[1] / c] }; }); };
+    // a strip round an outline from depth d0 (come in by i0) to d1 (by i1); out: 1 its outside, −1 a hole's inside; in the picture's colour a little inside the edge
+    const strip = (p, K, d0, i0, d1, i1, nz, sh0, sh1, uvIn) => { const n = p.length;
+      for (let i = 0; i < n; i++){ const j = (i + 1) % n, a = p[i], b = p[j], ka = K[i], kb = K[j], N = (q) => nrm([q[0] * (1 - nz), q[1] * (1 - nz), nz]), P = (q, k, ins, d) => [q[0] - k.m[0] * ins, q[1] - k.m[1] * ins, d], U = (q, k) => uvAt(q[0] - k.m[0] * uvIn, q[1] - k.m[1] * uvIn);
+        quad(v(P(a, ka, i0, d0), N(ka.b), U(a, ka), sh0), v(P(b, kb, i0, d0), N(kb.a), U(b, kb), sh0), v(P(b, kb, i1, d1), N(kb.a), U(b, kb), sh1), v(P(a, ka, i1, d1), N(ka.b), U(a, ka), sh1)); } };
+    const cap = (p, holes, d, uvf, gl) => { const all = p.concat(...holes), idx = all.map(q => { const g = gl ? gl(q) : [0, 0, 0, 0]; return v([q[0], q[1], d], [0, 0, 1], uvf ? uvf(q) : uvAt(q[0], q[1]), ...g); });
+      for (const t of THREE.ShapeUtils.triangulateShape(p.map(q => new THREE.Vector2(...q)), holes.map(h => h.map(q => new THREE.Vector2(...q))))) tri(idx[t[0]], idx[t[1]], idx[t[2]]); };
+    // a flat shape raised from d0 to d1, its edge softened by b
+    const slab = (p, holes, d0, d1, b) => { p = clean(p); if (p.length < 3) return; if (area(p) < 0) p = p.slice().reverse(); if (area(p) < 1e-4) return;
+      const K = corners(p, true), ins = (q, k, s = 1) => q.map((a, i) => [a[0] - k[i].m[0] * b * s, a[1] - k[i].m[1] * b * s]);
+      strip(p, K, d0, 0, d1 - b, 0, 0, 0.3, 0.04, 0.03); if (b > 0) strip(p, K, d1 - b, 0, d1, b, 0.5, 0, 0, 0.03);
+      const H = holes.map(h => { h = clean(h); if (area(h) > 0) h = h.slice().reverse(); const k = corners(h, true); strip(h, k, d0, 0, d1 - b, 0, 0, 0.12, 0.04, 0.05); if (b > 0) strip(h, k, d1 - b, 0, d1, b, 0.5, 0, 0, 0.05); return b > 0 ? ins(h, k) : h; });
+      cap(b > 0 ? ins(p, K) : p, H, d1); };
+    // a smooth surface from rows of points, its normals from its shape, turned toward want
+    const sheet = (rows, uv, want, shf) => { const R = rows.length, C = rows[0].length, id = [], e = rows[R - 1], ring = C > 3 && Math.hypot(e[0][0] - e[C - 1][0], e[0][1] - e[C - 1][1], e[0][2] - e[C - 1][2]) < 1e-6;   // (closed on itself: no seam)
+      let s = 0; const N = rows.map((r, j) => r.map((q, i) => { const n = nrm(cross(sub(r[ring && i === C - 1 ? 1 : Math.min(C - 1, i + 1)], r[ring && !i ? C - 2 : Math.max(0, i - 1)]), sub(rows[Math.min(R - 1, j + 1)][i], rows[Math.max(0, j - 1)][i]))), w = want(q, i, j); if (n[0] ** 2 + n[1] ** 2 + n[2] ** 2 < 0.5) return null; s += n[0] * w[0] + n[1] * w[1] + n[2] * w[2]; return n; })), f = s < 0 ? -1 : 1;
+      rows.forEach((r, j) => r.forEach((q, i) => id.push(v(q, N[j][i] ? N[j][i].map(c => c * f) : nrm(want(q, i, j)), typeof uv === 'function' ? uv(q, i, j) : uv, shf ? shf(q, i, j) : 0))));
+      for (let j = 0; j < R - 1; j++) for (let i = 0; i < C - 1; i++) quad(id[j * C + i], id[j * C + i + 1], id[(j + 1) * C + i + 1], id[(j + 1) * C + i]); };
+    const dome = (cx, cy, rx, ry, d, h, uv) => { const n = lite ? 6 : rx > 0.12 ? 14 : 8, rows = []; for (const t of lite ? [0, 0.7, 1] : [0, 0.3, 0.62, 0.86, 1]){ const a = t * Math.PI / 2, row = []; for (let i = 0; i <= n; i++){ const q = i / n * TAU_, c = Math.max(0.02, Math.cos(a)); row.push([cx + Math.cos(q) * rx * c, cy + Math.sin(q) * ry * c, d + h * Math.sin(a)]); } rows.push(row); }
+      sheet(rows, uv || (q => uvAt(q[0], q[1])), q => [(q[0] - cx), (q[1] - cy), 0.05], (q, i, j) => j ? 0 : 0.28); };
+    // a line of stucco or iron: a half-round (or square) section carried along it; tap: thinned to its ends
+    const line = (p, closed, r, d, h, o = {}) => { p = clean(p); const n = p.length; if (n < 2) return; const L = closed ? n + 1 : n, sec = o.sq ? [[-1, 0], [-1, 1], [1, 1], [1, 0]] : lite ? [[-1, 0], [0, 1], [1, 0]] : [[-1, 0], [-0.75, 0.68], [0, 1], [0.75, 0.68], [1, 0]], ids = [];
+      for (let i = 0; i < L; i++){ const q = p[i % n], a = closed ? p[(i + n - 1) % n] : p[Math.max(0, i - 1)], b = closed ? p[(i + 1) % n] : p[Math.min(n - 1, i + 1)], u0 = nrm([q[0] - a[0], q[1] - a[1], 0]), u1 = nrm([b[0] - q[0], b[1] - q[1], 0]), m = nrm([-(u0[1] + u1[1]), u0[0] + u1[0], 0]), w = (o.sq ? 1 / Math.max(0.5, Math.abs(m[0] * -(u1[1] || u0[1]) + m[1] * (u1[0] || u0[0]))) : 1) * r * (o.tap && !closed ? 0.3 + 0.7 * Math.sin(Math.PI * clamp((i + 0.6) / (n + 0.2))) : 1);
+        ids.push(sec.map(([s, t]) => [q[0] + m[0] * s * w, q[1] + m[1] * s * w, d + t * h, m, s, t])); }
+      for (let i = 0; i < L - 1; i++) for (let k = 0; k < sec.length - 1; k++){ const A = ids[i][k], Bq = ids[i][k + 1], Cq = ids[i + 1][k + 1], D = ids[i + 1][k], uvq = q => o.uv || uvAt(p[i % n][0], p[i % n][1]);
+        const nn = (q, s, t) => o.sq ? (k === 0 ? [-q[3][0], -q[3][1], 0] : k === 1 ? [0, 0, 1] : [q[3][0], q[3][1], 0]) : nrm([q[3][0] * s * r, q[3][1] * s * r, 0.02 + t * h]);
+        quad(v(A, nn(A, A[4], A[5]), uvq(A), A[5] ? 0 : 0.25), v(Bq, nn(Bq, Bq[4], Bq[5]), uvq(Bq), Bq[5] ? 0 : 0.25), v(Cq, nn(Cq, Cq[4], Cq[5]), uvq(Cq), Cq[5] ? 0 : 0.25), v(D, nn(D, D[4], D[5]), uvq(D), D[5] ? 0 : 0.25)); } };
+    // a moulding: a profile ([out, up] from its foot to its top) carried along a plan ([x, out]), mitred at its corners
+    const mould = (plan, prof, uvf, ends) => { const n = plan.length, e = []; for (let i = 0; i < n - 1; i++){ const a = plan[i], b = plan[i + 1], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; e.push([-(b[1] - a[1]) / l, (b[0] - a[0]) / l]); }
+      const m = plan.map((_, i) => { const a = e[Math.max(0, i - 1)], b = e[Math.min(n - 2, i)], q = [a[0] + b[0], a[1] + b[1]], l = Math.hypot(...q) || 1, u = [q[0] / l, q[1] / l], c = Math.max(0.3, u[0] * a[0] + u[1] * a[1]); return [u[0] / c, u[1] / c]; });
+      for (let i = 0; i < n - 1; i++) for (let j = 0; j < prof.length - 1; j++){ const [d0, y0] = prof[j], [d1, y1] = prof[j + 1], l = Math.hypot(d1 - d0, y1 - y0) || 1, nd = (y1 - y0) / l, ny = -(d1 - d0) / l, N = [e[i][0] * nd, ny, e[i][1] * nd], sh = ny < -0.6 ? 0.3 : ny < -0.2 ? 0.15 : 0;
+        const q = (k, d, y) => v([plan[k][0] + m[k][0] * d, y, plan[k][1] + m[k][1] * d], N, uvf([plan[k][0], y]), sh); quad(q(i, d0, y0), q(i + 1, d0, y0), q(i + 1, d1, y1), q(i, d1, y1)); }
+      if (ends) for (const [k, s] of [[0, -1], [n - 1, 1]]){ const ids = prof.map(([d, y]) => v([plan[k][0], y, plan[k][1] + d], [s, 0, 0], uvf([plan[k][0] - s * 0.03, y]), 0.1)); ids.push(v([plan[k][0], prof[prof.length - 1][1], plan[k][1]], [s, 0, 0], uvf([plan[k][0], prof[0][1]]), 0.2)); for (let j = 1; j < ids.length - 1; j++) tri(ids[0], ids[j], ids[j + 1]); } };
+    const block = (x0, x1, y0, y1, d0, d1, uv, sh = 0) => { const U = uv || uvAt((x0 + x1) / 2, (y0 + y1) / 2), F = (n, a, b, c, d, s) => quad(...[a, b, c, d].map(q => v(q, n, U, s)));
+      F([0, 0, 1], [x0, y0, d1], [x1, y0, d1], [x1, y1, d1], [x0, y1, d1], sh); F([-1, 0, 0], [x0, y0, d0], [x0, y0, d1], [x0, y1, d1], [x0, y1, d0], sh + 0.06); F([1, 0, 0], [x1, y0, d0], [x1, y0, d1], [x1, y1, d1], [x1, y1, d0], sh + 0.06);
+      F([0, 1, 0], [x0, y1, d0], [x1, y1, d0], [x1, y1, d1], [x0, y1, d1], sh); F([0, -1, 0], [x0, y0, d0], [x1, y0, d0], [x1, y0, d1], [x0, y0, d1], sh + 0.3); };
+    return { B, v, tri, quad, corners, strip, cap, slab, sheet, dome, line, mould, block, frame: f => { fr = f; }, uvAt, lite }; };
+
+  // ---- the sculpture, in stucco. s: its size, as the picture's (a face about a third of a metre high at 1)
+  const G2 = (x, s) => Math.exp(-x * x / (s * s));
+  const SCULPT = {
+    // a woman's mask, as over Riga's doors: her brow, lids, nose, lips and chin; a parting, the hair in long whiplash locks out and down, a flower at each temple
+    face(M, uv, d, cx, cy, s0){ const s = s0 * 1.2, L = M.lite, nr = L ? 5 : 15, na = L ? 10 : 26, rows = [], relief = (x, y) => { const ax = Math.abs(x);
+        return 0.03 * G2(x, 0.013 + 0.006 * clamp((0.03 - y) / 0.06)) * smooth(clamp((0.05 - y) / 0.07)) * smooth(clamp((y + 0.045) / 0.016)) + 0.012 * G2(y - 0.052, 0.012) * G2(ax - 0.042, 0.035) - 0.017 * G2(ax - 0.043, 0.02) * G2(y - 0.026, 0.013) + 0.01 * G2(ax - 0.043, 0.013) * G2(y - 0.024, 0.0075)
+          + 0.012 * G2(x, 0.026) * (G2(y + 0.066, 0.007) + G2(y + 0.084, 0.0085)) - 0.006 * G2(x, 0.03) * G2(y + 0.0752, 0.004) + 0.012 * G2(x, 0.025) * G2(y + 0.118, 0.018) + 0.008 * G2(ax - 0.06, 0.026) * G2(y + 0.025, 0.03); };
+      for (let j = 0; j <= nr; j++){ const t = Math.sin(j / nr * Math.PI / 2), row = []; for (let i = 0; i <= na; i++){ const a = i / na * TAU_, y = Math.sin(a) * t * 0.158, x = Math.cos(a) * t * 0.112 * (y < 0 ? 1 - 0.28 * (y / 0.158) ** 2 : 1); row.push([cx + x * s, cy + y * s, d + (0.03 + 0.085 * Math.sqrt(Math.max(0, 1 - t * t)) + relief(x, y)) * s]); } rows.push(row); }
+      M.sheet(rows, uv, () => [0, 0, 1], (q) => { const x = (q[0] - cx) / s, y = (q[1] - cy) / s, ax = Math.abs(x); return clamp(0.4 * G2(ax - 0.043, 0.02) * G2(y - 0.03, 0.013) + 0.4 * G2(x, 0.032) * G2(y + 0.0752, 0.005) + 0.2 * G2(ax - 0.014, 0.01) * G2(y + 0.042, 0.01) + 0.25 * clamp((Math.hypot(x / 0.112, y / 0.158) - 0.85) / 0.15)); });
+      const C = (p0, p1, p2, p3, n) => Array.from({ length: n + 1 }, (_, i) => { const t = i / n, u = 1 - t; return [0, 1].map(k => u * u * u * p0[k] + 3 * u * u * t * p1[k] + 3 * u * t * t * p2[k] + t * t * t * p3[k]); });
+      for (const sd of [-1, 1]) for (let k = 0; k < (L ? 2 : 5); k++){ const e = L ? k * 2 : k, p = C([0.004, 0.155 + e * 0.008], [0.12 + e * 0.014, 0.225 + e * 0.014], [0.19 + e * 0.02, 0.07], [0.125 + e * 0.036, -0.05 - (4 - e) * 0.035], L ? 5 : 9), c = C(p[p.length - 1], [0.075 + e * 0.036, -0.13 - (4 - e) * 0.045], [0.14 + e * 0.045, -0.25 - (4 - e) * 0.03], [0.225 + e * 0.036, -0.16 - (4 - e) * 0.03], L ? 3 : 6);
+        M.line(p.concat(c.slice(1)).map(([x, y]) => [cx + sd * x * s, cy + y * s]), false, 0.021 * s, d, (0.075 - e * 0.009) * s, { tap: true, uv }); }
+      if (!L) for (const sd of [-1, 1]) for (let k = 0; k < 6; k++){ const a = k / 6 * TAU_, X = cx + sd * 0.118 * s, Y = cy + 0.085 * s; M.dome(X + Math.cos(a) * 0.024 * s, Y + Math.sin(a) * 0.024 * s, 0.018 * s, 0.018 * s, d + 0.06 * s, 0.022 * s, uv); if (!k) M.dome(X, Y, 0.012 * s, 0.012 * s, d + 0.06 * s, 0.034 * s, uv); }
+      M.dome(cx, cy + 0.185 * s, 0.03 * s, 0.036 * s, d + 0.03 * s, 0.05 * s, uv); },
+    // a lion's, its mane in two rounds of locks, a ring in its jaws
+    lion(M, uv, d, cx, cy, s){ const L = M.lite, na = L ? 12 : 32, nr = L ? 5 : 13, rows = []; for (let j = 0; j <= nr; j++){ const t = j / nr, row = []; for (let i = 0; i <= na; i++){ const a = i / na * TAU_, R = 0.23 * (1 + (L ? 0 : 0.09 * Math.cos(a * 12)) * t), x = Math.cos(a) * t * R, y = Math.sin(a) * t * R, ax = Math.abs(x);
+            row.push([cx + x * s, cy + y * s, d + s * (0.13 * Math.sqrt(Math.max(0, 1 - t * t * 0.96)) + 0.018 * t * Math.cos(a * 12 + (t > 0.72 ? Math.PI : 0)) * smooth(clamp((t - 0.45) / 0.2)) + 0.05 * G2(x, 0.045) * G2(y + 0.05, 0.045) + 0.02 * G2(x, 0.02) * G2(y - 0.01, 0.05) + 0.018 * G2(ax - 0.05, 0.025) * G2(y - 0.075, 0.018) - 0.02 * G2(ax - 0.048, 0.018) * G2(y - 0.045, 0.012) - 0.02 * G2(x, 0.045) * G2(y + 0.082, 0.007)) ]); } rows.push(row); }
+      M.sheet(rows, uv, () => [0, 0, 1], q => { const x = (q[0] - cx) / s, y = (q[1] - cy) / s; return clamp(0.45 * G2(Math.abs(x) - 0.048, 0.018) * G2(y - 0.045, 0.014) + 0.5 * G2(x, 0.05) * G2(y + 0.082, 0.01) + 0.3 * smooth(clamp((Math.hypot(x, y) - 0.17) / 0.06))); });
+      if (!L) M.line(Array.from({ length: 14 }, (_, i) => { const a = i / 14 * TAU_; return [cx + Math.cos(a) * 0.075 * s, cy - 0.155 * s + Math.sin(a) * 0.075 * s]; }), true, 0.011 * s, d + 0.13 * s, 0.022 * s, { uv }); },
+    // a swag of fruit and leaves, fat in the middle, tied up at its ends with a ribbon's tails
+    garland(M, uv, d, x0, x1, y, sag){ const L = M.lite, n = L ? 8 : 26, m = L ? 4 : 8, w = Math.min(1, (x1 - x0) / 1.2), rows = [], at = t => [x0 + (x1 - x0) * t, y - 0.03 - 4 * sag * t * (1 - t)];
+      for (let i = 0; i <= n; i++){ const t = i / n, [px_, py_] = at(t), r = (0.032 + 0.045 * Math.sin(Math.PI * t)) * (0.6 + 0.4 * w), row = []; for (let k = 0; k <= m; k++){ const a = k / m * Math.PI, bump = L ? 1 : 1 + 0.2 * Math.sin(i * 2.1 + k * 2.4) + 0.12 * Math.sin(i * 3.7 - k * 1.9); row.push([px_, py_ + Math.cos(a) * r * bump, d + Math.sin(a) * r * 1.15 * bump]); } rows.push(row); }
+      M.sheet(rows, uv, (q, i, j) => [0, q[1] - at(j / n)[1], q[2] - d + 0.01], (q, i, j) => i === 0 || i === m ? 0.35 : L ? 0 : 0.14 * (0.5 - 0.5 * Math.sin(j * 2.1 + i * 2.4)));
+      if (!L) for (const t of [0.3, 0.5, 0.7]){ const [X, Y] = at(t); for (let k = 0; k < 5; k++){ const a = k / 5 * TAU_ + t; M.dome(X + Math.cos(a) * 0.028, Y + Math.sin(a) * 0.028, 0.021, 0.021, d + 0.055, 0.028, uv); } M.dome(X, Y, 0.014, 0.014, d + 0.06, 0.036, uv); }
+      for (const [X, s] of [[x0, -1], [x1, 1]]){ M.dome(X, y + 0.02, 0.045, 0.045, d, 0.05, uv); if (!L) for (const e of [0, 1]) M.line([[X, y], [X + s * (0.03 + e * 0.03), y - 0.09], [X + s * (e * 0.05 - 0.01), y - 0.17], [X + s * (0.03 + e * 0.05), y - 0.26 + e * 0.05]], false, 0.017, d, 0.018, { uv, tap: true }); } },
+    // a laurel wreath, a bow at its foot
+    wreath(M, uv, d, cx, cy, R){ const L = M.lite, n = L ? 12 : 36, m = 5, rows = [], r0 = R * 0.24; for (let i = 0; i <= n; i++){ const a = i / n * TAU_, r = r0 * (L ? 1 : 1 + 0.28 * Math.abs(Math.sin(a * 9)) - 0.1), row = []; for (let k = 0; k <= m; k++){ const b = k / m * Math.PI, q = R + Math.cos(b) * r; row.push([cx + Math.cos(a) * q, cy + Math.sin(a) * q, d + Math.sin(b) * r]); } rows.push(row); }
+      M.sheet(rows, uv, (q) => { const l = Math.hypot(q[0] - cx, q[1] - cy) || 1; return [(q[0] - cx) / l * (l - R), (q[1] - cy) / l * (l - R), q[2] - d + 0.004]; }, (q, i) => i === 0 || i === m ? 0.3 : 0); M.dome(cx, cy, R * 0.3, R * 0.3, d, R * 0.25, uv);
+      if (!L) for (const s of [-1, 1]){ M.line([[cx, cy - R], [cx + s * R * 0.4, cy - R * 0.8], [cx + s * R * 0.5, cy - R * 1.15], [cx, cy - R * 1.05]], false, R * 0.09, d, R * 0.2, { uv }); M.line([[cx, cy - R], [cx + s * R * 0.3, cy - R * 1.4], [cx + s * R * 0.15, cy - R * 1.8]], false, R * 0.09, d, R * 0.12, { uv, tap: true }); } } };
+
+  // ---- a bay, from its column's notes. o: { part: 'body' (the wall up to the eaves), 'gable' (what is raised on the gable), 'tower' (a strip of it, xa to xb, ya to yb) }
+  const HEIGHT = { trim: 0.06, orn: 0.065, stone: 0.065, brick: 0.038, stuc: 0.055, wall: 0.055, metal: 0.02, sign: 0.06, door: 0.03, tile: 0.012, frame: 0.03, dark: 0.02 };
+  const build = (rec, lite, o) => { const D = rec.D, Hc = D.Hc, uvc = rec.uv, uvAt = (x, y) => uvc(clamp(x, 0.03, 3.57) / 3.6, y), pat = uvc(0.5, 28.2), wallP = uvc(0.5, 28.6), M = maker(uvAt, lite);
+    const gable = o.part === 'gable', tower = o.part === 'tower', back = rec.type === 'C', xa = o.xa ?? 0, xb = o.xb ?? 3.6, ya = o.ya ?? 0, yb = tower ? o.yb : Hc + (back ? 0 : -0.3), bay = !gable && !tower && rec.type === 'A' && D.axis === 'erker', E0 = 0.8;
+    const WALL = { o: [-1.8, -ya, 0], x: [1, 0, 0], z: [0, 0, 1] }, FRONT = { o: [-1.8, 0, E0], x: [1, 0, 0], z: [0, 0, 1] };
+    const mine = b => gable ? b.cy > Hc + 0.02 : tower ? b.x0 > xa - 0.3 && b.x1 < xb + 0.3 && b.cx > xa && b.cx < xb && b.cy > ya && b.cy < yb || b.w > 3.5 && b.cy > ya && b.cy < yb : b.cy < Hc - 0.02;
+    const onBay = b => bay && b.cy > D.g + 0.02 && b.x0 > 0.62 && b.x1 < 2.98;
+    // the openings first, and what stands in each
+    const holes = [], items = [], courses = [], inHole = b => holes.find(h => b.cx > h.b.x0 && b.cx < h.b.x1 && b.cy > h.b.y0 && b.cy < h.b.y1 && b.w < h.b.w + 0.1 && b.h < h.b.h + 0.1);
+    for (const q of rec.parts){ if (!mine(q.b)) continue; const f = onBay(q.b) ? FRONT : WALL, h = inHole(q.b);
+      if (!q.sc && !q.s && q.r < 0 && q.b.w > 3.5 && q.k !== 'glass'){ if (q.b.h < 0.35) courses.push(q.b); continue; }   // (sunk right across the bay: no opening, but the wall itself, a course of brick in the stucco; what stands between two of them is raised, below)
+      if (!q.sc && !q.s && (q.r < 0 && q.b.w > 0.05 || q.k === 'glass' && !h && q.b.w > 0.3)){ if (h) continue; const vent = q.b.w < 0.55 && q.b.h < 0.6; holes.push({ p: clean(q.p[0]), b: q.b, f, items: [], glass: q.k === 'glass', dp: q.k === 'wall' || q.k === 'stuc' || q.k === 'brick' ? 0.035 : q.k === 'door' ? 0.09 : q.k === 'glass' ? 0.28 : vent ? 0.13 : 0.2 }); continue; }
+      if (h){ h.items.push(q); if (q.k === 'glass') h.glass = true; if (q.k === 'door' && q.b.w > 0.5) h.door = true; continue; }
+      if (q.k === 'glass') continue;
+      items.push({ q, f }); }
+    for (let i = holes.length; i--;){ const { b, f, glass, door } = holes[i]; if (glass || door || gable) continue;   // (a sunk panel the piece's foot cuts through, or a balcony's door stands in: left to the paint)
+      if (b.y0 < ya || holes.some(h => h.glass && h.f === f && h.b.x0 < b.x1 && h.b.x1 > b.x0 && h.b.y0 < b.y1 - 0.01 && h.b.y1 > b.y0 + 0.01)) holes.splice(i, 1); }
+    const cd = D.cd, cy0 = Hc - 0.5;
+    // (the bay window's narrow side lights, drawn at the very edges of its front: drawn in from them, so there is wall at the corner; as they were drawn, for its slanting sides)
+    const SIDE = holes.filter(h => h.f === FRONT); if (bay) holes.forEach((h, i) => { if (h.f !== FRONT || h.b.w > 0.6) return; const L = h.b.cx < 1.8, mx_ = x => L ? 0.89 + (x - h.b.x0) / h.b.w * 0.32 : 2.71 - (h.b.x1 - x) / h.b.w * 0.32, mp = p => p.map(([x, y]) => [mx_(x), y]), p = mp(h.p);
+      holes[i] = { ...h, p, b: boxOf(p), items: h.items.map(q => q.sc ? q : { ...q, p: q.p.map(mp), b: boxOf(q.p.flatMap(mp)), u: q.b }) }; });
+    const winHoles = f => holes.filter(h => h.f === f);
+    // the walls
+    if (!gable){ const wall = (x0, x1, y0, y1, f) => { M.frame(f); const H = winHoles(f).filter(h => h.b.x0 > x0 && h.b.x1 < x1 && h.b.y0 > y0 && h.b.y1 < y1); M.cap([[x0, y0], [x1, y0], [x1, y1], [x0, y1]], H.map(h => h.p), 0, f === FRONT ? q => uvAt(0.68, q[1]) : null); };   // (the bay window's front in the plain wall's paint: its side lights stand elsewhere than they were drawn)
+      wall(xa, xb, ya, yb, WALL);
+      if (bay){ wall(0.8, 2.8, D.g, Hc, FRONT); } }
+    const barUV = q => { const b = q.u || q.b; return q.c[0] ? uvAt(b.x0 + 0.004, b.cy) : uvAt(b.cx, b.cy); };   // (a glazing bar's own paint, from the middle of it)
+    // each opening: its reveal going in, the glass (or the doors) at the back of it, the bars before the glass
+    const opening = (h, f) => { M.frame(f); let p = h.p; if (area(p) < 0) p = p.slice().reverse(); const dp = gable ? -0.012 : h.door ? 0.34 : h.dp, b = h.b, glass = h.glass && !h.door, K = M.corners(p, true);
+      if (!gable) M.strip(p.slice().reverse(), M.corners(p.slice().reverse(), true), 0, 0, -dp, 0, 0, 0.1, 0.42, 0.06);
+      M.cap(p, [], -dp, null, q => [glass ? 0 : h.dp < 0.05 ? 0.12 : 0.1, glass ? (lite ? 0.5 : 1) : 0, (q[0] - b.x0) / b.w, (q[1] - b.y0) / b.h]);
+      if (lite && !h.door) return;
+      let nb = 0; for (const q of h.items){ const bs = q.b; if (q.sc) continue;
+        if (q.s){ if (q.k === 'frame' || q.k === 'metal') for (const [j, sp] of q.p.entries()) M.line(sp, q.c[j], q.s * 0.62, -dp - 0.004, 0.042 + (nb++ % 8) * 0.0012, { sq: true, uv: h.door ? uvAt(b.x0 + 0.1, b.y0 + 0.12) : barUV(q) }); }
+        else if (q.k === 'door' && q.r > 0) M.slab(q.p[0], [], -dp - 0.004, -dp + 0.03, 0.012);
+        else if (q.k === 'glass' && h.door) M.cap(clean(q.p[0]), [], -dp + (bs.y1 > b.y1 - 0.2 ? 0.006 : 0.036), null, z => [0, 0.5, (z[0] - bs.x0) / bs.w, (z[1] - bs.y0) / bs.h]);
+        else if (q.k === 'metal' && bs.w < 0.05) M.slab(q.p[0], [], -0.05, -0.02, 0); } };
+    for (const h of holes) opening(h, h.f);
+    // what is raised on them, each on whatever was laid under it
+    const done = [], base = (b, f) => { let d = 0; for (const e of done) if (e.f === f && b.cx > e.b.x0 && b.cx < e.b.x1 && b.cy > e.b.y0 && b.cy < e.b.y1) d = Math.max(d, e.d); return d; };
+    // Courses of stone, and single stones, fitted round what stands in the wall: each opening with all that frames it (its surround, its arch's
+    // stones, its hood) taken as one shape, by how far it reaches either side of its middle at each height, and the stones cut to that line
+    const square = q => q.p.length === 1 && q.p[0].length === 4 && Math.abs(Math.abs(area(q.p[0])) - q.b.w * q.b.h) < 0.01 * q.b.w * q.b.h + 1e-4;
+    const FR = holes.filter(h => h.f === WALL && h.dp > 0.05).map(h => { const b = h.b, ps = [h.p]; for (const q of rec.parts){ const c = q.b; if (q.sc || q.s || q.r <= 0 || q.tab || q.tl || c.w > 3.3 || !['trim', 'stuc', 'stone', 'brick'].includes(q.k)) continue; const mid = Math.abs(c.cx - b.cx) < 0.08;
+        if (mid && q.k !== 'stone' && c.w < b.w + 1.4 && c.y1 > b.y0 - 0.3 && c.y0 < b.y1 + 0.1 || !square(q) && c.w < b.w + 1.4 && c.x0 > b.x0 - 0.65 && c.x1 < b.x1 + 0.65 && c.y1 > b.y0 && c.y0 < b.y1 + 0.1 && c.y1 < b.y1 + 0.75) ps.push(...q.p); }
+      const bx = boxOf(ps.flat()); return { cx: b.cx, y0: bx.y0, y1: bx.y1, w: Math.max(b.cx - bx.x0, bx.x1 - b.cx), ys: ps.map(boxOf).flatMap(q => [q.y0 - 0.002, q.y0 + 0.002, q.y1 - 0.002, q.y1 + 0.002]),
+        at: y => { let m = 0; for (const p of ps) for (let i = 0; i < p.length; i++){ const [ax, ay] = p[i], [cx_, cy_] = p[(i + 1) % p.length]; if ((ay > y) !== (cy_ > y)) m = Math.max(m, Math.abs(ax + (cx_ - ax) * (y - ay) / (cy_ - ay) - b.cx)); } return m; } }; });
+    const along = (c, y) => { for (let i = 0; i + 1 < c.length; i++) if (y <= c[i + 1][1] + 1e-9){ const d = c[i + 1][1] - c[i][1]; return d < 1e-6 ? c[i + 1][0] : c[i][0] + (c[i + 1][0] - c[i][0]) * clamp((y - c[i][1]) / d); } return c[c.length - 1][0]; };   // (an edge's x at a height)
+    const fit = (a, b, y0, y1, gap, joints = []) => { const N = []; for (const F of FR){ if (F.y1 < y0 + 0.02 || F.y0 > y1 - 0.02 || F.cx + F.w < a || F.cx - F.w > b) continue;
+        const ys = [...new Set([...Array.from({ length: lite ? 5 : 11 }, (_, i) => y0 + (y1 - y0) * i / (lite ? 4 : 10)), ...F.ys.filter(y => y > y0 && y < y1)])].sort((p, q) => p - q).map(y => [y, F.at(clamp(y, y0 + 0.001, y1 - 0.001))]).map(([y, w]) => [y, w > 0 ? w + gap : 0]), on = ys.filter(q => q[1] > 0); if (!on.length) continue;
+        let p = on[0][0], q = on[on.length - 1][0]; if (p - y0 < 0.07) p = y0; if (y1 - q < 0.07) q = y1; if (p > y0 && q < y1 && F.cx > a && F.cx < b) continue; N.push({ ys, cx: F.cx, w: Math.max(...on.map(q => q[1])), all: p === y0 && q === y1, low: p === y0, on: [[p, on[0][1]], ...on, [q, on[on.length - 1][1]]] }); }
+      N.sort((p, q) => p.cx - q.cx); let R = [{ L: [[a, y0], [a, y1]], R: [[b, y0], [b, y1]], N: [], x0: a, x1: b }];
+      const cut = (x, l, rr) => { R = R.flatMap(q => x <= q.x0 || x >= q.x1 ? [q] : [{ ...q, R: l, x1: x, N: q.N.filter(n => n.cx < x) }, { ...q, L: rr, x0: x, N: q.N.filter(n => n.cx > x) }]); };
+      for (const n of N) if (n.cx <= a || n.cx >= b) R = R.map(q => { const k = n.cx <= a ? 'L' : 'R', c = q[k]; if (n.cx <= a ? q.x0 !== a : q.x1 !== b) return q; return { ...q, [k]: [...new Set([...n.ys, ...c.map(p => [p[1], 0])].map(p => p[0]))].sort((p, r) => p - r).map(y => { const w = (n.ys.find(p => p[0] === y) || [0, 0])[1], x = along(c, y); return [n.cx <= a ? Math.max(x, n.cx + w) : Math.min(x, n.cx - w), y]; }) }; });   // (its middle off to one side of this stone)
+        else if (n.all) cut(n.cx, n.on.map(([y, w]) => [n.cx - w, y]), n.on.map(([y, w]) => [n.cx + w, y])); else for (const q of R) if (n.cx > q.x0 && n.cx < q.x1) q.N.push(n);
+      for (const x of joints) if (x > a + 0.14 && x < b - 0.14 && !N.some(n => Math.abs(x - n.cx) < n.w + 0.1)) cut(x, [[x - 0.012, y0], [x - 0.012, y1]], [[x + 0.012, y0], [x + 0.012, y1]]);
+      return R.flatMap(q => { const { L, R: E } = q, X = along;
+        // (where an arch leaves less than a sliver of it, not that part)
+        const ys = [...new Set([...L, ...E].map(p => p[1]))].sort((p, r) => p - r); let best = null, cur = null; for (const y of ys){ if (X(E, y) - X(L, y) > 0.035){ cur = cur || [y, y]; cur[1] = y; if (!best || cur[1] - cur[0] >= best[1] - best[0]) best = cur; } else cur = null; } if (!best || best[1] - best[0] < 0.05) return [];
+        // (and where an opening is wider than the stone, the stone begins only where it has narrowed to less)
+        let [u, v] = best; const cutN = q.N.map(n => { const O = n.low ? n.on.slice() : n.on.slice().reverse(), room = y => Math.min(n.cx - X(L, y), X(E, y) - n.cx) - 0.03; let k = O.length - 1; while (k >= 0 && O[k][1] < room(O[k][0])) k--; if (k < 0) return n;
+          let c = O[k][0]; const next = O[k + 1]; if (next){ const a0 = O[k][1] - room(O[k][0]), a1 = next[1] - room(next[0]); c += (next[0] - c) * clamp(a0 / (a0 - a1 || 1)); } if (n.low) u = Math.max(u, c); else v = Math.min(v, c); if (!next) return null;
+          const on = [[c, Math.max(next[1], room(c))], ...O.slice(k + 1)]; return { ...n, on: n.low ? on : on.reverse() }; }).filter(Boolean); if (v - u < 0.05) return [];
+        const side = c => [[X(c, u), u], ...c.filter(p => p[1] > u + 1e-6 && p[1] < v - 1e-6), [X(c, v), v]], P = [side(L)[0]];
+        for (const n of cutN) if (n.low) P.push(...n.on.map(([y, w]) => [n.cx - w, y]), ...n.on.map(([y, w]) => [n.cx + w, y]).reverse());
+        P.push(...side(E)); for (const n of cutN.slice().reverse()) if (!n.low) P.push(...n.on.map(([y, w]) => [n.cx + w, y]).reverse(), ...n.on.map(([y, w]) => [n.cx - w, y])); P.push(...side(L).slice(1).reverse()); return [clean(P)]; }); };
+    const BELT = rec.parts.filter(q => !q.s && !q.sc && q.r > 0 && q.b.w > 3.5 && q.b.h < 0.62 && ['trim', 'stuc', 'stone', 'brick'].includes(q.k)).map(q => q.b);
+    // (carried a hair past the bay's edges, so that its softened end is inside the next bay's stone and the course runs on without a seam)
+    const rust = (y0, y1, step, joints) => { M.frame(WALL); const e = lite ? 0 : 0.018; for (let y = y0, k = 0; y < y1 - 0.08; y += step, k++){ if (y < ya - 0.01 || y > yb - 0.1) continue; let rows = [[y, Math.min(y1, y + step, yb + 0.03) - 0.03]];
+        for (const b of BELT) rows = rows.flatMap(([p, q]) => b.y0 >= q || b.y1 <= p ? [[p, q]] : [[p, b.y0 + 0.01], [b.y1 + 0.02, q]]).filter(([p, q]) => q - p > 0.11);
+        for (const [p, q] of rows) for (const P of fit(xa - e, xb + e, p, q, 0.004, joints ? [0, 1, 2].map(i => (k % 2) * 0.6 + 0.3 + i * 1.2) : [])) M.slab(P, [], -0.005, 0.045, e); } };
+    if (!gable) for (const q of rec.rust) if (q[0] < yb) rust(...q);
+    courses.sort((a, b) => a.y0 - b.y0); M.frame(WALL);
+    for (let i = 0; i + 1 < courses.length; i++){ const y0 = courses[i].y1, y1 = courses[i + 1].y0; if (y1 - y0 < 0.05 || y1 - y0 > 0.5) continue; let runs = [[xa, xb]];
+      for (const h of holes) if (h.f === WALL && h.b.y1 + 0.03 > y0 && h.b.y0 - 0.03 < y1) runs = runs.flatMap(([a, b]) => [[a, Math.min(b, h.b.x0 - 0.03)], [Math.max(a, h.b.x1 + 0.03), b]]).filter(([a, b]) => b - a > 0.05);
+      for (const [a, b] of runs) M.slab([[a, y0], [b, y0], [b, y1], [a, y1]], [], -0.004, 0.024, lite ? 0 : 0.008); }
+    // glazed tiles: a bed of grout, each tile set in it by itself, its edges bevelled, a fillet of stucco round the field. Their uv counts tiles
+    // (the glaze, its flower and its shine are the shader's: vKit.y 0.7; z the two colours; w 0 a field drawn whole, a half the grout, 1 a tile: all kept as bytes)
+    const tiled = (q, f, lo, hi) => { M.frame(f); const { x, y, s, nx, ny, c } = q.tl, X0 = Math.max(lo, x), X1 = Math.min(hi, x + nx * s), Y1 = y + ny * s; if (X1 - X0 < 0.05) return;
+      const V = (X, Y, d, n, w_, sh = 0) => M.v([X, Y, d], n, [(X - x) / s, (Y - y) / s], sh, 0.7, c / 10, w_ / 2), F = [0, 0, 1]; M.quad(V(X0, y, 0.006, F, lite ? 0 : 1), V(X1, y, 0.006, F, lite ? 0 : 1), V(X1, Y1, 0.006, F, lite ? 0 : 1), V(X0, Y1, 0.006, F, lite ? 0 : 1));
+      const u = uvAt(1.8, y - 0.07), wide = q.b.w > 3.5; M.block(X0 - (wide ? 0 : 0.035), X1 + (wide ? 0 : 0.035), y - 0.035, y, 0, 0.034, u, 0); if (!wide){ M.block(X0 - 0.035, X1 + 0.035, Y1, Y1 + 0.035, 0, 0.034, u, 0); for (const [a, e] of [[X0 - 0.035, X0], [X1, X1 + 0.035]]) M.block(a, e, y, Y1, 0, 0.034, u, 0); }
+      if (lite) return;
+      for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++){ const g = 0.0045, bv = 0.007, a = Math.max(X0, x + i * s) + g, e = Math.min(X1, x + (i + 1) * s) - g, y0 = y + j * s + g, y1 = y + (j + 1) * s - g; if (e - a < 0.025) continue;
+        const d = 0.019 + 0.0025 * (((i * 7 + j * 13) * 0.618) % 1), O = [[a, y0], [e, y0], [e, y1], [a, y1]], I = [[a + bv, y0 + bv], [e - bv, y0 + bv], [e - bv, y1 - bv], [a + bv, y1 - bv]], N = [[0, -0.75, 0.66], [0.75, 0, 0.66], [0, 0.75, 0.66], [-0.75, 0, 0.66]];
+        M.quad(...I.map(([X, Y]) => V(X, Y, d, F, 2))); for (let k = 0; k < 4; k++){ const m = (k + 1) % 4; M.quad(V(...O[k], 0.006, N[k], 2, 0.35), V(...O[m], 0.006, N[k], 2, 0.35), V(...I[m], d, N[k], 2), V(...I[k], d, N[k], 2)); } } };
+    let n_ = 0;
+    for (const { q, f } of items){ if (q.tl){ tiled(q, f, xa, xb); if (bay && q.b.w > 3.5) tiled(q, FRONT, 0.8, 2.8); continue; }
+      const b = q.b, w = b.w; if (lite && !q.sc && Math.max(b.w, b.h) < 0.3) continue; M.frame(f); const d0 = q.sc ? base(b, f) : base(b, f), j = (n_++ % 6) * 0.0015;
+      if (q.sc){ SCULPT[q.sc](M, pat, d0 - 0.004, ...q.a); continue; }
+      if (q.s){ if (q.k === 'frame') continue; for (const [i, sp] of q.p.entries()) q.k === 'orn' || q.k === 'metal' ? M.line(sp, q.c[i], q.s * 0.62, d0 - 0.002, Math.max(0.02, q.s * 0.8), { tap: q.s < 0.05 }) : M.line(sp.map(([x, y]) => [clamp(x, 0.1, 3.5), y]), q.c[i], q.s * 0.55, d0 - 0.002, 0.09, { sq: true }); continue; }
+      if (gable && b.w > 3.1 && b.h > 1) continue;
+      if (!gable && b.w > 3.5){ if (b.y0 > cy0 - 0.02 && !back && !tower) continue; if (b.h > 0.62) continue;   // a belt right across: moulded
+        const x0 = xa, x1 = xb, e = (0.05 + Math.min(0.09, b.h * 0.3)) * Math.min(1, Math.abs(q.r) + 0.15) + d0 * 0.5, y0 = b.y0, y1 = b.y1, H = b.h, U = z => uvAt(z[0], clamp(z[1], y0 + 0.02, y1 - 0.02));
+        const prof = q.flat ? [[0, y0], [0.022, y0], [0.022, y1], [0, y1]] : q.k === 'stone' && b.y0 < 0.1 ? [[0.07, y0], [0.07, y1 - 0.06], [0.02, y1]] : H < 0.16 || lite ? [[0, y0], [e * 0.7, y0 + H * 0.12], [e, y0 + H * 0.4], [e, y1], [0, y1 + 0.012]] : [[0, y0], [e * 0.3, y0], [e * 0.34, y0 + H * 0.22], [e * 0.5, y0 + H * 0.36], [e * 0.78, y0 + H * 0.44], [e * 0.82, y0 + H * 0.5], [e, y0 + H * 0.54], [e, y0 + H * 0.84], [e * 0.86, y1], [0, y1 + 0.02]];
+        const cut = holes.filter(h => h.f === WALL && h.b.y0 < y0 + 0.02 && h.b.y1 > y1 - 0.02); let runs = [[x0, x1]]; for (const h of cut) runs = runs.flatMap(([a, c]) => [[a, Math.min(c, h.b.x0)], [Math.max(a, h.b.x1), c]]).filter(([a, c]) => c - a > 0.02);
+        for (const [a, c] of runs) M.mould([[a, 0], [c, 0]], prof, U, true); if (q.flat) done.push({ b, f, d: 0.022 }); continue; }
+      let p = clean(q.p[0]); const lim = gable ? 99 : tower ? yb : b.y0 > cy0 ? Hc + 0.02 : Hc - 0.44; if (b.x0 < xa || b.x1 > xb || b.y1 > lim) p = clean(clipTo(p, xa + 0.002, xb - 0.002, -1, lim)); if (p.length < 3) continue;
+      if (q.e && Math.min(b.w, b.h) > 0.03 && q.k !== 'dark'){ M.dome(b.cx, b.cy, b.w / 2, b.h / 2, d0 - 0.003, Math.min(0.09, Math.min(b.w, b.h) * 0.42) * Math.max(0.7, q.r)); if (b.w > 0.12) done.push({ b, f, d: d0 + 0.02 }); continue; }
+      // a sill or a hood: broad, low, standing well out, moulded
+      if ((q.k === 'trim' || q.k === 'stuc' || q.k === 'brick') && w > 0.5 && w > b.h * 4 && b.h < 0.24 && q.p[0].length < 6 && q.r >= 0.6){ const e = d0 + (b.h < 0.12 ? 0.1 : 0.13), y0 = b.y0, y1 = b.y1, H = b.h, prof = [[0, y0], [e * 0.45, y0 + H * 0.05], [e * 0.6, y0 + H * 0.4], [e, y0 + H * 0.55], [e, y1 - 0.008], [0, y1 + 0.02]]; M.mould([[b.x0 + e * 0, 0], [b.x1, 0]], prof, z => uvAt(clamp(z[0], b.x0 + 0.03, b.x1 - 0.03), clamp(z[1], y0 + 0.02, y1 - 0.02)), true); done.push({ b, f, d: e * 0.6 }); continue; }
+      const inside = holes.filter(h => h.f === f && h.b.x0 > b.x0 - 0.01 && h.b.x1 < b.x1 + 0.01 && h.b.y0 > b.y0 - 0.05 && h.b.y1 < b.y1 + 0.01), tall = b.h > w * 6 && w < 0.5, h = q.k === 'metal' && w > 0.3 ? 0.075 : (HEIGHT[q.k] || 0.04) * Math.max(0.35, q.r) * (tall && q.k !== 'brick' ? 1.7 : 1) + j;
+      const hz = inside, bv = lite ? 0 : Math.min(0.016, Math.min(b.w, b.h) * 0.22, h * 0.55, ...hz.map(z => Math.max(0, Math.min(z.b.x0 - b.x0, b.x1 - z.b.x1, b.y1 - z.b.y1)) * 0.3));
+      // (cut to clear an opening it runs into: a stone at a window's side)
+      let P = [p]; if (!hz.length && !gable){ const cutr = holes.filter(z => z.f === f && z.dp > 0.05 && z.b.x0 < b.x1 - 0.01 && z.b.x1 > b.x0 + 0.01 && z.b.y0 < b.y1 - 0.045 && z.b.y1 > b.y0 + 0.045); for (const z of cutr) if (q.k === 'stuc' && square(q)) P = P.flatMap(p_ => [clipTo(p_, -9, z.b.x0, -9, 99), clipTo(p_, z.b.x1, 9, -9, 99)]).filter(p_ => p_.length > 2 && area(p_) ** 2 > 1e-4); }
+      if (q.k === 'stone' && square(q) && f === WALL && !gable && !hz.length && FR.length) P = fit(b.x0, b.x1, b.y0, Math.min(b.y1, lim), 0.014);
+      const sills = hz.filter(z => z.b.y0 > b.y0 + 0.004); if (hz.length && !sills.length || hz.length !== sills.length){ // (open at its foot, at the sill: the outline let down a hair under the opening)
+        p = p.map(([x, y]) => [x, y < b.y0 + 0.01 ? Math.min(...hz.map(z => z.b.y0)) - 0.02 : y]); P = [p]; }
+      for (const p_ of P) M.slab(p_, hz.map(z => z.p), d0 - 0.004, d0 + h, bv); done.push({ b, f, d: d0 + h }); }
+    M.frame(WALL);
+    // the cornice: a bed moulding, dentils, modillions carrying the corona, a cyma over it (the static slab at its back closes it)
+    const crown = (plan, c, mod) => { const k = Math.min(1, c / 0.42), prof = [[0, Hc - 0.76], [0.035 * k, Hc - 0.74], [0.035 * k, Hc - 0.67], [0.08 * k, Hc - 0.61], [0.08 * k, Hc - 0.5], [0.12 * k, Hc - 0.46], [0.13 * k, Hc - 0.424], [c - 0.06, Hc - 0.424], [c - 0.06, Hc - 0.27], [c - 0.045, Hc - 0.25], [c - 0.04, Hc - 0.17], [c - 0.012, Hc - 0.07], [c + 0.004, Hc - 0.02], [c + 0.004, Hc + 0.064]];
+      M.mould(plan, lite ? prof.filter((_, i) => ![1, 4, 5, 9, 11].includes(i)) : prof, () => pat, false); if (!mod) return;
+      const X0 = plan[0][0], X1 = plan[plan.length - 1][0], nD = lite ? 0 : Math.round((X1 - X0) / 0.15), nM = Math.round((X1 - X0) / 0.45);
+      for (let i = 0; i < nD; i++){ const x = X0 + (i + 0.5) * (X1 - X0) / nD; M.block(x - 0.04, x + 0.04, Hc - 0.6, Hc - 0.505, 0.06 * k, 0.125 * k, pat); }
+      if (c > 0.3) for (let i = 0; i < nM; i++){ const x = X0 + (i + 0.5) * (X1 - X0) / nM, z1 = c - 0.1; if (lite){ M.block(x - 0.055, x + 0.055, Hc - 0.54, Hc - 0.424, 0.1, z1, pat); continue; }
+        const pf = [[z1, Hc - 0.424], [z1, Hc - 0.47], [z1 - 0.02, Hc - 0.5], [z1 - 0.07, Hc - 0.5], [0.2, Hc - 0.56], [0.13, Hc - 0.61], [0.1, Hc - 0.61]]; for (let j = 0; j < pf.length - 1; j++){ const [a0, b0] = pf[j], [a1, b1] = pf[j + 1], nn = nrm([0, (a1 - a0), -(b1 - b0)]); M.quad(...[[x - 0.05, b0, a0], [x + 0.05, b0, a0], [x + 0.05, b1, a1], [x - 0.05, b1, a1]].map(q => M.v(q, nn, pat, 0.1))); }
+        for (const s of [-1, 1]){ const id = pf.map(([a, b]) => M.v([x + s * 0.05, b, a], [s, 0, 0], pat, 0.1)); id.push(M.v([x + s * 0.05, Hc - 0.424, 0.1], [s, 0, 0], pat, 0.2)); for (let j = 1; j < id.length - 1; j++) M.tri(id[0], id[j], id[j + 1]); } } };
+    if (!gable && !tower && !back) crown([[0, 0], [3.6, 0]], cd, true);
+    if (bay){ // the bay window's own: windows in its slanting sides, a corbelled foot, a moulding at each floor, its cornice
+      const sl = Math.hypot(0.5, E0), sides = [{ o: [-1.5, 0, 0], x: [0.5 / sl, 0, E0 / sl], z: [-E0 / sl, 0, 0.5 / sl], u: x => 0.53 + x * 0.77 / sl, c: 1.0 }, { o: [1.0, 0, E0], x: [0.5 / sl, 0, -E0 / sl], z: [E0 / sl, 0, 0.5 / sl], u: x => 2.3 + x * 0.77 / sl, c: 2.6 }];
+      for (const S of sides){ M.frame({ o: S.o, x: [S.x[0] * sl / 0.77, 0, S.x[2] * sl / 0.77], z: S.z });
+        const x0 = S.u(0), mv = p => p.map(([x, y]) => [x - x0, y]), HS = SIDE.filter(h => Math.abs(h.b.cx - S.c) < 0.12);
+        const U = q => uvAt(q[0] + x0, q[1]); M.cap([[0, D.g], [0.77, D.g], [0.77, Hc], [0, Hc]], HS.map(h => mv(h.p)), 0, q => uvAt(0.68, q[1]));
+        for (const h of HS){ const p = mv(area(h.p) < 0 ? h.p.slice().reverse() : h.p), n = p.length; for (let i = 0; i < n; i++){ const a = p[i], b = p[(i + 1) % n], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nn = [-(b[1] - a[1]) / l, (b[0] - a[0]) / l, 0]; M.quad(M.v([a[0], a[1], 0], nn, wallP, 0.1), M.v([b[0], b[1], 0], nn, wallP, 0.1), M.v([b[0], b[1], -0.16], nn, wallP, 0.42), M.v([a[0], a[1], -0.16], nn, wallP, 0.42)); }
+          M.cap(p, [], -0.16, U, q => [0, lite ? 0.5 : 1, (q[0] + x0 - h.b.x0) / h.b.w, (q[1] - h.b.y0) / h.b.h]);
+          if (!lite) for (const q of h.items) if (q.s && q.k === 'frame') for (const [j, sp] of q.p.entries()) M.line(mv(sp), q.c[j], q.s * 0.62, -0.164, 0.042, { sq: true, uv: barUV(q) });
+          M.mould([[h.b.x0 - x0 - 0.07, 0], [h.b.x1 - x0 + 0.07, 0]], [[0, h.b.y0 - 0.08], [0.06, h.b.y0 - 0.06], [0.08, h.b.y0 + 0.02], [0, h.b.y0 + 0.035]], () => pat, true); } }
+      M.frame({ o: [0, 0, 0], x: [1, 0, 0], z: [0, 0, 1] }); const plan = [[-1.5, 0], [-1, E0], [1, E0], [1.5, 0]];
+      { const rows = []; for (let j = 0; j <= (lite ? 3 : 6); j++){ const a = j / (lite ? 3 : 6) * Math.PI / 2; rows.push(plan.map(([x, z]) => [x * (1 - 0.18 * Math.sin(a)), D.g - 0.55 * Math.sin(a), z * Math.cos(a) + 0.01])); } for (let i = 0; i < 3; i++) M.sheet(rows.map(r => [r[i], r[i + 1]]), wallP, () => [[-0.6, -0.6, 0.3], [0, -1, 0.5], [0.6, -0.6, 0.3]][i], (q, k, j) => 0.12 + 0.04 * j); }
+      M.mould(plan, [[0, D.g - 0.05], [0.07, D.g - 0.03], [0.09, D.g + 0.05], [0.05, D.g + 0.09], [0.05, D.g + 0.16], [0, D.g + 0.2]], () => pat, false);
+      if (D.st !== 'eclectic' && D.st !== 'perpendicular') for (let k = 1; k < D.n; k++){ const y = D.g + k * D.f; M.mould(plan, [[0, y - 0.03], [0.045, y], [0.05, y + 0.05], [0, y + 0.08]], () => pat, false); }
+      crown(plan, 0.24, false); }
+    if (!gable && !tower && !back && rec.type === 'E' ){ M.frame(WALL); const st = holes.find(h => h.door); if (st){ const y1 = st.b.y0 + 0.03, x0 = st.b.x0 - 0.12, x1 = st.b.x1 + 0.12, n = Math.max(1, Math.round((y1 - 0.14) / 0.17)); for (let k = 0; k < n; k++) M.block(x0 - (n - 1 - k) * 0.1, x1 + (n - 1 - k) * 0.1, 0, 0.14 + (y1 - 0.14) * (k + 1) / n, 0, 0.1 + (n - k) * 0.24, uvAt(0.4, 0.3)); } }   // the steps up to the door
+    return M.B; };
+
+  // ---- the other things: the cornice turned round a corner, a downpipe
+  const pipe = () => { const M = maker(() => [0.5, 0.5], false), rows = [[0.05, 0], [0.05, 1]], ring = (r, y) => Array.from({ length: 9 }, (_, i) => [Math.cos(i / 8 * TAU_) * r, y, 0.09 + Math.sin(i / 8 * TAU_) * r]); M.frame({ o: [0, 0, 0], x: [1, 0, 0], z: [0, 0, 1] });
+    M.sheet(rows.map(([r, y]) => ring(r, y)), [0, 0], q => [q[0], 0, q[2] - 0.09]); for (let k = 1; k < 9; k++) M.sheet([ring(0.05, k / 9 - 0.002), ring(0.068, k / 9), ring(0.068, k / 9 + 0.003), ring(0.05, k / 9 + 0.005)], [0, 0], q => [q[0], 0, q[2] - 0.09]);
+    M.sheet([ring(0.05, 0.965), ring(0.13, 0.98), ring(0.13, 1)], [0, 0], q => [q[0], 0, q[2] - 0.09]); return M.B; };
+  const turn = (rec) => { const D = rec.D, Hc = D.Hc, c = D.cd, k = Math.min(1, c / 0.42), pat = rec.uv(0.5, 28.2), M = maker(() => pat, true); M.frame({ o: [0, 0, 0], x: [1, 0, 0], z: [0, 0, 1] });   // (the front's line to the corner along x, then back along z)
+    const pf = [[0, Hc - 0.76], [0.035 * k, Hc - 0.74], [0.035 * k, Hc - 0.67], [0.08 * k, Hc - 0.61], [0.08 * k, Hc - 0.5], [0.12 * k, Hc - 0.46], [0.13 * k, Hc - 0.424], [c - 0.06, Hc - 0.424], [c - 0.06, Hc - 0.27], [c - 0.045, Hc - 0.25], [c - 0.04, Hc - 0.17], [c - 0.012, Hc - 0.07], [c + 0.004, Hc - 0.02], [c + 0.004, Hc + 0.064], [0, Hc + 0.064]];
+    for (let j = 0; j < pf.length - 1; j++){ const [d0, y0] = pf[j], [d1, y1] = pf[j + 1], l = Math.hypot(d1 - d0, y1 - y0) || 1, nd = (y1 - y0) / l, ny = -(d1 - d0) / l, sh = ny < -0.6 ? 0.3 : 0;
+      M.quad(M.v([0, y0, d0], [0, ny, nd], pat, sh), M.v([d0, y0, d0], [0, ny, nd], pat, sh), M.v([d1, y1, d1], [0, ny, nd], pat, sh), M.v([0, y1, d1], [0, ny, nd], pat, sh));
+      M.quad(M.v([d0, y0, d0], [nd, ny, 0], pat, sh), M.v([d0, y0, 0], [nd, ny, 0], pat, sh), M.v([d1, y1, 0], [nd, ny, 0], pat, sh), M.v([d1, y1, d1], [nd, ny, 0], pat, sh)); }
+    return M.B; };
+  // ---- the balconies. A key: what of it (bal: the stone; rail: the iron; box: what is painted, and the flowers' boxes; flor: the flowers), its
+  // type, and which of its varieties. Measured from the wall, at its floor's height: x across, y up, z out
+  const BAL = { iron: { hw: 1.15, e: 0.75, t: 0.18, con: [0.62, 0.6, 0.17] }, solid: { hw: 1.15, e: 0.75, t: 0.2, con: [1.15, 0.64, 0.24] }, grand: { hw: 1.15, e: 0.9, t: 0.26, con: [1.6, 0.72, 0.3] },
+    baluster: { hw: 1.15, e: 0.75, t: 0.2, con: [0.8, 0.6, 0.2] }, bow: { hw: 1.15, e: 0.8, t: 0.2, con: [0.6, 0.55, 0.17] }, round: { hw: 0.95, e: 0.85, t: 0.17 } };
+  const balc = (what, type, v) => { const { hw, e, t, con } = BAL[type], curved = type === 'bow' || type === 'round', iron = curved || type === 'iron', pr = AN.PRT.plain, r = mkRng(9100 + v * 17 + type.length);
+    const uvAt = (x, y) => [pr[0] + (pr[2] - pr[0]) * clamp(x / 2.8 + 0.5), pr[1] + (pr[3] - pr[1]) * clamp((y + 2) / 3.2)], M = maker(uvAt, false), HOME = { o: [0, 0, 0], x: [1, 0, 0], z: [0, 0, 1] }; M.frame(HOME);
+    const S3 = (a, b, k) => a + (b - a) * k, soft = k => smooth(clamp(k));
+    // its edge in plan, from the wall round to the wall, let out by d
+    const rim = (d = 0, n = 36) => { if (!curved) return [[-hw - d, 0], [-hw - d, e + d], [hw + d, e + d], [hw + d, 0]];
+      return Array.from({ length: n + 1 }, (_, i) => { const a = Math.PI - i / n * Math.PI, c = Math.cos(a), s = Math.max(0, Math.sin(a)); return type === 'round' ? [c * (hw + d), s * (e + d)] : i === 0 || i === n ? [Math.sign(c) * (hw + d), 0] : [(hw + d) * Math.sign(c) * Math.sqrt(Math.abs(c)), (e + d) * (0.45 + 0.55 * Math.sqrt(s))]; }); };
+    // a moulding ([out, up], from its foot round to its top) carried round it
+    const round_ = (prof, d = 0) => { if (!curved){ M.mould(rim(d), prof, q => uvAt(q[0], q[1])); return; }
+      for (let j = 0; j < prof.length - 1; j++){ const [d0, y0] = prof[j], [d1, y1] = prof[j + 1], ny = -(d1 - d0), nd = y1 - y0, A = rim(d + d0), Bq = rim(d + d1), sh = ny / Math.hypot(ny, nd) < -0.6 ? 0.3 : 0;
+        M.sheet([A.map(([x, z]) => [x, y0, z]), Bq.map(([x, z]) => [x, y1, z])], q => uvAt(q[0], q[1]), q => [q[0] / hw * nd, ny * 1.5, q[2] / e * nd], () => sh); } };
+    const plate = (P, y, up, sh) => { const id = P.map(([x, z]) => M.v([x, y, z], [0, up, 0], uvAt(x, z - 1), sh)); for (const q of THREE.ShapeUtils.triangulateShape(P.map(q => new THREE.Vector2(...q)), [])) M.tri(id[q[0]], id[q[1]], id[q[2]]); };
+    // turned: rings of [radius, height] round an upright; fl: so many flutes in it
+    const turned = (x, z, prof, n = 10, fl = 0, uv) => { M.sheet(prof.map(([q, y]) => Array.from({ length: n + 1 }, (_, i) => { const a = i / n * TAU_, k = q * (fl ? 1 - 0.13 * Math.abs(Math.cos(a * fl / 2)) : 1); return [x + Math.cos(a) * k, y, z + Math.sin(a) * k]; })), uv || (q => uvAt(q[0], q[1])), q => [q[0] - x, 0, q[2] - z], (q, i, j) => clamp((0.05 - prof[j][0]) * 6) * 0.5); };
+    // a bar of iron, round, along a line of points
+    const bar = (P, rad, n = 4, gilt = 0) => { const R = P.map((p, i) => { const d = nrm(sub(P[Math.min(P.length - 1, i + 1)], P[Math.max(0, i - 1)])), u = nrm(cross(d, Math.abs(d[1]) > 0.8 ? [0, 0, 1] : [0, 1, 0])), w = cross(d, u); return Array.from({ length: n + 1 }, (_, k) => { const a = (k + 0.5) / n * TAU_, c = Math.cos(a) * rad, s = Math.sin(a) * rad; return [0, 1, 2].map(j => p[j] + u[j] * c + w[j] * s); }); });
+      const o = M.B.k.length; M.sheet(R, [0.5, 0.5], (q, i, j) => sub(q, P[j])); if (gilt) for (let i = o + 1; i < M.B.k.length; i += 4) M.B.k[i] = gilt; };
+    const gild = (k, f) => { const o = M.B.k.length; f(); for (let i = o + 1; i < M.B.k.length; i += 4) M.B.k[i] = k; };
+    // the runs of railing or balustrade round it: at(u, y, d): u of the way along, y up, d out
+    const runs = (ins, bulge = () => 0) => { if (curved){ const N = 72, R0 = rim(0, N), len = [0]; for (let i = 1; i <= N; i++) len.push(len[i - 1] + Math.hypot(R0[i][0] - R0[i - 1][0], R0[i][1] - R0[i - 1][1])); const L = len[N];
+        const at = (u, y, d = 0) => { const s = clamp(u) * L; let i = 0; while (i < N - 1 && len[i + 1] < s) i++; const k = (s - len[i]) / (len[i + 1] - len[i] || 1), b = bulge(y) * soft(Math.min(u, 1 - u) * 9) + d - ins, a = R0[i], c = R0[i + 1], tx = c[0] - a[0], tz = c[1] - a[1], l = Math.hypot(tx, tz) || 1; return [S3(a[0], c[0], k) - tz / l * b, y, S3(a[1], c[1], k) + tx / l * b]; };
+        return [{ L, at, front: true, corner: false }]; }
+      const leg = (i, L, front) => ({ L, front, at: (u, y, d = 0) => { const P = rim(bulge(y) + d - ins), a = P[i], b = P[i + 1]; return [S3(a[0], b[0], u), y, S3(a[1], b[1], u)]; } }); return [leg(0, e - ins, false), leg(1, 2 * (hw - ins), true), leg(2, e - ins, false)]; };
+
+    if (what === 'bal'){
+      // the slab: a drip, a hollow, a round and a fillet round its edge; teeth under the lip
+      round_([[-0.03, -t + 0.03], [-0.03, -t], [0, -t], [0, -t * 0.82], [0.012, -t * 0.78], [0.016, -t * 0.5], [0.03, -t * 0.42], [0.05, -t * 0.37], [0.062, -t * 0.26], [0.062, -t * 0.2], [0.075, -t * 0.16], [0.075, 0.004], [0.066, 0.016], [0.03, 0.018]]); plate(rim(0.032), 0.018, 1, 0.05);
+      if (!iron || type === 'bow') for (const R of runs(0)){ const n = Math.round(R.L / 0.085); for (let i = 0; i < n; i++){ const u = (i + 0.5) / n, a = R.at(u - 0.02 / R.L, 0), b = R.at(u + 0.02 / R.L, 0), x = nrm([b[0] - a[0], 0, b[2] - a[2]]); M.frame({ o: [(a[0] + b[0]) / 2, 0, (a[2] + b[2]) / 2], x, z: [-x[2], 0, x[0]] }); M.block(-0.022, 0.022, -t * 0.72, -t * 0.42, 0, 0.034, null, 0.05); } } M.frame(HOME);
+      // what is under it
+      if (type === 'round'){ const rows = [], n = 80, zc = e * 0.3; for (let j = 0; j <= 12; j++){ const s = j / 12, h = 0.09 + 0.91 * Math.pow(Math.max(0, Math.cos(s * Math.PI / 2)), 0.85) * (1 - 0.3 * s); rows.push(rim(-0.015, n).map(([x, z], i) => { const k = h * (1 - 0.06 * Math.abs(Math.cos(i / n * Math.PI * 9)) * soft(s * 6)); return [x * k, -t + 0.025 - 0.805 * s, Math.max(0, zc + (z - zc) * k)]; })); }
+        M.sheet(rows, q => uvAt(q[0], q[1]), q => [q[0], -0.4, q[2] + 0.1], (q, i, j) => 0.12 + 0.3 * Math.abs(Math.cos(i / n * Math.PI * 9)) ** 6); const y = -t - 0.78;
+        turned(0, zc * 0.93, [[0.1, y + 0.05], [0.135, y + 0.02], [0.135, y - 0.02], [0.08, y - 0.05], [0.07, y - 0.08], [0.11, y - 0.14], [0.1, y - 0.21], [0.05, y - 0.29], [0.006, y - 0.34]], 14); }
+      else if (type === 'solid' || type === 'grand'){ const cv = type === 'grand' ? 0.6 : 0.45, rows = [], nx = 84; for (let j = 0; j <= 9; j++){ const a = j / 9 * Math.PI / 2, row = []; for (let i = 0; i <= nx; i++){ const u = i / nx, W = hw - 0.03, p = u * (2 * e + 2 * W), x = p < e ? -W : p > e + 2 * W ? W : p - e - W, z = p < e ? p : p > e + 2 * W ? 2 * e + 2 * W - p : e, rib = 0.028 * Math.abs(Math.sin(u * Math.PI * 14)) * Math.sin(2 * a); row.push([x * (1 - 0.05 * Math.sin(a)), -t - cv * (1 - Math.cos(a)) - rib, Math.max(0, (z - 0.03) * (1 - Math.sin(a)))]); } rows.push(row); }   // (a cove fluted like a shell, hollow, so the consoles' heads stand clear of it)
+        M.sheet(rows, q => uvAt(q[0], q[1]), q => [q[0] * 0.2, -1, 0.5], (q, i, j) => 0.18 + 0.22 * (1 - Math.abs(Math.sin(i / nx * Math.PI * 14))) ** 2); M.block(-hw * 0.95, hw * 0.95, -t - cv - 0.05, -t - cv + 0.02, 0, 0.05); }
+      else { plate(rim(-0.02), -t + 0.025, -1, 0.42); const w = 0.13; if (!curved) for (const [a, b, c, d] of [[-hw, hw, e - w, e], [-hw, hw, 0, w], [-hw, -hw + w, w, e - w], [hw - w, hw, w, e - w], [-0.07, 0.07, w, e - w]]) M.block(a, b, -t, -t + 0.03, c, d); }
+      // its consoles: a great scroll over a small one, an acanthus leaf down the front
+      if (con){ const [h, ez, cw] = con, R = Math.min(0.17, h * 0.17), q = R * 0.62, y0 = -t - 0.05, C1 = [ez - R, y0 - R], C2 = [q + 0.03, y0 - h + q], F = [], n = 9; for (let i = 0; i <= n; i++){ const a = Math.PI / 2 - i / n * Math.PI * 1.12; F.push([C1[0] + Math.cos(a) * R, C1[1] + Math.sin(a) * R]); }
+        const a = F[n], b = [C2[0] + q * 0.95, C2[1] + q * 0.3], m = [a[0] - (a[0] - b[0]) * 0.55, a[1] - (a[1] - b[1]) * 0.1], m2 = [b[0] - 0.02, b[1] + (a[1] - b[1]) * 0.45]; for (let i = 1; i <= 9; i++){ const k = i / 9, u = 1 - k; F.push([0, 1].map(j => u * u * u * a[j] + 3 * u * u * k * m[j] + 3 * u * k * k * m2[j] + k * k * k * b[j])); }
+        for (let i = 1; i <= 5; i++){ const g = 0.3 - i / 5 * 1.9; F.push([C2[0] + Math.cos(g) * q, C2[1] + Math.sin(g) * q]); } const side = [[0, y0], ...F, [0, C2[1] - q]];
+        for (const sg of [-1, 1]){ const X = sg * (hw - 0.34 + (type === 'iron' ? 0.24 : 0)); 
+          for (const sd of [-1, 1]){ M.frame({ o: [X, 0, 0], x: [0, 0, 1], z: [sd, 0, 0] }); M.slab(side, [], 0, cw / 2, 0.012);
+            const curl = (c, R_, tn, dir) => Array.from({ length: 22 }, (_, i) => { const k = i / 21, g = Math.PI / 2 - dir * k * TAU_ * tn, w = R_ * (0.86 - 0.72 * k); return [c[0] + Math.cos(g) * w, c[1] + Math.sin(g) * w]; }); M.line(curl(C1, R, 1.6, 1), false, 0.014, cw / 2 - 0.004, 0.02); M.dome(C1[0], C1[1], R * 0.2, R * 0.2, cw / 2, 0.026); M.line(curl(C2, q, 1.2, 1), false, 0.011, cw / 2 - 0.004, 0.017); }
+          M.frame(HOME); M.block(X - cw / 2 - 0.03, X + cw / 2 + 0.03, y0, -t + 0.012, 0, Math.min(e - 0.02, ez + 0.03));
+          const L0 = F.slice(3, -3), nl = L0.length - 1, leaf = L0.map((p, j) => { const g = L0[Math.min(nl, j + 1)], c = L0[Math.max(0, j - 1)], d = nrm([-(g[1] - c[1]), g[0] - c[0], 0]), k = j / nl, w = cw * 0.46 * Math.pow(Math.sin(Math.PI * (0.16 + 0.8 * k)), 0.6) * (1 - 0.16 * (j % 2)), end = 0.05 * Math.pow(k, 5); return Array.from({ length: 9 }, (_, i) => { const s = i / 4 - 1, o = 0.006 + 0.026 * (1 - s * s) + 0.016 * Math.cos(s * Math.PI * 3) * (1 - s * s * 0.5) + end; return [X + s * w, p[1] + d[1] * o, p[0] + d[0] * o]; }); });
+          M.sheet(leaf, z => uvAt(z[0], z[1]), () => [0, -0.2, 1], (z, i) => i === 0 || i === 8 ? 0.35 : 0.2 * (0.5 - 0.5 * Math.cos((i / 4 - 1) * Math.PI * 3)));
+          if (type === 'grand') SCULPT.face(M, uvAt(0.3, 0.2), ez - 0.012, X, y0 - R * 1.05, 0.62); } }
+      // the balustrade
+      if (!iron){ const hP = 0.98, B0 = 0.16, B1 = 0.82, th = 0.075, R = runs(0.085);
+        const rail = (y0, y1, w, lip) => M.mould(rim(-0.085), [[-w + 0.01, y0], [w - 0.012, y0], [w, y0 + 0.015], [w, y1 - 0.045], [w + lip, y1 - 0.03], [w + lip, y1 - 0.01], [w + lip - 0.015, y1], [-w - lip + 0.015, y1], [-w - lip, y1 - 0.01], [-w - lip, y1 - 0.03], [-w, y1 - 0.045], [-w, y0 + 0.015], [-w + 0.01, y0]], q => uvAt(q[0], q[1]));
+        rail(0.016, B0, th, 0); rail(B1, hP, th - 0.005, 0.03);
+        const pier = (x, z, w, face) => { M.frame({ o: [x, 0, z], x: face === 0 ? [1, 0, 0] : [0, 0, -face], z: face === 0 ? [0, 0, 1] : [face, 0, 0] }); M.block(-w, w, B0 - 0.14, B1 + 0.02, -0.095, 0.095); M.block(-w - 0.02, w + 0.02, 0.018, 0.14, -0.11, 0.115); M.block(-w - 0.025, w + 0.025, hP - 0.07, hP + 0.03, -0.12, 0.125); M.block(-w + 0.01, w - 0.01, hP + 0.03, hP + 0.05, -0.1, 0.1); };
+        const deco = (w) => { const y = (B0 + B1) / 2, k = 0.03; M.line([[-w + k, B0 + k], [w - k, B0 + k], [w - k, B1 - k], [-w + k, B1 - k]], true, 0.009, 0.095, 0.014); M.dome(0, y, 0.035, 0.035, 0.095, 0.03); for (const s of [-1, 1]) M.dome(0, y + s * 0.13, 0.018, 0.075, 0.095, 0.022); };
+        const zf = e - 0.085, xf = hw - 0.085, corner = 0.1; for (const s of [-1, 1]){ pier(s * xf, zf, corner, 0); deco(corner); pier(s * xf, zf, corner, s); deco(corner); pier(s * xf, 0.06, 0.06, s); }
+        const cw = type === 'solid' ? 0.17 : type === 'baluster' ? 0.27 : 0.42; pier(0, zf, cw, 0); if (type === 'solid') (v ? deco(cw) : SCULPT.wreath(M, uvAt(0.3, 0.2), 0.09, 0, 0.52, 0.1));
+        else if (type === 'baluster'){ if (v % 2) SCULPT.lion(M, uvAt(0.3, 0.2), 0.085, 0, 0.52, 0.9); else SCULPT.wreath(M, uvAt(0.3, 0.2), 0.09, 0, 0.51, 0.17); }
+        else { SCULPT.face(M, uvAt(0.3, 0.2), 0.085, 0, 0.54, 0.95); M.line([[-cw + 0.03, B0 + 0.03], [cw - 0.03, B0 + 0.03], [cw - 0.03, B1 - 0.03], [-cw + 0.03, B1 - 0.03]], true, 0.01, 0.095, 0.016); }
+        M.frame(HOME);
+        if (type === 'grand'){ for (const s of [-1, 1]){ M.block(Math.min(s * cw, s * (xf - corner)), Math.max(s * cw, s * (xf - corner)), B0 - 0.02, B1 + 0.02, zf - 0.05, zf + 0.045); const a = s * (cw + 0.05), b = s * (xf - corner - 0.05); SCULPT.garland(M, uvAt(0.3, 0.2), zf + 0.045, Math.min(a, b) + 0.03, Math.max(a, b) - 0.03, 0.74, 0.1); M.block(s > 0 ? xf - 0.05 : -xf - 0.05, s > 0 ? xf + 0.05 : -xf + 0.05, B0 - 0.02, B1 + 0.02, 0.05, zf - 0.05); } }
+        else { const fat = type === 'baluster', H = B1 - B0, P = (fat ? [[0.072, 0], [0.072, 0.07], [0.05, 0.1], [0.06, 0.14], [0.08, 0.24], [0.083, 0.34], [0.07, 0.48], [0.046, 0.68], [0.04, 0.8], [0.058, 0.84], [0.058, 0.88], [0.045, 0.9], [0.066, 0.94], [0.066, 1]] : [[0.05, 0], [0.05, 0.07], [0.034, 0.1], [0.03, 0.13], [0.046, 0.2], [0.056, 0.3], [0.05, 0.42], [0.03, 0.6], [0.024, 0.74], [0.036, 0.78], [0.036, 0.82], [0.026, 0.85], [0.045, 0.92], [0.045, 1]]).map(([a, b]) => [a, B0 + b * H]);
+          const row = (x0, z0, x1, z1) => { const L = Math.hypot(x1 - x0, z1 - z0), n = Math.max(1, Math.round(L / (fat ? 0.175 : 0.128))); for (let i = 0; i < n; i++){ const k = (i + 0.5) / n; turned(S3(x0, x1, k), S3(z0, z1, k), P, fat ? 16 : 9, fat ? 8 : 0); } };
+          for (const s of [-1, 1]){ row(s * cw, zf, s * (xf - corner), zf); row(s * xf, 0.12, s * xf, zf - corner); } } }
+    } else if (what === 'rail'){
+      const H = 0.97, pot = type !== 'iron' || v === 1, belly = y => pot ? 0.13 * Math.pow(Math.sin(Math.PI * Math.pow(clamp((y - 0.1) / 0.74), 0.72)), 1.2) : 0, R = runs(0.07, belly);
+      const bez = (a, b, c, d, k) => Array.from({ length: k + 1 }, (_, i) => { const q = i / k, u = 1 - q; return [0, 1].map(j => u * u * u * a[j] + 3 * u * u * q * b[j] + 3 * u * q * q * c[j] + q * q * q * d[j]); });
+      const knob = (p, r_, sy = 1) => turned(p[0], p[2], [[0.003, -1], [0.7, -0.7], [1, 0], [0.7, 0.7], [0.003, 1]].map(([a, b]) => [a * r_, p[1] + b * r_ * sy]), 7, 0, [0.5, 0.5]);
+      // the rails: a broad one to lean on, a lesser under it, two at the foot
+      const flatRail = (y, w, h) => { const o = [[-w, y - h], [w, y - h], [w, y + h * 0.4], [w * 0.6, y + h], [-w * 0.6, y + h], [-w, y + h * 0.4], [-w, y - h]]; round_(o, -0.07); }; flatRail(H, 0.03, 0.016); flatRail(0.87, 0.009, 0.007); flatRail(0.13, 0.009, 0.007); flatRail(0.055, 0.013, 0.011);
+      for (const run of R){ const { L, at, front } = run, up = (u, y0, y1, r_, k = pot ? 8 : 1, n = 4) => bar(Array.from({ length: k + 1 }, (_, i) => at(u, S3(y0, y1, i / k))), r_, n);
+        const cells = v === 2 ? Math.max(1, Math.round(L / 0.42)) : type === 'round' ? 7 : curved ? 9 : front ? 5 : 2, m = 1 / cells, W = L / cells, wire = (c, P, r_, s = 1, d = 0, g = 0) => bar(P.map(([x, y]) => at(c + s * x * m, y, d)), r_, 4, g);
+        for (let i = 0; i <= cells; i++) if (i && i < cells || curved || front) up(clamp(i * m, 0.002, 0.998), 0.03, H, i % cells || curved ? 0.0085 : 0.015);
+        for (let i = 0; i < cells; i++){ const c = (i + 0.5) * m;
+          if (v === 2){ // the straight sort: threes of bars, squares hung in them, a drop from the middle one
+            for (const x of [-0.17, 0, 0.17]) up(c + x * m, 0.13, 0.87, 0.006); for (const [y, s] of [[0.72, 0.17], [0.6, 0.085]]) wire(c, [[-s, y - s * W], [s, y - s * W], [s, y + s * W], [-s, y + s * W], [-s, y - s * W]], 0.007);
+            gild(0.8, () => { for (const x of [-0.17, 0, 0.17]) knob(at(c + x * m, 0.44 - (x ? 0 : 0.08)), 0.017, 2.4); }); for (const s of [-1, 1]){ wire(c, bez([0.5, 0.13], [0.5, 0.34], [0.34, 0.36], [0.34, 0.13], 9), 0.006, s); wire(c, [[0.335, 0.6], [0.335, 0.87]], 0.006, s); wire(c, [[0.17, 0.6], [0.5, 0.6]], 0.006, s); } }
+          else if (v === 1 || curved && i % 2 === 0 && v === 0){ // the peacock's: a hoop, an eye in it, plumes up from its foot, scrolls at its shoulders
+            const ry = Math.min(0.2, W * 0.42), rx = ry / W; wire(c, Array.from({ length: 19 }, (_, k) => [Math.cos(k / 18 * TAU_) * rx, 0.6 + Math.sin(k / 18 * TAU_) * ry]), 0.0085);
+            wire(c, [[0, 0.13], [0, 0.6 - ry * 0.35]], 0.0075); for (const s of [-1, 1]){ wire(c, bez([0, 0.36], [0.05, 0.5], [rx * 0.55, 0.52], [rx * 0.62, 0.6 + ry * 0.5], 7), 0.006, s); wire(c, bez([0.02, 0.15], [0.44, 0.17], [0.5, 0.42], [0.24, 0.38], 9), 0.0085, s); wire(c, bez([0.24, 0.38], [0.12, 0.35], [0.14, 0.24], [0.26, 0.27], 6), 0.007, s); wire(c, bez([0.48, 0.44], [0.42, 0.56], [0.47, 0.74], [0.3, 0.87], 8), 0.007, s); }
+            gild(0.85, () => { knob(at(c, 0.6, 0.004), 0.034, 1.25); knob(at(c, 0.835, 0), 0.016); }); }
+          else { // the lily's: whiplash lines up from its foot and over, its bud between them
+            wire(c, [[0, 0.13], [0, 0.3], [0, 0.5]], 0.0075); for (const s of [-1, 1]){ wire(c, bez([0, 0.14], [0.5, 0.17], [0.46, 0.5], [0.13, 0.6], 11), 0.009, s); wire(c, bez([0.13, 0.6], [-0.04, 0.66], [0.04, 0.84], [0.22, 0.77], 8), 0.008, s); wire(c, bez([0.22, 0.77], [0.32, 0.72], [0.25, 0.64], [0.18, 0.69], 5), 0.0065, s);
+              wire(c, bez([0.47, 0.13], [0.52, 0.42], [0.22, 0.52], [0.4, 0.87], 10), 0.007, s); wire(c, bez([0.02, 0.24], [0.26, 0.25], [0.33, 0.42], [0.17, 0.42], 8), 0.007, s); wire(c, bez([0.17, 0.42], [0.08, 0.41], [0.1, 0.33], [0.17, 0.35], 5), 0.006, s); }
+            gild(0.7, () => { knob(at(c, 0.55, 0.002), 0.026, 2.1); knob(at(c, 0.835), 0.014); }); } } }
+      // a knob on each corner, or where the rail meets the wall
+      for (const [x, z] of curved ? [] : rim(-0.07).slice(1, 3)){ turned(x, z, [[0.018, H], [0.018, H + 0.02], [0.03, H + 0.035], [0.034, H + 0.055], [0.026, H + 0.08], [0.004, H + 0.095]], 9, 0, [0.5, 0.5]); }
+    } else {
+      // painted things: what they are made of goes in with each point (aKit: shade, and the colour)
+      const tint = (hex, f) => { const c = new THREE.Color(hex).getRGB({}, THREE.SRGBColorSpace), o = M.B.k.length; f(); for (let i = o; i < M.B.k.length; i += 4){ M.B.k[i + 1] = c.r; M.B.k[i + 2] = c.g; M.B.k[i + 3] = c.b; } };
+      const grand = type === 'grand', yb = grand ? 1.03 : 0.72, F = runs(grand ? 0.085 : 0.2).find(q => q.front), u0 = curved ? 0.24 : 0.13, u1 = 1 - u0, L = F.L, hB = 0.17, wB = 0.085, N = 14, at = (k, y, d) => F.at(S3(u0, u1, k), y, d);
+      if (what === 'box'){ tint(['#7a5a40', '#8c4a34', '#5c6a52'][v % 3], () => { const P = [[wB * 0.8, 0], [wB, hB], [wB + 0.012, hB], [wB + 0.012, hB + 0.015], [wB - 0.012, hB + 0.015], [wB - 0.012, hB - 0.02]]; for (const s of [-1, 1]) for (let j = 0; j < P.length - 1; j++) M.sheet([P[j], P[j + 1]].map(([d, y]) => Array.from({ length: N + 1 }, (_, i) => at(i / N, yb + y, s * d))), [0, 0], (q, i) => { const a = at(i / N, 0, 1), b = at(i / N, 0, 0), k = j < 2 ? s : j === 4 ? -s : 0; return [(a[0] - b[0]) * k, k ? 0 : 1, (a[2] - b[2]) * k]; });
+            for (const k of [0, 1]) M.sheet([[at(k, yb, -wB), at(k, yb, wB)], [at(k, yb + hB, -wB), at(k, yb + hB, wB)]], [0, 0], () => [k ? 1 : -1, 0, 0]); M.sheet([-wB, wB].map(d => Array.from({ length: N + 1 }, (_, i) => at(i / N, yb, d * 0.8))), [0, 0], () => [0, -1, 0], () => 0.3); });
+        tint('#3a2c20', () => M.sheet([-wB, wB].map(d => Array.from({ length: N + 1 }, (_, i) => at(i / N, yb + hB - 0.02, d))), [0, 0], () => [0, 1, 0]));
+        if (!grand) tint('#262524', () => { for (const k of [0.15, 0.85]){ bar([at(k, yb + 0.02, -wB - 0.01), at(k, yb - 0.012, -wB), at(k, yb - 0.012, wB + 0.01), at(k, yb + 0.1, 0.13)], 0.007); } }); }
+      else { const leaf = (p, n, s, col, sh) => tint(col, () => { const u = nrm(cross(n, Math.abs(n[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0])), w = cross(n, u), c = M.v(p, n, [0, 0], sh + 0.25), id = Array.from({ length: 6 }, (_, i) => { const a = i / 6 * TAU_ + p[0] * 40; return M.v([0, 1, 2].map(j => p[j] + (u[j] * Math.cos(a) + w[j] * Math.sin(a)) * s + n[j] * s * 0.28), n, [0, 0], sh); }); for (let i = 0; i < 6; i++) M.tri(c, id[i], id[(i + 1) % 6]); });
+        const G = ['#3f6e2e', '#548040', '#33602a', '#6a9148'], K = [['#c0262a', '#d63a3a', '#a81c22'], ['#e9a0b4', '#f3d6da', '#d86a8c'], ['#e8862a', '#f0b03a', '#cc4a22']][v % 3], y0 = yb + hB, trail = v % 3 !== 1;
+        for (let i = 0; i < 330; i++){ const k = r(), hang = trail && i % 3 === 0, d = hang ? 0.09 + r() * 0.06 : (r() - 0.5) * 0.24, hi = (0.1 + 0.07 * Math.sin(k * 23 + v)) * Math.sqrt(1 - Math.min(1, (d / 0.17) ** 2) * 0.6), y = hang ? y0 + 0.05 - r() * r() * (0.3 + 0.14 * Math.sin(k * 19)) : y0 + hi * (0.35 + 0.65 * r()), n = nrm([(r() - 0.5) * 1.1, 0.75 + r() * 0.5, (d > 0 ? 0.6 : -0.5) + (r() - 0.5)]); leaf(at(k, y, d), n, 0.026 + r() * 0.02, G[i % 4], hang ? 0.15 : clamp(0.4 - (y - y0) * 3)); }
+        for (let i = 0; i < 26; i++){ const k = (i + 0.2 + r() * 0.6) / 26, hang = trail && i % 4 === 1, d = hang ? 0.15 : (r() - 0.3) * 0.2, c = at(k, hang ? y0 - r() * 0.16 : y0 + 0.13 + 0.05 * Math.sin(k * 23 + v) + r() * 0.05, d); for (let j = 0; j < 9; j++){ const a = j * 2.4, z = 1 - j / 9 * 1.25, w = Math.sqrt(Math.max(0, 1 - z * z)), n = [Math.cos(a) * w, z, Math.sin(a) * w]; leaf([0, 1, 2].map(q => c[q] + n[q] * 0.027), n, 0.0185, K[(i + j) % 3], 0); } } } }
+    return M.B; };
+  const geo = (B) => { const g = new THREE.BufferGeometry(), n = B.p.length / 3, N = new Int8Array(n * 4), K = new Uint8Array(n * 4); for (let i = 0; i < n; i++){ const a = nrm([B.n[i * 3], B.n[i * 3 + 1], B.n[i * 3 + 2]]); for (let j = 0; j < 3; j++) N[i * 4 + j] = Math.round(a[j] * 127); for (let j = 0; j < 4; j++) K[i * 4 + j] = Math.round(clamp(B.k[i * 4 + j]) * 255); }
+    g.setAttribute('position', new THREE.Float32BufferAttribute(B.p, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 4, true)); g.setAttribute('uv', new THREE.Float32BufferAttribute(B.uv, 2)); g.setAttribute('aKit', new THREE.BufferAttribute(K, 4, true)); g.setIndex(B.i); g.computeBoundingSphere(); g.computeBoundingBox(); return g; };
+
+  // ---- those round the eye. A kind of bay is made (some milliseconds) when one first comes within reach, the nearest first, a few a frame; until
+  // then the flat one stands. A bay that comes within reach, or goes out of it (a little further off), fades over in FADE seconds
+  let R1 = PHONE ? 20 : TOUCH ? 34 : 55, R2 = PHONE ? 45 : TOUCH ? 85 : 140, AHEAD = 40, FADE = 0.6, kinds = new Map(), S = { mats: null, tris: 0, made: 0, ms: 0 }, last = new THREE.Vector2(1e6, 1e6); let dirty = true, wait = [], snap = true, then_ = 0, ST = null;
+  const going = new Set(), stale = new Set();   // (the bays on their way over; the kinds to be set out again)
+  const drop = function(){ this.array = null; };
+  const FAMS = { bal: 1, rail: 1, box: 1, flor: 1 };
+  const make = (key, lite, total) => { const t0 = performance.now(), [sh, c, part, a, b, d, e] = key.split(':'); let B, mat = S.mats.pipe;
+    if (sh in FAMS){ mat = S.mats[sh]; B = balc(sh, c, +part); } else if (sh === 'pipe') B = pipe(); else { const rec = AN.recs[sh][c]; mat = S.mats[sh]; B = part === 'turn' ? turn(rec) : build(rec, lite, part === 'tower' ? { part, xa: +a, xb: +b, ya: +d, yb: +e } : { part }); }
+    const g = geo(B), cap = Math.min(total, lite ? 400 : 160), m = new THREE.InstancedMesh(g, mat, cap); m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(cap * 3), 3); m.instanceColor.setUsage(THREE.DynamicDrawUsage);
+    g.setAttribute('aSeed', new THREE.InstancedBufferAttribute(new Float32Array(cap), 1)); g.attributes.aSeed.setUsage(THREE.DynamicDrawUsage); m.count = 0; m.visible = false; m.receiveShadow = true; m.castShadow = !lite; m.frustumCulled = true; m.boundingSphere = new THREE.Sphere(new V3(), 1e4); scene.add(m);
+    for (const k of ['position', 'normal', 'uv', 'aKit']) g.attributes[k].onUpload(drop); g.index.onUpload(drop); S.made++; S.ms += performance.now() - t0; m.userData.tris = B.i.length / 3;
+    const g2 = new THREE.BufferGeometry(); for (const k of ['position', 'normal', 'uv', 'aKit']) g2.setAttribute(k, g.attributes[k]); g2.setIndex(g.index); g2.boundingBox = g.boundingBox; g2.boundingSphere = g.boundingSphere;   // (those fading, few: of the same points)
+    const f = m.userData.fade = new THREE.InstancedMesh(g2, S.fades.get(mat), cap); f.instanceMatrix.setUsage(THREE.DynamicDrawUsage); f.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(cap * 3), 3); f.instanceColor.setUsage(THREE.DynamicDrawUsage);
+    for (const k of ['aSeed', 'aBayN']) g2.setAttribute(k, new THREE.InstancedBufferAttribute(new Float32Array(cap), 1).setUsage(THREE.DynamicDrawUsage)); f.count = 0; f.visible = false; f.receiveShadow = true; f.castShadow = !lite; f.boundingSphere = new THREE.Sphere(new V3(), 1e4); scene.add(f);
+    return m; };
+  const q4 = new THREE.Quaternion(), up = new V3(0, 1, 0), mx = new THREE.Matrix4(), ps = new V3(), sc = new V3(), bs = new THREE.Sphere();
+  // mats: what each kind is made of; fades: the same, for those fading
+  function start(mats, fades){ S.mats = mats; S.fades = new Map(Object.keys(mats).map(k => [mats[k], fades[k]])); const h = Math.ceil(BAYS.length / 128) || 1;
+    ST = BAYEYE.st.value = new THREE.DataTexture(new Uint8Array(128 * h * 4), 128, h); ST.needsUpdate = true;
+    BAYS.forEach((b, i) => { b.i = i; b.near = b.far = b.tn = b.tf = 0; let k = kinds.get(b.key); if (!k) kinds.set(b.key, k = { key: b.key, near: null, far: null, n: 0, on: false, small: b.small, flor: b.key.startsWith('flor'), bs: [] }); b.k = k; k.n++; k.bs.push(b); }); }
+  const tell = b => { const q = v => v <= 0 ? 0 : v >= 1 ? 255 : clamp(Math.round(v * 255), 1, 254); ST.image.data[b.i * 4] = q(b.near); ST.image.data[b.i * 4 + 1] = q(b.far); ST.needsUpdate = true; };
+  // a kind's bays set out: those that stand as they are, and those fading
+  const setOut = k => { for (const lite of [false, true]){ const m = k[lite ? 'far' : 'near']; if (!m) continue;
+      for (const fade of [false, true]){ const f = fade ? m.userData.fade : m, sa = f.geometry.attributes.aSeed, na = f.geometry.attributes.aBayN; let n = 0; bs.makeEmpty();
+        if (k.on) for (const b of k.bs){ if (lite ? b.far <= 0 || b.near >= 1 : b.near <= 0) continue; if ((lite ? b.near <= 0 && b.far >= 1 : b.near >= 1) === fade) continue; if (n >= f.instanceMatrix.count){ S.over = (S.over || 0) + 1; break; }
+          f.setMatrixAt(n, mx.compose(ps.set(b.x, b.y, b.z), q4.setFromAxisAngle(up, b.ry), sc.set(b.sx, b.sy, 1))); f.instanceColor.setXYZ(n, b.r, b.g, b.b); sa.setX(n, b.s); if (na) na.setX(n, lite ? -1 - b.i : b.i); bs.expandByPoint(ps.setY(b.y + 12)); n++; }
+        f.count = n; f.visible = n > 0; if (!n) continue; f.boundingSphere.copy(bs); f.boundingSphere.radius += 16; f.instanceMatrix.needsUpdate = f.instanceColor.needsUpdate = sa.needsUpdate = true; if (na) na.needsUpdate = true; } } };
+  let first = 4;   // (the fading ones drawn in the first frames, nothing of them showing: the driver then has their shaders whole before the first fade)
+  function lod(budget = 5){ if (first && !--first){ for (const m of BAYEYE.primed || []){ scene.remove(m); m.geometry.dispose(); } BAYEYE.primed = null; for (const m of BAYEYE.fades) m.visible = false; } const fl = BLOOMS() ? 1 : 0; if (fl !== BAYEYE.bloom.value){ BAYEYE.bloom.value = fl; dirty = true; } if (OLDTOWN || !S.mats) return; const ex = camera.position.x, ez = camera.position.z, now = performance.now(), dt = clamp((now - then_) / 1000, 0, 0.1), gone = Math.hypot(ex - last.x, ez - last.y); then_ = now;
+    if (gone > 3){ if (gone > 25) snap = true; last.set(ex, ez); dirty = true;   // (put down somewhere else: at once, no fading)
+      wait = []; for (const k of kinds.values()){ let d = 1e9; for (const b of k.bs){ const q = (b.x - ex) ** 2 + (b.z - ez) ** 2; if (q < d) d = q; } k.d = Math.sqrt(d); if (!k.near && k.d < R1 + AHEAD) wait.push([k.d, k, false]); if (!k.far && !k.small && k.d < R2 + AHEAD) wait.push([k.d + 30, k, true]); } wait.sort((a, b) => a[0] - b[0]); }
+    if (wait.length){ const t0 = performance.now(); do { const [, k, lite] = wait.shift(); k[lite ? 'far' : 'near'] = make(k.key, lite, k.n); } while (wait.length && performance.now() - t0 < budget); dirty = true; }
+    if (dirty){ dirty = false;
+      for (const k of kinds.values()){ const on = k.d < R2 + 10; if (!on && !k.on) continue; k.on = on; if (!on) stale.add(k);
+        for (const b of k.bs){ const d = Math.hypot(b.x - last.x, b.z - last.y), tn = k.near && d < (b.tn ? R1 + 4 : R1) && !(k.flor && !fl) ? 1 : 0, tf = tn || k.far && d < (b.tf ? R2 + 8 : R2) ? 1 : 0; if (tn === b.tn && tf === b.tf) continue;
+          b.tn = tn; b.tf = tf; stale.add(k); if (snap || !on){ b.near = tn; b.far = tf; going.delete(b); tell(b); } else going.add(b); } }
+      if (snap && !wait.length) snap = false; }
+    else if (!going.size) return;
+    // on their way; a bay that has just set out, or has arrived, goes from one mesh to the other
+    const step = dt / FADE; for (const b of going){ const set = b.near % 1 === 0 && b.far % 1 === 0; b.near = b.near < b.tn ? Math.min(b.tn, b.near + step) : Math.max(b.tn, b.near - step); b.far = b.far < b.tf ? Math.min(b.tf, b.far + step) : Math.max(b.tf, b.far - step); tell(b);
+      if (set || b.near === b.tn || b.far === b.tf) stale.add(b.k); if (b.near === b.tn && b.far === b.tf) going.delete(b); }
+    if (!first) for (const m of BAYEYE.fades) m.visible = going.size > 0;
+    for (const k of stale) setOut(k); stale.clear(); S.tris = 0; for (const k of kinds.values()) if (k.on) for (const m of [k.near, k.far]) if (m) S.tris += (m.count + m.userData.fade.count) * m.userData.tris; }
+  return { start, lod, S, kinds, reach(a, b){ R1 = a; R2 = b; last.set(1e6, 1e6); }, get waiting(){ return wait.length + going.size; } };
+})();
+
 var blockMats = [], roadsMat = null;   // (roadsMat: the lots' dirt roads)
 {
   const PAL = ['#e8d6a0', '#f0e6d0', '#c8d8bc', '#ecc8b8', '#cfcac2', '#dcc4a0', '#bccad8', '#e4bc90', '#f2dcc4', '#d4b8a8'].map(C);
@@ -6935,16 +7374,21 @@ var blockMats = [], roadsMat = null;   // (roadsMat: the lots' dirt roads)
   // ---- the houses put together from the picture (AN): street fronts, courtyard backs, blind walls, cornices, gables, bay windows, balconies,
   // dormers, towers with domes on the corners. Walls into one mesh with the picture, roofs and domes with the rest of the roofs, railings and
   // shop signs apart. (Every draw the town always took from the world's sequence it still takes, in the same order: nothing else moves)
-  const FA = { p: [], n: [], uv: [], c: [], s: [], i: [] }, FB = { p: [], n: [], uv: [], c: [], s: [], i: [] }, RA = { p: [], n: [], uv: [], i: [] }, SA = { p: [], n: [], uv: [], i: [] };
+  const FA = { p: [], n: [], uv: [], c: [], s: [], b: [], i: [] }, FB = { p: [], n: [], uv: [], c: [], s: [], b: [], i: [] }, RA = { p: [], n: [], uv: [], b: [], i: [] }, SA = { p: [], n: [], uv: [], i: [] };
+  let HB = null;   // the bay (its number in BAYS, and one) a flat face stands for, not drawn while the bay itself is (see KITS)
   let T = null;   // the house being built: where it stands, which way it faces, its colour, its seed (which windows are lit)
   // (seeds kept small, so a float carries their fractions exactly: the shader hashes them per face)
   const W3 = (x, y, z) => [T.cx + x * T.co + z * T.si, y, T.cz - x * T.si + z * T.co], WN = (x, y, z) => [x * T.co + z * T.si, y, -x * T.si + z * T.co];
   // a flat face, convex, its corners in order round it, turned to face n (in the house's own frame); one uv per corner
   const face = (A, pts, n, uvs, extra = 0) => { const w = pts.map(p => W3(...p)), nn = WN(...n), o = A.p.length / 3; let nx = 0, ny = 0, nz = 0;
     for (let k = 0; k < w.length; k++){ const a = w[k], b = w[(k + 1) % w.length]; nx += (a[1] - b[1]) * (a[2] + b[2]); ny += (a[2] - b[2]) * (a[0] + b[0]); nz += (a[0] - b[0]) * (a[1] + b[1]);
-      A.p.push(...a); A.n.push(...nn); A.uv.push(...uvs[k]); if (A.c){ A.c.push(T.col.r, T.col.g, T.col.b); A.s.push(T.seed + extra); } }
+      A.p.push(...a); A.n.push(...nn); A.uv.push(...uvs[k]); if (A.b && !farOut) HB ? A.b.push(HB - 1, 0, 1) : A.b.push(0, 0, 0); if (A.c){ A.c.push(T.col.r, T.col.g, T.col.b); A.s.push(T.seed + extra); } }
     const flip = nx * nn[0] + ny * nn[1] + nz * nn[2] < 0;
     for (let k = 1; k < w.length - 1; k++) flip ? A.i.push(o, o + k + 1, o + k) : A.i.push(o, o + k, o + k + 1); };
+  let farOut = false;   // (building the town further out)
+  const HOUSES = [];   // (each house's number plate and years: where, and which way they look)
+  // a bay of the house, noted for KITS: at (lx, ly, lz) in the house's frame, looking out along (nx, nz), sx of its width; and HB set to it
+  const addBay = (key, lx, ly, lz, nx, nz, sx, o = {}) => { HB = null; if (farOut) return; const p = W3(lx, ly, lz), n = WN(nx, 0, nz), c = o.col || T.col; HB = BAYS.length + 1; BAYS.push({ key, x: p[0], y: p[1], z: p[2], ax: p[0], az: p[2], ry: Math.atan2(n[0], n[2]), sx, sy: o.sy || 1, r: c.r, g: c.g, b: c.b, s: T.seed + (o.s || 0), small: !!o.small }); };
   const rect4 = (A, x0, y0, z0, x1, y1, z1, n, c, u0, u1, v0, v1, extra) => face(A, [[x0, y0, z0], [x1, y0, z1], [x1, y1, z1], [x0, y1, z0]], n, [T.uv(c, u0, v0), T.uv(c, u1, v0), T.uv(c, u1, v1), T.uv(c, u0, v1)], extra);   // (in the house's own picture)
   const flat = (A, pts, n, uv, extra) => face(A, pts, n, pts.map(() => uv), extra);
   // a little roof, a dome, a lean-to: into the roofs, coloured
@@ -6952,13 +7396,13 @@ var blockMats = [], roadsMat = null;   // (roadsMat: the lots' dirt roads)
     colorize(g, col); g.rotateY(Math.atan2(T.si, T.co)); g.translate(T.cx, 0, T.cz); roofs.push(g); };
   const tris = (pts) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pts.flat(), 3)); g.computeVertexNormals(); return g; };
   // the chimneys (see chimneyInto): into a mesh of their own
-  let farOut = false;   // (building the town further out)
   const CK = { p: [], n: [], uv: [], c: [], i: [] }, chimney = (lx, lz, y0, yT, tint, near) => chimneyInto(CK, W3, WN, lx, lz, y0, yT, tint, farOut ? 'box' : near);
   const DOMES = { helmet: [[1.05, 0], [1.05, 0.25], [1.0, 0.9], [0.72, 2.0], [0.32, 2.9], [0.07, 3.4], [0.03, 4.9], [0, 5.0]],
     onion: [[1.05, 0], [1.05, 0.3], [1.16, 1.1], [0.95, 2.0], [0.45, 2.7], [0.12, 3.1], [0.05, 4.2], [0, 4.3]],
     spire: [[1.05, 0], [1.05, 0.3], [0.95, 0.6], [0.12, 6.4], [0, 6.6]],
     cap: [[1.05, 0], [1.05, 0.2], [1.02, 0.55], [0.92, 1.0], [0.72, 1.42], [0.44, 1.72], [0.14, 1.88], [0.06, 1.92], [0.035, 2.6], [0, 2.65]],
     lantern: [[1.05, 0], [1.0, 0.6], [0.75, 1.5], [0.4, 1.9], [0.4, 2.0], [0.32, 2.0], [0.32, 2.9], [0.42, 2.9], [0.2, 3.4], [0.04, 4.1], [0, 4.15]] };
+  const IRON = C('#2b2c2d'), PIPE = C('#5d625f');
   const DOMECOL = ['#5f8c7a', '#557f70', '#4c5054', '#6e3a2c', '#5f8c7a'].map(C);
   const dome = (kind, R, segs, phi, x, y, z, col) => { const pr = DOMES[kind].map(([a, b]) => new THREE.Vector2(a * R, b * (kind === 'spire' ? 1 : Math.max(0.8, R / 1.6))));
     const g = new THREE.LatheGeometry(pr, segs, phi), P = pr.length, arc = [0], uv = g.attributes.uv.array; for (let j = 1; j < P; j++) arc.push(arc[j - 1] + pr[j].distanceTo(pr[j - 1]));
@@ -6971,19 +7415,20 @@ var blockMats = [], roadsMat = null;   // (roadsMat: the lots' dirt roads)
   // ---- the balconies, near enough to see them as things (further off, a slab and a flat railing or parapet): the bowed concrete one with its
   // pot-bellied railing; the round one, ribbed underneath down to a hanging knob; the solid stucco balustrade on two great scroll consoles; the
   // fat fluted balusters; and the grand one, its parapet painted with leaves and geraniums along its top, on tall consoles with masks
-  const BA = { p: [], n: [], uv: [], c: [], i: [] }, RB = { p: [], n: [], uv: [], i: [] }, PRT = AN.PRT, WHITE = C('#f4efe4'), CONC = C('#b8b3a8');
+  const BA = { p: [], n: [], uv: [], c: [], b: [], i: [] }, RB = { p: [], n: [], uv: [], b: [], i: [] }, PRT = AN.PRT, WHITE = C('#f4efe4'), CONC = C('#b8b3a8');
   const ruv = (rg, s, t) => [rg[0] + (rg[2] - rg[0]) * clamp(s), rg[1] + (rg[3] - rg[1]) * clamp(t)];
+  let bloom = false; const bayOf = A => { if (!farOut) HB ? A.b.push(HB - 1, 0, bloom ? 2 : 1) : A.b.push(0, 0, bloom ? -1 : 0); };   // (which bay each point stands for, as in face; 2 or −1: of the flowers, gone in winter)
   // a smooth surface from rows of points (in the house's frame), its normals from its own shape, turned to face the way `want` says
   const grid = (A, rows, uvf, col, want) => { const R = rows.length, Cn = rows[0].length, o = A.p.length / 3, NN = []; let dot = 0;
     for (let j = 0; j < R; j++) for (let k = 0; k < Cn; k++){ const a = rows[j][Math.min(Cn - 1, k + 1)], b = rows[j][Math.max(0, k - 1)], c = rows[Math.min(R - 1, j + 1)][k], d = rows[Math.max(0, j - 1)][k];
       const tu = [a[0] - b[0], a[1] - b[1], a[2] - b[2]], tv = [c[0] - d[0], c[1] - d[1], c[2] - d[2]], n = [tu[1] * tv[2] - tu[2] * tv[1], tu[2] * tv[0] - tu[0] * tv[2], tu[0] * tv[1] - tu[1] * tv[0]], l = Math.hypot(...n) || 1;
       const nn = n.map(v => v / l), w = want(k, j); dot += nn[0] * w[0] + nn[1] * w[1] + nn[2] * w[2]; NN.push(nn); }
     const fl = dot < 0 ? -1 : 1;
-    for (let j = 0; j < R; j++) for (let k = 0; k < Cn; k++){ const nn = NN[j * Cn + k]; A.p.push(...W3(...rows[j][k])); A.n.push(...WN(nn[0] * fl, nn[1] * fl, nn[2] * fl)); A.uv.push(...uvf(k, j)); if (A.c) A.c.push(col.r, col.g, col.b); }
+    for (let j = 0; j < R; j++) for (let k = 0; k < Cn; k++){ const nn = NN[j * Cn + k]; A.p.push(...W3(...rows[j][k])); A.n.push(...WN(nn[0] * fl, nn[1] * fl, nn[2] * fl)); A.uv.push(...uvf(k, j)); bayOf(A); if (A.c) A.c.push(col.r, col.g, col.b); }
     for (let j = 0; j < R - 1; j++) for (let k = 0; k < Cn - 1; k++){ const q = o + j * Cn + k; fl > 0 ? A.i.push(q, q + 1, q + Cn, q + 1, q + Cn + 1, q + Cn) : A.i.push(q, q + Cn, q + 1, q + 1, q + Cn, q + Cn + 1); } };
   // a flat polygon (any shape) in the plane of its points, facing n
   const poly3 = (pts, n, uvf, col, drop) => { const o = BA.p.length / 3, nn = WN(...n), tri = THREE.ShapeUtils.triangulateShape(pts.map(q => new THREE.Vector2(q[drop[0]], q[drop[1]])), []);
-    pts.forEach((q, k) => { BA.p.push(...W3(...q)); BA.n.push(...nn); BA.uv.push(...uvf(q, k)); BA.c.push(col.r, col.g, col.b); });
+    pts.forEach((q, k) => { BA.p.push(...W3(...q)); BA.n.push(...nn); BA.uv.push(...uvf(q, k)); bayOf(BA); BA.c.push(col.r, col.g, col.b); });
     const A = new V3(), B = new V3(), Cc = new V3(), N3 = new V3(...nn);
     for (const [a, b, c] of tri){ A.fromArray(BA.p, (o + a) * 3); B.fromArray(BA.p, (o + b) * 3).sub(A); Cc.fromArray(BA.p, (o + c) * 3).sub(A); B.cross(Cc).dot(N3) >= 0 ? BA.i.push(o + a, o + b, o + c) : BA.i.push(o + a, o + c, o + b); } };
   // its edge in plan, from the wall at its left round to the wall at its right ([x across, z out]), and the way out from each point of it
@@ -7033,10 +7478,10 @@ var blockMats = [], roadsMat = null;   // (roadsMat: the lots' dirt roads)
       if (type === 'grand'){   // geraniums in a box along the front
         const zb = zw + e - tp / 2, x0 = xc - hw + 0.35, x1 = xc + hw - 0.35, nb = 10, box = C('#7a6a58'), bump = x => 0.36 + 0.05 * Math.sin(x * 11) + 0.03 * Math.sin(x * 27 + 1);
         for (const sd of [-1, 1]){ const zz = zb + sd * 0.12, xs = Array.from({ length: nb + 1 }, (_, i) => x0 + (x1 - x0) * i / nb);
-          grid(BA, [xs.map(x => [x, yt, zz]), xs.map(x => [x, yt + 0.14, zz])], (k, j) => ruv(PRT.plain, k / nb, j), box, () => [0, 0, sd]);
-          grid(BA, [xs.map(x => [x, yt + 0.14, zz]), xs.map(x => [x, yt + bump(x), zz + sd * 0.04])], (k, j) => ruv(PRT.flow, k / nb, j), WHITE, () => [0, 0.3, sd]); }
+          grid(BA, [xs.map(x => [x, yt, zz]), xs.map(x => [x, yt + 0.14, zz])], (k, j) => ruv(PRT.plain, k / nb, j), box, () => [0, 0, sd]); bloom = true;
+          grid(BA, [xs.map(x => [x, yt + 0.14, zz]), xs.map(x => [x, yt + bump(x), zz + sd * 0.04])], (k, j) => ruv(PRT.flow, k / nb, j), WHITE, () => [0, 0.3, sd]); bloom = false; }
         const xs = Array.from({ length: nb + 1 }, (_, i) => x0 + (x1 - x0) * i / nb);
-        grid(BA, [xs.map(x => [x, yt + bump(x), zb - 0.16]), xs.map(x => [x, yt + bump(x) + 0.02, zb]), xs.map(x => [x, yt + bump(x), zb + 0.16])], (k, j) => ruv(PRT.flow, k / nb, 0.6 + j * 0.2), WHITE, () => [0, 1, 0]); } } };
+        bloom = true; grid(BA, [xs.map(x => [x, yt + bump(x), zb - 0.16]), xs.map(x => [x, yt + bump(x) + 0.02, zb]), xs.map(x => [x, yt + bump(x), zb + 0.16])], (k, j) => ruv(PRT.flow, k / nb, 0.6 + j * 0.2), WHITE, () => [0, 1, 0]); bloom = false; } } };
   // further off, the same balcony as a slab with a railing or a parapet drawn flat on it
   const farBalcony = (type, xc, yk, z, hw, e) => { const solid = type === 'solid' || type === 'grand' || type === 'baluster', stuc = T.col.clone().lerp(WHITE, 0.6), rg = solid ? (type === 'baluster' ? PRT.bal2 : type === 'grand' ? PRT.orn : PRT.bal1) : null;
     if (!solid) return false;
@@ -7061,7 +7506,7 @@ var blockMats = [], roadsMat = null;   // (roadsMat: the lots' dirt roads)
     // (a brick house one time in five or so: the yellow ones of bare brick, or, where the two red ones of bare brick used to fall, a red one of
     // brick and stone; and of the yellow, three in five of the square-windowed kinds. Drawn as ever, so every other house is what it was)
     const brick = hr() < 0.22, u_ = hr(), j7 = (off * 7 + Math.floor(u_ * 7)) % 7, q7 = u_ * 7 % 1, YD = AN.ydesigns,
-      D = !brick ? AN.designs[(off * 7 + Math.floor(u_ * AN.designs.length)) % AN.designs.length] : j7 === 4 || j7 === 6 ? AN.rdesigns[(off + Math.floor(u_ * 42)) % AN.rdesigns.length] : q7 < 0.62 ? YD[(off + Math.floor(q7 / 0.62 * YD.length)) % YD.length] : AN.bdesigns[j7], FX = brick ? FB : FA, detail = Math.hypot(cx - 5, cz + 126) < 200, H = D.Hc, bays = Math.max(1, Math.round(w / 3.6)), bw = w / bays, N0 = D.i * 4, z = d / 2, near = nearHome(cx, cz);
+      D = !brick ? AN.designs[(off * 7 + Math.floor(u_ * AN.designs.length)) % AN.designs.length] : j7 === 4 || j7 === 6 ? AN.rdesigns[(off + Math.floor(u_ * 42)) % AN.rdesigns.length] : q7 < 0.62 ? YD[(off + Math.floor(q7 / 0.62 * YD.length)) % YD.length] : AN.bdesigns[j7], FX = brick ? FB : FA, detail = Math.hypot(cx - 5, cz + 126) < 200, H = D.Hc, bays = Math.max(1, Math.round(w / 3.6)), bw = w / bays, N0 = D.i * 4, z = d / 2, sh_ = brick ? 'b' : 'a', near = nearHome(cx, cz);
     T = { cx, cz, co: Math.cos(ry), si: Math.sin(ry), col: col.clone().lerp(C('#a6a29a'), hrr(0.12, 0.4) * D.age).multiplyScalar(hrr(0.8, 0.97)), seed: Math.floor(hr() * 800) + 1, uv: brick ? AN.UVb : AN.UV };
     const wallUV = T.uv(N0, 0.5, 28.6), trimUV = T.uv(N0, 0.5, 28.2);
     const mansR = D.mans != null && mkRng(T.seed * 7919 + Math.round(cx * 13 + cz * 7))() < D.mans;   // (the red houses' mansards, and some yellow: decided first, for their gables stand out over the steep slope)
@@ -7075,41 +7520,59 @@ var blockMats = [], roadsMat = null;   // (roadsMat: the lots' dirt roads)
     else L[hr() * bays | 0] = hr() < 0.5 ? 'E' : 'A';
     const alongX = Math.abs(T.co) > 0.5, dir = alongX ? Math.sign(T.co) : Math.sign(-T.si), cornL = dir > 0 ? ends.lo : ends.hi, cornR = dir > 0 ? ends.hi : ends.lo;
     if (cornL && L[0] === 'A') L[0] = 'N'; if (cornR && L[bays - 1] === 'A') L[bays - 1] = 'N';   // (no bay window or gable in a corner bay: a tower may stand there)
-    for (const [s_, c_] of [[-1, cornL], [1, cornR]]) if (c_){ const q = W3(s_ * w / 2, 0, z); CORNER_H.set(ckey(q[0], q[2]), H); CORNER_D.set(ckey(q[0], q[2]), { D, col: T.col.clone(), rc, brick }); }   // (and what it is, for its tower: its design, its colour, its roof's)
+    for (const [s_, c_] of [[-1, cornL], [1, cornR]]) if (c_){ const q = W3(s_ * w / 2, 0, z); CORNER_H.set(ckey(q[0], q[2]), H); CORNER_D.set(ckey(q[0], q[2]), { D, col: T.col.clone(), rc, brick, ev: EV }); }   // (and what it is, for its tower: its design, its colour, its roof's)
     const sx = bw / 3.6;
+    if (!farOut){ const at = (i, x, y, zz) => W3(-w / 2 + (i + 0.5) * bw + (x - 1.8) * sx, y, zz), n = WN(0, 0, 1), h = { n, seed: T.seed, plate: null, years: [] }, iE = L.indexOf('E'), Y = D.yearAt;   // (its number, by its door, and the year on it: see SIGNS)
+      if (iE >= 0 && D.plate){ const [px_, py_] = D.plate, R = AN.recs[sh_][N0 + 2], over = R.parts.some(q => q.r > 0 && q.k !== 'orn' && q.b.x0 < px_ + 0.22 && q.b.x1 > px_ - 0.22 && q.b.y0 < py_ + 0.15 && q.b.y1 > py_ - 0.15);
+        h.plate = at(iE, px_, py_, z + (over ? 0.105 : R.rust.length ? 0.05 : 0.012)); }
+      if (Y) L.forEach((t, i) => { if (t === Y.t) h.years.push({ p: at(i, 1.8, Y.y, Y.t === 'E' ? z + Y.d : z + (mansR ? 0.31 : 0.015)), h: Y.h, tab: Y.t === 'E' }); });
+      if (Y) h.year = clamp(Y.year + (T.seed * 5 + Math.round(Math.abs(cx + cz))) % 4 - 1, 1897, 1913); h.dark = T.col.r * 0.3 + T.col.g * 0.6 + T.col.b * 0.1 < 0.3; HOUSES.push(h); }
     L.forEach((t, i) => { const c = N0 + (t === 'N' ? 0 : t === 'A' ? 1 : 2), x0 = -w / 2 + i * bw, x1 = x0 + bw, xc = x0 + bw / 2;
+      addBay(`${sh_}:${c}:body`, xc, 0, z, 0, 1, sx, { s: i * 0.011 }); const hb = HB;
       rect4(FX, x0, 0, z, x1, H, z, [0, 0, 1], c, 0, 1, 0, H, i * 0.011);                                           // the front
+      addBay(`${sh_}:${N0 + 3}:body`, xc, 0, -z, 0, -1, sx, { s: 0.5 + i * 0.011 });
       rect4(FX, x1, 0, -z, x0, H, -z, [0, 0, -1], N0 + 3, 0.03, 0.97, 0, H, 0.5 + i * 0.011);                       // the courtyard back (in from the column's edges: far off, its neighbours' pilasters would bleed in, a pale line between every bay)
+      HB = hb;
       rect4(FX, x0, H - 0.42, z + D.cd, x1, H + 0.06, z + D.cd, [0, 0, 1], c, 0, 1, H - 0.45, H, i * 0.011);         // the cornice's front
-      if (t !== 'A') return;
+      HB = null; if (t !== 'A') return;
       if (D.gable){ const G = AN.gablePts(D).map(([x, y]) => [x0 + x * sx, H + y]), zf = z + (mansR ? 0.31 : 0.015), zb = zf - 0.35;   // the gable over the eaves (out over a mansard's foot)
+        addBay(`${sh_}:${c}:gable`, xc, 0, zf, 0, 1, sx, { s: 0.3 + i * 0.011 }); HB = null;
         for (const [a, b, c2] of THREE.ShapeUtils.triangulateShape(G.map(([x, y]) => new THREE.Vector2(x, y)), [])){ const tr = [G[a], G[b], G[c2]];
           face(FX, tr.map(([x, y]) => [x, y, zf]), [0, 0, 1], tr.map(([x, y]) => T.uv(c, (x - x0) / bw, y)), 0.3 + i * 0.011);
           flat(FX, tr.map(([x, y]) => [x, y, zb]), [0, 0, -1], wallUV); }
         for (let k = 0; k < G.length - 1; k++){ const [ax, ay] = G[k], [bx, by] = G[k + 1], l = Math.hypot(bx - ax, by - ay) || 1; flat(FX, [[ax, ay, zf], [bx, by, zf], [bx, by, zb], [ax, ay, zb]], [-(by - ay) / l, (bx - ax) / l, 0], trimUV); } }
-      if (D.axis === 'erker'){ const hb = 1.5 * sx, hf = 1.0 * sx, e = 0.8, yb = D.g, yt = H + 0.06;   // the bay window, from the first floor to the eaves
+      if (D.axis === 'erker'){ const hb_ = 1.5 * sx, hf = 1.0 * sx, e = 0.8, yb = D.g, yt = H + 0.06;   // the bay window, from the first floor to the eaves
+        HB = hb;
         rect4(FX, xc - hf, yb, z + e, xc + hf, yt, z + e, [0, 0, 1], c, 0.5 - 1.0 / 3.6, 0.5 + 1.0 / 3.6, yb, H, i * 0.011 + 0.002);
-        const sl = Math.hypot(hb - hf, e);
-        rect4(FX, xc - hb, yb, z, xc - hf, yt, z + e, [-e / sl, 0, (hb - hf) / sl], c, 0.04, 0.5 - 1.0 / 3.6, yb, H, i * 0.011 + 0.004);
-        rect4(FX, xc + hf, yb, z + e, xc + hb, yt, z, [e / sl, 0, (hb - hf) / sl], c, 0.5 + 1.0 / 3.6, 0.96, yb, H, i * 0.011 + 0.006);
-        flat(FX, [[xc - hb, yb, z], [xc + hb, yb, z], [xc + hf, yb, z + e], [xc - hf, yb, z + e]], [0, -1, 0], wallUV);
+        const sl = Math.hypot(hb_ - hf, e);
+        rect4(FX, xc - hb_, yb, z, xc - hf, yt, z + e, [-e / sl, 0, (hb_ - hf) / sl], c, 0.53 / 3.6, 1.3 / 3.6, yb, H, i * 0.011 + 0.004);
+        rect4(FX, xc + hf, yb, z + e, xc + hb_, yt, z, [e / sl, 0, (hb_ - hf) / sl], c, 2.3 / 3.6, 3.07 / 3.6, yb, H, i * 0.011 + 0.006); HB = null;   // (a narrow window in each side)
+        flat(FX, [[xc - hb_, yb, z], [xc + hb_, yb, z], [xc + hf, yb, z + e], [xc - hf, yb, z + e]], [0, -1, 0], wallUV);
         const rcol0 = hpk([rc, rc, DOMECOL[hr() * DOMECOL.length | 0]]), rcol = D.red ? rc : rcol0;
         if (D.top === 'dome'){ const dk = hpk(['helmet', 'onion']); dome(D.red ? 'cap' : dk, 0.95, 8, Math.PI / 8, xc, yt, z + e * 0.45, rcol); }
-        if (D.top === 'dome' || D.top === 'flat') flat(FX, [[xc - hb, yt, z], [xc + hb, yt, z], [xc + hf, yt, z + e], [xc - hf, yt, z + e]], [0, 1, 0], trimUV);
-        if (D.top !== 'dome' && D.top !== 'flat'){ const ap = [xc, yt + 1.05, z + 0.05], FL = [xc - hf - 0.08, yt, z + e + 0.08], FR = [xc + hf + 0.08, yt, z + e + 0.08], BL = [xc - hb - 0.06, yt, z], BR = [xc + hb + 0.06, yt, z];
+        if (D.top === 'dome' || D.top === 'flat') flat(FX, [[xc - hb_, yt, z], [xc + hb_, yt, z], [xc + hf, yt, z + e], [xc - hf, yt, z + e]], [0, 1, 0], trimUV);
+        if (D.top !== 'dome' && D.top !== 'flat'){ const ap = [xc, yt + 1.05, z + 0.05], FL = [xc - hf - 0.08, yt, z + e + 0.08], FR = [xc + hf + 0.08, yt, z + e + 0.08], BL = [xc - hb_ - 0.06, yt, z], BR = [xc + hb_ + 0.06, yt, z];
           roofPiece(tris([FL, FR, ap, BL, FL, ap, FR, BR, ap]), rcol);
           roofPiece(tris([BL, FR, FL, BL, BR, FR]), rcol); } }   // (and closed underneath: seen from the street, its eaves, not the sky through them)
       else if (D.axis === 'balcony') for (const k of D.balc){ const yk = D.g + (k - 1) * D.f, hw = 1.15 * sx, e = 0.75;   // balconies: near, as things; further off (out to the town's edge), slab and railing or parapet
         { const near_ = D.bal !== 'iron' && detail, bw_ = D.bal === 'round' ? 0.95 * sx : hw, be = D.bal === 'round' ? 0.85 : D.bal === 'grand' ? 0.9 : D.bal === 'bow' ? 0.8 : e;   // icicles in winter all along a balcony's free edge, under its slab:
           const O = near_ ? bOutline(D.bal, bw_, be) : [[-hw, 0], [-hw, e], [hw, e], [hw, 0]], yb = yk - (!near_ ? 0.15 : D.bal === 'grand' ? 0.26 : D.bal === 'round' ? 0.17 : 0.2);   // (its own outline, square, bowed or round; far off, the slab's)
           for (let k = 0; k + 1 < O.length; k++){ const [ax, , az] = W3(xc + O[k][0], 0, z + O[k][1]), [bx, , bz] = W3(xc + O[k + 1][0], 0, z + O[k + 1][1]); BIC.push({ x0: ax, z0: az, x1: bx, z1: bz, y: yb }); } }
-        if (D.bal !== 'iron' && detail){ balcony(D.bal, xc, yk, z, D.bal === 'round' ? 0.95 * sx : hw, D.bal === 'round' ? 0.85 : D.bal === 'grand' ? 0.9 : D.bal === 'bow' ? 0.8 : e, k === D.balc[0]); continue; }
-        flat(FX, [[xc - hw, yk, z + e], [xc + hw, yk, z + e], [xc + hw, yk - 0.15, z + e], [xc - hw, yk - 0.15, z + e]], [0, 0, 1], trimUV);
+        { const stuc = T.col.clone().lerp(WHITE, 0.6), h = k * 7 + Math.abs(Math.round(T.cx * 3 + T.cz * 5)), v = h % 3, n = D.bal === 'iron' ? (D.i + (T.seed | 0)) % 3 : D.bal === 'bow' || D.bal === 'round' ? D.i % 3 : D.i % 2, near_ = !farOut;   // (one house's all alike, but for the flowers)
+          if (near_){ const add = (what, m, col) => addBay(`${what}:${D.bal}:${m}`, xc, yk, z, 0, 1, sx, { col, small: true });
+            if (D.bal === 'grand' || h % 5 < 2){ add('box', v, WHITE); add('flor', v, WHITE); } if (!/solid|grand|baluster/.test(D.bal)) add('rail', n, IRON); add('bal', n, D.bal === 'bow' || D.bal === 'round' ? CONC.clone().lerp(stuc, 0.5) : stuc); } }
+        if (D.bal !== 'iron' && detail){ balcony(D.bal, xc, yk, z, D.bal === 'round' ? 0.95 * sx : hw, D.bal === 'round' ? 0.85 : D.bal === 'grand' ? 0.9 : D.bal === 'bow' ? 0.8 : e, k === D.balc[0]); HB = null; continue; }
+        const hb = HB; HB = null;   // (an iron one's plain slab stays, inside the moulded one; the others' goes with the rest of them)
+        if (D.bal !== 'iron' && !farOut){ HB = hb; const col = D.bal === 'bow' || D.bal === 'round' ? CONC : T.col.clone().lerp(WHITE, 0.6), y0 = yk - 0.15, l = xc - hw, r_ = xc + hw, o = z + e, q = (a, b, c, d, n) => grid(BA, [[a, b], [d, c]], (i, j) => ruv(PRT.plain, i, j * 0.3), col, () => n);
+          q([l, y0, o], [r_, y0, o], [r_, yk, o], [l, yk, o], [0, 0, 1]); q([l, y0, z], [r_, y0, z], [r_, y0, o], [l, y0, o], [0, -1, 0]); q([l, yk, z], [r_, yk, z], [r_, yk, o], [l, yk, o], [0, 1, 0]); for (const [x, s] of [[l, -1], [r_, 1]]) q([x, y0, z], [x, y0, o], [x, yk, o], [x, yk, z], [s, 0, 0]); HB = null; }
+        else { flat(FX, [[xc - hw, yk, z + e], [xc + hw, yk, z + e], [xc + hw, yk - 0.15, z + e], [xc - hw, yk - 0.15, z + e]], [0, 0, 1], trimUV);
         flat(FX, [[xc - hw, yk - 0.15, z], [xc + hw, yk - 0.15, z], [xc + hw, yk - 0.15, z + e], [xc - hw, yk - 0.15, z + e]], [0, -1, 0], trimUV);
         flat(FX, [[xc - hw, yk, z], [xc + hw, yk, z], [xc + hw, yk, z + e], [xc - hw, yk, z + e]], [0, 1, 0], trimUV);
-        for (const s of [-1, 1]) flat(FX, [[xc + s * hw, yk - 0.15, z], [xc + s * hw, yk - 0.15, z + e], [xc + s * hw, yk, z + e], [xc + s * hw, yk, z]], [s, 0, 0], trimUV);
-        if (!farBalcony(D.bal, xc, yk, z, hw, e)){ const q = (x0_, z0_, x1_, z1_, n) => { const l = Math.hypot(x1_ - x0_, z1_ - z0_) / 1.9; face(RA, [[x0_, yk, z0_], [x1_, yk, z1_], [x1_, yk + 0.95, z1_], [x0_, yk + 0.95, z0_]], n, [[0, 0], [l, 0], [l, 1], [0, 1]]); };
-          q(xc - hw + 0.03, z + e - 0.03, xc + hw - 0.03, z + e - 0.03, [0, 0, 1]); q(xc - hw + 0.03, z, xc - hw + 0.03, z + e - 0.03, [-1, 0, 0]); q(xc + hw - 0.03, z + e - 0.03, xc + hw - 0.03, z, [1, 0, 0]); } } });
+        for (const s of [-1, 1]) flat(FX, [[xc + s * hw, yk - 0.15, z], [xc + s * hw, yk - 0.15, z + e], [xc + s * hw, yk, z + e], [xc + s * hw, yk, z]], [s, 0, 0], trimUV); }
+        HB = hb; if (!farBalcony(D.bal, xc, yk, z, hw, e)){ const q = (x0_, z0_, x1_, z1_, n) => { const l = Math.hypot(x1_ - x0_, z1_ - z0_) / 1.9; face(RA, [[x0_, yk, z0_], [x1_, yk, z1_], [x1_, yk + 0.95, z1_], [x0_, yk + 0.95, z0_]], n, [[0, 0], [l, 0], [l, 1], [0, 1]]); };
+          q(xc - hw + 0.03, z + e - 0.03, xc + hw - 0.03, z + e - 0.03, [0, 0, 1]); q(xc - hw + 0.03, z, xc - hw + 0.03, z + e - 0.03, [-1, 0, 0]); q(xc + hw - 0.03, z + e - 0.03, xc + hw - 0.03, z, [1, 0, 0]); } HB = null; } });
+    if (!cornL) addBay('pipe', -w / 2 + 0.02, 0.15, z + 0.05, 0, 1, 1, { sy: H - 0.85, col: T.col.clone().lerp(PIPE, 0.5).multiplyScalar(0.6), small: true });   // (the rain's way down, between this house and the next)
+    HB = null;
     // the cornice's underside and top, and its ends
     flat(FX, [[-w / 2, H - 0.42, z], [w / 2, H - 0.42, z], [w / 2, H - 0.42, z + D.cd], [-w / 2, H - 0.42, z + D.cd]], [0, -1, 0], trimUV);
     flat(FX, [[-w / 2, H + 0.06, z], [w / 2, H + 0.06, z], [w / 2, H + 0.06, z + D.cd], [-w / 2, H + 0.06, z + D.cd]], [0, 1, 0], trimUV);
@@ -7117,7 +7580,13 @@ var blockMats = [], roadsMat = null;   // (roadsMat: the lots' dirt roads)
     // the ends: on a street corner a front again, between houses the blind wall
     const nS = Math.max(2, Math.round(d / 3.6)), sw = d / nS;
     for (const [s, corner] of [[-1, cornL], [1, cornR]]) for (let j = 0; j < nS; j++){ const za = -z + j * sw, zb2 = za + sw, c = corner ? N0 : (D.fire || (brick ? AN.BFIRE : AN.FIRE))[hr() < 0.5 ? 0 : 1];
-      if (s > 0) rect4(FX, s * w / 2, 0, zb2, s * w / 2, H, za, [1, 0, 0], c, 0, 1, 0, H, 0.7 + j * 0.011); else rect4(FX, s * w / 2, 0, za, s * w / 2, H, zb2, [-1, 0, 0], c, 0, 1, 0, H, 0.8 + j * 0.011); }
+      if (corner) addBay(`${sh_}:${c}:body`, s * w / 2, 0, za + sw / 2, s, 0, sw / 3.6, { s: (s > 0 ? 0.7 : 0.8) + j * 0.011 });
+      if (s > 0) rect4(FX, s * w / 2, 0, zb2, s * w / 2, H, za, [1, 0, 0], c, 0, 1, 0, H, 0.7 + j * 0.011); else rect4(FX, s * w / 2, 0, za, s * w / 2, H, zb2, [-1, 0, 0], c, 0, 1, 0, H, 0.8 + j * 0.011);
+      if (corner){ const X = s * w / 2, Xo = X + s * D.cd, z1 = j === nS - 1 ? zb2 + D.cd : zb2, U = H + 0.06, L_ = H - 0.42;   // the cornice carried round the corner, along the side
+        s > 0 ? rect4(FX, Xo, L_, zb2, Xo, U, za, [1, 0, 0], c, 0, 1, H - 0.45, H, 0) : rect4(FX, Xo, L_, za, Xo, U, zb2, [-1, 0, 0], c, 0, 1, H - 0.45, H, 0); HB = null;
+        flat(FX, [[X, L_, za], [X, L_, z1], [Xo, L_, z1], [Xo, L_, za]], [0, -1, 0], trimUV); flat(FX, [[X, U, za], [X, U, z1], [Xo, U, z1], [Xo, U, za]], [0, 1, 0], trimUV);
+        if (j === nS - 1){ addBay(`${sh_}:${N0}:turn`, X, 0, z, s > 0 ? 0 : -1, s > 0 ? 1 : 0, 1); flat(FX, [[Xo, L_, z], [Xo, L_, z1], [Xo, U, z1], [Xo, U, z]], [s, 0, 0], trimUV); flat(FX, [[X, L_, z1], [Xo, L_, z1], [Xo, U, z1], [X, U, z1]], [0, 0, 1], trimUV); } }
+      HB = null; }
     // the roof: pitched, or a mansard (the height the town always drew for it)
     const pk = rnd(3, 4.8), mh = hr(), mans = D.mans != null ? mansR : mh < 0.22 && D.st !== 'romantic';
     const r = new THREE.ExtrudeGeometry(new THREE.Shape((mans ? [[-z - 0.3, 0], [z + 0.3, 0], [z - 0.75, 2.9], [0, 2.9 + pk * 0.3], [-z + 0.75, 2.9]] : [[-z - 0.3, 0], [z + 0.3, 0], [0, pk]]).map(([a, b]) => new THREE.Vector2(a, b))), { depth: w - 0.02, bevelEnabled: false });
@@ -7147,28 +7616,34 @@ var blockMats = [], roadsMat = null;   // (roadsMat: the lots' dirt roads)
     // the red houses' mansards: a dormer over every bay but a gabled one
     if (mans && D.dorm) L.forEach((t, i) => { if (!(t === 'A' && D.gable)) mDormer(FX, -w / 2 + i * bw, bw, z, H, N0, D.dorm, rc, i); });
     // a shop's name over its window
-    if (near && D.ground === 'shop' && hr() < 0.85){ const i = L.indexOf('N') >= 0 ? L.indexOf('N') : 0, xc = -w / 2 + (i + 0.5) * bw, si = hr() * AN.NSIGN | 0, u0 = ((si % 2) * 512 + 6) / 1024, u1 = ((si % 2) * 512 + 506) / 1024, v1 = 1 - ((si >> 1) * 100 + 6) / 512, v0 = 1 - ((si >> 1) * 100 + 94) / 512;
-      face(SA, [[xc - 1.5, D.g - 1.03, z + 0.03], [xc + 1.5, D.g - 1.03, z + 0.03], [xc + 1.5, D.g - 0.47, z + 0.03], [xc - 1.5, D.g - 0.47, z + 0.03]], [0, 0, 1], [[u0, v0], [u1, v0], [u1, v1], [u0, v1]]); } };
+    if (near && D.ground === 'shop' && hr() < 0.85){ const i = L.indexOf('N') >= 0 ? L.indexOf('N') : L.findIndex(t => t !== 'E'), xc = -w / 2 + (i + 0.5) * bw, si = hr() * AN.NSIGN | 0, u0 = ((si % 2) * 512 + 6) / 1024, u1 = ((si % 2) * 512 + 506) / 1024, v1 = 1 - ((si >> 1) * 100 + 6) / 512, v0 = 1 - ((si >> 1) * 100 + 94) / 512;
+      if (i >= 0) face(SA, [[xc - 1.5, D.g - 1.03, z + 0.045], [xc + 1.5, D.g - 1.03, z + 0.045], [xc + 1.5, D.g - 0.47, z + 0.045], [xc - 1.5, D.g - 0.47, z + 0.045]], [0, 0, 1], [[u0, v0], [u1, v0], [u1, v1], [u0, v1]]); } };
   // a tower on a block's corner: eight-sided, from the first floor to a storey over the eaves, under a dome, a helmet with a spire, an onion, or
   // a lantern. The corner house's own: its stucco or its brick, its colour, its windows (its plain bay's, the middle of it on each side), its
   // cornice at its eaves, and the dome in its roof's colour (the castle kind's a slate cap)
   const cornerTower = (kx, kz, ix, iz, col, tr) => { const D0 = AN.designs[tr() * AN.designs.length | 0], cd = CORNER_D.get(ckey(kx, kz)), D = cd ? cd.D : D0, FX = cd && cd.brick ? FB : FA, UV = cd && cd.brick ? AN.UVb : AN.UV;
-    const R = 2.3, cxT = kx + ix * 1.2, czT = kz + iz * 1.2, A = cd ? D.i * 4 : D.i * 4 + 1, H = D.Hc;   // (set in 1.2 m: the corner house's corner, its cornice and its eaves all inside it)
+    const R = 2.3, AP = R * Math.cos(Math.PI / 8), IN = Math.min(1.2, (AP - 0.05) / Math.SQRT2 - D.cd), cxT = kx + ix * IN, czT = kz + iz * IN, A = cd ? D.i * 4 : D.i * 4 + 1, H = D.Hc;   // (set in a metre or so: the corner house's corner and its cornice, the further out the less, all inside it)
     // (how much of the bay each side shows: the window and what is round it, its quoins, the pair, the brick bands)
     const hu = !cd ? 0.24 : Math.max(0.24, (D.ext ? D.ext : D.fam === 'bands' ? D.winW / 2 + 0.52 : D.fam === 'castle' && D.v ? D.winW / 2 + 0.36 : D.paired ? 0.97 : 0) / 3.6), u0 = 0.5 - hu, u1 = 0.5 + hu;
-    const nUp = Math.max(1, Math.ceil((Math.max(H, CORNER_H.get(ckey(kx, kz)) ?? H) + 3.2 - H) / D.f)), yT = H + nUp * D.f;   // (a storey or more over the corner house's eaves, clear of its roof)
+    // (the corner house's roof where it is highest against the tower: a mansard is nearly up to its full height there)
+    const ev = cd && cd.ev, ra = ev ? Math.max(0, ev.d / 2 - IN - R) : 0, rise = !ev ? 0 : ev.mans ? 2.9 + ev.pk * 0.3 * (1 - ra / (ev.d / 2 - 0.75)) : ev.pk * (1 - ra / (ev.d / 2 + 0.3));
+    const nUp = Math.max(1, Math.ceil((Math.max(H, CORNER_H.get(ckey(kx, kz)) ?? H) + Math.max(3.2, rise + 0.55) - H) / D.f)), yT = H + nUp * D.f;   // (a storey or more over the corner house's eaves, clear of its roof)
     T = { cx: cxT, cz: czT, co: 1, si: 0, col: cd ? cd.col.clone() : col.clone().lerp(C('#a6a29a'), 0.3 * D.age).multiplyScalar(0.9), seed: Math.floor(tr() * 800) + 1, uv: UV };
-    const segs = [[D.g, H - 0.45, D.g, H - 0.45], ...Array.from({ length: nUp }, (_, k) => [H - 0.45 + k * D.f, H - 0.45 + (k + 1) * D.f, H - 0.45 - D.f, H - 0.45]), [yT - 0.45, yT, H - 0.45, H]], bot = [];
+    // (over the eaves the top storey again, from well under its windows' sills, so they stand clear of the house's cornice, whose corner is just behind them: from a storey under the eaves, some were cut through)
+    const tops = AN.recs[cd && cd.brick ? 'b' : 'a'][A].parts.filter(q => q.k === 'glass' && q.b.w > 0.3 && q.b.cy > H - 0.45 - D.f && q.b.cy < H - 0.45).map(q => q.b.y0), yS = Math.min(H - 0.45 - D.f, ...tops.map(y => y - 0.62));
+    const segs = [[D.g, H - 0.45, D.g, H - 0.45], ...Array.from({ length: nUp }, (_, k) => [H - 0.45 + k * D.f, H - 0.45 + (k + 1) * D.f, yS, yS + D.f]), [yT - 0.45, yT, H - 0.45, H]], bot = [];
     // (the two sides that run into the house's walls: their windows narrower, the same ones, on the part that shows, and the wall carried on
-    // past them into the house; up every storey, so they stand over one another over the eaves too)
-    const inn = (p, q, t) => Math.min(1.2 + (p[0] + (q[0] - p[0]) * t) * ix, 1.2 + (p[1] + (q[1] - p[1]) * t) * iz);   // (over 0: inside the house)
+    // past them into the house. Over the eaves, where the roof runs up against them, no windows: the wall from either side of one, its two halves)
+    const inn = (p, q, t) => Math.min(IN + (p[0] + (q[0] - p[0]) * t) * ix, IN + (p[1] + (q[1] - p[1]) * t) * iz);   // (over 0: inside the house)
     for (let j = 0; j < 8; j++){ const a0 = j * Math.PI / 4 + Math.PI / 8, a1 = a0 + Math.PI / 4, am = (a0 + a1) / 2, p0 = [R * Math.cos(a0), R * Math.sin(a0)], p1 = [R * Math.cos(a1), R * Math.sin(a1)]; bot.push([p0[0], D.g, p0[1]]);
       const i0 = inn(p0, p1, 0) > 0, i1 = inn(p0, p1, 1) > 0, at = t => [p0[0] + (p1[0] - p0[0]) * t, p0[1] + (p1[1] - p0[1]) * t]; let parts = [[0, 1, u0, u1]];
       if (i0 !== i1){ let lo = 0, hi = 1; for (let k = 0; k < 24; k++){ const t = (lo + hi) / 2; if ((inn(p0, p1, t) > 0) === i0) lo = t; else hi = t; }
         const tc = (lo + hi) / 2, sk = (u1 - u0) * (i1 ? (1 - tc) / tc : tc / (1 - tc));
         parts = i1 ? [[0, tc, u0, u1], [tc, 1, u1, Math.min(0.97, u1 + sk)]] : [[0, tc, Math.max(0.03, u0 - sk), u0], [tc, 1, u0, u1]]; }
-      for (const [y0, y1, v0, v1] of segs) for (const [ta, tb, ua, ub] of parts){ const pa = at(ta), pb = at(tb);
-        face(FX, [[pa[0], y0, pa[1]], [pb[0], y0, pb[1]], [pb[0], y1, pb[1]], [pa[0], y1, pa[1]]], [Math.cos(am), 0, Math.sin(am)], [UV(A, ua, v0), UV(A, ub, v0), UV(A, ub, v1), UV(A, ua, v1)], j * 0.013); } }
+      const uw = Math.min(0.82, u1), blind = [[0, 0.5, uw, 0.97], [0.5, 1, 0.03, 1 - uw]], W_ = 2 * R * Math.sin(Math.PI / 8);
+      segs.forEach(([y0, y1, v0, v1], si) => { const bl = si > 0 && (i0 || i1); for (const [k, [ta, tb, ua, ub]] of (bl ? blind : parts).entries()){ const pa = at(ta), pb = at(tb), pm = at((ta + tb) / 2), ul = 1 - ub, ur = 1 - ua, sx = W_ * (tb - ta) / ((ur - ul) * 3.6), off = (1 - ul - ur) * 1.8 * sx;   // (seen from outside, from pb to pa; a kit stands by the middle of its whole bay)
+        if (si < segs.length - 1 && (bl || !i0 && !i1 || i0 !== i1 && k === (i1 ? 0 : 1))) addBay(`${cd && cd.brick ? 'b' : 'a'}:${A}:tower:${(ul * 3.6).toFixed(3)}:${(ur * 3.6).toFixed(3)}:${v0.toFixed(3)}:${v1.toFixed(3)}`, pm[0] + Math.sin(am) * off, y0, pm[1] - Math.cos(am) * off, Math.cos(am), Math.sin(am), sx, { s: j * 0.013 });
+        face(FX, [[pa[0], y0, pa[1]], [pb[0], y0, pb[1]], [pb[0], y1, pb[1]], [pa[0], y1, pa[1]]], [Math.cos(am), 0, Math.sin(am)], [UV(A, ur, v0), UV(A, ul, v0), UV(A, ul, v1), UV(A, ur, v1)], j * 0.013); HB = null; } }); }
     flat(FX, bot, [0, -1, 0], UV(D.i * 4, 0.5, 28.6));
     const dk = ['helmet', 'onion', 'spire', 'lantern', 'helmet'][tr() * 5 | 0], dc = DOMECOL[tr() * DOMECOL.length | 0].clone().multiplyScalar(0.85 + 0.2 * tr());
     dome(D.fam === 'castle' ? 'cap' : dk, R + 0.12, 8, Math.PI / 8, 0, yT, 0, cd ? cd.rc : dc); };
@@ -7188,7 +7663,7 @@ var blockMats = [], roadsMat = null;   // (roadsMat: the lots' dirt roads)
   // (the two blocks given over to the church's square still built, so the world's numbers are drawn as they always were and every other
   // house is as it was: and then all of them taken away again. And the blocks by the wide street built shallower, then built again as they
   // were and taken away, for the same reason)
-  const ghostBlock = (gx, gz) => { const keep = [bodies, roofs, EAVES, CHIMNEYS, BIC, ...[FA, FB, RA, SA, CK, BA, RB].flatMap(o => Object.values(o))].map(a => [a, a.length]);
+  const ghostBlock = (gx, gz) => { const keep = [bodies, roofs, EAVES, CHIMNEYS, BIC, ...[FA, FB, RA, SA, CK, BA, RB].flatMap(o => Object.values(o)), BAYS, HOUSES].map(a => [a, a.length]);
     townBlock(gx, gz, BLOCK); for (const [a, n] of keep) a.length = n; };
   const buildBlock = (gx, gz) => { if (churchCell(gx, gz) || synCell(gx, gz)) return ghostBlock(gx, gz); if (blockD(gz) === BLOCK) return townBlock(gx, gz);
     const s0 = seed; townBlock(gx, gz); seed = s0; ghostBlock(gx, gz); };
@@ -7258,12 +7733,18 @@ var blockMats = [], roadsMat = null;   // (roadsMat: the lots' dirt roads)
           g.fillStyle = ['#ffcf8a', '#ffd9a0', '#f6c070', '#ffe2b8', '#ffc070'][Math.floor(hash2(i, street ? 2 : 9) * 5)]; g.fillRect(X, Y, W_, Hw);
           g.fillStyle = '#000'; g.fillRect(X + W_ / 2 - 2, Y + Hw * 0.27, 4, Hw * 0.73); g.fillRect(X, Y + Hw * 0.27 - 2, W_, 4); g.fillRect(X, Y + Hw * 0.62, W_, 3); }); rankAlpha(g, RK); });
       return { map, em }; };
+    // (their casings, sills, little cornices and glazing bars, stood out from the boards; the corner boards and the belts too)
+    const trimOf = (rects, fz, s) => { const L = [], bx = (x0, x1, y0, y1, z0, z1) => { const b = new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0); b.translate((x0 + x1) / 2 - w / 2, (y0 + y1) / 2, (z0 + z1) / 2); L.push(b); };
+      for (const [X, Y, W_, Hh] of rects){ const x = X / ppm, W1 = W_ / ppm, h = Hh / ppm, y = H - Y / ppm - h; bx(x - 0.17, x, y - 0.02, y + h + 0.1, 0, 0.05); bx(x + W1, x + W1 + 0.17, y - 0.02, y + h + 0.1, 0, 0.05); bx(x, x + W1, y + h, y + h + 0.24, 0, 0.05); bx(x - 0.22, x + W1 + 0.22, y + h + 0.24, y + h + 0.32, 0, 0.13); bx(x - 0.28, x + W1 + 0.28, y + h + 0.32, y + h + 0.37, 0, 0.18); bx(x - 0.22, x + W1 + 0.22, y - 0.12, y - 0.02, 0, 0.13);
+        const g3 = new THREE.CylinderGeometry(0.075, 0.075, 0.03, 10); g3.rotateX(Math.PI / 2); for (const q of [x - 0.085, x + W1 + 0.085]){ const c = g3.clone(); c.translate(q - w / 2, y + h + 0.17, 0.06); L.push(c); }
+        bx(x + W1 / 2 - 0.03, x + W1 / 2 + 0.03, y, y + h * 0.73, 0, 0.03); bx(x, x + W1, y + h * 0.73 - 0.035, y + h * 0.73 + 0.035, 0, 0.034); bx(x, x + W1, y + h * 0.38 - 0.02, y + h * 0.38 + 0.02, 0, 0.026); }
+      const m = new THREE.Mesh(mergeGeometries(L), lampLit(snowify(new THREE.MeshStandardMaterial({ color: '#d6cebe', roughness: 0.9 }), 0.8))); m.material.shadowSide = THREE.FrontSide; m.position.set(cx, 0, fz); m.rotation.y = s > 0 ? 0 : Math.PI; g_.push(m); }, g_ = [];
     const plank = tex(64, 64, (g, W, Hh) => boards(g, W, Hh));   // one metre of clapboard, tiled on the gable ends
     const wm = (t) => { const m = lampLit(snowify(new THREE.MeshStandardMaterial(t.isTexture ? { map: t, roughness: 0.95 } : { map: t.map, emissiveMap: t.em, emissive: 0xffffff, emissiveIntensity: 0, roughness: 0.95 }), 0.4)); if (!t.isTexture){ winLit(m, 4); blockMats.push(m); } return m; };
-    const back = new THREE.Mesh(new THREE.PlaneGeometry(w, H), wm(wallTex(false))); back.rotation.y = Math.PI; back.position.set(cx, H / 2, zb);
-    const front = new THREE.Mesh(new THREE.PlaneGeometry(w, H), wm(wallTex(true))); front.position.set(cx, H / 2, zf);
+    const back = new THREE.Mesh(new THREE.PlaneGeometry(w, H), wm(wallTex(false))); back.rotation.y = Math.PI; back.position.set(cx, H / 2, zb); trimOf(rects, zb, -1);
+    const front = new THREE.Mesh(new THREE.PlaneGeometry(w, H), wm(wallTex(true))); front.position.set(cx, H / 2, zf); trimOf(rects, zf, 1);
     const end = new THREE.Shape([new THREE.Vector2(-d / 2, 0), new THREE.Vector2(d / 2, 0), new THREE.Vector2(d / 2, H), new THREE.Vector2(0, H + rise), new THREE.Vector2(-d / 2, H)]);
-    const endMat = wm(plank), g = new THREE.Group(); g.add(back, front);
+    const endMat = wm(plank), g = new THREE.Group(); g.add(back, front, ...g_);
     for (const s of [-1, 1]){ const e = new THREE.Mesh(new THREE.ShapeGeometry(end), endMat); e.rotation.y = s * Math.PI / 2; e.position.set(s < 0 ? x0 : x1, 0, cz); g.add(e);
       const aw = new THREE.Mesh(new THREE.PlaneGeometry(0.7, 0.9), new THREE.MeshStandardMaterial({ color: '#1c262c', roughness: 0.3 })); aw.rotation.y = s * Math.PI / 2; aw.position.set((s < 0 ? x0 : x1) + s * 0.02, H + 0.9, cz); g.add(aw); }
     // the roof: tin over boards a hand thick, resting on the walls and the gables, out 0.4 m over the eaves and 0.3 m over the gables; the
@@ -7304,18 +7785,36 @@ float anN3(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f)
   { // the houses' walls: the picture, each house's colour on its plaster only (the stucco paler, stone, brick, paint and glass not at all), a house
     // a little darker or lighter than the next, the plinths sooty; at night a window here and there lit, a storey at a time, warm behind the curtains
     // (the stucco houses, and the brick ones from their own picture)
+    const instWP = mat => { mat.shadowSide = THREE.FrontSide; return shaderChain(mat, 'instWP', sh => { sh.vertexShader = sh.vertexShader.replaceAll('modelMatrix * vec4(transformed, 1.0)', 'modelMatrix * instanceMatrix * vec4(transformed, 1.0)').replaceAll('mat3(modelMatrix) * objectNormal', 'mat3(modelMatrix) * mat3(instanceMatrix) * objectNormal'); }); };   // (what is worked out from where a thing is, worked out for each instance)
     faGeo = FA => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(FA.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(FA.n, 3));
-    g.setAttribute('uv', new THREE.Float32BufferAttribute(FA.uv, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(FA.c, 3)); g.setAttribute('aSeed', new THREE.Float32BufferAttribute(FA.s, 1)); g.setIndex(FA.i); return g; };
-    const facade = (FA, mapT, maskT) => { if (!FA.p.length) return; const g = faGeo(FA);
-    const mat = lampLit(shaderChain(snowify(new THREE.MeshStandardMaterial({ map: mapT, vertexColors: true, roughness: 0.92, emissive: 0xffffff, emissiveIntensity: 0 }), 0.6), 'anFacade', sh => {
-      sh.uniforms.anMask = { value: maskT }; sh.uniforms.uWinLit = WINLIT;
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(FA.uv, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(FA.c, 3)); g.setAttribute('aSeed', new THREE.Float32BufferAttribute(FA.s, 1)); if (FA.b.length) g.setAttribute('aBay', new THREE.Float32BufferAttribute(FA.b, 3)); g.setIndex(FA.i); return g; };
+    // (kit: for the bays of KITS, instanced: each vertex's shade, whether it is glass, and where in its window)
+    // where each window of a picture is, for the same room and curtains to be seen in it near and far: across it, up it (each from half its size
+    // outside it, for the filter's sake), and whether there is one. The openings are found as KITS finds them
+    const paneMap = (recs, W, H) => { const D = new Uint8Array(W * H * 4); for (const c in recs){ const holes = [], rec = recs[c]; for (const q of rec.parts){ const b = q.b, h = holes.find(h => b.cx > h.b.x0 && b.cx < h.b.x1 && b.cy > h.b.y0 && b.cy < h.b.y1 && b.w < h.b.w + 0.1 && b.h < h.b.h + 0.1);
+          if (!q.sc && !q.s && (q.r < 0 && b.w > 0.05 || q.k === 'glass' && !h && b.w > 0.3)){ if (!h) holes.push({ b, glass: q.k === 'glass' }); } else if (h){ if (q.k === 'glass') h.glass = true; if (q.k === 'door' && b.w > 0.5) h.door = true; } }
+        for (const h of holes) if (h.glass && !h.door){ const [u0, v0] = rec.uv(h.b.x0 / 3.6, h.b.y0), [u1, v1] = rec.uv(h.b.x1 / 3.6, h.b.y1), x0 = u0 * W, x1 = u1 * W, y0 = v0 * H, y1 = v1 * H;
+          for (let y = Math.max(0, Math.floor(y0 - 1)); y <= Math.min(H - 1, Math.ceil(y1)); y++) for (let x = Math.max(0, Math.floor(x0 - 1)); x <= Math.min(W - 1, Math.ceil(x1)); x++){ const o = (y * W + x) * 4; D[o] = clamp(((x + 0.5 - x0) / (x1 - x0) + 0.5) / 2) * 255; D[o + 1] = clamp(((y + 0.5 - y0) / (y1 - y0) + 0.5) / 2) * 255; D[o + 2] = 255; } } }
+      const t = new THREE.DataTexture(D, W, H); t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; return t; };
+    const PANES = OLDTOWN ? null : { a: paneMap(AN.recs.a, 1024, 512), b: paneMap(AN.recs.b, 1024, 768) };
+    const facadeMat = (mapT, maskT, kit, fade = false) => { const paneT = PANES && (mapT === AN.color ? PANES.a : PANES.b); const mat = lampLit(shaderChain(snowify(new THREE.MeshStandardMaterial({ map: mapT, vertexColors: !kit, roughness: 0.92, emissive: 0xffffff, emissiveIntensity: 0 }), 0.6), 'anFacade' + (kit ? 'Kit' : '') + !!paneT, sh => {
+      sh.uniforms.anMask = { value: maskT }; if (paneT) sh.uniforms.anPanes = { value: paneT }; sh.uniforms.uWinLit = WINLIT;
       sh.vertexShader = 'attribute float aSeed;\nvarying float vAnSeed;\nvarying float vAnY;\nvarying vec3 vAnWP;\nvarying vec3 vAnWN;\n' + sh.vertexShader.replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\n vAnSeed = aSeed; vAnWP = (modelMatrix * vec4(transformed, 1.0)).xyz; vAnY = vAnWP.y; vAnWN = normalize(mat3(modelMatrix) * objectNormal);');
-      sh.fragmentShader = 'uniform sampler2D anMask;\nuniform float uWinLit;\nvarying float vAnSeed;\nvarying float vAnY;\nvarying vec3 vAnWP;\nvarying vec3 vAnWN;\n' + AN_NOISE + sh.fragmentShader
-        .replace('#include <color_fragment>', `vec4 anM = texture2D(anMask, vMapUv);
+      sh.fragmentShader = (paneT ? 'uniform sampler2D anPanes;\n' : '') + 'uniform sampler2D anMask;\nuniform float uWinLit;\nvarying float vAnSeed;\nvarying float vAnY;\nvarying vec3 vAnWP;\nvarying vec3 vAnWN;\n' + AN_NOISE + sh.fragmentShader
+        .replace('#include <color_fragment>', `vec4 anM = texture2D(anMask, vMapUv);${kit ? `
+          bool anT = abs(vKit.y - 0.7) < 0.1; float anG = 0.0, anTf = 0.0, anTp = max(fwidth(vMapUv.x), fwidth(vMapUv.y)); vec3 anTN = vec3(0.0); if (anT) anM = vec4(0.0, 0.0, 0.0, 1.0);` : ''}
           float anS = floor(vAnSeed * 1000.0 + 0.5), anH = floor(vAnSeed + 0.001), anB = fract(sin(mod(anH, 4099.0) * 17.31 + 4.7) * 43758.5453);   // (seeds made whole, so a face's hash never shimmers)
-          diffuseColor.rgb *= mix(vec3(1.0), vColor, anM.b) * (0.86 + 0.16 * anB) * (1.0 - 0.2 * (1.0 - smoothstep(0.15, 1.3, vAnY)));
+          ${paneT ? `vec4 anQ = texture2D(anPanes, vMapUv); vec2 anW = anQ.xy * 2.0 - 0.5; float anPane = smoothstep(0.72, 0.96, texture2D(anMask, vMapUv, -1.0).r) * step(0.5, anQ.z), anFar = smoothstep(0.25, 0.7, fwidth(anW.x) * 17.0);   // (the glass of the picture, its bars left; where a pane is modelled, all of it)
+          ${kit ? 'if (anT) anPane = 0.0; else if (vKit.y > 0.9){ anPane = 1.0; anW = vKit.zw; } else if (vKit.y < 0.3) anPane = 0.0;' : ''}
+          if (anPane > 0.0){ // into the window: the room's dark, and curtains, each window its own
+            float ws = floor(anM.g * 255.0 / 16.0), cu = fract(sin(mod(anS, 8191.0) * 7.13 + ws * 31.7) * 9631.17), c2 = fract(cu * 57.3), dr = abs(anW.x - 0.5) * 2.0, fold = mix(anN3(vec3(anW.x * 17.0 + 0.6 * sin(anW.y * 3.0 + cu * 9.0), anW.y * 0.8, cu * 40.0)), 0.5, anFar);
+            vec3 room = mix(vec3(0.018, 0.02, 0.023), vec3(0.05, 0.05, 0.048), anW.y); float net = cu < 0.6 ? 1.0 : 0.0, open = 0.16 + 0.75 * c2 * anW.y * anW.y;
+            vec3 cloth = c2 < 0.6 ? vec3(0.6, 0.57, 0.5) : c2 < 0.75 ? vec3(0.36, 0.13, 0.1) : c2 < 0.88 ? vec3(0.42, 0.33, 0.17) : vec3(0.2, 0.26, 0.24);
+            room = mix(room, vec3(0.5, 0.48, 0.43) * (0.55 + 0.3 * fold), net * 0.6 * step(0.08 + 0.3 * c2, anW.y)); room = mix(room, cloth * (0.35 + 0.55 * fold), step(0.32, cu) * smoothstep(1.0 - open * 0.55, 1.0 - open * 0.55 + 0.03, dr) * 0.92);
+            diffuseColor.rgb = mix(diffuseColor.rgb, room, anPane); anM.r = mix(anM.r, 1.0, anPane); anM.b *= 1.0 - anPane; } ${kit ? 'if (vKit.y < 0.3) anM.r = 0.0;' : ''}   // (a bar, a reveal: never lit as the glass beside it in the picture)` : ''}
+          diffuseColor.rgb *= mix(vec3(1.0), vColor, anM.b) * (0.86 + 0.16 * anB) * (1.0 - 0.2 * (1.0 - smoothstep(0.15, 1.3, vAnY)))${kit ? ' * (1.0 - vKit.x * 0.85)' : ''};
           { // the decay, from where the wall is (so no two stretches of it alike): plaster fallen to the brick, its broken edge, damp, streaks run down
-            vec3 wp = vAnWP; float hz = abs(vAnWN.x) > abs(vAnWN.z) ? wp.z : wp.x, wall = step(abs(vAnWN.y), 0.5), plaster = step(0.9, anM.b) * wall, painted = step(0.3, anM.b) * wall;
+            vec3 wp = vAnWP; float hz = abs(vAnWN.x) > abs(vAnWN.z) ? wp.z : wp.x, wall = 1.0 - smoothstep(0.35, 0.75, abs(vAnWN.y)), plaster = step(0.9, anM.b) * wall, painted = step(0.3, anM.b) * wall;
             float gone = anN3(wp * 0.04 + 7.0), n = anN3(wp * vec3(0.35, 0.3, 0.35)) * 0.6 + anN3(wp * 1.2 + 3.1) * 0.28 + anN3(wp * 4.0 + 1.7) * 0.12;   // (about 2% of a wall on average: some houses near whole, the worst a twentieth gone)
             float th = 0.83 - 0.15 * gone * gone - 0.02 * anB, fall = smoothstep(th, th + 0.012, n) * plaster, rim = smoothstep(th - 0.03, th, n) * (1.0 - fall) * plaster;
             float row = floor(wp.y / 0.13), bx = hz / 0.26 + 0.5 * mod(row, 2.0), mortar = max(step(fract(wp.y / 0.13), 0.17), step(fract(bx), 0.08));
@@ -7331,26 +7830,72 @@ float anN3(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f)
             // and cracks: hairlines wandering down the plaster, here and there (a pixel or two wide, fading out before they would shimmer)
             float ck = anN3(vec3(hz * 1.7, wp.y * 0.5, 31.0)) + 0.1 * anN3(vec3(hz * 11.0, wp.y * 8.0, 13.0)), cw = fwidth(ck);
             float crack = (1.0 - smoothstep(0.4 * cw, 1.3 * cw, abs(ck - 0.52))) * smoothstep(0.76, 0.84, anN3(wp * vec3(0.9, 0.55, 0.9) + 41.0) + 0.08 * gone);
-            diffuseColor.rgb *= 1.0 - 0.38 * crack * plaster * (1.0 - fall) * (1.0 - smoothstep(20.0, 55.0, length(vViewPosition))); }`)
+            diffuseColor.rgb *= 1.0 - 0.38 * crack * plaster * (1.0 - fall) * (1.0 - smoothstep(20.0, 55.0, length(vViewPosition))); }${kit ? `
+          if (anT){ // a glazed tile: its colour, thin over what stands up and deep in the hollows, no two fired alike; how its face lies
+            vec2 id = floor(vMapUv), u = fract(vMapUv) - 0.5; float par = mod(id.x + id.y, 2.0), c = floor(vKit.z * 10.0 + 0.5), h1 = anH3(vec3(id, 3.0 + mod(anS, 97.0))), h2 = anH3(vec3(id, 11.0 + mod(anS, 89.0))), e = max(abs(u.x), abs(u.y)); anTf = smoothstep(0.08, 0.35, anTp);
+            vec3 A = c < 0.5 || c > 2.5 && c < 3.5 ? vec3(0.028, 0.178, 0.122) : c < 1.5 || c > 3.5 && c < 4.5 ? vec3(0.025, 0.091, 0.305) : vec3(0.153, 0.212, 0.025), Bc = c < 2.5 ? vec3(0.723, 0.665, 0.509) : vec3(0.012, 0.025, 0.037);
+            float gr = vKit.w < 0.25 ? smoothstep(0.468 - anTp, 0.468 + anTp, e) : vKit.w < 0.75 ? 1.0 : 0.0, hh = anTH(u, par);
+            vec3 col = (par > 0.5 ? A : Bc) * (0.78 + 0.44 * h1) * (0.9 + 0.2 * anN3(vec3(vMapUv * 2.3, h2 * 30.0))); col *= mix(mix(0.62, 1.12, hh), 0.95, anTf);
+            col *= 1.0 - 0.22 * (1.0 - anTf) * smoothstep(0.34, 0.49, e);
+            diffuseColor.rgb = mix(col, vec3(0.19, 0.175, 0.15), gr) * (1.0 - vKit.x * 0.7); anG = 1.0 - gr;
+            vec2 g = vec2(anTH(u + vec2(0.02, 0.0), par) - anTH(u - vec2(0.02, 0.0), par), anTH(u + vec2(0.0, 0.02), par) - anTH(u - vec2(0.0, 0.02), par)) / 0.04, k = -g * 0.055 * (1.0 - anTf) + u * 0.16 * (1.0 - anTf) + (vec2(h1, h2) - 0.5) * 0.07;
+            anTN = (normalize(cross(vec3(0.0, 1.0, 0.0), vAnWN)) * k.x + vec3(0.0, k.y, 0.0)) * anG; }` : ''}`)
         .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
           { float row = floor(anM.g * 255.0 / 16.0), sq = mod(anS, 8191.0), h1 = fract(sin(sq * 12.9898 + row * 78.233) * 43758.5453), h2 = fract(sin(sq * 39.346 + row * 11.135) * 24634.6345);
             vec3 lc = h2 < 0.2 ? vec3(1.0, 0.62, 0.25) : h2 < 0.4 ? vec3(1.0, 0.69, 0.35) : h2 < 0.6 ? vec3(0.92, 0.53, 0.16) : h2 < 0.86 ? vec3(1.0, 0.76, 0.48) : vec3(0.5, 0.58, 1.0);
-            totalEmissiveRadiance *= lc * step(h1, uWinLit) * smoothstep(0.3, 0.75, anM.r); }`); }));   // (each window its turn: lit once the share is past it)
-    blockMats.push(mat); const fm = new THREE.Mesh(g, mat); fm.castShadow = fm.receiveShadow = true; scene.add(fm); return fm; };
+            float gl = smoothstep(0.3, 0.75, anM.r), on = step(h1, uWinLit); totalEmissiveRadiance *= lc * on * gl${paneT ? ' * mix(1.0, (0.35 + 2.2 * dot(diffuseColor.rgb, vec3(0.4))) * (0.7 + 0.5 * anW.y), anPane)' : ''};
+            #if NUM_HEMI_LIGHTS > 0
+            ${kit ? `if (anT){ // the glaze: the sky, the line of the roofs over the way and the fronts under it, with their windows
+              vec3 V = normalize(vAnWP - cameraPosition), wn = normalize(vAnWN + anTN), R = reflect(V, wn); float fr = 0.055 + 0.945 * pow(1.0 - clamp(-dot(V, wn), 0.0, 1.0), 5.0), az = atan(R.x, R.z), up = smoothstep(-0.03, 0.05, R.y - 0.34 - 0.1 * anN3(vec3(az * 5.0, 2.0, 7.0)));
+              vec3 fronts = mix(vec3(0.2, 0.17, 0.135), vec3(0.07, 0.075, 0.085), step(0.55, fract(az * 9.0)) * step(0.45, fract(R.y * 11.0))), sky = mix(vec3(1.15, 1.1, 1.02), vec3(0.62, 0.78, 1.0), smoothstep(0.3, 0.95, R.y)) * (0.85 + 0.5 * anN3(vec3(R.xz * 2.5, R.y * 2.0)));
+              totalEmissiveRadiance += anG * fr * 1.25 * hemisphereLights[0].skyColor * mix(fronts, sky, up); }` : ''}
+            { // the glass gives back the sky over the roofs across the street, or their fronts: each old pane a hair out of true
+              vec3 V = normalize(vAnWP - cameraPosition), wn = normalize(vAnWN + (vec3(h1, h2, fract(h1 * 91.7)) - 0.5) * 0.09), R = reflect(V, wn); float fr = 0.07 + 0.93 * pow(1.0 - clamp(abs(dot(V, wn)), 0.0, 1.0), 4.0), up = smoothstep(0.12, 0.62, R.y + 0.12 * (anN3(vAnWP * vec3(0.5, 0.9, 0.5)) - 0.5));
+              totalEmissiveRadiance += gl * fr * (1.0 - 0.6 * on) * hemisphereLights[0].skyColor * mix(vec3(0.12, 0.105, 0.09), vec3(0.75, 0.8, 0.86), up); }
+            #endif
+          }`)
+        .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = mix(roughnessFactor, 0.14, smoothstep(0.3, 0.75, anM.r));' + (kit ? '\n roughnessFactor = mix(roughnessFactor, 0.13 + 0.2 * anTf, anG);' : ''))
+        .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>' + (kit ? '\n if (anT) normal = normalize(normal + (viewMatrix * vec4(anTN, 0.0)).xyz);' : ''))
+        .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n reflectedLight.indirectDiffuse *= 1.9;');   // (what the street and the fronts across it throw back into the shade)
+      if (kit){ sh.vertexShader = 'attribute vec4 aKit;\nvarying vec4 vKit;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vKit = aKit;'); sh.fragmentShader = `varying vec4 vKit;
+          // a tile's relief: cushioned, and on every other one a flower of four petals in a ring
+          float anTH(vec2 u, float par){ vec2 a = abs(u) * 2.0; float d = length(u), q = atan(u.y, u.x), h = 0.55 * (1.0 - pow(max(a.x, a.y), 6.0));
+            float petal = 1.0 - smoothstep(-0.03, 0.03, d - 0.27 * (0.35 + 0.65 * abs(cos(q * 2.0)))), eye = 1.0 - smoothstep(0.035, 0.065, d), ring = 1.0 - smoothstep(0.012, 0.04, abs(d - 0.36));
+            return h + (par > 0.5 ? 0.45 * max(max(petal * smoothstep(0.02, 0.12, d), eye), ring * 0.8) : 0.4 * (1.0 - smoothstep(0.012, 0.045, abs(max(a.x, a.y) * 0.5 - 0.36)))); }
+          ` + sh.fragmentShader; } }));   // (each window its turn: lit once the share is past it)
+    blockMats.push(mat); return kit ? instWP(mat) : bayHide(mat, 'g', fade); };
+    // a flat mesh's own other, for its faces fading
+    const fading = (m, mat) => { if (OLDTOWN) return; const f = new THREE.Mesh(m.geometry, mat); f.receiveShadow = m.receiveShadow; f.frustumCulled = false; BAYEYE.fades.push(f); scene.add(f); };
+    const facade = (FA, mapT, maskT) => { if (!FA.p.length) return; const g = faGeo(FA), mat = facadeMat(mapT, maskT, false); const fm = new THREE.Mesh(g, mat); fm.castShadow = fm.receiveShadow = true; scene.add(fm); if (!OLDTOWN) fading(fm, facadeMat(mapT, maskT, false, true)); return fm; };
     TM.fa = facade(FA, AN.color, AN.mask); TM.fb = facade(FB, AN.bcolor, AN.bmask);
+    const kitMats = () => ({ a: facadeMat(AN.color, AN.mask, true), b: facadeMat(AN.bcolor, AN.bmask, true), ...(() => { const kitted = (o, k, colour, fill) => instWP(shaderChain(lampLit(snowify(new THREE.MeshStandardMaterial(o), k)), 'balc' + colour, sh => {   // the balconies' stone, iron, and what is painted
+          sh.vertexShader = 'attribute vec4 aKit; varying vec4 vKit; varying vec3 vBalP;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vKit = aKit; vBalP = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+          sh.fragmentShader = 'varying vec4 vKit; varying vec3 vBalP;\n' + AN_NOISE + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n' + colour).replace('#include <lights_fragment_end>', `#include <lights_fragment_end>\n reflectedLight.indirectDiffuse *= ${fill};`); }));
+        const stone = 'float bs = anN3(vBalP * vec3(5.0, 0.7, 5.0)), bm = anN3(vBalP * 2.3 + 9.0); diffuseColor.rgb *= (1.0 - vKit.x * 0.85) * (1.0 - 0.3 * smoothstep(0.5, 0.85, bs) - 0.16 * smoothstep(0.5, 0.8, bm));';   // (the rain's streaks, and soot)
+        const metal = 'float ru = anN3(vBalP * 7.0) * 0.6 + anN3(vBalP * 23.0) * 0.4; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.17, 0.075, 0.035), 0.5 * smoothstep(0.55, 0.75, ru)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.42, 0.28, 0.09), vKit.y * (1.0 - 0.7 * smoothstep(0.45, 0.65, ru)));';   // (rust, and what is left of the gilding)
+        const paint = 'diffuseColor.rgb = pow(vKit.yzw, vec3(2.2)) * (1.0 - vKit.x * 0.85);', two = { side: THREE.DoubleSide };
+        return { pipe: instWP(lampLit(snowify(new THREE.MeshStandardMaterial({ roughness: 0.55, metalness: 0.35 }), 0.8))), bal: kitted({ map: AN.parts, roughness: 0.9 }, 0.8, stone, '1.9'), rail: kitted({ roughness: 0.55, metalness: 0.3 }, 0.5, metal, '1.9'), box: kitted({ roughness: 0.85, ...two }, 0.8, paint, '1.6'), flor: kitted({ roughness: 0.8, ...two }, 0.2, paint, '2.6') }; })() });
+    if (!OLDTOWN){ const ms = kitMats(), fs = kitMats(); for (const k in fs) bayFade(fs[k]); KITS.start(ms, fs);
+      // (each drawn in the first frames: a thing of no size of it)
+      BAYEYE.primed = Object.keys(fs).map(k => { const g = new THREE.BufferGeometry(); for (const [n, z] of [['position', 3], ['normal', 3], ['uv', 2], ['aKit', 4]]) g.setAttribute(n, new THREE.BufferAttribute(new Float32Array(z * 3), z)); for (const n of ['aSeed', 'aBayN']) g.setAttribute(n, new THREE.InstancedBufferAttribute(new Float32Array(1), 1));
+        const m = new THREE.InstancedMesh(g, fs[k], 1); m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(3), 3); m.receiveShadow = true; m.frustumCulled = false; scene.add(m); return m; }); }
     // the balconies near enough to see as things: slabs, coves, consoles, parapets, geraniums; their railings bellying out
-    const mk = (A, extra) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(A.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(A.n, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(A.uv, 2)); if (A.c) g.setAttribute('color', new THREE.Float32BufferAttribute(A.c, 3)); g.setIndex(A.i); return g; };
-    if (BA.p.length){ const bm = new THREE.Mesh(mk(BA), lampLit(snowify(new THREE.MeshStandardMaterial({ map: AN.parts, vertexColors: true, roughness: 0.9 }), 0.8))); bm.material.shadowSide = THREE.FrontSide; bm.castShadow = bm.receiveShadow = true; scene.add(bm); }   // (their shadows from their faces to the sun: from their undersides, against the wall, the bias let a strip of light in between)
-    if (RB.p.length) scene.add(new THREE.Mesh(mk(RB), lampLit(keepAlpha(new THREE.MeshStandardMaterial({ map: AN.rail2, alphaTest: 0.45, side: THREE.DoubleSide, color: '#8a8580', roughness: 0.6, metalness: 0.35 })))));   // (not vanishing far off, or edge on)
+    const mk = (A, extra) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(A.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(A.n, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(A.uv, 2)); if (A.c) g.setAttribute('color', new THREE.Float32BufferAttribute(A.c, 3)); g.setAttribute('aBay', new THREE.Float32BufferAttribute(A.b, 3)); g.setIndex(A.i); return g; };
+    const blooms = mat => shaderChain(mat, 'blooms', sh => { sh.uniforms.uBloom = BAYEYE.bloom; sh.vertexShader = 'uniform float uBloom;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n if (uBloom < 0.5 && (aBay.z > 1.5 || aBay.z < -0.5)) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);'); });   // (no geraniums in winter)
+    if (BA.p.length){ const bmat = fade => bayHide(blooms(lampLit(snowify(new THREE.MeshStandardMaterial({ map: AN.parts, vertexColors: true, roughness: 0.9 }), 0.8))), 'r', fade), bm = new THREE.Mesh(mk(BA), bmat(false));
+      const dr = { value: 0 }, dm = shaderChain(new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }), 'balDepth', sh => { sh.uniforms.uBaySt = BAYEYE.st; sh.uniforms.uBayR = dr; sh.vertexShader = 'attribute vec3 aBay; uniform float uBayR;\n' + BAYSTATE + sh.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>\n if (uBayR > 0.5 && aBay.z > 0.5 && baySt(aBay.x).r > 0.5) ${GONE}`); });
+      bm.customDepthMaterial = dm; bm.onBeforeShadow = (_r, _o, _c, sc) => { dr.value = sc === sunFar.shadow.camera ? 0 : 1; };   // (where the modelled ones stand they cast their own near shadows; the far map, seldom drawn, keeps these)
+      bm.material.shadowSide = THREE.FrontSide; bm.castShadow = bm.receiveShadow = true; scene.add(bm); fading(bm, bmat(true)); }   // (their shadows from their faces to the sun: from their undersides, against the wall, the bias let a strip of light in between)
+    if (RB.p.length){ const mat = fade => bayHide(lampLit(keepAlpha(new THREE.MeshStandardMaterial({ map: AN.rail2, alphaTest: 0.45, side: THREE.DoubleSide, color: '#8a8580', roughness: 0.6, metalness: 0.35 }))), 'r', fade), m = new THREE.Mesh(mk(RB), mat(false)); scene.add(m); fading(m, mat(true)); }   // (not vanishing far off, or edge on)
     // the balconies' railings, near enough to see
-    const rg = new THREE.BufferGeometry(); rg.setAttribute('position', new THREE.Float32BufferAttribute(RA.p, 3)); rg.setAttribute('normal', new THREE.Float32BufferAttribute(RA.n, 3)); rg.setAttribute('uv', new THREE.Float32BufferAttribute(RA.uv, 2)); rg.setIndex(RA.i);
-    scene.add(TM.ra = new THREE.Mesh(rg, keepAlpha(new THREE.MeshStandardMaterial({ map: AN.rail, alphaTest: 0.45, side: THREE.DoubleSide, color: '#8a8580', roughness: 0.6, metalness: 0.35 }))));
+    const rg = new THREE.BufferGeometry(); rg.setAttribute('position', new THREE.Float32BufferAttribute(RA.p, 3)); rg.setAttribute('normal', new THREE.Float32BufferAttribute(RA.n, 3)); rg.setAttribute('uv', new THREE.Float32BufferAttribute(RA.uv, 2)); rg.setAttribute('aBay', new THREE.Float32BufferAttribute(RA.b, 3)); rg.setIndex(RA.i);
+    { const mat = fade => bayHide(keepAlpha(new THREE.MeshStandardMaterial({ map: AN.rail, alphaTest: 0.45, side: THREE.DoubleSide, color: '#8a8580', roughness: 0.6, metalness: 0.35 })), 'r', fade); scene.add(TM.ra = new THREE.Mesh(rg, mat(false))); fading(TM.ra, mat(true)); }
     // and the shops' names (lit at night)
     const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.Float32BufferAttribute(SA.p, 3)); sg.setAttribute('normal', new THREE.Float32BufferAttribute(SA.n, 3)); sg.setAttribute('uv', new THREE.Float32BufferAttribute(SA.uv, 2)); sg.setIndex(SA.i);
     const sm = lampLit(new THREE.MeshStandardMaterial({ map: AN.signs, emissiveMap: AN.signs, emissive: 0xffffff, emissiveIntensity: 0, roughness: 0.55, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
     blockMats.push(sm); scene.add(new THREE.Mesh(sg, sm)); }
   spent(FA, FB, RA, SA, BA, RB);   // (all made into the town's meshes now)
-  const rfs = new THREE.Mesh(mergeGeometries(roofs), wetRoof(roofWear(snowify(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, metalness: 0.3 }), 1.3)))); rfs.castShadow = rfs.receiveShadow = true; scene.add(rfs);
+  const rfs = new THREE.Mesh(mergeGeometries(roofs), shaderChain(wetRoof(roofWear(snowify(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, metalness: 0.3 }), 1.3))), 'roofFill', sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n reflectedLight.indirectDiffuse *= 1.7;'); })); rfs.castShadow = rfs.receiveShadow = true; scene.add(rfs);
   scene.add(TM.ck = chimneyMesh(CK));   // the chimneys
   { // the town further out (blockOut): its houses from numbers of their own, after every other house and into meshes of their own (of the same
     // stuff), so that none of the town as it was moves. Seen only from afar (59 m from where one can walk, at the nearest), so its chimneys are
@@ -7371,6 +7916,53 @@ float anN3(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f)
       put(mergeGeometries(roofs.splice(r0)), rfs); if (CK.p.length){ const m = chimneyMesh(CK); put(m.geometry, m); }
       spent(FA, FB, RA, SA, BA, RB); }
     EAVES.length = e0; BIC.length = b0; OUTCHIM.push(...CHIMNEYS.splice(c0)); seed = sv; farOut = false; }
+  // ---- SIGNS: the houses' numbers and the years on them. The numbers run along each street from its west or its north end, even on one side and
+  // odd on the other, the two sides brought level at every block; ours, Stabu, so that the house by the gateway is 78. A blue enamel plate by
+  // the door (one mesh, all the numbers in one picture); the years raised numerals, traced from the letter-cutter's own, painted
+  { const streets = new Map(), mid = (hi, lo, v, a0, a1) => { let b = 1e9, k = 0; for (let a = a0; a <= a1; a++){ const m = (hi(a) + lo(a + 1)) / 2; if (Math.abs(m - v) < b){ b = Math.abs(m - v); k = a; } } return k; };
+    const put = (h, p, n) => { const x = Math.abs(n[2]) > 0.5, a = x ? mid(bz1, bz0, p[2] + n[2] * 7.5, -10, 9) : mid(g => bx0(g) + BLOCK, bx0, p[0] + n[0] * 7.5, -9, 8), key = (x ? 'x' : 'z') + a, t = x ? p[0] : p[2];
+      if (!streets.has(key)) streets.set(key, new Map()); const S = streets.get(key), b = Math.floor((t - (x ? TX0 : TZ0)) / CELL); if (!S.has(b)) S.set(b, [[], []]); S.get(b)[(x ? n[2] : n[0]) > 0 ? 0 : 1].push({ h, t }); };
+    for (const h of HOUSES) if (h.plate) put(h, h.plate, h.n);
+    const wooden = {}; put(wooden, [(WOOD.x0 + WOOD.x1) / 2, 3, STABU_FRONT], [0, 0, 1]);   // (the old wooden house counts, though it has no plate)
+    for (const [key, S] of streets){ let n = 0; const all = []; for (const b of [...S.keys()].sort((a, c) => a - c)){ const Q = S.get(b); Q.forEach((q, odd) => q.sort((a, c) => a.t - c.t).forEach(({ h, t }, k) => { h.no = 2 * (n + k) + (odd ? 1 : 2); all.push({ h, t, odd }); })); n += Math.max(Q[0].length, Q[1].length); }
+      if (key === 'x-1'){ const g = all.filter(q => !q.odd && q.t < GATE_X0).sort((a, c) => c.t - a.t)[0], d = g ? 78 - g.h.no : 0, low = Math.min(...all.map(q => q.h.no)); if (low + d > 0) for (const q of all) q.h.no += d; } }
+    const shade = m => shaderChain(m, 'signShade', sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n reflectedLight.indirectDiffuse *= 1.9;'); });   // (in the shade as light as the walls they are on)
+    const PLS = HOUSES.filter(h => h.plate), top = Math.max(1, ...PLS.map(h => h.no)), COL = 12, ROW = Math.ceil(top / COL), CW_ = 160, CH_ = 112;
+    const pt = tex(COL * CW_, ROW * CH_, (c) => { const q = mkRng(780); c.textAlign = 'center'; c.textBaseline = 'alphabetic';
+      for (let n = 1; n <= top; n++){ const x = (n - 1) % COL * CW_, y = Math.floor((n - 1) / COL) * CH_; c.save(); c.beginPath(); c.rect(x, y, CW_, CH_); c.clip();
+        const gr = c.createLinearGradient(0, y, 0, y + CH_); gr.addColorStop(0, '#1f4bb0'); gr.addColorStop(1, '#173a90'); c.fillStyle = gr; c.fillRect(x, y, CW_, CH_); c.strokeStyle = '#f2f1ea'; c.lineWidth = 4; c.strokeRect(x + 9, y + 9, CW_ - 18, CH_ - 18);
+        c.fillStyle = '#f7f6f0'; c.font = `bold ${n > 99 ? 66 : 80}px Arial, Helvetica, sans-serif`; c.fillText(String(n), x + CW_ / 2, y + CH_ / 2 + (n > 99 ? 24 : 29));
+        for (const sx_ of [x + 17, x + CW_ - 17]){ c.fillStyle = '#8d8a80'; c.beginPath(); c.arc(sx_, y + CH_ / 2, 3.4, 0, TAU); c.fill(); }
+        if (q() < 0.55){ const ex = x + (q() < 0.5 ? 2 : CW_ - 3), ey = y + q() * CH_; c.fillStyle = '#4a2a1a'; c.beginPath(); c.ellipse(ex, ey, 2 + q() * 4, 2 + q() * 5, 0, 0, TAU); c.fill(); } c.restore(); } });
+    pt.anisotropy = 8; const g = { p: [], n: [], u: [], i: [] }, W = 0.22, Hh = 0.154, B = 0.012, Th = 0.02;
+    for (const h of PLS){ const [cx, cy, cz] = h.plate, [nx, , nz] = h.n, X = [nz, -nx], q = (pts, nn, uv) => { const o = g.p.length / 3; pts.forEach(([a, b, d], k) => { g.p.push(cx + X[0] * a + nx * d, cy + b, cz + X[1] * a + nz * d); g.n.push(X[0] * nn[k][0] + nx * nn[k][2], nn[k][1], X[1] * nn[k][0] + nz * nn[k][2]);
+          g.u.push(((h.no - 1) % COL + uv[k][0]) / COL, 1 - (Math.floor((h.no - 1) / COL) + 1 - uv[k][1]) / ROW); }); g.i.push(o, o + 1, o + 2, o, o + 2, o + 3); };
+      const e = [[-1, -1], [1, -1], [1, 1], [-1, 1]], U = ([a, b], k) => [0.5 + a * k * 0.5, 0.5 + b * k * 0.5];
+      q(e.map(([a, b]) => [a * (W - B), b * (Hh - B), Th]), e.map(([a, b]) => { const l = Math.hypot(a * 0.09, b * 0.09, 1); return [a * 0.09 / l, b * 0.09 / l, 1 / l]; }), e.map(c => U(c, 0.96)));
+      for (let k = 0; k < 4; k++){ const a = e[k], b = e[(k + 1) % 4], m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], nn = [m[0] * 0.8, m[1] * 0.8, 0.6]; q([[a[0] * W, a[1] * Hh, -0.03], [b[0] * W, b[1] * Hh, -0.03], [b[0] * W, b[1] * Hh, Th - 0.007], [a[0] * W, a[1] * Hh, Th - 0.007]], Array(4).fill([m[0], m[1], 0]), Array(4).fill([0.5, 0.03]));
+        q([[a[0] * W, a[1] * Hh, Th - 0.007], [b[0] * W, b[1] * Hh, Th - 0.007], [b[0] * (W - B), b[1] * (Hh - B), Th], [a[0] * (W - B), a[1] * (Hh - B), Th]], Array(4).fill(nn), Array(4).fill([0.5, 0.03])); } }
+    { const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.Float32BufferAttribute(g.p, 3)); G.setAttribute('normal', new THREE.Float32BufferAttribute(g.n, 3)); G.setAttribute('uv', new THREE.Float32BufferAttribute(g.u, 2)); G.setIndex(g.i);
+      const m = new THREE.Mesh(G, shade(lampLit(new THREE.MeshStandardMaterial({ map: pt, roughness: 0.28, emissive: 0xffffff, emissiveMap: pt, emissiveIntensity: 0.05 })))); m.receiveShadow = true; m.frustumCulled = false; scene.add(m); }   // (the enamel a breath lighter than the wall in the dark: a number is there to be read)
+    // the numerals: each traced from its outline in a serif bold, thinned to what shows, raised, its edges bevelled
+    const digit = ch => { const N = 200, cv = Object.assign(document.createElement('canvas'), { width: N, height: N }), c = cv.getContext('2d', { willReadFrequently: true }); c.font = `bold ${N * 0.9}px 'Times New Roman', Times, serif`; c.textAlign = 'center'; c.fillStyle = '#fff'; c.fillText(ch, N / 2, N * 0.78);
+      const D_ = c.getImageData(0, 0, N, N).data, A = (x, y) => x < 0 || y < 0 || x >= N || y >= N ? 0 : D_[(y * N + x) * 4 + 3] / 255, nx = new Map(), K = q => q[0].toFixed(3) + ',' + q[1].toFixed(3);
+      for (let y = -1; y < N; y++) for (let x = -1; x < N; x++){ const a = A(x, y), b = A(x + 1, y), d = A(x + 1, y + 1), e = A(x, y + 1), s = (a > 0.5) | (b > 0.5) << 1 | (d > 0.5) << 2 | (e > 0.5) << 3; if (!s || s === 15) continue;
+        const f = (u, v) => (0.5 - u) / (v - u), T_ = () => [x + f(a, b), y], R_ = () => [x + 1, y + f(b, d)], B_ = () => [x + f(e, d), y + 1], L_ = () => [x, y + f(a, e)];
+        const seg = { 1: [[L_, T_]], 2: [[T_, R_]], 3: [[L_, R_]], 4: [[R_, B_]], 5: [[L_, T_], [R_, B_]], 6: [[T_, B_]], 7: [[L_, B_]], 8: [[B_, L_]], 9: [[B_, T_]], 10: [[T_, R_], [B_, L_]], 11: [[B_, R_]], 12: [[R_, L_]], 13: [[R_, T_]], 14: [[T_, L_]] }[s]; for (const [p, q] of seg){ const P = p(); nx.set(K(P), [P, q()]); } }
+      const loops = []; while (nx.size){ let k = nx.keys().next().value; const l = []; while (nx.has(k)){ const [p, q] = nx.get(k); nx.delete(k); l.push(p); k = K(q); } if (l.length > 8) loops.push(l); }
+      const thin = (p, e) => { if (p.length < 3) return p; const [a, b] = [p[0], p[p.length - 1]], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1e-6; let m = 0, k = 0; for (let i = 1; i < p.length - 1; i++){ const d = Math.abs((p[i][0] - a[0]) * (b[1] - a[1]) - (p[i][1] - a[1]) * (b[0] - a[0])) / l; if (d > m){ m = d; k = i; } } return m < e ? [a, b] : [...thin(p.slice(0, k + 1), e).slice(0, -1), ...thin(p.slice(k), e)]; };
+      const L = loops.map(l => { const h = l.length >> 1; return [...thin(l.slice(0, h + 1), 0.9).slice(0, -1), ...thin([...l.slice(h), l[0]], 0.9).slice(0, -1)]; }), ar = l => Math.abs(l.reduce((s, p, i) => { const q = l[(i + 1) % l.length]; return s + p[0] * q[1] - q[0] * p[1]; }, 0)), V = l => l.map(([x, y]) => new THREE.Vector2(x, -y));
+      L.sort((a, b) => ar(b) - ar(a)); const ys = L[0].map(p => p[1]), xs = L[0].map(p => p[0]), y0 = Math.max(...ys), y1 = Math.min(...ys), k = 1 / (y0 - y1), xm = (Math.max(...xs) + Math.min(...xs)) / 2, sh = new THREE.Shape(V(L[0])); for (const h of L.slice(1)) if (ar(h) > 60) sh.holes.push(new THREE.Path(V(h)));
+      const G = new THREE.ExtrudeGeometry(sh, { depth: 16, bevelEnabled: true, bevelThickness: 8, bevelSize: 5, bevelOffset: -3, bevelSegments: 1, curveSegments: 1 }); G.translate(-xm, y0, 0); G.scale(k, k, k); return { G, w: (Math.max(...xs) - Math.min(...xs)) * k }; };   // (a unit high, from its foot)
+    const used = [...new Set(HOUSES.flatMap(h => h.years.length ? [...String(h.year)] : []))].sort(), DG = {}, CAP = 260, M4 = new THREE.Matrix4(), col = new THREE.Color();
+    const ym = shade(lampLit(new THREE.MeshStandardMaterial({ roughness: 0.42 }))), YS = HOUSES.flatMap(h => h.years.map(y => ({ p: y.p, size: y.h, tab: y.tab, h })));
+    for (const c of used){ const { G, w } = digit(c), m = new THREE.InstancedMesh(G, ym, CAP); m.count = 0; m.frustumCulled = false; m.receiveShadow = true; m.setColorAt(0, col.set('#fff')); scene.add(m); DG[c] = { m, w }; }
+    const DARK = ['#8c2f22', '#2b6350', '#94651f', '#2d4c82'].map(c => new THREE.Color(c)), LIGHT = ['#e0ad42', '#f3ead4'].map(c => new THREE.Color(c)); let lx = 1e9, lz = 1e9;
+    KITS.signs = () => { const e = camera.position; if ((e.x - lx) ** 2 + (e.z - lz) ** 2 < 25) return; lx = e.x; lz = e.z; for (const d of Object.values(DG)) d.m.count = 0;   // (those within 90 m)
+      for (const { p, size: S, tab, h } of YS){ const lt = h.dark && !tab; if ((p[0] - lx) ** 2 + (p[2] - lz) ** 2 > 8100) continue; const t = String(h.year), gap = 0.16, W_ = [...t].reduce((s, c) => s + DG[c].w + gap, -gap); let x = -W_ / 2;
+        for (const c of t){ const d = DG[c], u = (x + d.w / 2) * S; x += d.w + gap; if (d.m.count >= CAP) continue; M4.set(h.n[2] * S, 0, h.n[0] * S, p[0] + h.n[2] * u, 0, S, 0, p[1], -h.n[0] * S, 0, h.n[2] * S, p[2] - h.n[0] * u, 0, 0, 0, 1); d.m.setMatrixAt(d.m.count, M4); d.m.setColorAt(d.m.count++, (lt ? LIGHT : DARK)[h.seed % (lt ? 2 : 4)]); } }
+      for (const d of Object.values(DG)){ d.m.instanceMatrix.needsUpdate = true; d.m.instanceColor.needsUpdate = true; } };
+    KITS.houses = HOUSES; }
   blockMats.push(cityMat);
 }
 
@@ -17138,6 +17730,7 @@ function frame(){
     for (const o of scene.children) if (!o.isLight && o !== cat.root && o !== window.__studioP) o.visible = false;
     scene.background = new THREE.Color('#77756f'); scene.fog.density = 0; }   // debug: ?studio=1
   if (window.__camLock){ const [c, y, p] = typeof window.__camLock === 'function' ? window.__camLock() : window.__camLock; camera.position.copy(c); camera.rotation.set(p, y, 0); camera.updateMatrixWorld(); }   // (debug: a fixed view)
+  KITS.lod(); if (KITS.signs) KITS.signs();   // (the town's bays round the eye, in relief; the years on the houses)
   SYN.update(dt);   // (the synagogue: in it or not, its doors, its lamps)
   if (firstUp !== true){ if (!firstUp){ firstUp = Promise.race([compileFor(inSight()), new Promise(r => setTimeout(r, 5000))]).then(() => { firstUp = true; }); canvasesFreed = true; freeCanvases(); } return; }   // (the first frame: see the shaders, compiled ahead)
   ZENIT.capture();   // (a picture taken this frame: drawn first, through the lens, and read back)
@@ -17309,7 +17902,7 @@ function frame(){
 document.querySelectorAll('#langs button').forEach(b => b.onclick = () => setLang(b.dataset.l));
 $('hudtop').addEventListener('pointerdown', () => { const n = performance.now(); catTapN = n - catTapT < 450 ? catTapN + 1 : 1; catTapT = n; if (catTapN >= 3 && started){ catTapN = 0; summonCat(); } });   // the secret on a touch screen: triple-tap the season name
 setLang(LANG); updateNutHUD(); syncButtons(); frame();
-window.__k = { get S(){ return S; }, set S(v){ S = v; }, get TOD(){ return TOD; }, set TOD(v){ TOD = v; }, setMode, setSeason, setTime, camera, get CHESS(){ return CHESS; }, get BIKE(){ return BIKE; }, ZENIT, ALBUM, PHOTOS, get desk(){ return desk; }, cat, updateCat, CM, TOM, SAUCER, BIRDS, PUDS, W, catAct, catGo, catPose, catSurf, catRoute, catStroke, catEpisode, HK, hkArrange, hkCatIn, hkFeed, SYN, walkStep, cam, body };
+window.__k = { KITS, get S(){ return S; }, set S(v){ S = v; }, get TOD(){ return TOD; }, set TOD(v){ TOD = v; }, setMode, setSeason, setTime, camera, get CHESS(){ return CHESS; }, get BIKE(){ return BIKE; }, ZENIT, ALBUM, PHOTOS, get desk(){ return desk; }, cat, updateCat, CM, TOM, SAUCER, BIRDS, PUDS, W, catAct, catGo, catPose, catSurf, catRoute, catStroke, catEpisode, HK, hkArrange, hkCatIn, hkFeed, SYN, walkStep, cam, body };
 </script>
 </body>
 </html>
