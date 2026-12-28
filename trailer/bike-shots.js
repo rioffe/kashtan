@@ -51,12 +51,17 @@ var rideOf = sh => sh.R || (sh.R = mkRide(sh.ride.pts, sh.ride.v, sh.ride));
 // the legs on them, the wheels turned by the distance); the freewheel ticking as it coasts, in the sound pass
 function rideAt(R, t, seen = true){ const q = R.get(t), st = T.BIKE.st;
   Object.assign(st, { x: q.x, z: q.z, head: q.head, v: 0, steer: q.steer, lean: q.lean, crank: q.crank, ky: q.ky, bump: 0 }); window.__bs = 0;
-  T.BIKE.step(0, 0, 0); st.v = q.v; for (const w of HOL.wheels || []) w.rotation.z = -q.s / 0.2915;   // (stepped standing still, so nothing ahead stops it; then its speed)
+  myFace(t, 0); T.BIKE.step(0, 0, 0); st.v = q.v; for (const w of HOL.wheels || []) w.rotation.z = -q.s / 0.2915;   // (stepped standing still, so nothing ahead stops it; then its speed)
   riderHead(seen);
   if (A()){ if (BK.tickT != null && q.coast && q.v > 0.6 && t > BK.tickT){ BK.tick = (BK.tick || 0) + (t - BK.tickT) * q.v * 9; while (BK.tick > 1){ BK.tick -= 1; T.sfx.tick(Math.min(1, q.v / 4)); } } BK.tickT = t; }
   return q; }
-// the bell, rung at t (once, in the sound pass)
-function bell(t, at){ BK.rung = BK.rung || {}; const k = BC.bar0 + ':' + at; if (A() && t >= at && t < at + 0.5 && !BK.rung[k]){ BK.rung[k] = 1; T.BIKE.bell(); } }
+// my face at t (the film poses each frame with the clock stopped, so the game's own blinking stands still): a blink every three seconds or so,
+// and the smile given; without the model, or with one that has no expressions, nothing
+function myFace(t, smile){ const M = T.BIKE.ME; if (!M || !M.ready || !M.face) return; const n = Math.floor((t + 1.9) / 2.9), d = t + 1.9 - n * 2.9 - 0.35 * (1 + Math.sin(n * 7.3 + BC.bar0)), ramp = x => Math.max(0, Math.min(1, x));
+  M.mood = { blink: d < 0 ? 0 : d < 0.07 ? d / 0.07 : ramp(1 - (d - 0.11) / 0.13), smile }; M.face(0); }
+var smileFrom = (t, at) => { const x = Math.max(0, Math.min(1, (t - at) / 0.45)), y = Math.max(0, Math.min(1, (t - at - 2.4) / 1.2)); return x * x * (3 - 2 * x) * (1 - y * y * (3 - 2 * y)); };
+// the bell, rung at t (once, in the sound pass), and my smile at it
+function bell(t, at){ myFace(t, smileFrom(t, at)); BK.rung = BK.rung || {}; const k = BC.bar0 + ':' + at; if (A() && t >= at && t < at + 0.5 && !BK.rung[k]){ BK.rung[k] = 1; T.BIKE.bell(); } }
 var fwdOf = q => V(-Math.sin(q.head), 0, -Math.cos(q.head)), rightOf = q => V(Math.cos(q.head), 0, -Math.sin(q.head));
 var at3 = (q, y = 0) => V(q.x, q.ky + y, q.z);
 // through my eyes: the eye where the game puts it, turned dy from straight ahead (left is +), pitched p, leaning with the bike, bobbing a
@@ -188,7 +193,7 @@ var BSHOTS = [
   // AUTUMN (bars 24-31). October, the chestnut gold, its leaves coming down: low beside him, the crown over him
   { name: 'b-gold', warm: 150, setup(){ world({ S: OCT, tod: 0.47, fov: 54 }); onBike(true); },
     ride: { pts: [[14.6, -142.0], [12.4, -142.4], [8.8, -141.8], [6.2, -139.4], [5.6, -136], [6.2, -132.8]], v: 3.8, at: [-0.4, 0] },
-    cam(u){ const t = bt(u); return beside(rideOf(this), t, -1.7, 0.6, 0.38, 1.25); } },
+    cam(u){ const t = bt(u), v = beside(rideOf(this), t, -1.7, 0.6, 0.38, 1.25); myFace(t, smileFrom(t, 1.2)); return v; } },   // (smiling up at it)
   // rain on the cobbles of Ģertrūdes iela, the spray off the back wheel, through a puddle: behind him, low, St. Gertrude's ahead
   { name: 'b-rain', warm: 120, setup(){ world({ S: 3.4, tod: 0.5, fov: 46, weather: 'rain' }); onBike(true); },
     ride: { pts: [[-96, -214.2], [-107, -214.0], [-118.4, -213.88], [-128, -214.1], [-138, -214.6]], v: 4.6, at: [0, 1] },

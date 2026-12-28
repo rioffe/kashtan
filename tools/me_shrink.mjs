@@ -3,7 +3,7 @@
 //   node tools/me_pack.mjs <the same folder with node_modules> /tmp/me.glb     (needs cwebp; then copy it to models/me.glb)
 // Adapted from tools/shrink-character.mjs in github.com/rioffe/riga-downhill; what is new here is the unruly hair (tousle) and the
 // glasses. The T-shirt is the export's own; the sweater comes from knit.glb, the same body in the Slouch knit, and the checked shirt is that
-// shape with a collar. Needs ffmpeg for the textures. Keeps only what the camera can see: no teeth, no facial shape keys, no skin far
+// shape with a collar. Needs ffmpeg for the textures. Keeps only what the camera can see: no teeth, of the 51 facial shapes only a blink and a smile (FACES), no skin far
 // underneath the clothes. The exports and the project hold Epic's MetaHuman material: they are never committed, nor is models/me.glb.
 import { readFileSync, writeFileSync, mkdtempSync, rmSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -32,6 +32,15 @@ for (const r of J.scenes[0].nodes.slice(1)) world[r] = M4();
 const joints = J.skins[0].joints, bone = joints.map(i => J.nodes[i].name.replace(/^mixamorig:?/, '')), at = Object.fromEntries(bone.map((b, i) => [b, new THREE.Vector3().setFromMatrixPosition(world[joints[i]])]));
 { let worst = 0; for (const s of J.skins) { if (s.joints.join() !== joints.join()) throw Error('skins differ'); const ib = read(s.inverseBindMatrices); s.joints.forEach((q, i) => { const m = world[q].clone().multiply(M4().fromArray(ib, i * 16)).elements; for (let k = 0; k < 16; k++) worst = Math.max(worst, Math.abs(m[k] - (k % 5 ? 0 : 1))); }); } console.log('rest pose vs bind pose, largest difference', worst.toFixed(5)); if (worst > .01) throw Error('The export is posed; expected a neutral pose.'); }
 
+/** Expressions: of the 51 shapes the export's face has, the few the game needs, mixed into one each. */
+const FACES = { blink: { eyeBlinkLeft: 1, eyeBlinkRight: 1 }, smile: { mouthSmileLeft: .62, mouthSmileRight: .55, mouthDimpleLeft: .12, mouthDimpleRight: .12, cheekSquintLeft: .4, cheekSquintRight: .4, eyeSquintLeft: .25, eyeSquintRight: .25 } }, FN = Object.keys(FACES).length;
+/** Adds an accessor's offsets, times k, to `to`; the export stores most as only the vertices that move. */
+function offsets(i, k, to, at, step) {
+  const a = J.accessors[i], add = (e, x, y, z) => { const o = e * step + at; to[o] += x * k; to[o + 1] += y * k; to[o + 2] += z * k; };
+  if (a.bufferView != null) { const d = read(i); for (let e = 0; e < a.count; e++) add(e, d[e * 3], d[e * 3 + 1], d[e * 3 + 2]); }
+  if (a.sparse) { const { count, indices: x, values: y } = a.sparse, dv = new DataView(bin.buffer, bin.byteOffset), xo = (J.bufferViews[x.bufferView].byteOffset || 0) + (x.byteOffset || 0), yo = (J.bufferViews[y.bufferView].byteOffset || 0) + (y.byteOffset || 0), w = TYPES[x.componentType].BYTES_PER_ELEMENT, get = { 1: 'getUint8', 2: 'getUint16', 4: 'getUint32' }[w];
+    if (a.bufferView != null || a.componentType !== 5126) throw Error('sparse offsets over a base, or not floats'); for (let e = 0; e < count; e++) add(dv[get](xo + e * w, true), ...[0, 4, 8].map(b => dv.getFloat32(yo + e * 12 + b, true))); }
+}
 /** One primitive as plain arrays, everything skinned to the shared skeleton. */
 const mix = opts.find(o => o.startsWith('face='))?.slice(5).split(':'), onlyHair = opts.includes('only=hair');
 function part(meshName, matName) {
@@ -45,9 +54,11 @@ function part_(meshName, matName) {
     const mat = J.materials[p.material]; if (matName && mat.name !== matName) continue;
     if ((mat.pbrMetallicRoughness?.baseColorFactor?.[3] ?? 1) === 0) continue; // hidden in the editor
     const A = p.attributes, g = { mat, pos: read(A.POSITION), nor: read(A.NORMAL), uv: read(A.TEXCOORD_0), col: A.COLOR_0 != null ? read(A.COLOR_0) : null, colN: A.COLOR_0 != null ? SIZE[J.accessors[A.COLOR_0].type] : 0, idx: Uint32Array.from(read(p.indices)) };
-    const n = g.pos.length / 3;
+    const n = g.pos.length / 3, shapes = J.meshes[node.mesh].extras?.targetNames;
+    if (p.targets && /body|brow|lashes/i.test(meshName)) { g.mo = new Float32Array(n * FN * 6); Object.values(FACES).forEach((f, q) => { for (const [s, k] of Object.entries(f)) { const t = p.targets[shapes.indexOf(s)]; if (!t) throw Error('no ' + s); offsets(t.POSITION, k, g.mo, q * 6, FN * 6); if (t.NORMAL != null) offsets(t.NORMAL, k, g.mo, q * 6 + 3, FN * 6); } }); }
     if (A.JOINTS_0 != null) { g.ji = read(A.JOINTS_0); g.jw = read(A.WEIGHTS_0); }
-    else { const h = bone.indexOf('Head'), m = world[ni], nm = new THREE.Matrix3().getNormalMatrix(m), v = new THREE.Vector3(); g.ji = new Float32Array(n * 4); g.jw = new Float32Array(n * 4); for (let i = 0; i < n; i++) { v.fromArray(g.pos, i * 3).applyMatrix4(m).toArray(g.pos, i * 3); v.fromArray(g.nor, i * 3).applyMatrix3(nm).normalize().toArray(g.nor, i * 3); g.ji[i * 4] = h; g.jw[i * 4] = 1; } }
+    else { const h = bone.indexOf('Head'), m = world[ni], nm = new THREE.Matrix3().getNormalMatrix(m), v = new THREE.Vector3(); g.ji = new Float32Array(n * 4); g.jw = new Float32Array(n * 4); for (let i = 0; i < n; i++) { v.fromArray(g.pos, i * 3).applyMatrix4(m).toArray(g.pos, i * 3); v.fromArray(g.nor, i * 3).applyMatrix3(nm).normalize().toArray(g.nor, i * 3); g.ji[i * 4] = h; g.jw[i * 4] = 1; }
+      if (g.mo) for (let i = 0; i < g.mo.length; i += 6) v.fromArray(g.mo, i).applyMatrix3(new THREE.Matrix3().setFromMatrix4(m)).toArray(g.mo, i); }
     out.push(g);
   }
   return out;
@@ -56,11 +67,11 @@ const vertexColor = (g, k = 1) => { const n = g.pos.length / 3, f = g.mat.pbrMet
 const keepTris = (g, f) => { const o = []; for (let i = 0; i < g.idx.length; i += 3) if (f(g.idx[i], g.idx[i + 1], g.idx[i + 2])) o.push(g.idx[i], g.idx[i + 1], g.idx[i + 2]); g.idx = Uint32Array.from(o); return g; };
 function compact(g, smooth = false) { // also welds vertices that are identical in every attribute; on smooth surfaces normals needn't match
   const map = new Map(), n = g.pos.length / 3, to = new Int32Array(n).fill(-1), from = [], q = (a, s, i, k) => { let r = ''; for (let c = 0; c < s; c++) r += Math.round(a[i * s + c] * k) + ','; return r; };
-  g.idx = g.idx.map(i => { if (to[i] < 0) { const key = q(g.pos, 3, i, 1e5) + (smooth ? '' : q(g.nor, 3, i, 60)) + q(g.uv, 2, i, 2048) + (g.col ? q(g.col, g.colN, i, 100) : ''); let t = map.get(key); if (t == null) { t = from.length; map.set(key, t); from.push(i); } to[i] = t; } return to[i]; });
+  g.idx = g.idx.map(i => { if (to[i] < 0) { const key = q(g.pos, 3, i, 1e5) + (smooth ? '' : q(g.nor, 3, i, 60)) + q(g.uv, 2, i, 2048) + (g.col ? q(g.col, g.colN, i, 100) : '') + (g.mo ? q(g.mo, FN * 6, i, 2e3) : ''); let t = map.get(key); if (t == null) { t = from.length; map.set(key, t); from.push(i); } to[i] = t; } return to[i]; });
   const pick = (a, s) => { const r = new Float32Array(from.length * s); from.forEach((f, i) => { for (let c = 0; c < s; c++) r[i * s + c] = a[f * s + c]; }); return r; };
-  g.pos = pick(g.pos, 3); g.nor = pick(g.nor, 3); g.uv = pick(g.uv, 2); g.ji = pick(g.ji, 4); g.jw = pick(g.jw, 4); if (g.col) g.col = pick(g.col, g.colN); return g;
+  g.pos = pick(g.pos, 3); g.nor = pick(g.nor, 3); g.uv = pick(g.uv, 2); g.ji = pick(g.ji, 4); g.jw = pick(g.jw, 4); if (g.col) g.col = pick(g.col, g.colN); if (g.mo) g.mo = pick(g.mo, FN * 6); return g;
 }
-function join_(list) { const r = { idx: [], base: 0 }, keys = ['pos', 'nor', 'uv', 'ji', 'jw', ...(list[0].col ? ['col'] : [])]; for (const k of keys) { r[k] = new Float32Array(list.reduce((s, g) => s + g[k].length, 0)); let o = 0; for (const g of list) { r[k].set(g[k], o); o += g[k].length; } } for (const g of list) { for (const i of g.idx) r.idx.push(i + r.base); r.base += g.pos.length / 3; } r.idx = Uint32Array.from(r.idx); r.colN = list[0].colN; return r; }
+function join_(list) { const r = { idx: [], base: 0 }, keys = ['pos', 'nor', 'uv', 'ji', 'jw', ...(list[0].col ? ['col'] : []), ...(list.every(g => g.mo) ? ['mo'] : [])]; for (const k of keys) { r[k] = new Float32Array(list.reduce((s, g) => s + g[k].length, 0)); let o = 0; for (const g of list) { r[k].set(g[k], o); o += g[k].length; } } for (const g of list) { for (const i of g.idx) r.idx.push(i + r.base); r.base += g.pos.length / 3; } r.idx = Uint32Array.from(r.idx); r.colN = list[0].colN; return r; }
 /** The legs as they are on the pedals, for the simplifier to judge by: standing, they are so straight that it leaves long thin triangles down across the knee, which stand up as teeth when it bends. */
 function pedalling(g) {
   const out = g.pos.slice(), X = new THREE.Vector3(1, 0, 0), M = {};
@@ -71,8 +82,9 @@ function pedalling(g) {
 const joint = at;
 function simplify(g, tris, weights = .5, smooth = false, pose = null) {
   compact(g, smooth); const before = g.idx.length / 3; if (before <= tris) return g;
-  const n = g.pos.length / 3, at = new Float32Array(n * 5); for (let i = 0; i < n; i++) { at.set(g.nor.subarray(i * 3, i * 3 + 3), i * 5); at.set(g.uv.subarray(i * 2, i * 2 + 2), i * 5 + 3); }
-  const [idx, err] = S.simplifyWithAttributes(g.idx, pose ? pose(g) : g.pos, 3, at, 5, [weights, weights, weights, weights, weights], null, tris * 3, few(.02, .06), []);
+  const n = g.pos.length / 3, K = g.mo ? 5 + FN * 3 : 5, at = new Float32Array(n * K); // (what moves in an expression counts too, so the lids, folded away when open, keep enough to close with)
+  for (let i = 0; i < n; i++) { at.set(g.nor.subarray(i * 3, i * 3 + 3), i * K); at.set(g.uv.subarray(i * 2, i * 2 + 2), i * K + 3); if (g.mo) for (let q = 0; q < FN; q++) at.set(g.mo.subarray((i * FN + q) * 6, (i * FN + q) * 6 + 3), i * K + 5 + q * 3); }
+  const [idx, err] = S.simplifyWithAttributes(g.idx, pose ? pose(g) : g.pos, 3, at, K, Array.from({ length: K }, (_, i) => i < 5 ? weights : 3), null, tris * 3, few(.02, .06), []);
   g.idx = idx; console.log('  simplified', before, '->', idx.length / 3, 'error', err.toFixed(4)); return compact(g, smooth);
 }
 const islands = (g, every) => { compact(g); const p = Array.from({ length: g.pos.length / 3 }, (_, i) => i), f = i => { while (p[i] !== i) i = p[i] = p[p[i]]; return i; }; for (let i = 0; i < g.idx.length; i += 3) { p[f(g.idx[i])] = f(g.idx[i + 1]); p[f(g.idx[i + 1])] = f(g.idx[i + 2]); } const id = new Map(); return compact(keepTris(g, a => { const r = f(a); if (!id.has(r)) id.set(r, id.size); return id.get(r) % every === 0; })); };
@@ -261,7 +273,7 @@ if (tops.includes('tee')) wear.tee = shirt(neckband(armpits(evened(tee)), body))
 const armOnly = (i, to = .78) => { const s = /^(Left|Right)(Arm|ForeArm)$/.exec(strongest(body, i)); return !!s && (s[2] === 'Arm' || along(body, i, s[1] + 'ForeArm', s[1] + 'Hand') < to); };
 // (inside the T-shirt's sleeves the arms are drawn in a little, to stay under them)
 const inSleeve = g => { for (let i = 0; i < g.pos.length / 3; i++) { const s = /^(Left|Right)Arm$/.exec(strongest(g, i)); if (!s) continue; const k = (1 - THREE.MathUtils.smoothstep(along(g, i, s[0], s[1] + 'ForeArm'), .5, .68)) * .012; for (let c = 0; c < 3; c++) g.pos[i * 3 + c] -= g.nor[i * 3 + c] * k; } return g; };
-if (tops.includes('tee')) wear.arms = simplify(keepTris(inSleeve(copy(body)), (a, b, c) => armOnly(a, .86) && armOnly(b, .86) && armOnly(c, .86)), few(2700, 750), .35, true);
+if (tops.includes('tee')) wear.arms = simplify(keepTris(inSleeve({ ...copy(body), mo: undefined }), (a, b, c) => armOnly(a, .86) && armOnly(b, .86) && armOnly(c, .86)), few(2700, 750), .35, true);
 keepTris(body, (a, b, c) => !(armOnly(a) && armOnly(b) && armOnly(c)));
 /** Combed hair made unruly: whole locks bend their own way, more the further they are from the scalp, their ends curl, and a few fall over the forehead. */
 function tousle(g, skin) {
@@ -435,8 +447,10 @@ for (const [name, g] of Object.entries(parts)) {
   }
   const v4 = { byteStride: 4 }, A = { POSITION: acc(p, 'VEC3', 5122, n, { normalized: true, min: lo, max: hi }, { byteStride: 8 }), NORMAL: acc(nn, 'VEC3', 5120, n, { normalized: true }, v4), TEXCOORD_0: acc(g.uv, 'VEC2', 5126, n), JOINTS_0: acc(ji, 'VEC4', 5121, n), WEIGHTS_0: acc(jw, 'VEC4', 5121, n, { normalized: true }) };
   if (g.col) { const c = new Uint8Array(n * 4).fill(255); for (let i = 0; i < n; i++) for (let q = 0; q < 3; q++) c[i * 4 + q] = Math.round(Math.max(0, Math.min(1, g.col[i * g.colN + q])) * 255); A.COLOR_0 = acc(c, 'VEC4', 5121, n, { normalized: true }); }
+  let targets; if (g.mo) targets = Object.keys(FACES).map((_, f) => { const d = new Int16Array(n * 4), dn = new Int8Array(n * 4), lo = [0, 0, 0], hi = [0, 0, 0]; for (let i = 0; i < n; i++) for (let c = 0; c < 3; c++) { const o = (i * FN + f) * 6 + c, q = d[i * 4 + c] = Math.round(g.mo[o] * S_ / R * 32767); lo[c] = Math.min(lo[c], q); hi[c] = Math.max(hi[c], q); dn[i * 4 + c] = Math.round(Math.max(-1, Math.min(1, g.mo[o + 3])) * 127); }
+    return { POSITION: acc(d, 'VEC3', 5122, n, { normalized: true, min: lo, max: hi }, { byteStride: 8 }), NORMAL: acc(dn, 'VEC3', 5120, n, { normalized: true }, v4) }; });
   const I = n < 65536 ? Uint16Array.from(g.idx) : g.idx; if (name !== 'arms') G.materials.push({ name, ...mats[name] });
-  G.meshes.push({ name, primitives: [{ attributes: A, indices: acc(I, 'SCALAR', n < 65536 ? 5123 : 5125, I.length), material: name === 'arms' ? G.materials.findIndex(m => m.name === 'skin') : G.materials.length - 1 }] }); G.nodes[0].children.push(G.nodes.length); G.nodes.push({ name, mesh: G.meshes.length - 1, skin: 0 });
+  G.meshes.push({ name, ...(targets && { extras: { targetNames: Object.keys(FACES) }, weights: Object.keys(FACES).map(() => 0) }), primitives: [{ attributes: A, ...(targets && { targets }), indices: acc(I, 'SCALAR', n < 65536 ? 5123 : 5125, I.length), material: name === 'arms' ? G.materials.findIndex(m => m.name === 'skin') : G.materials.length - 1 }] }); G.nodes[0].children.push(G.nodes.length); G.nodes.push({ name, mesh: G.meshes.length - 1, skin: 0 });
   total += I.length / 3; console.log(name.padEnd(7), I.length / 3, 'triangles', n, 'vertices');
 }
 G.buffers = [{ byteLength: size }]; let js = Buffer.from(JSON.stringify(G)); js = Buffer.concat([js, Buffer.alloc((4 - js.length % 4) % 4, 32)]);

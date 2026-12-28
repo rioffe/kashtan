@@ -46,7 +46,7 @@ Line numbers below are approximate and drift with every change. Each section of 
 | `tools/ark_tablets.py`, `tools/ark_tablets_glb.py` | the Ten Commandments on the ark's parochet's tablets, in real letters where Meshy painted letter-like shapes: the first paints them into the whole model's 8192 colour picture (each texel set on the model, the two panels found, their navy made again, the ten lines set in Noto Sans Hebrew), the second puts that picture into each glb (marking it, so neither is painted twice); the commands are in the first's docstring |
 | `textures/marble-red.webp`, `marble-white.webp` | the ark's platform's marble: photographs of Rosso Levanto (dark red, white veins) and Carrara (white, soft grey veins), cropped square, 1024 by 1024 pixels (180 KB, 20 KB) |
 | `models/cat.glb`    | the cat: "Cats - Simple" by Radik Bilalov, bought on Fab (2.8 MB, meshopt-compressed, 11,344 triangles, and 6,002 for far off and phones, 50 bones, 83 clips, the pack's ginger coat for the tom); made from the pack by `tools/cat_export.py`. Neither the pack (`models/catsimple/`) nor `models/cat.glb` is in the repository (`.gitignore`). The model is licensed to us under the Fab Standard License, which lets it be shared on its own only with collaborators, through a private repository (fab.com/eula, 5(a)), and has us restrict players from taking it out of the game (4(c)): so it is kept in the private `rioffe/kashtan-assets`, the site's deploy copies it in, and the licence is written into it (`asset.copyright`), at the top of `index.html` and in the README. Without the model (in a clone of this repository, or with `?oldcat`) the cat modelled in `index.html` walks |
-| `models/me.glb`     | me at twelve, on the bike, from outside and from my own eyes (1.9 MB, meshopt-compressed, 94,741 triangles, 52 bones, three tops of which one shows): made in Humanoit, then `tools/me_shrink.mjs` (hair, glasses, simplifying) and `tools/me_pack.mjs` (compression). It holds Epic's MetaHuman material, so it is not in the repository (`.gitignore`); without it the figure built in `index.html` is shown |
+| `models/me.glb`     | me at twelve, on the bike, from outside and from my own eyes (2 MB, meshopt-compressed, 94,741 triangles, 52 bones, a blink and a smile as morph targets, three tops of which one shows): made in Humanoit, then `tools/me_shrink.mjs` (hair, glasses, simplifying) and `tools/me_pack.mjs` (compression). It holds Epic's MetaHuman material, so it is not in the repository (`.gitignore`) but in the private `rioffe/kashtan-assets`, beside the cat; the site's deploy does not copy it in, so there, as in a clone, the figure built in `index.html` is shown |
 | `.github/workflows/pages.yml` | the site's deploy, on every push to `main` (or `gh workflow run pages.yml`): Pages' Jekyll build of the repository, with `models/cat.glb` copied in from `rioffe/kashtan-assets`, read with a deploy key (the secret `ASSETS_DEPLOY_KEY`). Without the secret, as in a fork, the site is built without the model |
 | `tools/cat_export.py` | Blender script: the pack's tuxedo coat repainted as ours, the clips the game plays, exported to glTF and pruned of the channels that never move; the glTF-Transform commands that compress it are in its docstring |
 | `stockfish/`        | the chess engine for a game on Dad's board: Stockfish.js 19.0.1, lite and single-threaded (28 KB of script, a 1.8 MB `.wasm`), GPLv3 (`Copying.txt`; where its source is, in its `README.md`) |
@@ -88,17 +88,17 @@ The script runs from top to bottom, and the sections below are in that order.
 | 12005  | particles & creatures                     | `class Fall`, snowfall, fireflies, falling leaves, chestnuts, birds, the fire; fallen leaves and `LEAFCOV` |
 | 12558  | the neighbourhood cat                     | `cat`; the cat modelled here (`catOldBuild`, built only for `?oldcat` or when the model does not load), the mouse and the sparrow; the model (`catModel`, `cmPlay`, `catModelPre`, `catModelPost`); `POSES`, `catEpisode`, `catRoute`, `CAT_EPS`, `updateCat`, `catOldBody`; the saucer (`SAUCER`), the ginger tom (`TOM`) |
 | 13788  | my Orlyonok                               | the bicycle, `BIKE` |
-| 14618  | Hanukkah                                  | `HK`: the menorah, its candles and flames, the latkes, the dreidel and the kopecks, made on the first three taps on the sill in December; `hkTap`, `hkCatIn`, `hkFeedAt`, `hkHold`, `hkUpdate`; `roomWin`, `hkView`: my window seen through from the yard |
-| 15314  | New Year trees in the windows             | `XMAS`, `xmasTrees`, `xmasAt`: the holiday film's trees in four windows, mid-December to mid-January |
-| 15404  | season & time                             | `S`, `TOD`, the sun over Rīga, `SP()`, colour keys, `WEATHERS`, `updateEnv`, `updateSeasonal` |
-| 15564  | camera & controls                         | `mode`, input handlers, `setMode`, `goBack`, climbing, jumping, the tall house's roof; J to the synagogue and Shift+J back (`synJump`, `synBack`) |
-| 15806  | interactions                              | `shake` (kick the trunk), `roast` |
-| 15828  | audio                                     | `sfx` |
-| 16011  | UI / languages                            | `I18N`, `tr`, `caption`, the button bar, HUD, `syncButtons`, `syncCtx` |
-| 16372  | touch                                     | the stick and buttons |
-| 16391  | my Zenit                                  | `FILMS`; the darkroom, `develop` (run in a worker by `DARKROOM`); `PHOTOS` (IndexedDB); `photoCaption`, `photoSettings`; `ZENIT`: carrying it, the finder, the dials and the exposure, the depth pass, `capture`, the lab; `ALBUM` |
-| 16886  | begin                                     | the Begin button |
-| 16898  | main loop                                 | `walkStep`, the shaders compiled ahead (`compileFor`, `inSight`, `WARM`, `warmShaders`), `freeCanvases`, `frame()`, the URL debug harness, start-up |
+| 14625  | Hanukkah                                  | `HK`: the menorah, its candles and flames, the latkes, the dreidel and the kopecks, made on the first three taps on the sill in December; `hkTap`, `hkCatIn`, `hkFeedAt`, `hkHold`, `hkUpdate`; `roomWin`, `hkView`: my window seen through from the yard |
+| 15321  | New Year trees in the windows             | `XMAS`, `xmasTrees`, `xmasAt`: the holiday film's trees in four windows, mid-December to mid-January |
+| 15411  | season & time                             | `S`, `TOD`, the sun over Rīga, `SP()`, colour keys, `WEATHERS`, `updateEnv`, `updateSeasonal` |
+| 15571  | camera & controls                         | `mode`, input handlers, `setMode`, `goBack`, climbing, jumping, the tall house's roof; J to the synagogue and Shift+J back (`synJump`, `synBack`) |
+| 15813  | interactions                              | `shake` (kick the trunk), `roast` |
+| 15835  | audio                                     | `sfx` |
+| 16018  | UI / languages                            | `I18N`, `tr`, `caption`, the button bar, HUD, `syncButtons`, `syncCtx` |
+| 16379  | touch                                     | the stick and buttons |
+| 16398  | my Zenit                                  | `FILMS`; the darkroom, `develop` (run in a worker by `DARKROOM`); `PHOTOS` (IndexedDB); `photoCaption`, `photoSettings`; `ZENIT`: carrying it, the finder, the dials and the exposure, the depth pass, `capture`, the lab; `ALBUM` |
+| 16893  | begin                                     | the Begin button |
+| 16905  | main loop                                 | `walkStep`, the shaders compiled ahead (`compileFor`, `inSight`, `WARM`, `warmShaders`), `freeCanvases`, `frame()`, the URL debug harness, start-up |
 
 ## Lifecycle
 
@@ -961,6 +961,7 @@ Call it after changing the mode, season, time, weather or language.
   along the ground they don't draw over the bottom of the tyres.
   **From outside** (O, `BIKE.view`): `ME` loads `models/me.glb` as I come within 12 m of the bike; `poseMe` sets its
   bones each frame from the bike's own saddle, grips and pedals; `outside` keeps the camera behind, short of walls; the season picks the top.
+  `face` blinks every few seconds and smiles for the bell (`ME.glad`) and after a second and a half near full speed.
   From my own eyes it is the same body, its head only casting a shadow (`hideHead`), the camera at its eyes (`ME.eye`).
 - **The fire and chestnuts.** `fire` and `updateFire` handle the flames, embers, smoke and sparks once you roast. Chestnuts
   (`NUTs`, `spawnNut`, `updateNuts`) are gathered by walking over them.

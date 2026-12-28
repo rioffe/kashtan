@@ -14316,7 +14316,7 @@ const BIKE = (() => { const up = new V3(0, 1, 0), X = new V3(1, 0, 0), Z = new V
   // set here each frame: the seat on the saddle, a hand round each grip, the balls of the feet on the pedals, the joints between worked
   // out. It is also the body I see from my own eyes, all but its
   // head. Fetched as I walk up to the bike; without it (it isn't in the repository) both views show the body made here
-  const ME = { g: null, out: false, asked: false, ready: false, d: 2.6, pitch: 0.55 };
+  const ME = { g: null, out: false, asked: false, ready: false, d: 2.6, pitch: 0.55, glad: 0 };
   const cloths = () => { const cv = (w, h, fn, rx = 1, ry = 1) => { const t = tex(w, h, fn, { repeat: [rx, ry] }); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; }, std = (map, o) => new THREE.MeshStandardMaterial({ map, roughness: 0.95, side: THREE.DoubleSide, ...o });
     const check = (g, X, Y, w) => { g.save(); g.translate(X, Y); g.scale(w / 256, w / 256); g.fillStyle = '#3d659c'; g.fillRect(0, 0, 256, 256); const band = (at, size, c, al) => { g.globalAlpha = al; g.fillStyle = c; g.fillRect(at, 0, size, 256); g.fillRect(0, at, 256, size); };
       band(0, 74, '#101726', 0.45); band(92, 14, '#101726', 0.3); band(118, 7, '#e8e2d0', 0.7); band(196, 7, '#e8e2d0', 0.7); band(32, 5, '#c43a2c', 0.6); g.restore(); };   // (one repeat of the check)
@@ -14375,7 +14375,14 @@ const BIKE = (() => { const up = new V3(0, 1, 0), X = new V3(1, 0, 0), Z = new V
         return { up: j.clone().sub(a), lo: a.clone().addScaledVector(d, n).sub(j), pv }; };
       const E = new THREE.Euler(), rot = (x, y, z) => Qn().setFromEuler(E.set(x, y, z)), home = B.Hips.position.clone(), hipUp = B.Hips.parent, SP = ['Spine', 'Spine1', 'Spine2'];
       ME.fit = { hips: +(at.Hips.y - at.LeftUpLeg.y).toFixed(3) };
-      const poseMe = (dt) => { root.updateMatrixWorld(true); const mine = v => g.worldToLocal(v), s = st.steer;
+      // my face: a blink every few seconds, now and then two together; a smile for the bell, and for riding flat out
+      const FR = mkRng(1984), faced = [M.skin, M.lashes].filter(m => m.morphTargetDictionary && 'blink' in m.morphTargetDictionary), F = { next: 2, t: 9, smile: 0, fast: 0 };
+      const face = (dt) => { if (!faced.length) return; if (ME.mood){ for (const m of faced){ const d = m.morphTargetDictionary, w = m.morphTargetInfluences; w[d.blink] = ME.mood.blink * (1 - 0.12 * ME.mood.smile); w[d.smile] = ME.mood.smile; } return; }   // (set from outside, by the films)
+        F.t += dt; if ((F.next -= dt) <= 0){ F.t = 0; F.next = FR() < 0.15 ? 0.32 : 2.2 + FR() * 3.6; }
+        const shut = F.t < 0.07 ? F.t / 0.07 : F.t < 0.11 ? 1 : Math.max(0, 1 - (F.t - 0.11) / 0.13); ME.glad = Math.max(0, ME.glad - dt); F.fast = st.v > 4.6 ? F.fast + dt : 0;
+        const want = ME.glad > 0 ? 1 : F.fast > 1.5 ? 0.75 : 0; F.smile += (want - F.smile) * (1 - Math.exp(-dt * (want > F.smile ? 6 : 1.8)));
+        for (const m of faced){ const d = m.morphTargetDictionary, w = m.morphTargetInfluences; w[d.blink] = shut * (1 - 0.12 * F.smile); w[d.smile] = F.smile; } };   // (a smile narrows the eyes already)
+      const poseMe = (dt) => { face(dt || 0); root.updateMatrixWorld(true); const mine = v => g.worldToLocal(v), s = st.steer;
         const seat = mine(frame.localToWorld(P(SC.x + 0.0, SC.y + 0.076, 0))), hips = seat.clone().add(P(0, at.Hips.y - crotch - 0.012 + (Math.sin(st.crank * 2) * 0.002), 0)), tilt = rot(0.3, 0, 0), lean = rot(ME.pitch + 0.03 * clamp(st.v / 5) + 0.12 * Math.abs(s), s * 0.45, 0);   // (the shoulders turning with the bars, so the outer hand keeps its grip)
         B.Hips.position.copy(hipUp.worldToLocal(g.localToWorld(hips.clone()))); turn('Hips', '', tilt);
         const c = hips.clone(), bend = Qn(); let par = 'Hips'; for (let i = 0; i < 3; i++){ c.add(at[SP[i]].clone().sub(at[par]).applyQuaternion(i ? bend : tilt)); bend.copy(tilt).slerp(lean, (i + 1) / 3); turn(SP[i], par, bend); par = SP[i]; }
@@ -14389,7 +14396,7 @@ const BIKE = (() => { const up = new V3(0, 1, 0), X = new V3(1, 0, 0), Z = new V
           const hip = at[S + 'UpLeg'].clone().sub(at.Hips).applyQuaternion(tilt).add(hips), ped = mine(pedals[sd > 0 ? 0 : 1].localToWorld(P(0, 0.0128, 0))), heel = rot(0.1 + 0.1 * Math.max(0, (seat.y - 0.62 - ped.y)), 0, 0), ank = ped.clone().sub(l.ball.clone().applyQuaternion(heel));
           const b = two(hip, ank, l.l1, l.l2, P(sd * 0.12, 0.5, 1)); turn(S + 'UpLeg', 'Hips', basis(b.up, b.pv).multiply(l.L1)); turn(S + 'Leg', S + 'UpLeg', basis(b.lo, b.pv).multiply(l.L2)); turn(S + 'Foot', S + 'Leg', heel);
           ME.fit['leg' + S] = +(hip.distanceTo(ank) / (l.l1 + l.l2)).toFixed(3); } };
-      g.rotation.y = Math.PI / 2; g.scale.setScalar(1 / SCL); g.visible = false; root.add(g); Object.assign(ME, { g, wear, poseMe, hideHead, eye, M, B, ready: true }); wear('shirt'); warmAlso(g); if (st.riding) showMe(); })
+      g.rotation.y = Math.PI / 2; g.scale.setScalar(1 / SCL); g.visible = false; root.add(g); Object.assign(ME, { g, wear, face, poseMe, hideHead, eye, M, B, ready: true }); wear('shirt'); warmAlso(g); if (st.riding) showMe(); })
       .catch(e => { console.warn('models/me.glb did not load: the body made here is shown from outside instead', e); }); };
   const showMe = () => { const boy = ME.ready, solid = ME.out && !ME.ready; if (ME.g){ ME.g.visible = st.riding && boy; ME.hideHead(!ME.out); } me.visible = st.riding && !boy; for (const h of hands) h.visible = st.riding && !boy;
     if (solid !== !!ME.solid){ ME.solid = solid; if (solid) showHead(); else body.head.traverse(o => { if (o.isMesh) o.material = ghost; }); } };   // (from inside, the head is only in the shadows again)
@@ -14612,7 +14619,7 @@ const BIKE = (() => { const up = new V3(0, 1, 0), X = new V3(1, 0, 0), Z = new V
     root.updateMatrixWorld(true);
     showHead();
     Object.assign(orbitV, { tx: root.position.x, ty: root.position.y + 0.95, tz: root.position.z }); };
-  return { get riding(){ return st.riding; }, get roll(){ return st.roll; }, st, root, mount, dismount, step, parkHere, paint, paintDS, set paintEnv(v){ paintEnv = v; }, bell(){ if (st.riding){ sfx.bell(); bellLever.flick(); catHear(root.position); } }, update(){ bellLever.update(); if (!ME.asked && mode === 'walk' && camera.position.distanceTo(root.position) < 12) meLoad(); if (st.riding) seasonWear(); const kd = 0.25 + 0.75 * env.day; paint.envMapIntensity = paintDS.envMapIntensity = paintEnv * kd; chrome.envMapIntensity = badgeM.envMapIntensity = kd; bandM.envMapIntensity = lvM.envMapIntensity = 0.9 * kd; leather.envMapIntensity = 0.3 * kd; }, stand, body, orbitV, blocked, showHead, view, ME };
+  return { get riding(){ return st.riding; }, get roll(){ return st.roll; }, st, root, mount, dismount, step, parkHere, paint, paintDS, set paintEnv(v){ paintEnv = v; }, bell(){ if (st.riding){ sfx.bell(); bellLever.flick(); ME.glad = 2.4; catHear(root.position); } }, update(){ bellLever.update(); if (!ME.asked && mode === 'walk' && camera.position.distanceTo(root.position) < 12) meLoad(); if (st.riding) seasonWear(); const kd = 0.25 + 0.75 * env.day; paint.envMapIntensity = paintDS.envMapIntensity = paintEnv * kd; chrome.envMapIntensity = badgeM.envMapIntensity = kd; bandM.envMapIntensity = lvM.envMapIntensity = 0.9 * kd; leather.envMapIntensity = 0.3 * kd; }, stand, body, orbitV, blocked, showHead, view, ME };
 })();
 
 /* ============================== Hanukkah ============================== */
