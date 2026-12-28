@@ -6136,7 +6136,7 @@ const AN = (() => {
   const note = (kind, p, relief, stroke) => { if (!REC || !relief && !stroke && !['glass', 'metal'].includes(kind)) return; const [subs, c] = trace(p); if (!subs.length || !stroke && subs[0].length < 3) return;
     REC.parts.push({ k: kind, p: subs, c, r: relief, s: stroke, b: bounds(subs), e: subs.length === 1 && p.ell }); };
   const sculpt = (sc, b, a, draw) => { const R = REC; if (R) R.parts.push({ k: 'orn', sc, a, r: 1, s: 0, b: { ...b, w: b.x1 - b.x0, h: b.y1 - b.y0, cx: (b.x0 + b.x1) / 2, cy: (b.y0 + b.y1) / 2 } }); REC = null; draw(); REC = R; };
-  const noted = (sh, c, D, type, draw) => { REC = RECS[sh][c] = { D, type, parts: [], rust: [], uv: null }; draw(); REC = null; };
+  const noted = (sh, c, D, type, draw) => { GLZ = glazeOf(D); REC = RECS[sh][c] = { D, type, parts: [], rust: [], uv: null }; draw(); REC = null; };
   // lay a part down: in its colour, raised (or sunk) with a rim of light along its top and left and of shade along its bottom and right
   const part = (kind, p, relief = 0, col = null, stroke = 0) => { note(kind, p, relief, stroke);
     if (relief){ const s = 1.2 * Math.abs(relief), dk = 'rgba(30,24,18,.36)', lt = 'rgba(255,250,240,.36)';
@@ -6271,7 +6271,11 @@ const AN = (() => {
   const splitAt = D => D.g + 0.12, DOORWAYS = ['omega', 'herms', 'stain', 'awning', 'columns'];
   const stoneOf = D => D.fam && D.fam[0] === 'y' ? 'stuc' : 'trim';
   // (where a doorway's leaves are, for the carved ones that stand there near by: KITS' doorKit)
-  const leafAt = (kind, x, y0, w, fy, top, head) => { if (REC) REC.leaf = { kind, x, y0, w, fy, top, head }; };
+  const leafAt = (kind, x, y0, w, fy, top, head) => { if (REC) REC.leaf = { kind, x, y0, w, fy, top, head, glz: GLZ }; };
+  // what a design's house doors have in them, the same painted and carved: 0 stained glass, 1 plain thick glass, 2 nothing: carved wood all the way
+  // up, the staircase lit by the light over them. Stained glass for the showpieces and the grander houses; never on yellow brick, whose doors are plain
+  const YB = D => !!D.fam && D.fam[0] === 'y';
+  let GLZ = 0; const glazeOf = D => D.show || PIECE === 'F' && D.doorway === 'stain' ? 0 : YB(D) ? 1 + (D.i + (PIECE === 'F' ? 1 : 0)) % 2 : [1, 2, 0, 1, 2, 1, 0, 2, 1, 2][(D.i * 3 + (D.red ? 4 : D.brick ? 7 : 0) + (PIECE === 'F' ? 5 : 0)) % 10];
   // double doors in the Jugendstil's manner: the glass in curves, whiplash lines carved over the panels
   const carved = (x, y0, w, h, head, kind, KT = 0.62) => { const lt = '#' + C(KC.door).lerp(C('#d8b888'), 0.28).getHexString(), fy = head === 'round' ? y0 + h - w / 2 : head === 'seg' ? y0 + h - Math.max(w * 0.14 + 0.3, KT) : y0 + h - KT, dk = '#20140c';
     part('dark', outline(x, y0, w, h, head, 0.04), -0.6); part('door', P().R(x, y0, w, fy - y0));
@@ -6280,7 +6284,8 @@ const AN = (() => {
     part('frame', P().M(x, fy).L(x + w, fy), 0, KC.door, 0.08);
     for (const s of [-1, 1]){ const m = x + w / 2, a = s < 0 ? x + 0.07 : m + 0.05, b = s < 0 ? m - 0.05 : x + w - 0.07, cx = (a + b) / 2, W = b - a, y1 = y0 + 0.14, y2 = y0 + 0.95, y3 = fy - 0.12, X = k => s < 0 ? a + W * k : b - W * k;   // (k: from the hinge to where the leaves meet)
       part('door', P().R(a, y1, W, y2 - y1), 0.6);
-      if (kind === 'curve'){ part('glass', P().M(X(0.1), y2 + 0.2).C(X(0.3), y2 + 0.02, X(0.7), y2 + 0.25, X(0.9), y2 + 0.06).L(X(0.9), y3).C(X(0.6), y3 + 0.02, X(0.2), y3 - 0.1, X(0.1), y3 - 0.4).Z(), 0, '#2a353b');
+      if (GLZ === 2){ part('door', P().R(a, y2 + 0.1, W, y3 - y2 - 0.1), 0.6); for (const [c, d] of [[y1 + 0.1, y2 - 0.1], [y2 + 0.2, y3 - 0.1]]) part('frame', P().M(a + 0.07, c).L(b - 0.07, c).L(b - 0.07, d).L(a + 0.07, d).Z(), 0, lt, 0.025); }
+      else if (kind === 'curve'){ part('glass', P().M(X(0.1), y2 + 0.2).C(X(0.3), y2 + 0.02, X(0.7), y2 + 0.25, X(0.9), y2 + 0.06).L(X(0.9), y3).C(X(0.6), y3 + 0.02, X(0.2), y3 - 0.1, X(0.1), y3 - 0.4).Z(), 0, '#2a353b');
         part('frame', P().M(X(0.12), y2 + 0.24).C(X(0.6), y2 + 0.5, X(0.3), y3 - 0.4, X(0.88), y3 - 0.1), 0, lt, 0.03); part('frame', P().M(X(0.86), y2 + 0.1).C(X(0.5), y2 + 0.35, X(0.95), y2 + 0.7, X(0.55), y3 - 0.1), 0, lt, 0.025);
         part('frame', P().M(X(0.1), y1 + 0.12).C(X(0.9), y1 + 0.02, X(0.95), y2 - 0.1, X(0.45), y2 - 0.2).C(X(0.2), y2 - 0.26, X(0.3), y1 + 0.3, X(0.55), y1 + 0.36), 0, lt, 0.03); }
       else if (kind === 'oval'){ part('glass', P().E(cx, (y2 + y3) / 2 + 0.05, W * 0.36, (y3 - y2) * 0.4), 0, '#2a353b'); part('frame', P().E(cx, (y2 + y3) / 2 + 0.05, W * 0.38, (y3 - y2) * 0.42), 0, lt, 0.03); part('frame', P().M(cx - W * 0.36, y1 + 0.1).L(cx, y2 - 0.12).L(cx + W * 0.36, y1 + 0.1).Z(), 0, lt, 0.025); }
@@ -6304,9 +6309,12 @@ const AN = (() => {
         for (const yy of [0.5, fy - 0.35]) part('metal', P().M(X(0), yy - 0.03).L(X(0.68), yy - 0.018).L(X(0.76), yy).L(X(0.68), yy + 0.018).L(X(0), yy + 0.03).Z(), 0.8, '#2a2826'); }
       part('metal', P().R(cx - 0.12, 1.15, 0.24, 0.05), 0.8, '#2a2826'); part('dark', P().R(cx - 0.012, y0, 0.024, fy - y0), 0, '#17100a'); KC.door = ks; leafAt('gate', x, y0, w, fy, h, 'seg');
       return true; }
-    // the other doorway: each design one of five
+    // the other doorway: each design one of five; yellow brick's a plain one
     const k = D.doorway, y0 = 0.55; if (REC) REC.step = true;
-    if (k === 'omega'){ // under a great horseshoe of stucco, a mask at its crown, two whiplash lines breaking from its feet
+    if (k === 'plain'){ // a low arch in a narrow band of stucco, a keystone, nothing else
+      const w = 1.5, dh = Math.min(3.05, T - 0.4 - y0); part(SK, outline(cx - w / 2, y0, w, dh, 'seg', 0.13), 0.7); carved(cx - w / 2, y0, w, dh, 'seg', 'bars', 0.6);
+      part(SK, poly([[cx - 0.09, y0 + dh - 0.02], [cx + 0.09, y0 + dh - 0.02], [cx + 0.13, y0 + dh + 0.24], [cx - 0.13, y0 + dh + 0.24]]), 1.0); }
+    else if (k === 'omega'){ // under a great horseshoe of stucco, a mask at its crown, two whiplash lines breaking from its feet
       const R = Math.min(1.2, (T - 0.9) / 2.05), cy = T - R, w = 1.44, dh = cy + 0.8 - y0, sh = (R_, y) => P().M(cx + 1.02 * R_ / R, y).L(cx + 1.02 * R_ / R, cy - R_ * 0.55).A(cx, cy, R_, -0.52, Math.PI + 0.52).L(cx - 1.02 * R_ / R, y).Z();
       part(SK, sh(R, y0), 0.9); part('orn', P().A(cx, cy, R - 0.09, -0.5, Math.PI + 0.5), 0.8, null, 0.045); for (let i = 1; i < 12; i++){ const a = i / 12 * Math.PI; if (i !== 6) part('orn', P().E(cx + Math.cos(a) * (R - 0.21), cy + Math.sin(a) * (R - 0.21), 0.035, 0.035), 0.8); }
       carved(cx - w / 2, y0, w, dh, 'round', 'curve'); face(cx, cy + R - 0.05, 0.85);
@@ -6329,7 +6337,7 @@ const AN = (() => {
       for (const s of [-1, 1]) sculpt('column', { x0: cx + s * 0.9 - 0.18, x1: cx + s * 0.9 + 0.18, y0, y1: sp }, [cx + s * 0.9, y0, sp - y0], () => { const X = cx + s * 0.9; part(SK, P().R(X - 0.11, y0, 0.22, sp - y0), 1.1); part(SK, P().R(X - 0.17, y0, 0.34, 0.22), 1); part(SK, P().R(X - 0.18, sp - 0.24, 0.36, 0.24), 1.1); }); }
     return true; };
   // a design's pieces, drawn into the cells from column c0 on
-  const pieces = (sh, c0, ds, draw) => { let k = 0; for (const D of ds){ D.doorway = DOORWAYS[(D.i * 3 + (sh === 'b' ? 1 : 0) + (D.i >> 2)) % 5];
+  const pieces = (sh, c0, ds, draw) => { let k = 0; for (const D of ds){ D.doorway = YB(D) ? 'plain' : DOORWAYS[(D.i * 3 + (sh === 'b' ? 1 : 0) + (D.i >> 2)) % 5];
       for (const K of D.ground === 'shop' ? ['G', 'F', 'R'] : ['G', 'F']){ const n_ = Math.floor(k / 5), c = typeof c0 === 'function' ? c0(n_) : c0 + n_, x = (c % NC) * CW, y = Math.floor(c / NC) * CH + CH - (k % 5) * CELL_H, n = 'p' + PC[sh].length; k++; PC[sh].push({ x, y, D }); D[K + '_'] = n;
         PIECE = K; for (const q of [g, ...m]){ q.save(); q.beginPath(); q.rect(x, y - CELL_H, CW, CELL_H); q.clip(); } noted(sh, n, D, 'N', () => draw({ x, y }, D, 'N')); for (const q of [g, ...m]) q.restore(); PIECE = null;
         const R = RECS[sh][n], ys = splitAt(D); R.parts = R.parts.filter(q => q.b.cy < ys || q.b.y0 > 27); } } return c0 + Math.ceil(k / 5); };
@@ -6361,7 +6369,7 @@ const AN = (() => {
       for (let i = 1; i < 6; i++){ const a = i / 6 * Math.PI; part('frame', P().M(1.8, dh - dw / 2).L(1.8 + Math.cos(a) * dw / 2, dh - dw / 2 + Math.sin(a) * dw / 2), 0, KC.door, 0.04); }
       part('frame', fan, 0, KC.door, 0.06); part('frame', P().M(dx, dh - dw / 2).L(dx + dw, dh - dw / 2), 0, KC.door, 0.08);
       for (const lx of [dx + 0.08, dx + dw / 2 + 0.04]){ part('door', P().R(lx, 0.75, dw / 2 - 0.12, 0.9), 0.6); part('door', P().R(lx, 1.8, dw / 2 - 0.12, dh - dw / 2 - 2.0), 0.6);
-        const gl = g.createLinearGradient(0, py(dh - dw / 2 - 0.3), 0, py(1.95)); gl.addColorStop(0, '#3a464e'); gl.addColorStop(1, '#151b1f'); part('glass', P().R(lx + 0.08, 1.95, dw / 2 - 0.28, dh - dw / 2 - 2.35), 0, gl); }
+        const gl = g.createLinearGradient(0, py(dh - dw / 2 - 0.3), 0, py(1.95)); gl.addColorStop(0, '#3a464e'); gl.addColorStop(1, '#151b1f'); if (GLZ !== 2) part('glass', P().R(lx + 0.08, 1.95, dw / 2 - 0.28, dh - dw / 2 - 2.35), 0, gl); }
       part('dark', P().R(1.8 - 0.01, 0.6, 0.02, dh - 0.6 - dw / 2), 0, '#20140c'); leafAt('main', dx, 0.6, dw, dh - dw / 2, dh, 'round');
       if (st === 'eclectic') face(1.8, dh + 0.22, 1.1); else if (st === 'romantic') ausek(1.8, dh + 0.35, 0.22);
       else { const y0 = dh + 0.3, hT = Math.min(0.36, g0 - 0.2 - y0); part('trim', P().R(1.32, y0, 0.96, hT), 1.5); if (REC) REC.parts[REC.parts.length - 1].tab = true; part('orn', P().R(1.355, y0 + 0.035, 0.89, hT - 0.07), 0.6, null, 0.022);   // (the year, raised, on a tablet standing out from the courses: see SIGNS)
@@ -6669,7 +6677,7 @@ const AN = (() => {
       if (head === 'round') for (let i = 1; i < 6; i++){ const a = i / 6 * Math.PI; part('frame', P().M(dx + dw / 2, fy).L(dx + dw / 2 + Math.cos(a) * dw / 2, fy + Math.sin(a) * dw / 2), 0, KC.door, 0.04); }
       part('frame', P().M(dx, fy).L(dx + dw, fy), 0, KC.door, 0.07);
       for (const lx of [dx + 0.08, dx + dw / 2 + 0.04]){ part('door', P().R(lx, y0 + 0.15, dw / 2 - 0.12, 0.8), 0.6); part('door', P().R(lx, y0 + 1.1, dw / 2 - 0.12, fy - y0 - 1.3), 0.6);
-        const g2 = g.createLinearGradient(0, py(fy - 0.3), 0, py(y0 + 1.25)); g2.addColorStop(0, '#3a464e'); g2.addColorStop(1, '#151b1f'); part('glass', P().R(lx + 0.08, y0 + 1.25, dw / 2 - 0.28, fy - y0 - 1.65), 0, g2); }
+        const g2 = g.createLinearGradient(0, py(fy - 0.3), 0, py(y0 + 1.25)); g2.addColorStop(0, '#3a464e'); g2.addColorStop(1, '#151b1f'); if (GLZ !== 2) part('glass', P().R(lx + 0.08, y0 + 1.25, dw / 2 - 0.28, fy - y0 - 1.65), 0, g2); }
       part('dark', P().R(dx + dw / 2 - 0.01, y0, 0.02, fy - y0), 0, '#20140c'); leafAt('main', dx, y0, dw, fy, y0 + dh, head); };
     const plate = (x, y) => { D.plate = [Math.min(3.34, x + 0.24), y + 0.11]; };   // (the house's number: see SIGNS)
     const consoles = () => { for (const cx of [0.95, 2.65]) part('trim', P().M(cx - 0.18, g0).L(cx + 0.18, g0).L(cx + 0.1, g0 - 0.3).C(cx + 0.1, g0 - 0.6, cx - 0.12, g0 - 0.45, cx - 0.08, g0 - 0.75).L(cx - 0.18, g0 - 0.3).Z(), 1); };   // under a bay window
@@ -7102,7 +7110,7 @@ const AN = (() => {
     for (let k = 0; k < 30; k++){ c.fillStyle = `rgba(${sr() < 0.5 ? '20,16,12' : '200,190,170'},${0.08 + sr() * 0.12})`; c.fillRect(x + sr() * 500, y + sr() * 92, 2 + sr() * 30, 1 + sr() * 4); } }); }, { srgb: true });
   signs.wrapS = signs.wrapT = THREE.ClampToEdgeWrapping;
   { const id = c => c[0] === 'p' ? c : +c; for (const c in RECS.a) RECS.a[c].uv = (u, y) => UV(id(c), u, y); for (const c in RECS.b) RECS.b[c].uv = (u, y) => UVb(id(c), u, y); }
-  return { recs: RECS, H: { a: AH, b: 3072 }, ads, sdesigns, splitAt, color, mask, designs, gablePts, UV, FIRE, rail, signs, NSIGN: SIGNS.length, bdesigns, rdesigns, ydesigns, bcolor: BSH.color, bmask: BSH.mask, UVb, BFIRE, PRT, parts, rail2 };
+  return { recs: RECS, H: { a: AH, b: 3072 }, ads, sdesigns, splitAt, color, mask, designs, gablePts, UV, FIRE, rail, signs, YB, NSIGN: SIGNS.length, bdesigns, rdesigns, ydesigns, bcolor: BSH.color, bmask: BSH.mask, UVb, BFIRE, PRT, parts, rail2 };
 })();
 /* ---------- the town in relief. The houses' fronts are drawn once, flat, into their pictures (AN); as they are drawn, every part laid down (a
    surround, a sill, a pilaster, a glazing bar, a mask) is noted with its outline (AN.recs). Here each column of the picture is made from those
@@ -7133,11 +7141,12 @@ const KITS = (() => {
       if (da >= 0) o.push(a); if ((da >= 0) !== (db >= 0)){ const t = da / (da - db); o.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]); } } p = o; if (p.length < 3) return []; } return p; };
 
   // ---- the makings of a bay: surfaces put into one buffer. fr: the frame a part stands in (the wall's; the bay window's front; its sides)
-  const maker = (uvAt, lite) => { const B = { p: [], n: [], uv: [], k: [], i: [] };
+  // (kd: what is being built, for the weather to know: 0.2 wall, stone or brick, 0.4 trim, 0.6 a window's bars; kept where a pane's place in its window is, in what is no pane)
+  const maker = (uvAt, lite) => { const B = { p: [], n: [], uv: [], k: [], i: [] }; let kd = 0;
     let fr = { o: [-1.8, 0, 0], x: [1, 0, 0], z: [0, 0, 1] }, mit = null;   // (mit: where a wall ends at a corner, mitred: what stands out there carried on to meet the next side's)
     const at = (x, y, d) => [fr.o[0] + fr.x[0] * x + fr.z[0] * d, fr.o[1] + y, fr.o[2] + fr.x[2] * x + fr.z[2] * d], dir = (x, y, d) => [fr.x[0] * x + fr.z[0] * d, y, fr.x[2] * x + fr.z[2] * d];
     const v = (q, n, uv, sh = 0, gl = 0, a = 0, b = 0) => { if (mit && fr === mit.f){ const d = Math.max(0, q[2]); if (mit.l && Math.abs(q[0] - mit.xa) < 0.022) q = [mit.xa - d * mit.l, q[1], q[2]]; else if (mit.r && Math.abs(q[0] - mit.xb) < 0.022) q = [mit.xb + d * mit.r, q[1], q[2]]; }
-      B.p.push(...at(...q)); B.n.push(...dir(...n)); B.uv.push(...uv); B.k.push(sh, gl, a, b); return B.p.length / 3 - 1; };
+      B.p.push(...at(...q)); B.n.push(...dir(...n)); B.uv.push(...uv); B.k.push(sh, gl, gl || a || b ? a : kd, b); return B.p.length / 3 - 1; };
     // a triangle, wound to face the way its first corner's normal looks
     const tri = (a, b, c) => { const P = i => [B.p[i * 3], B.p[i * 3 + 1], B.p[i * 3 + 2]], n = cross(sub(P(b), P(a)), sub(P(c), P(a)));
       const m = [0, 1, 2].map(j => B.n[a * 3 + j] + B.n[b * 3 + j] + B.n[c * 3 + j]); if (n[0] * m[0] + n[1] * m[1] + n[2] * m[2] >= 0) B.i.push(a, b, c); else B.i.push(a, c, b); };
@@ -7181,7 +7190,7 @@ const KITS = (() => {
     const block = (x0, x1, y0, y1, d0, d1, uv, sh = 0) => { const U = uv || uvAt((x0 + x1) / 2, (y0 + y1) / 2), F = (n, a, b, c, d, s) => quad(...[a, b, c, d].map(q => v(q, n, U, s)));
       F([0, 0, 1], [x0, y0, d1], [x1, y0, d1], [x1, y1, d1], [x0, y1, d1], sh); F([-1, 0, 0], [x0, y0, d0], [x0, y0, d1], [x0, y1, d1], [x0, y1, d0], sh + 0.06); F([1, 0, 0], [x1, y0, d0], [x1, y0, d1], [x1, y1, d1], [x1, y1, d0], sh + 0.06);
       F([0, 1, 0], [x0, y1, d0], [x1, y1, d0], [x1, y1, d1], [x0, y1, d1], sh); F([0, -1, 0], [x0, y0, d0], [x1, y0, d0], [x1, y0, d1], [x0, y0, d1], sh + 0.3); };
-    return { B, v, tri, quad, corners, strip, cap, slab, sheet, dome, line, mould, block, frame: f => { fr = f; }, mitre: m => { mit = m; }, uvAt, lite }; };
+    return { B, v, tri, quad, corners, strip, cap, slab, sheet, dome, line, mould, block, frame: f => { fr = f; }, mitre: m => { mit = m; }, kind: k => { kd = k; }, uvAt, lite }; };
 
   // ---- the sculpture, in stucco. s: its size, as the picture's (a face about a third of a metre high at 1)
   const G2 = (x, s) => Math.exp(-x * x / (s * s));
@@ -7232,6 +7241,7 @@ const KITS = (() => {
   // ---- a bay, from its column's notes. o: { part: 'body' (the wall up to the eaves), 'gnd' and 'up' (it in two, cut at yb and ya: one of AN's pieces for the ground floor), 'gable' (what is raised on the gable), 'tower' (a strip of it, xa to xb, ya to yb) }
   const SHOP_D = 0.66, HEIGHT = { trim: 0.06, orn: 0.065, stone: 0.065, brick: 0.038, stuc: 0.055, wall: 0.055, metal: 0.02, sign: 0.06, door: 0.03, tile: 0.012, frame: 0.03, dark: 0.02 };
   const build = (rec, lite, o) => { const D = rec.D, Hc = D.Hc, uvc = rec.uv, uvAt = (x, y) => uvc(clamp(x, 0.03, 3.57) / 3.6, y), pat = uvc(0.5, 28.2), wallP = uvc(0.5, 28.6), M = maker(uvAt, lite);
+    M.kind(0.2);
     const gable = o.part === 'gable', tower = o.part === 'tower', up = o.part === 'up', gnd = o.part === 'gnd', back = rec.type === 'C', xa = o.xa ?? 0, xb = o.xb ?? 3.6, ya = o.ya ?? 0, yb = tower || gnd ? o.yb : Hc + (back ? 0 : -0.3), bay = !gable && !tower && rec.type === 'A' && D.axis === 'erker', E0 = 0.8;
     const WALL = { o: [-1.8, tower ? -ya : 0, 0], x: [1, 0, 0], z: [0, 0, 1] }, FRONT = { o: [-1.8, 0, E0], x: [1, 0, 0], z: [0, 0, 1] };
     if (o.ml || o.mr) M.mitre({ f: WALL, xa, xb, l: o.ml, r: o.mr });
@@ -7271,16 +7281,16 @@ const KITS = (() => {
       M.quad(M.v([a[0], a[1], 0], nn, U(a, 0), 0.1), M.v([b[0], b[1], 0], nn, U(b, 0), 0.1), M.v([b[0], b[1], -dp], nn, U(b, dp), 0.42), M.v([a[0], a[1], -dp], nn, U(a, dp), 0.42)); } };
     // each opening: its reveal going in, the glass (or the doors) at the back of it, the bars before the glass
     const opening = (h, f) => { M.frame(f); let p = h.p; if (area(p) < 0) p = p.slice().reverse(); const b = h.b, shop = !gable && !lite && h.glass && !h.door && rec.shop && b.cy < D.g && Math.abs(b.cx - rec.shop.x - rec.shop.w / 2) < 0.3, dp = gable ? -0.012 : h.door ? 0.34 : shop ? SHOP_D : h.dp, glass = h.glass && !h.door && !shop, K = M.corners(p, true);
-      if (f === FRONT) jambs(p, dp); else if (!gable) M.strip(p.slice().reverse(), M.corners(p.slice().reverse(), true), 0, 0, -dp, 0, 0, 0.1, 0.42, 0.06);
+      M.kind(0.4); if (f === FRONT) jambs(p, dp); else if (!gable) M.strip(p.slice().reverse(), M.corners(p.slice().reverse(), true), 0, 0, -dp, 0, 0, 0.1, 0.42, 0.06); M.kind(0.2);
       M.cap(p, [], -dp, null, q => [glass ? 0 : h.dp < 0.05 ? 0.12 : 0.1, glass ? (lite ? 0.5 : 1) : 0, (q[0] - b.x0) / b.w, (q[1] - b.y0) / b.h]);
       if (lite && !h.door) return;
       if (h.door && rec.leaf && rec.leaf.kind !== 'gate') { const y = rec.leaf.y0 + 0.012, foot = rec.parts.find(q => q.k === 'stone' && q.b.w > 3.5 && q.b.y0 < 0.1 && q.b.y1 < y + 0.1), on = foot && foot.b.y1 > b.y0 + 0.02, U = uvAt(0.12, 0.3); M.block(b.x0, b.x1, b.y0 - 0.01, y, -dp, 0.03, U, 0); if (on) M.block(b.x0 - 0.05, b.x1 + 0.05, b.y0 - 0.06, Math.max(y, foot.b.y1 + 0.006), -0.05, 0.085, U, 0); }   // (a stone threshold)
-      let nb = 0; for (const q of h.items){ const bs = q.b; if (q.sc || rec.leaf && q.k === 'metal' && bs.cy < D.g) continue;
+      let nb = 0; for (const q of h.items){ const bs = q.b; M.kind(q.k === 'frame' ? 0.6 : 0.2); if (q.sc || rec.leaf && q.k === 'metal' && bs.cy < D.g) continue;
         if (q.s){ if (q.k === 'frame' || q.k === 'metal') for (const [j, sp] of q.p.entries()) M.line(sp, q.c[j], q.s * 0.62, (shop ? -0.1 : -dp) - 0.004, 0.042 + (nb++ % 8) * 0.0012, { sq: true, uv: h.door ? uvAt(b.x0 + 0.1, b.y0 + 0.12) : barUV(q) }); }
         else if (q.k === 'door' && q.r > 0) M.slab(q.p[0], [], -dp - 0.004, -dp + 0.03, 0.012);
         else if (q.k === 'glass' && h.door) M.cap(clean(q.p[0]), [], -dp + (bs.y1 > b.y1 - 0.2 ? 0.006 : 0.036), null, z => [0, 0.5, (z[0] - bs.x0) / bs.w, (z[1] - bs.y0) / bs.h]);
         else if (q.k === 'metal' && h.door && bs.w > 0.05) M.slab(q.p[0], [], -dp + 0.026, -dp + 0.052, 0.006);
-        else if (q.k === 'metal' && bs.w < 0.05) M.slab(q.p[0], [], -0.05, -0.02, 0); } };
+        else if (q.k === 'metal' && bs.w < 0.05) M.slab(q.p[0], [], -0.05, -0.02, 0); } M.kind(0.2); };
     for (const h of holes) opening(h, h.f);
     // what is raised on them, each on whatever was laid under it
     const done = [], base = (b, f) => { let d = 0; for (const e of done) if (e.f === f && b.cx > e.b.x0 && b.cx < e.b.x1 && b.cy > e.b.y0 && b.cy < e.b.y1) d = Math.max(d, e.d); return d; };
@@ -7330,7 +7340,7 @@ const KITS = (() => {
         const d = 0.019 + 0.0025 * (((i * 7 + j * 13) * 0.618) % 1), O = [[a, y0], [e, y0], [e, y1], [a, y1]], I = [[a + bv, y0 + bv], [e - bv, y0 + bv], [e - bv, y1 - bv], [a + bv, y1 - bv]], N = [[0, -0.75, 0.66], [0.75, 0, 0.66], [0, 0.75, 0.66], [-0.75, 0, 0.66]];
         M.quad(...I.map(([X, Y]) => V(X, Y, d, F, 2))); for (let k = 0; k < 4; k++){ const m = (k + 1) % 4; M.quad(V(...O[k], 0.006, N[k], 2, 0.35), V(...O[m], 0.006, N[k], 2, 0.35), V(...I[m], d, N[k], 2), V(...I[k], d, N[k], 2)); } } };
     let n_ = 0; const ROUND = [];   // (ROUND: the wall's bands that go round the bay window)
-    for (const { q, f } of items){ if (q.tl){ tiled(q, f, xa, xb); if (bay && q.b.w > 3.5) tiled(q, FRONT, 0.8, 2.8); continue; }
+    for (const { q, f } of items){ M.kind(q.sc || q.tl || q.k === 'trim' || q.k === 'orn' || q.k === 'stuc' ? 0.4 : 0.2); if (q.tl){ tiled(q, f, xa, xb); if (bay && q.b.w > 3.5) tiled(q, FRONT, 0.8, 2.8); continue; }
       const b = q.b, w = b.w; if (lite && !q.sc && Math.max(b.w, b.h) < 0.3) continue; M.frame(f); const d0 = q.sc ? base(b, f) : base(b, f), j = (n_++ % 6) * 0.0015;
       if (q.sc){ SCULPT[q.sc](M, pat, d0 - 0.004, ...q.a); continue; }
       if (q.s){ if (q.k === 'frame') continue; for (const [i, sp] of q.p.entries()) q.k === 'orn' || q.k === 'metal' ? M.line(sp, q.c[i], q.s * 0.62, d0 - 0.002, Math.max(0.02, q.s * 0.8), { tap: q.s < 0.05 }) : M.line(sp.map(([x, y]) => [clamp(x, 0.1, 3.5), y]), q.c[i], q.s * 0.55, d0 - 0.002, 0.09, { sq: true }); continue; }
@@ -7356,7 +7366,7 @@ const KITS = (() => {
         p = p.map(([x, y]) => [x, y < b.y0 + 0.01 ? Math.min(...hz.map(z => z.b.y0)) - 0.02 - 2.5 * bv : y]);   // (and under its bevel: where the two outlines cross, no hole is cut)
         P = [p]; }
       for (const p_ of P) M.slab(p_, hz.map(z => z.p), d0 - 0.004, d0 + h, bv); done.push({ b, f, d: d0 + h }); }
-    M.frame(WALL);
+    M.frame(WALL); M.kind(0.4);
     // the cornice: a bed moulding, dentils, modillions carrying the corona, a cyma over it (the static slab at its back closes it)
     const crown = (plan, c, mod) => { const k = Math.min(1, c / 0.42), prof = [[0, Hc - 0.76], [0.035 * k, Hc - 0.74], [0.035 * k, Hc - 0.67], [0.08 * k, Hc - 0.61], [0.08 * k, Hc - 0.5], [0.12 * k, Hc - 0.46], [0.13 * k, Hc - 0.424], [c - 0.06, Hc - 0.424], [c - 0.06, Hc - 0.27], [c - 0.045, Hc - 0.25], [c - 0.04, Hc - 0.17], [c - 0.012, Hc - 0.07], [c + 0.004, Hc - 0.02], [c + 0.004, Hc + 0.064]];
       M.mould(plan, lite ? prof.filter((_, i) => ![1, 4, 5, 9, 11].includes(i)) : prof, () => pat, false); if (!mod) return;
@@ -7366,15 +7376,15 @@ const KITS = (() => {
         const pf = [[z1, Hc - 0.424], [z1, Hc - 0.47], [z1 - 0.02, Hc - 0.5], [z1 - 0.07, Hc - 0.5], [0.2, Hc - 0.56], [0.13, Hc - 0.61], [0.1, Hc - 0.61]]; for (let j = 0; j < pf.length - 1; j++){ const [a0, b0] = pf[j], [a1, b1] = pf[j + 1], nn = nrm([0, (a1 - a0), -(b1 - b0)]); M.quad(...[[x - 0.05, b0, a0], [x + 0.05, b0, a0], [x + 0.05, b1, a1], [x - 0.05, b1, a1]].map(q => M.v(q, nn, pat, 0.1))); }
         for (const s of [-1, 1]){ const id = pf.map(([a, b]) => M.v([x + s * 0.05, b, a], [s, 0, 0], pat, 0.1)); id.push(M.v([x + s * 0.05, Hc - 0.424, 0.1], [s, 0, 0], pat, 0.2)); for (let j = 1; j < id.length - 1; j++) M.tri(id[0], id[j], id[j + 1]); } } };
     if (!gable && !tower && !back && !gnd){ M.mitre(null); crown([[0, 0], [3.6, 0]], cd, true); }   // (its corner is a piece of its own: turn)
-    if (bay){ // the bay window's own: windows in its slanting sides, a corbelled foot, a moulding at each floor, its cornice
+    M.kind(0.2); if (bay){ // the bay window's own: windows in its slanting sides, a corbelled foot, a moulding at each floor, its cornice
       const sl = Math.hypot(0.5, E0), sides = [{ o: [-1.5, 0, 0], x: [0.5 / sl, 0, E0 / sl], z: [-E0 / sl, 0, 0.5 / sl], u: x => 0.53 + x * 0.77 / sl, c: 1.0 }, { o: [1.0, 0, E0], x: [0.5 / sl, 0, -E0 / sl], z: [E0 / sl, 0, 0.5 / sl], u: x => 2.3 + x * 0.77 / sl, c: 2.6 }];
       for (const S of sides){ M.frame({ o: S.o, x: [S.x[0] * sl / 0.77, 0, S.x[2] * sl / 0.77], z: S.z });
         const x0 = S.u(0), mv = p => p.map(([x, y]) => [x - x0, y]), HS = SIDE.filter(h => Math.abs(h.b.cx - S.c) < 0.12);
         const U = q => uvAt(q[0] + x0, q[1]), HM = HS.map(h => ({ p: mv(h.p), b: boxOf(mv(h.p)) })); if (ownBrick(HS)) bricked([0, 0.77], HM, x0); else M.cap([[0, D.g], [0.77, D.g], [0.77, Hc], [0, Hc]], HS.map(h => mv(h.p)), 0, q => uvAt(0.55, q[1]));
         for (const h of HS){ const p = mv(area(h.p) < 0 ? h.p.slice().reverse() : h.p); jambs(p, 0.16);
           M.cap(p, [], -0.16, U, q => [0, lite ? 0.5 : 1, (q[0] + x0 - h.b.x0) / h.b.w, (q[1] - h.b.y0) / h.b.h]);
-          if (!lite) for (const q of h.items) if (q.s && q.k === 'frame') for (const [j, sp] of q.p.entries()) M.line(mv(sp), q.c[j], q.s * 0.62, -0.164, 0.042, { sq: true, uv: barUV(q) });
-          if (!ROUND.some(b => Math.abs(b.y1 - h.b.y0) < 0.06)) M.mould([[h.b.x0 - x0 - 0.07, 0], [h.b.x1 - x0 + 0.07, 0]], [[0, h.b.y0 - 0.08], [0.06, h.b.y0 - 0.06], [0.08, h.b.y0 + 0.02], [0, h.b.y0 + 0.035]], () => pat, true); } }
+          M.kind(0.6); if (!lite) for (const q of h.items) if (q.s && q.k === 'frame') for (const [j, sp] of q.p.entries()) M.line(mv(sp), q.c[j], q.s * 0.62, -0.164, 0.042, { sq: true, uv: barUV(q) });
+          M.kind(0.4); if (!ROUND.some(b => Math.abs(b.y1 - h.b.y0) < 0.06)) M.mould([[h.b.x0 - x0 - 0.07, 0], [h.b.x1 - x0 + 0.07, 0]], [[0, h.b.y0 - 0.08], [0.06, h.b.y0 - 0.06], [0.08, h.b.y0 + 0.02], [0, h.b.y0 + 0.035]], () => pat, true); M.kind(0.2); } }
       M.frame({ o: [0, 0, 0], x: [1, 0, 0], z: [0, 0, 1] }); const plan = [[-1.5, 0], [-1, E0], [1, E0], [1.5, 0]];
       { const rows = []; for (let j = 0; j <= (lite ? 3 : 6); j++){ const a = j / (lite ? 3 : 6) * Math.PI / 2; rows.push(plan.map(([x, z]) => [x * (1 - 0.18 * Math.sin(a)), D.g - 0.55 * Math.sin(a), z * Math.cos(a) + 0.01])); } 
         const fall = [0]; for (let j = 1; j < rows.length; j++) fall.push(fall[j - 1] + Math.hypot(rows[j][1][1] - rows[j - 1][1][1], rows[j][1][2] - rows[j - 1][1][2]));
@@ -7382,8 +7392,8 @@ const KITS = (() => {
           const L = Math.hypot(plan[i + 1][0] - plan[i][0], plan[i + 1][1] - plan[i][1]), W = 18 * 3.6 / 126, yt = SIDE.length ? SIDE[0].b.y0 + 1.3 : D.g + 2; for (let a = 0; a < L - 0.01; a += W){ const b = Math.min(L, a + W), at = (r, t) => r[i].map((c, m) => c + (r[i + 1][m] - c) * t / L);
             M.sheet(rows.map(r => [at(r, a), at(r, b)]), (q, k, j) => uvAt(0.06 + k * (b - a), yt - fall[j]), () => [[-0.6, -0.6, 0.3], [0, -1, 0.5], [0.6, -0.6, 0.3]][i], (q, k, j) => 0.12 + 0.04 * j); } }
         else M.sheet(rows.map(r => [r[i], r[i + 1]]), wallP, () => [[-0.6, -0.6, 0.3], [0, -1, 0.5], [0.6, -0.6, 0.3]][i], (q, k, j) => 0.12 + 0.04 * j); }
-      M.mould(plan, [[0, D.g - 0.05], [0.07, D.g - 0.03], [0.09, D.g + 0.05], [0.05, D.g + 0.09], [0.05, D.g + 0.16], [0, D.g + 0.2]], () => pat, 'wall');
-      crown(plan, 0.24, 'wall'); }
+      M.kind(0.4); M.mould(plan, [[0, D.g - 0.05], [0.07, D.g - 0.03], [0.09, D.g + 0.05], [0.05, D.g + 0.09], [0.05, D.g + 0.16], [0, D.g + 0.2]], () => pat, 'wall');
+      crown(plan, 0.24, 'wall'); M.kind(0.2); }
     if (!gable && !tower && !back && !up && (rec.type === 'E' || rec.step)){ M.frame(WALL); const st = holes.find(h => h.door); if (st){ const y1 = st.b.y0 + 0.03, x0 = st.b.x0 - 0.12, x1 = st.b.x1 + 0.12, n = Math.max(1, Math.round((y1 - 0.14) / 0.17)); for (let k = 0; k < n; k++) M.block(x0 - (n - 1 - k) * 0.1, x1 + (n - 1 - k) * 0.1, 0, 0.14 + (y1 - 0.14) * (k + 1) / n, 0, 0.1 + (n - k) * 0.24, uvAt(0.4, 0.3)); } }   // the steps up to the door
     return M.B; };
 
@@ -7617,9 +7627,9 @@ const KITS = (() => {
   const drop = function(){ this.array = null; };
   // ---- the doors: each the leaves of one opening (AN's REC.leaf: where it is and what kind), joined and carved as a joiner would have: stiles and
   // rails, mouldings mitred round the panels, and in the panels leaves, lilies, rosettes and scrolls standing out of the wood; brass or iron on
-  // them. They stand before the painted ones, which are what is seen from further off (DOOR_R). v: 0-7 the house doors' carving; brass on the even
+  // them. They stand before the painted ones, which are what is seen from further off (DOOR_R). v: 0-7 the house doors' carving, 8 and 9 the plain ones of the yellow brick; L.glz what is in them (glazeOf); brass on the even
   // ones, wrought iron on the odd. For the material (kitMats: door) uv says what a thing is made of: x 0 wood, its grain upright, 1 wood, its grain across,
-  // 2 brass, 3 iron, 4 glass; y how far on in the tree this piece was cut; and aKit how light it is
+  // 2 brass, 3 iron, 4 glass, 5 plain glass; y how far on in the tree this piece was cut; and aKit how light it is
   const DOOR_R = 34, doorKit = (v, L) => { let cur = [0, 0.5], cn = 0; const M = maker(() => cur, false), r = mkRng(9100 + v * 131 + Math.round(L.w * 100)), rr = (a, b) => a + r() * (b - a), PI = Math.PI;
     const as = (t, k, f) => { const c0 = cur, o = M.B.k.length; cur = [t, ((cn = cn * 1.618 + 0.377) % 1)]; cn %= 1; f(); for (let i = o; i < M.B.k.length; i += 4){ M.B.k[i + 1] = M.B.k[i + 2] = M.B.k[i + 3] = clamp(k * 0.5); } cur = c0; };   // (k: 1 as it is; the ground of the carving darker, its ridges lighter)
     const wood = (f, k = 1) => as(0, k, f), across = (f, k = 1) => as(1, k, f), met = v % 2 ? 3 : 2, metal = (f, k = 1, m = met) => as(m, k, f), glass = f => as(4, 0.36, f), uv = () => cur;
@@ -7664,7 +7674,18 @@ const KITS = (() => {
     const Z0 = -0.285, ZG = -0.262, ZF = -0.226, x0 = L.x, x1 = L.x + L.w, cx = L.x + L.w / 2, y0 = L.y0, fy = L.fy;
     // the mouldings round a panel: a fat one mitred, a thin one within it; its ground a little darker than the frame
     const moulded = p => { wood(() => line(inset(p, 0.008), 0.017, ZF - 0.018, 0.032, true), 1.08); wood(() => line(inset(p, 0.036), 0.0065, ZG, 0.016, true), 0.95); };
-    const LIT = ['rose', 'lily', 'rose', 'lozenge', 'lozenge', 'lozenge', 'lily', 'rose'][v % 8], pane = p => { leaded(inset(p, 0.018), ZG + 0.004, LIT); moulded(p); };
+    const LIT = ['rose', 'lily', 'rose', 'lozenge', 'lozenge', 'lozenge', 'lily', 'rose'][v % 8], GZ = L.glz || 0, PLAIN = v > 7;
+    // plain glass, thick, its edge ground to a bevel; on the odd ones a grille of iron before it. (span: how high and how low a shape goes at x)
+    const span = (H, x) => { let a = 1e9, b = -1e9; for (let i = 0; i < H.length; i++){ const p = H[i], q = H[(i + 1) % H.length]; if ((p[0] - x) * (q[0] - x) <= 0 && p[0] !== q[0]){ const y = p[1] + (q[1] - p[1]) * (x - p[0]) / (q[0] - p[0]); a = Math.min(a, y); b = Math.max(b, y); } } return [a, b]; };
+    const plainly = (hex, f) => tinted(hex, () => { cur = [5, cur[1]]; f(); }), thick = p => { const H = clean(p); plainly(['#8f8b78', '#97907c', '#8a8a7c'][v % 3], () => M.slab(area(H) < 0 ? H.slice().reverse() : H, [], ZG - 0.004, ZG + 0.009, 0.011)); };
+    const grille = p => { const b = boxOf(p), z = ZG + 0.016, R = Math.min(b.w * 0.2, b.h * 0.12); as(3, 1.2, () => { for (const k of [-0.3, 0, 0.3]){ const x = b.cx + k * b.w, [y0_, y1_] = span(p, x); if (y1_ > y0_) M.line([[x, y0_], [x, y1_]], false, 0.0055, z, 0.011, { uv: cur }); } for (const f of [-1, 1]) for (const e of [-1, 1]) scroll(b.cx + e * R * 1.05, b.cy + f * R * 1.02, R * 0.92, e > 0 ? PI : 0, e * f, z + 0.005, 0.0055); M.dome(b.cx, b.cy, 0.022, 0.022, z + 0.006, 0.014, uv); }); };
+    const light = (p, kind) => { if (GZ === 1) thick(p); else leaded(p, ZG + 0.004, kind); };
+    // what a glazed panel has: its glass, or, where the door is all of wood, a raised field with something carved on it
+    const pane = p => { moulded(p); if (GZ !== 2){ light(inset(p, 0.018), LIT); if (GZ === 1 && v % 2 && !PLAIN) grille(inset(p, 0.03)); return; }
+      const b = boxOf(p), D_ = ZG + 0.02, e = Math.min(0.055, b.h * 0.16); wood(() => M.slab(inset(p, e), [], ZG, D_, 0.016), 1); if (PLAIN || b.h < 0.3) return; const w = b.w - 2 * e, h = b.h - 2 * e;
+      wood(() => { if (v % 3 === 0){ const R = Math.min(w * 0.26, h * 0.16); rosette(b.cx, b.cy, R, D_, 8, 0.024); for (const f of [-1, 1]){ acan(b.cx, b.cy + f * R * 0.95, f * PI / 2, h * 0.27, w * 0.12, D_, 0.022); for (const q of [-1, 1]) acan(b.cx + q * R * 0.5, b.cy + f * R * 0.85, f * (PI / 2 - q * 0.42), h * 0.17, w * 0.075, D_, 0.018, -f * q * 0.7); } }
+        else if (v % 3 === 1){ const y = b.cy - h * 0.38; line(bez([b.cx, y], [b.cx + w * 0.16, y + h * 0.22], [b.cx - w * 0.16, y + h * 0.38], [b.cx, y + h * 0.54], 12), 0.009, D_, 0.015); lily(b.cx, y + h * 0.52, w * 0.36, D_); for (const q of [-1, 1]){ acan(b.cx + q * 0.008, y + 0.01, PI / 2 - q * 0.45, h * 0.36, w * 0.075, D_, 0.02, -q * 0.5); acan(b.cx + q * 0.008, y + 0.01, PI / 2 - q * 1.0, h * 0.2, w * 0.07, D_, 0.018, q * 0.4); } }
+        else { for (const q of [-2, -1, 0, 1, 2]){ const x = b.cx + q * w * 0.15, k = 0.36 - 0.045 * Math.abs(q); line([[x, b.cy - h * k], [x, b.cy + h * k]], w * 0.05, D_ - 0.002, 0.017); boss(x, b.cy + h * k + 0.012, D_, 0.011, 0.012); } } }, 1.12); };
     // the shape of a glazed panel's top
     const headed = (a, b, c, d, k) => { const w = b - a, m = (a + b) / 2; if (k === 'arch') return [[a, c], [b, c], ...arcP(m, d - w / 2, w / 2, w / 2, 0, PI, 14)]; if (k === 'low') return [[a, c], [b, c], ...arcP(m, d - w * 0.28, w / 2, w * 0.28, 0, PI, 12)];
       if (k === 'ogee') return [[a, c], [b, c], ...bez([b, d - w * 0.75], [b, d - w * 0.3], [m + w * 0.12, d - w * 0.22], [m, d], 7), ...bez([m, d], [m - w * 0.12, d - w * 0.22], [a, d - w * 0.3], [a, d - w * 0.75], 7).slice(1)]; if (k === 'oval') return arcP(m, (c + d) / 2, w / 2, (d - c) / 2, 0, TAU_, 26).slice(0, -1); return rect(a, b, c, d); };
@@ -7691,9 +7712,9 @@ const KITS = (() => {
         carve(() => { const a_ = pw / 2 - 0.032, b_ = h2 / 2 - 0.032; for (const e of [-1, 1]) for (let i = 0; i < 13; i++){ const t = -PI / 2 + e * (0.12 + i / 13 * (PI - 0.24)), q = [m + Math.cos(t) * a_, c2 + Math.sin(t) * b_], T_ = Math.atan2(Math.cos(t) * b_ * e, -Math.sin(t) * a_ * e); acan(q[0], q[1], T_ + 0.35, 0.062, 0.013, ZF - 0.012, 0.014); acan(q[0], q[1], T_ - 0.35, 0.062, 0.013, ZF - 0.012, 0.014); } for (const e of [-1, 1]) for (const f of [-1, 1]) boss(m + e * (pw / 2 - 0.025), c2 + f * (h2 / 2 - 0.025), ZF - 0.012, 0.014, 0.012); }); }
       else if (what === 3){ // Gothic: two lancets under a circle, below and above; the upper ones glazed
         const tracery = (q, gl) => { const [A, B, C_, D_] = q, W = B - A, w2 = W / 2 - 0.022, lan = e => { const l = e < 0 ? A + 0.012 : m + 0.01, rt = l + w2, yy = D_ - W * 0.62, pt = [(l + rt) / 2, yy + w2 * 0.8]; return [[l, C_ + 0.014], [rt, C_ + 0.014], ...arcP(rt - w2 * 1.0, yy, w2 * 1.0, w2 * 1.0, 0, PI / 3, 6), ...arcP(l + w2 * 1.0, yy, w2, w2, PI * 2 / 3, PI, 6)].map(p => [clamp(p[0], l, rt), p[1]]); }, ro = W * 0.19, oy = D_ - ro - 0.022, H = [lan(-1), lan(1), arcP(m, oy, ro, ro, 0, TAU_, 20).slice(0, -1)];
-          wood(() => M.slab(rect(A, B, C_, D_), H, Z0, ZF - 0.006, 0.006), 1); if (gl) H.forEach((h, i) => leaded(h, ZG + 0.004, i === 2 ? 'rose' : 'lozenge'));
+          wood(() => M.slab(rect(A, B, C_, D_), H, Z0, ZF - 0.006, 0.006), 1); if (gl) H.forEach((h, i) => light(h, i === 2 ? 'rose' : 'lozenge'));
           carve(() => { for (const h of H) line(h, 0.009, ZF - 0.012, 0.018, true); for (let i = 0; i < 4; i++) line(arcP(m + Math.cos(i * PI / 2) * ro * 0.45, oy + Math.sin(i * PI / 2) * ro * 0.45, ro * 0.44, ro * 0.44, i * PI / 2 - 2.0, i * PI / 2 + 2.0, 9), 0.006, ZG + 0.004, 0.022); for (const e of [-1, 1]){ acan(m + e * (W / 2 - 0.01), D_ - 0.01, e > 0 ? -PI * 0.75 : -PI * 0.25, W * 0.2, W * 0.06, ZF - 0.006, 0.016); if (!gl) for (let i = 0; i < 4; i++) line([[m + e * (0.03 + i * w2 * 0.28), C_ + 0.03], [m + e * (0.03 + i * w2 * 0.28), D_ - W * (i === 0 || i === 3 ? 0.6 : 0.42)]], 0.01, ZG, 0.015); } }); };
-        tracery(p1, false); tracery(p2, true); }
+        tracery(p1, false); tracery(p2, GZ !== 2); }
       else if (what === 4){ // Renaissance: diamond points in two rows below, a lion with a ring in its mouth on the solid panel, a square light over it
         const n = 3; for (let i = 0; i < 2; i++) for (let j = 0; j < n; j++){ const A = p1[0] + pw * i / 2 + 0.006, B = A + pw / 2 - 0.012, C_ = p1[2] + h1 * j / n + 0.006, D_ = C_ + h1 / n - 0.012; moulded2(rect(A, B, C_, D_)); wood(() => { const e = 0.026, q = rect(A + e, B - e, C_ + e, D_ - e), tp = [(A + B) / 2, (C_ + D_) / 2, O + 0.048]; for (let k = 0; k < 4; k++){ const a_ = q[k], b_ = q[(k + 1) % 4], nx = (b_[1] - a_[1]), ny = -(b_[0] - a_[0]), l = Math.hypot(nx, ny), N = nrm([nx / l, ny / l, 1.4]); M.tri(M.v([...a_, O + 0.006], N, cur, 0.08), M.v([...b_, O + 0.006], N, cur, 0.08), M.v(tp, N, cur)); } }, 1.05); }
         const ym = p2[2] + Math.min(pw * 1.02, h2 * 0.5); moulded(rect(p2[0], p2[1], p2[2], ym)); carve(() => { for (const e of [-1, 1]) for (const f of [-1, 1]) acan(m + e * (pw / 2 - 0.05), (p2[2] + ym) / 2 + f * ((ym - p2[2]) / 2 - 0.05), Math.atan2(-f, -e), pw * 0.24, pw * 0.07, O, 0.02); });
@@ -7709,6 +7730,11 @@ const KITS = (() => {
         carve(() => { const V = bez([m - S_ * pw * 0.3, p1[2] + 0.02], [m + S_ * pw * 0.55, p1[2] + h1 * 0.35], [m - S_ * pw * 0.6, p1[2] + h1 * 0.6], [m + S_ * pw * 0.25, p1[3] - 0.045], 16); line(V, 0.011, O, 0.02); const at = [[3, -0.9, 0.3], [6, 1.0, 0.36], [9, -1.0, 0.34], [12, 1.1, 0.32], [15, -0.6, 0.27]]; for (const [i, q, z] of at){ const d = Math.atan2(V[i + 1][1] - V[i][1], V[i + 1][0] - V[i][0]); hand(V[i][0], V[i][1], d + q * S_, pw * z, O + 0.006); } for (const i of [5, 11]) for (let k = 0; k < 3; k++) boss(V[i][0] + (k - 1) * 0.022, V[i][1] - 0.03 - (k === 1 ? 0.018 : 0), O, 0.016, 0.02); });
         window_('low', 0.045);
         carve(() => { for (const e of [-1, 1]){ hand(m + e * (pw / 2 - 0.02), p2[3] - 0.02, e > 0 ? -PI * 0.75 : -PI * 0.25, pw * 0.17, ZF - 0.012); for (let i = 0; i < 6; i++) acan(m + e * (pw / 2 - 0.022), p2[2] + 0.03 + i * (h2 * 0.6) / 6, PI / 2 + (i % 2 ? 0.25 : -0.25), h2 * 0.11, 0.012, ZF - 0.012, 0.012); } }); }
+      else if (what === 8){ // plain: raised fields in their mouldings, a low one and a tall one
+        moulded(P1); field(P1); pane(rect(p2[0], p2[1], p2[2], p2[3])); }
+      else if (what === 9){ // plainer yet: narrow boards below, a light over them (or boards there too)
+        const boards = q => { const n = 5, A = q[0] + 0.03, W = (q[1] - q[0] - 0.06) / n; for (let i = 0; i < n; i++) wood(() => M.slab(rect(A + i * W + 0.0015, A + (i + 1) * W - 0.0015, q[2] + 0.03, q[3] - 0.03), [], O, O + 0.012, 0.005), rr(0.92, 1.05)); moulded(rect(...q)); }, ym = p2[2] + h2 * 0.36;
+        boards(p1); boards([p2[0], p2[1], p2[2], ym]); across(() => M.slab(rect(p2[0], p2[1], ym, ym + 0.07), [], Z0, ZF, 0.004)); if (GZ === 2) boards([p2[0], p2[1], ym + 0.07, p2[3]]); else pane(rect(p2[0], p2[1], ym + 0.07, p2[3])); }
       else { // a woman's head in an oval, garlands under it; fluted strips beside a tall light
         moulded(P1); carve(() => { const y = c1 + h1 * 0.08, a_ = pw * 0.27, b_ = Math.min(h1 * 0.3, a_ * 1.3); M.slab(arcP(m, y, a_, b_, 0, TAU_, 28).slice(0, -1), [], O, O + 0.012, 0.006); line(arcP(m, y, a_, b_, 0, TAU_, 28).slice(0, -1), 0.011, O, 0.026, true); SCULPT.face(M, cur, O + 0.012, m, y, pw * 0.62); SCULPT.garland(M, cur, O, p1[0] + 0.05, p1[1] - 0.05, p1[2] + h1 * 0.24, h1 * 0.09); for (const e of [-1, 1]){ acan(m, p1[3] - 0.035, -PI / 2 + e * 1.25, pw * 0.36, 0.03, O, 0.02, -e * 0.3); boss(m + e * (pw / 2 - 0.055), p1[2] + h1 * 0.25, O, 0.02, 0.02); } }, 1.1);
         const e = pw * 0.16; window_('arch', e);
@@ -7724,17 +7750,20 @@ const KITS = (() => {
         else { for (const e of [-1, 1]) pipe([[x, y + e * 0.13, ZF], [x, y + e * 0.13, ZF + 0.058]], 0.0085, 8); turnedY(x, ZF + 0.058, [[0.002, y - 0.19], [0.013, y - 0.178], [0.008, y - 0.16], [0.0125, y - 0.135], [0.009, y - 0.115], [0.0145, y], [0.009, y + 0.115], [0.0125, y + 0.135], [0.008, y + 0.16], [0.013, y + 0.178], [0.002, y + 0.19]]); } }, 1.1);
       as(3, 0.15, () => M.cap(arcP(x, y - 0.115, 0.006, 0.006, 0, TAU_, 8).slice(0, -1), [], ZF + 0.0078, uv)); };
     // over the doors: the transom, moulded and toothed; the light over it in carved bars
-    const transom = (xa, xb, y, big = 1) => { across(() => M.mould([[xa, ZF - 0.02], [xb, ZF - 0.02]], [[0, y - 0.045], [0.016, y - 0.042], [0.016, y - 0.018], [0.03, y - 0.012], [0.03, y + 0.012], [0.058, y + 0.03], [0.066, y + 0.045], [0.066, y + 0.056], [0, y + 0.062]], uv), 1.05); wood(() => { const n = Math.round((xb - xa) / 0.042); for (let i = 0; i < n; i++){ const X = xa + (i + 0.5) * (xb - xa) / n; M.block(X - 0.011, X + 0.011, y - 0.016, y + 0.008, ZF, ZF + 0.03, cur); } }, 1.15); };
+    const transom = (xa, xb, y, big = 1) => { across(() => M.mould([[xa, ZF - 0.02], [xb, ZF - 0.02]], [[0, y - 0.045], [0.016, y - 0.042], [0.016, y - 0.018], [0.03, y - 0.012], [0.03, y + 0.012], [0.058, y + 0.03], [0.066, y + 0.045], [0.066, y + 0.056], [0, y + 0.062]], uv), 1.05); if (!PLAIN) wood(() => { const n = Math.round((xb - xa) / 0.042); for (let i = 0; i < n; i++){ const X = xa + (i + 0.5) * (xb - xa) / n; M.block(X - 0.011, X + 0.011, y - 0.016, y + 0.008, ZF, ZF + 0.03, cur); } }, 1.15); };
     const fanOf = () => { const W = L.w, top = L.top; if (L.head === 'round') return arcP(cx, fy, W / 2, W / 2, 0, PI, 24); if (L.head === 'seg'){ const rise = W * 0.14, R = (W * W / 4 + rise * rise) / (2 * rise), a = Math.atan2(R - rise, W / 2); return [[x0, fy], [x1, fy], ...arcP(cx, top - R, R, R, a, PI - a, 16)]; } return rect(x0, x1, fy, top); };
     const fanlight = () => { const F = clean(fanOf()), H = inset(F, 0.045), b = boxOf(H), by = fy + 0.06, round = L.head === 'round'; const Hc = H.map(p => [p[0], Math.max(p[1], by)]);
-      wood(() => M.slab(F, [Hc], Z0, ZF, 0.006)); if (L.kind === 'shop') glass(() => M.cap(clean(Hc), [], ZG, uv)); else leaded(inset(clean(Hc), 0.01), ZG, L.stain || round || v % 3 === 2 ? 'sun' : v % 3 ? 'lozenge' : 'rose'); wood(() => line(clean(Hc), 0.012, ZF - 0.012, 0.022, true), 1.08);
+      wood(() => M.slab(F, [Hc], Z0, ZF, 0.006)); if (L.kind === 'shop') glass(() => M.cap(clean(Hc), [], ZG, uv)); else if (GZ){ const Q = inset(clean(Hc), 0.01), z = ZG + 0.006, bar = p => wood(() => M.line(p, false, 0.011, z, 0.017, { uv: cur }), 1.05); plainly('#86826f', () => M.cap(Q, [], ZG, uv));
+        if (round){ const R = b.w / 2, n = PLAIN ? 4 : 6; for (let i = 1; i < n; i++){ const a = PI * i / n; bar([[cx + Math.cos(a) * R * 0.3, by + Math.sin(a) * R * 0.3], [cx + Math.cos(a) * R * 0.97, by + Math.sin(a) * (b.y1 - by)]]); } bar(arcP(cx, by, R * 0.3, R * 0.3, 0, PI, 12)); }
+        else { const n = PLAIN ? 3 : 5; for (let i = 1; i < n; i++){ const x = b.x0 + b.w * i / n; bar([[x, by], [x, span(Q, x)[1]]]); } } }   // (plain glass in wooden bars)
+      else leaded(inset(clean(Hc), 0.01), ZG, L.stain || round || v % 3 === 2 ? 'sun' : v % 3 ? 'lozenge' : 'rose'); wood(() => line(clean(Hc), 0.012, ZF - 0.012, 0.022, true), 1.08);
       if (L.kind === 'shop'){ metal(() => { for (const k of [-1, 1]) scroll(cx + k * b.w * 0.2, (by + b.y1) / 2, Math.min(b.w * 0.16, (b.y1 - by) * 0.4), k > 0 ? PI : 0, k, ZG + 0.01, 0.006); }, 1, 3); return; } };
     // the frame let into the wall, a rope or a row of beads along it
-    const jambs = (yt, wd = 0.045) => { for (const s of [-1, 1]){ const xe = s < 0 ? x0 : x1 - wd; wood(() => M.slab(rect(xe, xe + wd, y0, yt), [], Z0, ZF + 0.03, 0.007), 0.96); wood(() => bead(xe + wd / 2, y0 + 0.06, xe + wd / 2, yt - 0.06, ZF + 0.029), 1.12); } return wd; };
+    const jambs = (yt, wd = 0.045) => { for (const s of [-1, 1]){ const xe = s < 0 ? x0 : x1 - wd; wood(() => M.slab(rect(xe, xe + wd, y0, yt), [], Z0, ZF + 0.03, 0.007), 0.96); if (!PLAIN) wood(() => bead(xe + wd / 2, y0 + 0.06, xe + wd / 2, yt - 0.06, ZF + 0.029), 1.12); } return wd; };
     if (L.kind === 'main'){ const j = jambs(fy - 0.04), gap = 0.006, A = x0 + j + 0.003, B = x1 - j - 0.003, l1 = leaf(A, cx - gap / 2, -1, y0 + 0.012, fy - 0.045, v); leaf(cx + gap / 2, B, 1, y0 + 0.012, fy - 0.045, v);
       // the strip where the leaves meet: a fluted half column, a little capital, a ball over it
-      wood(() => { const y1 = y0 + 0.2, y2 = fy - 0.17, n = 12, prof = [[0.034, y0 + 0.02], [0.034, y0 + 0.12], [0.028, y0 + 0.135], [0.031, y0 + 0.155], [0.022, y0 + 0.17]]; const half = (P, fl) => M.sheet(P.map(([q, y]) => Array.from({ length: n + 1 }, (_, i) => { const a = i / n * PI, k = q * (fl ? 1 - 0.13 * (i % 2) : 1); return [cx + Math.cos(a) * k, y, ZF - 0.004 + Math.sin(a) * k]; })), uv, q => [q[0] - cx, 0, q[2] - ZF + 0.004]); half(prof); half([[0.022, y1 - 0.03], [0.021, y2]], true); half([[0.022, y2], [0.029, y2 + 0.01], [0.022, y2 + 0.02], [0.026, y2 + 0.05], [0.038, y2 + 0.075], [0.038, y2 + 0.09], [0.012, y2 + 0.095]]); }, 1.1);
-      const kind = ['pull', 'whip', 'pull', 'lever', 'lever', 'pull', 'whip', 'lever'][v]; for (const s of [-1, 1]) handle(cx + s * 0.062, l1.lock + 0.06, s, kind);
+      if (PLAIN) wood(() => M.slab(rect(cx - 0.024, cx + 0.024, y0 + 0.02, fy - 0.05), [], ZF - 0.004, ZF + 0.016, 0.009), 1.05); else wood(() => { const y1 = y0 + 0.2, y2 = fy - 0.17, n = 12, prof = [[0.034, y0 + 0.02], [0.034, y0 + 0.12], [0.028, y0 + 0.135], [0.031, y0 + 0.155], [0.022, y0 + 0.17]]; const half = (P, fl) => M.sheet(P.map(([q, y]) => Array.from({ length: n + 1 }, (_, i) => { const a = i / n * PI, k = q * (fl ? 1 - 0.13 * (i % 2) : 1); return [cx + Math.cos(a) * k, y, ZF - 0.004 + Math.sin(a) * k]; })), uv, q => [q[0] - cx, 0, q[2] - ZF + 0.004]); half(prof); half([[0.022, y1 - 0.03], [0.021, y2]], true); half([[0.022, y2], [0.029, y2 + 0.01], [0.022, y2 + 0.02], [0.026, y2 + 0.05], [0.038, y2 + 0.075], [0.038, y2 + 0.09], [0.012, y2 + 0.095]]); }, 1.1);
+      const kind = ['pull', 'whip', 'pull', 'lever', 'lever', 'pull', 'whip', 'lever', 'lever', 'lever'][v]; for (const s of [-1, 1]) handle(cx + s * 0.062, l1.lock + 0.06, s, kind);
       if (v !== 4) metal(() => { const X = cx + (l1.st / 2 + (cx - A) / 2), y = l1.lock - 0.0; M.slab(rect(X - 0.11, X + 0.11, y - 0.027, y + 0.027), [], ZF, ZF + 0.006, 0.003); M.slab(rect(X - 0.09, X + 0.09, y - 0.014, y + 0.016), [], ZF + 0.006, ZF + 0.011, 0.002); });   // (the letter flap)
       transom(x0, x1, fy); fanlight(); }
     else if (L.kind === 'shop'){ // a shop's: one leaf, glass down to a carved panel, a brass bar to push
@@ -7960,7 +7989,8 @@ var blockMats = [], roadsMat = null;   // (roadsMat: the lots' dirt roads)
     // house's own shade: anB there), over the plain stucco's in the balconies' picture
     { const q = Math.sin(T.seed % 4099 * 17.31 + 4.7) * 43758.5453, sh = 0.86 + 0.16 * (q - Math.floor(q)), a = C(D.KC.trim), b = C('#ebe5d7'), k = 100 / 255;
       if (brick && !D.red && D.ground !== 'plaster' && (D.st === 'brick' || D.fam === 'yplain' || D.fam === 'ygable')) a.lerp(C(D.bc), 0.6);   // (where the sills and the hoods are of the brick itself: a sandstone near it)
-      T.trim = new THREE.Color(...['r', 'g', 'b'].map(i => a[i] * (1 - k + k * T.col[i]) * sh / b[i])); }
+      const c = ['r', 'g', 'b'].map(i => a[i] * (1 - k + k * T.col[i]) * sh), l = c[0] * 0.3 + c[1] * 0.6 + c[2] * 0.1, w = ((sh - 0.86) / 0.16 * 7.7) % 1, m = OLDTOWN ? 1 : 0.92 + (0.62 - 0.2 * w - 0.92) * smooth((l - 0.25) / 0.45), g = OLDTOWN ? 0 : 0.45 * smooth((l - 0.15) / 0.3);   // (greyed by eighty years of soot and rain, as anGrey does it in the facades' material)
+      T.trim = new THREE.Color(...['r', 'g', 'b'].map((i, j) => (c[j] * (1 - g) + l * [1, 0.955, 0.87][j] * g) * m / b[i])); }
     if (D.red) rc = D.fam === 'bands' ? C(T.seed % 2 ? '#6e3a2c' : '#7a4030') : D.fam === 'castle' ? C(T.seed % 2 ? '#55585a' : '#4d5153') : rc; else if (D.rcs) rc = C(D.rcs[T.seed % D.rcs.length]);   // (slate, or tiles; iron)
     const EV = { cx, cz, w, d, ry, h: H, zf: z + D.cd + 0.02 }; EAVES.push(EV);   // (every house, near or far: icicles on the whole city, not just the near yard; and its roof, below, to stand on)
     // the front's rhythm: the axis (or two), the entrance
@@ -7996,7 +8026,7 @@ var blockMats = [], roadsMat = null;   // (roadsMat: the lots' dirt roads)
       else { addBay(`${sh_}:${c}:body${mt}`, xc, 0, z, 0, 1, sx, { s: s0 + i * 0.011 });
         rect4(FX, x0, 0, z, x1, H, z, [0, 0, 1], c, 0, 1, 0, H, s0 + i * 0.011); }                                           // the front
       const hb = HB, prop = (key, x, y, k = sx) => { addBay(key, x, y, z, 0, 1, k, { small: true, col: WHITE }); HB = hb; };
-      if (!farOut){ const gc = pc || cp || c, R = AN.recs[sh_][gc]; if (R.leaf){ const q = T.seed * 7 + (t === 'E' || piece === 'F' ? 0 : 31 * i); addBay(`door:${D.show ? { masks: 7, blue: 1, sphinx: 2, lions: 4 }[D.show] : q % 8}:${sh_}:${pc || c}`, xc, 0, z, 0, 1, sx, { small: true, col: TIMBER[(q >> 3) % TIMBER.length] }); HB = hb; } if (piece === 'G') prop('apron:0', xc, 0); if (R.stain) prop(`stain:0:${sh_}:${pc || c}`, xc, 0); if (D.show === 'sphinx' && t === 'E') prop('sphinx:0', xc, 0); if (piece === 'F' && R.awn) prop(`awn:0:${sh_}:${pc}`, xc, 0);
+      if (!farOut){ const gc = pc || cp || c, R = AN.recs[sh_][gc]; if (R.leaf){ const q = T.seed * 7 + (t === 'E' || piece === 'F' ? 0 : 31 * i); addBay(`door:${D.show ? { masks: 7, blue: 1, sphinx: 2, lions: 4 }[D.show] : R.leaf.kind === 'main' && AN.YB(D) ? 8 + q % 2 : q % 8}:${sh_}:${pc || c}`, xc, 0, z, 0, 1, sx, { small: true, col: TIMBER[(q >> 3) % TIMBER.length] }); HB = hb; } if (piece === 'G') prop('apron:0', xc, 0); if (R.stain) prop(`stain:0:${sh_}:${pc || c}`, xc, 0); if (D.show === 'sphinx' && t === 'E') prop('sphinx:0', xc, 0); if (piece === 'F' && R.awn) prop(`awn:0:${sh_}:${pc}`, xc, 0);
         // a shop: its goods, its glass, its name on the board, and at every other one a sign hung out by its door
         if (D.ground === 'shop' && !pc && t !== 'E'){ const v = (WARE + shopN * 3) % 10, q = shopN++, at = W3(xc, 0, z), b0 = BAYS.length, s0_ = SA.uv.length; SHOPS.push({ v, x: at[0], z: at[2], n: WN(0, 0, 1), b0, s0: s0_ }); if (R.shop){ prop(`shop:${v}:${sh_}:${gc}`, xc, 0); prop(`pane:0:${sh_}:${gc}`, xc, 0); }
           const u0 = ((v % 2) * 512 + 6) / 1024, u1 = ((v % 2) * 512 + 506) / 1024, v1 = 1 - ((v >> 1) * 100 + 6) / 512, v0 = 1 - ((v >> 1) * 100 + 94) / 512; HB = null;
@@ -8311,6 +8341,11 @@ var blockMats = [], roadsMat = null;   // (roadsMat: the lots' dirt roads)
 float anN3(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
   return mix(mix(mix(anH3(i), anH3(i + vec3(1, 0, 0)), f.x), mix(anH3(i + vec3(0, 1, 0)), anH3(i + vec3(1, 1, 0)), f.x), f.y),
     mix(mix(anH3(i + vec3(0, 0, 1)), anH3(i + vec3(1, 0, 1)), f.x), mix(anH3(i + vec3(0, 1, 1)), anH3(i + vec3(1, 1, 1)), f.x), f.y), f.z); }
+// the trim of 1984, not painted since before the war: gone grey, some houses further than others (w); T.trim greys the balconies the same
+vec3 anGrey(vec3 c, float w){ float l = dot(c, vec3(0.3, 0.6, 0.1)); return mix(c, l * vec3(1.0, 0.955, 0.87), 0.45 * smoothstep(0.15, 0.45, l)) * mix(0.92, 0.62 - 0.2 * w, smoothstep(0.25, 0.7, l)); }
+// and what the weather has done to it where it stands: the rain's streaks, soot under the ledges and dust on them, blotches, chips off its edges
+float anStain(vec3 p, float hz, float ny, float dist){ float s = anN3(vec3(hz * 5.0, p.y * 0.4, 3.0)), b = anN3(p * 1.5 + 5.0), f = anN3(p * 6.5 + 2.0), near_ = 1.0 - smoothstep(18.0, 45.0, dist), chip = smoothstep(0.74, 0.78, anN3(p * 15.0)) * smoothstep(0.5, 0.7, b) * near_;
+  return (1.0 - 0.34 * smoothstep(0.48, 0.8, s) * (1.0 - abs(ny))) * (1.0 - 0.26 * smoothstep(0.45, 0.8, b)) * (1.0 - 0.18 * near_ * smoothstep(0.45, 0.75, f)) * (1.0 - 0.32 * smoothstep(0.3, 0.8, -ny)) * (1.0 - 0.2 * smoothstep(0.5, 0.9, ny)) * (1.0 - 0.3 * (1.0 - smoothstep(0.3, 1.4, p.y))) * (1.0 - 0.35 * chip); }
 `;
   let faGeo; const TM = {};   // (the town's meshes, whose stuff the town further out's take, below)
   { // the houses' walls: the picture, each house's colour on its plaster only (the stucco paler, stone, brick, paint and glass not at all), a house
@@ -8359,6 +8394,15 @@ float anN3(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f)
             room = mix(room, vec3(0.5, 0.48, 0.43) * (0.55 + 0.3 * fold), net * 0.6 * step(0.08 + 0.3 * c2, anW.y)); room = mix(room, cloth * (0.35 + 0.55 * fold), step(0.32, cu) * smoothstep(1.0 - open * 0.55, 1.0 - open * 0.55 + 0.03, dr) * 0.92);
             diffuseColor.rgb = mix(diffuseColor.rgb, room, anPane); anM.r = mix(anM.r, 1.0, anPane); anM.b *= 1.0 - anPane; } ${kit ? 'if (vKit.y < 0.3) anM.r = 0.0;' : ''}   // (a bar, a reveal: never lit as the glass beside it in the picture)` : ''}
           diffuseColor.rgb *= mix(vec3(1.0), vColor, anM.b) * (0.86 + 0.16 * anB) * (1.0 - 0.2 * (1.0 - smoothstep(0.15, 1.3, vAnY)))${kit ? ' * (1.0 - vKit.x * 0.85)' : ''};
+          ${OLDTOWN ? '' : `{ // the trim, the doorways' stucco, the window frames: weathered
+            float hz = abs(vAnWN.x) > abs(vAnWN.z) ? vAnWP.z : vAnWP.x, w = fract(anB * 7.7), st = anStain(vAnWP, hz, vAnWN.y, length(vViewPosition)), noGl = 1.0 - step(0.5, anM.r);
+            ${kit ? `float kd = vKit.y < 0.3 ? vKit.z : 0.0, tk = step(0.3, kd) * step(kd, 0.5), fk = step(0.5, kd), wk = step(0.1, kd) * step(kd, 0.3);   // (near by each part says itself what it is: see maker; and where the picture under its bevelled edge is the wall's already, the trim's colour)
+            diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.88, 0.84, 0.77) * (0.86 + 0.16 * anB) * (1.0 - vKit.x * 0.85), tk * smoothstep(0.88, 0.95, anM.b)); if (vKit.y > 0.3) wk = 0.0; tk = max(tk, wk * smoothstep(0.78, 0.83, anM.b) * (1.0 - smoothstep(0.87, 0.93, anM.b)));   // (a ground floor of stucco on a brick house, as from afar)
+` : 'float tk = smoothstep(0.33, 0.38, anM.b) * (1.0 - smoothstep(0.955, 0.99, anM.b)) * noGl, fk = (1.0 - step(0.33, anM.b)) * (1.0 - step(0.9, anM.r)) * (1.0 - step(0.012, anM.b) * step(anM.b, 0.04)), wk = noGl;'}
+            float l = dot(diffuseColor.rgb, vec3(0.3, 0.6, 0.1)), mx = max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b)), mn = min(diffuseColor.r, min(diffuseColor.g, diffuseColor.b));
+            wk *= smoothstep(0.95, 0.99, anM.b) * smoothstep(0.42, 0.62, l) * (1.0 - smoothstep(0.12, 0.3, (mx - mn) / max(mx, 1e-3)));   // (a house painted white, or near it: greyed too, less than its trim)
+            tk = max(tk, 0.6 * wk); fk *= smoothstep(0.42, 0.6, l);
+            diffuseColor.rgb = mix(diffuseColor.rgb, anGrey(diffuseColor.rgb, w) * st, tk); diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.74, 0.7, 0.62) * mix(1.0, st, 0.7), fk); }`}
           { // the decay, from where the wall is (so no two stretches of it alike): plaster fallen to the brick, its broken edge, damp, streaks run down
             vec3 wp = vAnWP; float hz = abs(vAnWN.x) > abs(vAnWN.z) ? wp.z : wp.x, wall = 1.0 - smoothstep(0.35, 0.75, abs(vAnWN.y)), plaster = step(0.9, anM.b) * wall, painted = step(0.3, anM.b) * wall;
             float gone = anN3(wp * 0.04 + 7.0), n = anN3(wp * vec3(0.35, 0.3, 0.35)) * 0.6 + anN3(wp * 1.2 + 3.1) * 0.28 + anN3(wp * 4.0 + 1.7) * 0.12;   // (about 2% of a wall on average: some houses near whole, the worst a twentieth gone)
@@ -8419,21 +8463,31 @@ float anN3(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f)
           sh.fragmentShader = 'varying vec4 vKit; varying vec3 vBalP;\n' + AN_NOISE + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n' + colour).replace('#include <lights_fragment_end>', `#include <lights_fragment_end>\n reflectedLight.indirectDiffuse *= ${fill};`); }));
         const stone = 'float bs = anN3(vBalP * vec3(5.0, 0.7, 5.0)), bm = anN3(vBalP * 2.3 + 9.0); diffuseColor.rgb *= (1.0 - vKit.x * 0.85) * (1.0 - 0.3 * smoothstep(0.5, 0.85, bs) - 0.16 * smoothstep(0.5, 0.8, bm));';   // (the rain's streaks, and soot)
         const metal = 'float ru = anN3(vBalP * 7.0) * 0.6 + anN3(vBalP * 23.0) * 0.4; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.17, 0.075, 0.035), 0.5 * smoothstep(0.55, 0.75, ru)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.42, 0.28, 0.09), vKit.y * (1.0 - 0.7 * smoothstep(0.45, 0.65, ru)));';   // (rust, and what is left of the gilding)
-        const paint = 'diffuseColor.rgb = pow(vKit.yzw, vec3(2.2)) * (1.0 - vKit.x * 0.85);', two = { side: THREE.DoubleSide };
-        return { pipe: instWP(lampLit(snowify(new THREE.MeshStandardMaterial({ roughness: 0.55, metalness: 0.35 }), 0.8))), bal: kitted({ map: AN.parts, roughness: 0.9 }, 0.8, stone, '1.9'), rail: kitted({ roughness: 0.55, metalness: 0.3 }, 0.5, metal, '1.9'), box: kitted({ roughness: 0.85, ...two }, 0.8, paint, '1.6'), flor: kitted({ roughness: 0.8, ...two }, 0.2, paint, '2.6'),
+        const paint = 'diffuseColor.rgb = pow(vKit.yzw, vec3(2.2)) * (1.0 - vKit.x * 0.85);', two = { side: THREE.DoubleSide }, stoneish = paint + ' { float l_ = smoothstep(0.35, 0.6, dot(diffuseColor.rgb, vec3(0.3, 0.6, 0.1))); diffuseColor.rgb = mix(diffuseColor.rgb, anGrey(diffuseColor.rgb, 0.4) * (1.0 - 0.3 * smoothstep(0.48, 0.8, anN3(vBalP * vec3(6.0, 0.9, 6.0)))) * (1.0 - 0.25 * smoothstep(0.45, 0.75, anN3(vBalP * 4.0 + 9.0))), l_); }';   // (what is of light stone among it, the sphinxes: greyed)
+        return { pipe: instWP(lampLit(snowify(new THREE.MeshStandardMaterial({ roughness: 0.55, metalness: 0.35 }), 0.8))), bal: kitted({ map: AN.parts, roughness: 0.9 }, 0.8, stone, '1.9'), rail: kitted({ roughness: 0.55, metalness: 0.3 }, 0.5, metal, '1.9'), box: kitted({ roughness: 0.85, ...two }, 0.8, stoneish, '1.6'), flor: kitted({ roughness: 0.8, ...two }, 0.2, paint, '2.6'),
           good: shaderChain(kitted({ roughness: 0.6, ...two }, 0, paint + ' totalEmissiveRadiance += diffuseColor.rgb * vec3(1.0, 0.78, 0.5) * 0.55 * smoothstep(0.02, 0.3, uShopLit);', '2.4'), 'shopLit', sh => { sh.uniforms.uShopLit = WINLIT; sh.fragmentShader = 'uniform float uShopLit;\n' + sh.fragmentShader; }),   // (what is in the shops' windows, lit when the town's windows are)
           // (the doors: wood under varnish, its grain drawn along each piece; brass, iron, glass: vDoor.x says which, see doorKit. The bright sky and the dark street
           // stand in for what the varnish and the metal would reflect)
           door: shaderChain(kitted({ roughness: 0.5, ...two }, 0.1, `float dK = floor(vDoor.x + 0.5), dOwn = vKit.y * 2.0, dTone = pow(dOwn, 1.6) * (1.0 - vKit.x * 1.3); vec3 dP = vDoorP + vec3(vDoor.y * 37.0, vDoor.y * 11.0, vDoor.y * 5.0);
+            // eighty years of hands, keys, boots and prams: the varnish gone dull and grey in patches, most below and round the handles, scratched through to the pale wood; the brass brown but where it is handled, the iron rusting
+            vec2 wq = vDoorP.xy + vDoorI * vec2(17.3, 9.1); float wy = vDoorP.y - 0.5, hand = exp(-vDoorP.x * vDoorP.x * 9.0) * smoothstep(0.45, 0.8, wy) * (1.0 - smoothstep(1.2, 1.6, wy)), kick = 1.0 - smoothstep(0.1, 0.75, wy), use_ = clamp(0.3 + 0.55 * kick + 0.6 * hand, 0.0, 1.0) * (0.65 + 0.5 * vDoorI);
+            float dScr = max(max(dScrF(wq, 0.35, vec2(0.16, 0.022), 1.0, 0.75 * use_), dScrF(wq, -0.6, vec2(0.11, 0.019), 7.0, 0.65 * use_)), max(dScrF(wq, 1.45, vec2(0.24, 0.03), 13.0, 0.6 * use_), dScrF(wq, 0.05, vec2(0.3, 0.035), 19.0, 0.6 * use_)));
+            float pn = anN3(vec3(wq * vec2(7.0, 2.2), 1.0)) * 0.6 + anN3(vec3(wq * vec2(31.0, 8.0), 5.0)) * 0.4, dWorn = smoothstep(0.62 - 0.26 * use_, 0.72 - 0.2 * use_, pn), dTar = clamp(smoothstep(0.25, 0.6, anN3(vec3(wq * 9.0, 3.0)) * 0.6 + anN3(vec3(wq * 37.0, 8.0)) * 0.4) * (1.0 - 0.5 * hand) + 0.15, 0.0, 1.0);
             if (dK < 1.5){ vec2 g = dK < 0.5 ? dP.xy : dP.yx; float near_ = 1.0 - smoothstep(0.004, 0.02, max(fwidth(g.x), 1e-5) ); float warp = anN3(vec3(g.x * 3.0, g.y * 0.55, 1.0)) * 5.0, ring = 0.5 + 0.5 * sin((g.x * 46.0 + warp * 2.4) * 2.2), fib = anN3(vec3(g.x * 420.0, g.y * 7.0, dP.z * 90.0)), pore = smoothstep(0.7, 0.84, anN3(vec3(g.x * 260.0, g.y * 9.0, 7.0)));
-              diffuseColor.rgb *= dTone * mix(1.0, (0.86 + 0.24 * ring) * (0.86 + 0.26 * fib) * (1.0 - 0.28 * pore), near_) * (0.86 + 0.28 * fract(vDoor.y * 7.31)); diffuseColor.rgb = mix(vec3(dot(diffuseColor.rgb, vec3(0.3, 0.6, 0.1))), diffuseColor.rgb, 0.8) * 0.85; }
-            else if (dK < 2.5) diffuseColor.rgb = vec3(0.72, 0.45, 0.13) * dTone * (0.72 + 0.4 * anN3(vDoorP * 60.0)); else if (dK < 3.5) diffuseColor.rgb = vec3(0.035, 0.034, 0.036) * dTone * (0.7 + 0.6 * anN3(vDoorP * 90.0)); else diffuseColor.rgb = pow(vKit.yzw, vec3(2.4)) * 0.12;`, '1.9'), 'door', sh => { sh.uniforms.uDoorLit = WINLIT;
-            sh.vertexShader = 'varying vec2 vDoor; varying vec3 vDoorP;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vDoor = uv; vDoorP = position;');
-            sh.fragmentShader = 'uniform float uDoorLit; varying vec2 vDoor; varying vec3 vDoorP;\n' + sh.fragmentShader.replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = dK < 1.5 ? 0.42 : dK < 2.5 ? 0.24 : dK < 3.5 ? 0.42 : 0.08;').replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n metalnessFactor = dK > 1.5 && dK < 2.5 ? 0.55 : 0.0;')
+              diffuseColor.rgb *= dTone * mix(1.0, (0.86 + 0.24 * ring) * (0.86 + 0.26 * fib) * (1.0 - 0.28 * pore), near_) * (0.86 + 0.28 * fract(vDoor.y * 7.31)); diffuseColor.rgb = mix(vec3(dot(diffuseColor.rgb, vec3(0.3, 0.6, 0.1))), diffuseColor.rgb, 0.8) * 0.85;
+              float l_ = dot(diffuseColor.rgb, vec3(0.3, 0.6, 0.1)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(l_) * vec3(1.3, 1.0, 0.7) * 1.15 + vec3(0.02, 0.015, 0.009), 0.62 * dWorn); diffuseColor.rgb *= 1.0 - 0.35 * kick * anN3(vec3(wq * vec2(3.0, 5.0), 2.0)) - 0.12 * smoothstep(0.5, 0.8, anN3(vec3(wq.x * 14.0, wq.y * 0.9, 6.0)));
+              diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 1.5 + vec3(0.1, 0.078, 0.052), dScr * 0.85); }
+            else if (dK < 2.5) { diffuseColor.rgb = mix(vec3(0.62, 0.4, 0.13), vec3(0.13, 0.095, 0.05), 0.82 * dTar) * dTone * (0.72 + 0.4 * anN3(vDoorP * 60.0)); diffuseColor.rgb += vec3(0.3, 0.2, 0.08) * dScr; } else if (dK < 3.5){ diffuseColor.rgb = vec3(0.035, 0.034, 0.036) * dTone * (0.7 + 0.6 * anN3(vDoorP * 90.0)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.13, 0.055, 0.026) * dTone, 0.75 * smoothstep(0.5, 0.85, dTar) * (1.0 - step(1.5, vKit.y * 2.0))) + vec3(0.12, 0.115, 0.11) * dScr; } else diffuseColor.rgb = pow(vKit.yzw, vec3(2.4)) * 0.12;`, '1.9'), 'door', sh => { sh.uniforms.uDoorLit = WINLIT;
+            sh.vertexShader = 'varying vec2 vDoor; varying vec3 vDoorP; varying float vDoorI;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vDoor = uv; vDoorP = position; vDoorI = fract(sin(dot(floor(instanceMatrix[3].xz * 4.0 + 0.5), vec2(12.99, 78.23))) * 437.58);');   // (vDoorI: each door's own wear)
+            sh.fragmentShader = `uniform float uDoorLit; varying vec2 vDoor; varying vec3 vDoorP; varying float vDoorI;
+              // scratches: one in a cell of cs here and there (dens of them), along a, each its own length, slant and depth; under a pixel wide they thin out
+              float dScrF(vec2 p, float a, vec2 cs, float sd, float dens){ float c = cos(a), s = sin(a); p = mat2(c, -s, s, c) * p; float aa = max(fwidth(p.x) + fwidth(p.y), 1e-5) * 0.7; vec2 g = p / cs, id = floor(g), f = fract(g); vec3 h = fract(sin(vec3(dot(id, vec2(127.1, 311.7)), dot(id, vec2(269.5, 183.3)), dot(id, vec2(419.2, 371.9))) + sd) * vec3(43758.5, 22578.1, 19642.3));
+                float y = (f.y - 0.5 - (h.y - 0.5) * 0.5 - (f.x - 0.5) * (h.z - 0.5) * 0.5) * cs.y, w = 0.0004 + 0.0008 * h.z * h.y; return step(h.x, dens) * (1.0 - smoothstep(w, w + aa, abs(y))) * min(1.0, 2.6 * w / aa) * smoothstep(0.0, 0.3, f.x) * smoothstep(0.0, 0.12 + 0.4 * h.y, 1.0 - f.x) * (0.45 + 0.55 * h.y); }
+              ` + sh.fragmentShader.replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = dK < 1.5 ? mix(0.46, 0.85, dWorn) : dK < 2.5 ? mix(0.26, 0.6, dTar) : dK < 3.5 ? 0.42 : 0.08;').replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n metalnessFactor = dK > 1.5 && dK < 2.5 ? 0.55 : 0.0;')
               .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
               #if NUM_HEMI_LIGHTS > 0
               { vec3 V_ = normalize(vViewPosition), R_ = reflect(-V_, normal); float up = dot(R_, hemisphereLights[0].direction), fr = pow(1.0 - clamp(dot(V_, normal), 0.0, 1.0), 4.0), sky = smoothstep(0.02, 0.5, up) * (1.0 - vKit.x * 2.0); vec3 envC = mix(hemisphereLights[0].groundColor * 0.35, hemisphereLights[0].skyColor, max(sky, 0.0));
-                totalEmissiveRadiance += envC * (dK < 1.5 ? vec3(0.025 + 0.16 * fr) : dK < 2.5 ? vec3(0.62, 0.42, 0.15) * (0.55 + 0.45 * fr) * dTone : dK < 3.5 ? vec3(0.07 + 0.2 * fr) : vec3(0.03 + 0.4 * fr)); if (dK > 3.5){ float rip = 0.72 + 0.4 * anN3(vec3(vDoorP.xy * vec2(34.0, 21.0), vDoor.y * 40.0)) + 0.22 * anN3(vec3(vDoorP.xy * 140.0, vDoor.y * 9.0)); totalEmissiveRadiance += pow(vKit.yzw, vec3(2.5)) * rip * (hemisphereLights[0].skyColor * 0.24 + vec3(1.0, 0.74, 0.42) * 0.36 * smoothstep(0.02, 0.3, uDoorLit)); } }   // (the light of the staircase through it: the day's from the yard, in the evening a lamp's)
+                totalEmissiveRadiance += envC * (dK < 1.5 ? vec3(0.025 + 0.16 * fr) * (1.0 - 0.75 * dWorn) : dK < 2.5 ? vec3(0.62, 0.42, 0.15) * (0.55 + 0.45 * fr) * dTone * (1.0 - 0.8 * dTar) : dK < 3.5 ? vec3(0.07 + 0.2 * fr) : vec3(0.03 + 0.4 * fr)); if (dK > 3.5){ float rip = 0.72 + 0.4 * anN3(vec3(vDoorP.xy * vec2(34.0, 21.0), vDoor.y * 40.0)) + 0.22 * anN3(vec3(vDoorP.xy * 140.0, vDoor.y * 9.0)); if (dK > 4.5) rip = 0.78 + 0.3 * anN3(vec3(vDoorP.xy * vec2(5.0, 2.2), vDoor.y * 40.0)); totalEmissiveRadiance += pow(vKit.yzw, vec3(2.5)) * rip * (hemisphereLights[0].skyColor * 0.24 + vec3(1.0, 0.74, 0.42) * 0.36 * smoothstep(0.02, 0.3, uDoorLit)); } }   // (the light of the staircase through it: the day's from the yard, in the evening a lamp's)
               #endif`); }),
           pane: instWP(shaderChain(new THREE.MeshStandardMaterial({ color: '#0b0f11', roughness: 0.1, transparent: true, depthWrite: false }), 'shopPane', sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
             { float fr = pow(1.0 - clamp(abs(dot(normalize(vViewPosition), normal)), 0.0, 1.0), 3.0); diffuseColor.a = 0.1 + 0.7 * fr;
