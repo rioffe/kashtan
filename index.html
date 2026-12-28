@@ -7242,7 +7242,7 @@ const KITS = (() => {
   const SHOP_D = 0.66, HEIGHT = { trim: 0.06, orn: 0.065, stone: 0.065, brick: 0.038, stuc: 0.055, wall: 0.055, metal: 0.02, sign: 0.06, door: 0.03, tile: 0.012, frame: 0.03, dark: 0.02 };
   const build = (rec, lite, o) => { const D = rec.D, Hc = D.Hc, uvc = rec.uv, uvAt = (x, y) => uvc(clamp(x, 0.03, 3.57) / 3.6, y), pat = uvc(0.5, 28.2), wallP = uvc(0.5, 28.6), M = maker(uvAt, lite);
     M.kind(0.2);
-    const gable = o.part === 'gable', tower = o.part === 'tower', up = o.part === 'up', gnd = o.part === 'gnd', back = rec.type === 'C', xa = o.xa ?? 0, xb = o.xb ?? 3.6, ya = o.ya ?? 0, yb = tower || gnd ? o.yb : Hc + (back ? 0 : -0.3), bay = !gable && !tower && rec.type === 'A' && D.axis === 'erker', E0 = 0.8;
+    const gable = o.part === 'gable', tower = o.part === 'tower', up = o.part === 'up', gnd = o.part === 'gnd', back = rec.type === 'C', xa = o.xa ?? 0, xb = o.xb ?? 3.6, ya = o.ya ?? 0, yb = tower || gnd ? o.yb : Hc + (back ? 0 : -0.3), bay = !gable && !tower && !gnd && rec.type === 'A' && D.axis === 'erker', E0 = 0.8;   // (gnd: a corner shop's second face has only this column's ground floor, under a plain bay)
     const WALL = { o: [-1.8, tower ? -ya : 0, 0], x: [1, 0, 0], z: [0, 0, 1] }, FRONT = { o: [-1.8, 0, E0], x: [1, 0, 0], z: [0, 0, 1] };
     if (o.ml || o.mr) M.mitre({ f: WALL, xa, xb, l: o.ml, r: o.mr });
     const mine = b => gable ? b.cy > Hc + 0.02 : up || gnd ? b.cy > ya && b.cy < yb && b.cy < Hc - 0.02 : tower ? b.x0 > xa - 0.3 && b.x1 < xb + 0.3 && b.cx > xa && b.cx < xb && b.cy > ya && b.cy < yb || b.w > 3.5 && b.cy > ya && b.cy < yb : b.cy < Hc - 0.02;
