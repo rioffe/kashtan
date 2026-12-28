@@ -2,8 +2,8 @@
 // May: out through the gateway in the morning, round the best house of each kind as the sun comes round onto its front, and up onto the
 // tall house's roof at dusk.
 // Run after shots.js, whose helpers it uses (world, look, V, vmix, ease, mix, tiltUp). The cut is counted in bars of its music
-// (arch-music.mjs: a promenade at 96 a minute, four beats to the bar, so a bar is 2.5 s). St. Gertrude's and the synagogue are kept out of
-// every shot: they have films of their own.
+// (arch-music.mjs: a promenade at 96 a minute, four beats to the bar, so a bar is 2.5 s). St. Gertrude's and the synagogue have a shot
+// each, in the morning, when the sun is on their fronts, and are kept out of the houses' (they have films of their own too).
 var AB = 2.5;          // a bar, in seconds
 var MAY = 1.74;        // the season: the last week of May (the 23rd), the chestnut in flower and the lindens in new leaf; the sun up at six by the
                        // clock, 53° up at its noon (half past two: Moscow time and its summer hour) and down at twenty to eleven
@@ -19,7 +19,14 @@ var HSE = {
   frame:  [138.5, -303, Math.PI / 2, 18, 20.25, 24.5], // glazed red brick in fields between stucco pilasters over a rusticated ground floor
   bands:  [-229.6, -169.5, 0, 18, 16.36, 19.7],    // plaster banded with red brick, the arched ground floor, the attic
   castle: [-128.5, -67, -Math.PI / 2, 18, 16.34, 21.2],  // red brick over stone, the bay window, the Flemish gable, the mansard's dormers
-  shop:   [26.4, -51.5, 0],                         // Stabu iela, our side: the dairy, PIENS · МОЛОКО
+  shop:   [26.4, -51.5, 0],                         // Stabu iela, our side: two shops, and a doorway with a stained-glass fanlight
+  // the four showpieces, one of each in the town (SHOW and `show` in index.html)
+  masks:  [40.8, -51.5, 0, 18, 20.15, 22.8],        // Stabu iela 88: glazed pilasters, a great face at the head of each, bay windows
+  blue:   [-63.3, -51.5, 0, 18, 20.15, 22.8],       // Stabu iela 70: blue glazed brick, the keyhole window
+  sphinx: [-69.5, -138.2, -Math.PI / 2, 18, 20.15, 22.8],  // red glazed strips, half suns, two sphinxes at the door
+  lions:  [24.8, -200.5, Math.PI, 21.6, 20.15, 22.8],      // pale green, lions' heads, garlands; it looks north
+  tiles:  [-6.2, 7.5, 0],                           // glazed tiles under the first floor's windows
+  grand:  [52.8, 7.5, 0],                           // the carved balconies with their geraniums, over shops
 };
 var TOWER = [102.2, -228.2, 1, -1];               // a corner tower, pink, with its red onion dome: its middle, and which way into its block the corner is
 // where a point on a front is: x across it from its middle (as you look at it, to the right), y up, out: in front of it
@@ -50,6 +57,8 @@ var alongShot = (name, mk, side, S, hour, m, fixed) => ({ name,
   cam(u){ const pre = (ACUR && ACUR.pre) || 0; return aimAt(this.P(ease(clamp01((u - pre) / (1 - pre))))); } });   // (pre: the options' part under the kind's card)
 var house = (name, h, hour, side, l0, l1, more = {}) => alongShot(name, s => frontPath(HSE[h], s, l0, l1, more.y0, more.y1), side, MAY, hour, more.m || 1.1, more.fixed);
 var ACUR = null;
+// a piece of a house close to: the eye goes from a to b, looking from p to q, each [across the front, up, out from it]
+var piece = (name, h, hour, fov, a, b, p, q, more = {}) => ({ name, setup(){ world({ S: MAY, tod: hour / 24, fov, scopeFov: more.scopeFov }); near(0.05); }, cam: u => { const e = ease(u); return look(vmix(on(h, ...a), on(h, ...b), e), vmix(on(h, ...p), on(h, ...q), e)); } });
 var ASHOTS = [
   // MORNING. From the yard through the gateway in the Stabu houses, the only way into the town, and out into Stabu iela: the title
   { name: 'a-gate', setup(){ world({ S: MAY, tod: 9 / 24, fov: 52 }); },
@@ -62,10 +71,26 @@ var ASHOTS = [
   house('a-ecl', 'ecl', 11.35, 1, 7, 1.8),
   // Perpendicular Art Nouveau: out along it from nearly square on, the pilasters running up into the gables
   house('a-perp', 'perp', 11.75, -1, 2.2, 8),
+  // the doors: four in turn, a bar each, the eye moving a little across them
+  piece('n-door1', 'shop', 12.2, 44, [2.7, 1.7, 4.6], [3.3, 1.75, 4.0], [3.6, 2.05, 0], [3.6, 2.05, 0]),
+  piece('n-door2', 'ecl', 12.2, 44, [0.9, 1.7, 4.4], [0.3, 1.75, 3.8], [0, 2.0, 0], [0, 2.0, 0]),
+  piece('n-door3', 'masks', 12.2, 44, [-0.9, 1.7, 4.7], [-0.3, 1.75, 4.1], [0, 2.1, 0], [0, 2.1, 0]),
+  piece('n-door4', 'blue', 12.2, 44, [0.9, 1.7, 4.7], [0.3, 1.75, 4.1], [0, 2.1, 0], [0, 2.1, 0]),
+  // the balconies: carved stucco, consoles, geraniums
+  piece('n-balc', 'grand', 11.9, 36, [-9.5, 2.0, 5.5], [-8.2, 3.4, 5.5], [-5.4, 4.6, 0.6], [-5.2, 5.0, 0.6]),
+  piece('n-iron', 'shop', 12.1, 40, [-2.4, 3.4, 4.6], [-1.6, 4.2, 4.2], [0, 5.2, 0.4], [0, 5.4, 0.4]),
   // National Romanticism: the stone ground floor rough as a cliff, the steep gable. In along it
   house('a-rom', 'rom', 12.1, 1, 7, 1.8),
+  // the first of the showpieces: the faces and the garlands. The whole of it, then up a pilaster to the openwork over the eaves
+  house('a-masks', 'masks', 12.3, -1, 7, 1.8),
+  piece('n-mask', 'masks', 12.35, 36, [4.6, 12.6, 8], [5.0, 18.4, 7.5], [5.6, 13.6, 0], [6.0, 19.8, 0]),
+  // the blue one, and its keyhole
+  house('a-blue', 'blue', 12.45, 1, 7, 1.8),
+  piece('n-key', 'blue', 12.5, 36, [-1.5, 8.6, 7], [1.2, 9.6, 6.4], [-3.0, 10, 0], [-3.6, 9.9, 0]),
   // MIDDAY. Yellow brick, the sun round on the fronts facing east: the whole house, its gable and the dormers, from down the street towards it
   house('a-yellow', 'yellow', 12.6, -1, 16, 9, { y0: 1.7, y1: 2.1 }),
+  // brick by brick
+  piece('n-brick', 'yellow', 12.7, 32, [-4.4, 1.7, 4.2], [-2.6, 2.2, 3.8], [-1.6, 3.2, 0], [-0.2, 3.4, 0]),
   // glazed brick and stucco
   house('a-frame', 'frame', 13, 1, 7, 1.8),
   // the brick bands
@@ -74,12 +99,30 @@ var ASHOTS = [
   // Gertrude's spire shows at the top of a scope frame, which reaches round further there (and the synagogue, which the reckoning finds
   // from the north, is 290 m off behind the whole town)
   house('a-castle', 'castle', 15.85, -1, 7, 1.8, { fixed: true }),
-  // the shops, in Latvian and in Russian, as everything was then: along the ground floors with a long lens
-  { name: 'a-shops', setup(){ world({ S: MAY, tod: 16.3 / 24, fov: 30 }); },
-    cam: u => { const e = ease(u); return look(on('shop', mix(6, -2, e), 1.6, 9), on('shop', mix(-1, -5, e), 2.8)); } },
+  // the sphinxes: the house, and the two at its door
+  house('a-sphinx', 'sphinx', 16.2, 1, 6, 1.8),
+  piece('n-sphinx', 'sphinx', 16.3, 34, [3.4, 1.5, 4.4], [2.2, 1.3, 3.9], [1.4, 1.2, 0.6], [0.6, 1.5, 0.4]),
+  // the glazed tiles, one by one
+  piece('n-tiles', 'tiles', 13.2, 34, [-7.0, 4.5, 2.3], [-4.9, 4.6, 1.7], [-5.5, 4.78, 0], [-5.35, 4.76, 0]),
+  // the shops, in Latvian and in Russian, as everything was then: along the ground floors, what they sell in the windows
+  { name: 'a-shops', setup(){ world({ S: MAY, tod: 16.3 / 24, fov: 40 }); },
+    cam: u => { const e = ease(u); return look(on('shop', mix(3.4, -4.6, e), 1.6, 4.6), on('shop', mix(0.4, -5, e), 2.1)); } },
+  // a car's way in: carved gates, iron straps, setts, guard stones
+  piece('n-gate', 'ecl', 14.6, 42, [9.6, 1.6, 6.5], [8.2, 1.65, 5.2], [7.2, 1.9, 0], [7.2, 1.8, 0]),
+  // round the back: a yard, its wooden balconies and the washing
+  { name: 'n-yard', setup(){ world({ S: MAY, tod: 14.5 / 24, fov: 52 }); }, cam: u => { const e = ease(u); return look(V(mix(-120, -114, e), mix(2, 5, e), -4), V(-109, mix(7, 9.5, e), -17)); } },
+  // a painted advertisement on a blind wall
+  { name: 'n-blind', setup(){ world({ S: MAY, tod: 14.7 / 24, fov: 32 }); }, cam: u => { const e = ease(u); return look(V(mix(31, 25, e), mix(24, 22, e), mix(-210, -214, e)), V(18.5, 19, -240)); } },
   // a corner tower against the sky: its windows round the corner, its dome, from the crossing as the sun goes west
   alongShot('a-towers', s => towerPath(TOWER, s), 1, MAY, 17, 1.08),
-  // EVENING. Home: up on the workshops' roof, over the gardens and the lilacs in flower to the houses beyond in the last of the sun. "The
+  // St. Gertrude's from the cobbled street behind ours, and the Great Choral Synagogue from the far pavement: a look at each, for they have
+  // films of their own (make_landmarks.py)
+  { name: 'a-church', setup(){ world({ S: MAY, tod: 10.2 / 24, fov: 54 }); }, cam: u => tiltUp({ from: V(-101, 1.7, -216.6), to: V(-90, 1.7, -216.8), yawAt: V(-149.5, 0, -217), base: V(-145, 0, -217), top: V(-149.5, 66.5, -217), low: 12 }, u) },
+  { name: 'a-syn', setup(){ world({ S: MAY, tod: 10.8 / 24, fov: 58 }); }, cam: u => tiltUp({ from: V(40.8, 1.7, 151), to: V(40.6, 1.7, 155.5), yawAt: V(T.SYN.cx + 6, 0, T.SYN.cz), base: V(21.4, 0, T.SYN.cz), top: V(21.4, 25.5, T.SYN.cz), low: 6 }, u) },
+  // EVENING. The last showpiece looks north and has the sun on it never: at dusk, a lamp lit behind the stained glass over its door
+  { name: 'a-lions', setup(){ world({ S: MAY, tod: 22.25 / 24, fov: 46 }); near(0.05); },   // (from the lions' heads under its eaves down to the door)
+    cam: u => { const e = ease(u); return look(on('lions', mix(-5.5, -2.1, e), 1.75, mix(12, 4.6, e)), on('lions', mix(1.5, -1.8, e), mix(14.5, 2.2, Math.sqrt(e)), 0)); } },
+  // Home: up on the workshops' roof, over the gardens and the lilacs in flower to the houses beyond in the last of the sun. "The
   // workshop roofs: tin that boomed under our feet, and the whole city to the horizon." (Looking east, the sun low behind us: St.
   // Gertrude's is north-west, where it goes down)
   { name: 'a-works', setup(){ world({ S: MAY, tod: 21.5 / 24, fov: 46 }); },
@@ -113,5 +156,7 @@ var AOPT = {
 for (const [st, rows] of Object.entries(AOPT)) rows.forEach((r, n) => ASHOTS.push(st === 'towers' ? alongShot(`ao-${st}-${n + 1}`, s => towerPath(r, s), 1, AOPT_S, r[4], 1.08)
   : alongShot(`ao-${st}-${n + 1}`, s => frontPath([r[0], r[1], r[2], r[3], r[4], r[4] + 3.4], s, 0.25 * r[3] + 2.5, 0.1 * r[3]), r[6], AOPT_S, r[5], 1.08)));
 SHOTS = SHOTS.concat(ASHOTS);
+// a film can wait for its frames as a game cannot: the houses in relief twice as far out as in the game, and their carved doors as far
+{ const K = T.KITS; K.reach(120, 330); for (const k of K.kinds.values()) if (k.r < 120) k.r = 120; }
 window.SHOT_BEGIN = async (i, s) => { if (s) ACUR = s; const sh = SHOTS[i]; await sh.setup(); window.__camLock = sh.cam ? () => sh.cam(U.u, U.f) : null; };
 window.SHOT_END = () => { T.keys.clear(); T.mode = 'free'; near(0.1); };

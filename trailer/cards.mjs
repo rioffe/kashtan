@@ -56,14 +56,20 @@ function carw(){ return CARNIVALW[plan.lang] || CARNIVALW.en; }
 export const ARCHW = {
   en: { title: 'Five Blocks Out', name: 'Kashtan', others: 'Каштан · Kastaņa', styles: { castle: 'Eclecticism · red brick and stone', perp: 'Perpendicular Art Nouveau',
     rom: 'National Romanticism', ecl: 'Eclectic Art Nouveau', bands: 'Art Nouveau · plaster and brick', frame: 'Glazed brick and stucco', yellow: 'Yellow brick', towers: 'Corner towers' },
+    more: { church: 'St. Gertrude’s Church', synagogue: 'The Great Choral Synagogue', doors: 'Carved doors and leaded glass', balconies: 'Balconies of stucco and iron', masks: 'Masks, garlands, glazed brick',
+      blue: 'Blue glazed brick', tiles: 'Glazed tiles', shops: 'Shop windows', gates: 'Gateways one car wide', yard: 'The yard side', sphinx: 'Sphinxes at the door', lions: 'Lions’ heads and stained glass' },
     works: 'The workshop roofs: tin that boomed under our feet,<br>and the whole city to the horizon.',
     roof: 'Six flights up, through the attic and out by the hatch:<br>all of Rīga from the roof of the tall house on Stabu,<br>and our chestnut over the roofs.' },
   ru: { title: 'На пять кварталов вокруг', name: 'Каштан', others: 'Kashtan · Kastaņa', styles: { castle: 'Эклектика · красный кирпич и камень', perp: 'Перпендикулярный модерн',
     rom: 'Национальный романтизм', ecl: 'Эклектичный модерн', bands: 'Модерн · штукатурка и кирпич', frame: 'Глазурованный кирпич и штукатурка', yellow: 'Жёлтый кирпич', towers: 'Угловые башни' },
+    more: { church: 'Церковь Святой Гертруды', synagogue: 'Большая хоральная синагога', doors: 'Резные двери и витражи', balconies: 'Балконы: лепнина и железо', masks: 'Маски, гирлянды, глазурованный кирпич',
+      blue: 'Синий глазурованный кирпич', tiles: 'Глазурованная плитка', shops: 'Витрины', gates: 'Ворота на одну машину', yard: 'Со двора', sphinx: 'Сфинксы у дверей', lions: 'Львиные головы и витражи' },
     works: 'Крыши мастерских: жесть гремит под ногами,<br>а вокруг до горизонта — весь город.',
     roof: 'Шесть этажей вверх, через чердак и в люк:<br>с крыши высокого дома на Стабу видна вся Рига,<br>а над крышами — наш каштан.' },
   lv: { title: 'Piecus kvartālus apkārt', name: 'Kastaņa', others: 'Kashtan · Каштан', styles: { castle: 'Eklektisms · sarkanais ķieģelis un akmens', perp: 'Perpendikulārais jūgendstils',
     rom: 'Nacionālais romantisms', ecl: 'Eklektiskais jūgendstils', bands: 'Jūgendstils · apmetums un ķieģelis', frame: 'Glazēts ķieģelis un apmetums', yellow: 'Dzeltenais ķieģelis', towers: 'Stūra torņi' },
+    more: { church: 'Svētās Ģertrūdes baznīca', synagogue: 'Lielā horālā sinagoga', doors: 'Grieztas durvis un vitrāžas', balconies: 'Balkoni: ciļņi un dzelzs', masks: 'Maskas, vītnes, glazēts ķieģelis',
+      blue: 'Zils glazēts ķieģelis', tiles: 'Glazētas flīzes', shops: 'Skatlogi', gates: 'Vārti vienai mašīnai', yard: 'No pagalma puses', sphinx: 'Sfinksas pie durvīm', lions: 'Lauvu galvas un vitrāžas' },
     works: 'Darbnīcu jumti: skārds dārd zem kājām,<br>un visapkārt līdz apvārsnim — visa pilsēta.',
     roof: 'Sešus stāvus augšup, caur bēniņiem un pa lūku ārā:<br>no augstā nama jumta Stabu ielā redzama visa Rīga,<br>un pār jumtiem — mūsu kastanis.' } };
 function archw(){ return ARCHW[plan.lang] || ARCHW.en; }
@@ -249,7 +255,7 @@ export const CARDS = {
   'cat-end': `<div class="shade"></div><div class="end"><div class="ru">${catw().others}</div><h1>${catw().name}</h1><div class="sub">Engelsa iela 78 · Rīga · 1984</div><div class="url">rioffe.github.io/kashtan</div></div>`,
   // Five Blocks Out (make_arch.py): the title over the gateway, each style's name as a label, the game's lines, the game's own title at the end
   'arch-title': `<div class="ctitle"><h2>${archw().title}</h2></div>`,
-  ...Object.fromEntries(Object.entries(archw().styles).map(([k, t]) => ['arch-' + k, `<div class="lbl"><span>${t}</span></div>`])),
+  ...Object.fromEntries(Object.entries({ ...archw().styles, ...archw().more }).map(([k, t]) => ['arch-' + k, `<div class="lblshade"></div><div class="lbl"><span>${t}</span></div>`])),
   'arch-works': '<div class="lowshade"></div>' + cap(archw().works), 'arch-roof': capLong(archw().roof),   // (the workshops' over the gardens in flower: a shade under it to read it by)
   'arch-end': `<div class="shade"></div><div class="end"><div class="ru">${archw().others}</div><h1>${archw().name}</h1><div class="sub">Engelsa iela 78 · Rīga · 1984</div><div class="url">rioffe.github.io/kashtan</div></div>`,
   // its options (make_arch.py --options): each kind's name on a dark card before its five houses, and each house's number over it
@@ -333,6 +339,7 @@ const CSS_WIDE = `
   .lbl{position:absolute;left:110px;bottom:104px;font-family:Inter,system-ui,sans-serif;font-weight:500;font-size:26px;letter-spacing:.24em;text-transform:uppercase;
     color:#f4efe6;text-shadow:0 1px 12px rgba(0,0,0,.85),0 0 2px rgba(0,0,0,.6)}
   .lbl span{display:inline-block;padding-top:14px;border-top:2px solid rgba(232,194,122,.85)}
+  .lblshade{position:absolute;left:0;bottom:0;width:1250px;height:420px;background:radial-gradient(ellipse 100% 100% at 22% 78%,rgba(8,8,12,.62),rgba(8,8,12,.4) 38%,rgba(8,8,12,0) 72%)}   /* (Five Blocks Out's labels stand on pale stone and stucco) */
   .aoT{position:absolute;inset:0;background:#0d0e11;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
   .aoT h2{font-family:'Cormorant Garamond',Georgia,serif;font-style:italic;font-weight:600;font-size:104px;line-height:1.05;margin:0 80px;color:#fff7ea}
   .aoT .sub{color:#e8c27a;margin-bottom:26px}
@@ -376,6 +383,7 @@ const CSS_TALL = `
   .credit{font-family:Inter,system-ui,sans-serif;font-size:22px;line-height:1.4;letter-spacing:.03em;color:rgba(244,239,230,.72);margin-top:26px}
   .lbl{position:absolute;left:110px;right:110px;bottom:28vh;text-align:center;font-family:Inter,system-ui,sans-serif;font-weight:500;font-size:28px;line-height:1.5;letter-spacing:.22em;
     text-transform:uppercase;color:#f4efe6;text-wrap:balance;text-shadow:0 1px 14px rgba(0,0,0,.9),0 0 3px rgba(0,0,0,.7)}
+  .lblshade{position:absolute;left:0;right:0;bottom:20vh;height:22vh;background:radial-gradient(ellipse 60% 50% at 50% 50%,rgba(8,8,12,.5),rgba(8,8,12,0))}
   .lbl span{display:inline-block;padding-top:16px;border-top:2px solid rgba(232,194,122,.85)}
   .off{visibility:hidden}`;
 // portrait (1080x1920): the words at the foot halfway down from where the square frame has them to the bottom, into the

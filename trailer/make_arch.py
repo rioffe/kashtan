@@ -1,23 +1,23 @@
 #!/usr/bin/env python3
-"""Five Blocks Out: the town's houses, five blocks out from the yard every way and no further, in one day at the end of May, from the
-morning in the gateway to dusk on the tall house's roof: the best house of each kind, each when the sun is full on its front (Eclectic
-Art Nouveau, Perpendicular Art Nouveau, National Romanticism; yellow brick, glazed brick and stucco, plaster banded with brick; the castle
-kind of red brick and stone), the shops, a corner tower, the workshops at home and the chestnut in flower. Their style's name under
-each; the game's own lines where it has them; an original promenade for piano and strings.
+"""Five Blocks Out: the town's architecture, five blocks out from the yard every way and no further, in one day at the end of May, from the
+morning in the gateway to dusk on the tall house's roof: St. Gertrude's and the synagogue with the morning sun on them; the best house of
+each kind, each when the sun is full on its front (Eclectic Art Nouveau, Perpendicular Art Nouveau, National Romanticism; yellow brick,
+glazed brick and stucco, plaster banded with brick; the castle kind of red brick and stone); the four showpieces; and what they are made
+of, close to: carved doors and leaded glass, balconies, masks, tiles, brickwork, shop windows, a gateway, a yard, a corner tower. What it is
+under each; the game's own lines where it has them; an original promenade for piano and strings.
 
-    python3 make_arch.py                         # 1920x1080, in English -> kashtan-arch-en-1920x1080-landscape-90s.mp4
+    python3 make_arch.py                         # 1920x1080, in English -> kashtan-arch-en-1920x1080-landscape-190s.mp4
     python3 make_arch.py --lang ru               # the words in Russian (lv: Latvian)
     python3 make_arch.py --stills                # look at the shots first (first, middle and last frame of each)
     python3 make_arch.py --progress   # now and then, how far the drawing has got and when it will finish
     python3 make_arch.py --music-only            # just the music -> work/arch/music.wav
     python3 make_arch.py --synth fluidsynth --music-only  # the music through FluidSynth -> work/arch/music-fluidsynth.wav
-    python3 make_arch.py --synth fluidsynth      # the same music through FluidSynth, in the film -> ...-90s-fluidsynth.mp4
+    python3 make_arch.py --synth fluidsynth      # the same music through FluidSynth, in the film -> ...-190s-fluidsynth.mp4
     python3 make_arch.py --options               # five houses of each kind to choose from -> kashtan-arch-options-en-1920x1080-landscape-238s.mp4
     python3 make_arch.py --size 5160x2160 --fps 60 --best   # the 2.39:1 master, 10-bit HEVC
 
 It uses the trailer's machinery (make_trailer.py, render.mjs, audio.mjs, cards.mjs) with its own shots (arch-shots.js) and its own music
-(arch-music.mjs). The edit is counted in bars of the promenade, so every cut falls on a bar line. St. Gertrude's and the synagogue are kept
-out of it: they have films of their own.
+(arch-music.mjs). The edit is counted in bars of the promenade, so every cut falls on a bar line.
 """
 import argparse, json, math, os, shutil, subprocess, sys, time, urllib.request
 
@@ -31,25 +31,61 @@ BAR = BEATS * 60 / BPM              # 2.5 s: 75 frames at 30 fps, 150 at 60
 # The edit: (shot in arch-shots.js, bars, how it comes in: 0 is a cut on its first bar line, more is a dissolve that long, centred on it).
 # The music (arch-music.mjs) is laid out on the same bars: the day's four parts, the three changes of light dissolves.
 EDIT = [
-    ('a-gate',   3, 0),     # MORNING: through the gateway into Stabu iela. The title
-    ('a-stabu',  2, 0),     #   down Stabu iela with a long lens
-    ('a-ecl',    3, 0),     #   the house by our gateway. "Eclectic Art Nouveau"
-    ('a-perp',   3, 0),     #   the pilasters into the gables. "Perpendicular Art Nouveau"
-    ('a-rom',    3, 0),     #   the stone and the steep gable. "National Romanticism"
-    ('a-yellow', 3, 1.2),   # MIDDAY, the sun round on the fronts facing east: the whole house. "Yellow brick"
-    ('a-frame',  3, 0),     #   "Glazed brick and stucco"
-    ('a-bands',  2, 0),     #   "Art Nouveau in plaster and brick"
-    ('a-castle', 2, 1.2),   # AFTERNOON, on the fronts facing west: red brick and stone. "Eclecticism"
-    ('a-shops',  2, 0),     #   MAIZE · ХЛЕБ: the shops, in two languages
-    ('a-towers', 3, 0),     #   a corner tower against the sky. "Corner towers"
-    ('a-works',  2, 1.2),   # EVENING: home, the workshops. "The workshop roofs: tin that boomed under our feet..."
-    ('a-roof',   4, 0),     #   the tall house's roof at dusk: "Six flights up...". The end card
+    ('a-gate',    3, 0),    # MORNING: through the gateway into Stabu iela. The title
+    ('a-stabu',   2, 0),    #   down Stabu iela with a long lens
+    ('a-church',  3, 0),    #   St. Gertrude's, the sun on its tower
+    ('a-syn',     3, 0),    #   the Great Choral Synagogue, the sun on its front
+    ('a-ecl',     3, 0),    #   the house by our gateway. "Eclectic Art Nouveau"
+    ('n-door1',   1, 0),    #   four carved doors with their leaded glass, a bar each
+    ('n-door2',   1, 0),
+    ('n-door3',   1, 0),
+    ('n-door4',   1, 0),
+    ('a-perp',    3, 0),    #   the pilasters into the gables. "Perpendicular Art Nouveau"
+    ('n-balc',    2, 0),    #   the balconies: carved stucco,
+    ('n-iron',    1, 0),    #   and iron
+    ('a-rom',     2, 0),    #   the stone and the steep gable. "National Romanticism"
+    ('a-masks',   3, 0),    #   the first of the four showpieces,
+    ('n-mask',    2, 0),    #   and up it to its faces and its openwork
+    ('a-blue',    3, 1.2),  # MIDDAY: the blue one,
+    ('n-key',     2, 0),    #   and its keyhole
+    ('a-yellow',  3, 0),    #   the sun round on the fronts facing east: the whole house. "Yellow brick"
+    ('n-brick',   2, 0),    #   and close to
+    ('a-frame',   2, 0),    #   "Glazed brick and stucco"
+    ('a-bands',   2, 0),    #   "Art Nouveau in plaster and brick"
+    ('n-tiles',   2, 0),    #   the glazed tiles
+    ('a-shops',   3, 1.2),  # AFTERNOON: the shops, in two languages, and what is in their windows
+    ('n-gate',    2, 0),    #   a gateway a car wide
+    ('n-yard',    2, 0),    #   round the back: wooden balconies, washing
+    ('n-blind',   1, 0),    #   an old advertisement on a blind wall
+    ('a-castle',  3, 0),    #   on the fronts facing west: red brick and stone. "Eclecticism"
+    ('a-sphinx',  3, 0),    #   the third showpiece,
+    ('n-sphinx',  2, 0),    #   and the two at its door
+    ('a-towers',  3, 0),    #   a corner tower against the sky. "Corner towers"
+    ('a-lions',   3, 1.2),  # EVENING: the last showpiece, its stained glass lit from inside
+    ('a-works',   2, 0),    #   home, the workshops. "The workshop roofs: tin that boomed under our feet..."
+    ('a-roof',    4, 0),    #   the tall house's roof at dusk: "Six flights up...". The end card
 ]
 TAIL = 2.5          # seconds after the last bar: the last chord ringing under the end card as it fades
 # the words: [card in cards.mjs, comes in on this bar (fraction allowed), goes on this one, fade]; None: stays to the end
-CARDS = [('arch-title', 0.5, 2.7, 0.7), ('arch-ecl', 5.4, 7.7, 0.4), ('arch-perp', 8.4, 10.7, 0.4), ('arch-rom', 11.4, 13.7, 0.4),
-         ('arch-yellow', 14.6, 16.7, 0.4), ('arch-frame', 17.4, 19.7, 0.4), ('arch-bands', 20.3, 21.7, 0.35), ('arch-castle', 22.6, 23.8, 0.35),
-         ('arch-towers', 26.4, 28.6, 0.4), ('arch-works', 29.3, 30.9, 0.4), ('arch-roof', 31.4, 33.9, 0.5), ('arch-end', 34.2, None, 0.9)]
+_AT = {}
+for _n, _b, _x in EDIT:
+    _AT[_n] = sum(_AT[k][1] for k in _AT), _b
+
+
+def _over(card, first, last=None, a=0.4, b=0.3, fade=0.4):
+    """a card over a shot, or from one shot to another: in `a` bars after the first's start, gone `b` before the last's end"""
+    last = last or first
+    return (card, _AT[first][0] + a, _AT[last][0] + _AT[last][1] - b, fade)
+
+
+CARDS = [('arch-title', 0.5, 2.7, 0.7), _over('arch-church', 'a-church'), _over('arch-synagogue', 'a-syn'), _over('arch-ecl', 'a-ecl'),
+         _over('arch-doors', 'n-door1', 'n-door4'), _over('arch-perp', 'a-perp'), _over('arch-balconies', 'n-balc', 'n-iron'), _over('arch-rom', 'a-rom', a=0.3),
+         _over('arch-masks', 'a-masks', 'n-mask'), _over('arch-blue', 'a-blue', 'n-key', a=0.6), _over('arch-yellow', 'a-yellow', 'n-brick'),
+         _over('arch-frame', 'a-frame', a=0.3), _over('arch-bands', 'a-bands', a=0.3), _over('arch-tiles', 'n-tiles', a=0.3, b=0.4),
+         _over('arch-shops', 'a-shops', a=0.6), _over('arch-gates', 'n-gate', a=0.3), _over('arch-yard', 'n-yard', a=0.3),
+         _over('arch-castle', 'a-castle'), _over('arch-sphinx', 'a-sphinx', 'n-sphinx'), _over('arch-towers', 'a-towers', b=0.4),
+         _over('arch-lions', 'a-lions', a=0.7), _over('arch-works', 'a-works', a=0.3, b=0.1), (
+             'arch-roof', _AT['a-roof'][0] + 0.4, _AT['a-roof'][0] + 2.9, 0.5), ('arch-end', _AT['a-roof'][0] + 3.2, None, 0.9)]
 
 
 # THE OPTIONS (--options): five houses of each kind to choose the film's from (arch-shots.js, AOPT), each on a July day at the hour the sun

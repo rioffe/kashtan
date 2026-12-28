@@ -20,7 +20,7 @@ current ones. The music is generative, so it's never quite the same twice.
 | Happy Hanukkah!, 1080p, 57 s | `python3 make_hanukkah.py`, `--lang ru` or `--lang lv` for the words in Russian or Latvian (see [Happy Hanukkah!](#happy-hanukkah)) |
 | Carnival in Kashtan, 1080p, 114 s | `python3 make_carnival.py`, `--lang ru` or `--lang lv` for the words in Russian or Latvian (see [Carnival in Kashtan](#carnival-in-kashtan)) |
 | A Life of a Cat, 1080p, 65 s | `python3 make_cat.py`, `--lang ru` or `--lang lv` for the words in Russian or Latvian (see [A Life of a Cat](#a-life-of-a-cat)) |
-| Five Blocks Out, 1080p, 90 s | `python3 make_arch.py`, `--lang ru` or `--lang lv` likewise (see [Five Blocks Out](#five-blocks-out)) |
+| Five Blocks Out, 1080p, 190 s | `python3 make_arch.py`, `--lang ru` or `--lang lv` likewise (see [Five Blocks Out](#five-blocks-out)) |
 | St. Gertrude's, 1080p, 107 s; the Great Choral Synagogue, 98 s | `python3 make_landmarks.py --film church` or `--film synagogue` (see [The landmarks](#the-landmarks)) |
 | Inside the Great Choral Synagogue, 1080p, 120 s | `python3 make_inside.py`, `--lang ru` or `--lang lv` for the words in Russian or Latvian (see [Inside the Great Choral Synagogue](#inside-the-great-choral-synagogue)) |
 | The Old Ladies' Gardens, 1080p, 95 s; Our Chestnut, 110 s | `python3 make_yard.py --film gardens` or `--film chestnut` (see [The yard's films](#the-yards-films)) |
@@ -475,32 +475,38 @@ timing), with its own shots (`cat-shots.js`) and music (`cat-music.mjs`). Its in
 ## Five Blocks Out
 
 ```sh
-python3 make_arch.py                            # -> kashtan-arch-en-1920x1080-landscape-90s.mp4
+python3 make_arch.py                            # -> kashtan-arch-en-1920x1080-landscape-190s.mp4
 python3 make_arch.py --lang ru                  # the words in Russian (lv: Latvian) -> kashtan-arch-ru-...
 python3 make_arch.py --size 720p --stills       # look at its shots first (work/arch/stills/)
 python3 make_arch.py --music-only               # just the music -> work/arch/music.wav
-python3 make_arch.py --synth fluidsynth         # the music through FluidSynth instead of Chrome's Web Audio -> ...-90s-fluidsynth.mp4
+python3 make_arch.py --synth fluidsynth         # the music through FluidSynth instead of Chrome's Web Audio -> ...-190s-fluidsynth.mp4
 python3 make_arch.py --options                  # five houses of each kind to choose from -> kashtan-arch-options-en-1920x1080-landscape-238s.mp4
 python3 make_arch.py --options --stills --shots castle,ao-perp-2   # some of them, first, middle and last frame
 python3 make_arch.py --size 5160x2160 --fps 60 --best   # the 2.39:1 master, 10-bit HEVC
 ```
 
-The town's houses, 90 s, 13 shots, in one day at the end of May, the chestnut in flower: five blocks out from the
-yard every way, as far as I was allowed to go. In the morning, out through the gateway in the Stabu houses and down
-Stabu iela with a long lens; then the best house of each kind, its style named under it, each when the sun comes
-round onto its front: Eclectic Art Nouveau (the house by our gateway), Perpendicular Art Nouveau, National
-Romanticism; at midday, as the sun gets round to the fronts facing east, yellow brick, the whole house to its gable,
-and glazed brick and stucco, then a front banded in red brick; in the afternoon, on a front facing west, the castle
-kind of red brick and stone, the shops' signs in Latvian and Russian, a corner tower against the sky. In the
-evening, home: up on the workshops' tin roof over the gardens in flower, and at dusk on the roof of the tall house
-on Stabu, the windows coming on and our chestnut in flower over the roofs, with the game's own lines about both.
-St. Gertrude's and the synagogue stay out of every shot, for films of their own.
+The town's architecture, 190 s, 33 shots, in one day at the end of May, the chestnut in flower: five blocks out from
+the yard every way, as far as I was allowed to go. In the morning, out through the gateway in the Stabu houses and
+down Stabu iela with a long lens; St. Gertrude's and the Great Choral Synagogue, the sun on their fronts; the house by
+our gateway (Eclectic Art Nouveau), and four carved doors with their leaded glass, a bar to each; Perpendicular Art
+Nouveau, the balconies, National Romanticism; the first of the four showpieces, and up it to its faces and the
+openwork over its eaves. At midday the blue one and its keyhole window, yellow brick, the whole house and then close to,
+glazed brick and stucco, a front banded in red brick, glazed tiles. In the afternoon the shop windows, a gateway one car
+wide, a yard with its wooden balconies and washing, an old advertisement on a blind wall, the castle kind of red brick
+and stone, the sphinxes, a corner tower against the sky. In the evening the last showpiece, from the lions' heads under
+its eaves down to its door, the stained glass lit from inside; then home: up on the workshops' tin roof over the gardens
+in flower, and at dusk on the roof of the tall house on Stabu, the windows coming on and our chestnut in flower over the
+roofs, with the game's own lines about both. Most have what they are written under them. (The first cut of it, from before the
+town was built in relief, was 90 s and 13 shots, with neither landmark.)
 
 - **The houses are the town's own.** The town builds each house from a design picked by the world's seeded
   stream, so each shot names its house by where it stands (`HSE` in `arch-shots.js`: its middle, the way its front
   faces, how wide it is, its eaves and the top of its gable) and frames it from there (`onE()`, `on()`: a point on a
   front, across it, up it and out from it). The houses were chosen from the options (below): castle 2, perp 4,
   rom 4, ecl 4, bands 3, frame 3, yellow 3, towers 3.
+- **Close to** (`piece()` in `arch-shots.js`): the eye's path and what it looks at, both given in metres across a house's
+  front, up it and out from it. The film builds the houses in relief 120 m out and their carved doors as far, where
+  the game stops at 55 and 34 m (`KITS.reach`, and each kind's `r`): it can wait for its frames.
 - **The light is late May's**, the 23rd (`MAY`, 1.74 on the season axis). In a 15 m street a front is lit down to
   its ground floor only when the sun is high and on it: the fronts facing south from late morning, the ones facing
   east only around midday, the one facing west in the afternoon. So the kinds come in the order the sun gets round
@@ -509,9 +515,10 @@ St. Gertrude's and the synagogue stay out of every shot, for films of their own.
   along it, aimed at its middle and tilted, the lens just wide enough to keep its foot and the top of its gable in
   the frame all the way. The changes of light (to midday, to the afternoon, to the evening) are dissolves.
 - **The music** is an original promenade for piano and strings (4/4, 96 a minute, so a bar is 2.5 s): the piano
-  alone in the gateway; its tune with the cellos and basses walking under it; a broader tune on the violins at
-  midday, in G; the cellos in B minor in the afternoon, then everyone for the tower; and the piano alone again in
-  the evening, to the last chord under the end card.
+  alone in the gateway; its tune with the cellos and basses walking under it, high and light on the piano for the
+  doors, in octaves for the masks; a broader tune on the violins at midday, in G, and again on the piano; the cellos in
+  B minor in the afternoon, the first tune come back, then everyone for the tower; and the piano alone again in the
+  evening, to the last chord under the end card. (Chrome takes six minutes to play it, FluidSynth a few seconds.)
 
   The music is synthesized in Chrome's Web Audio (`arch-music.mjs`) by default, the same every run, and on the cut's bars to the
   sample. With `--synth fluidsynth` the same composition is played through FluidSynth instead (`arch-music.mjs --midi` collects

@@ -1,13 +1,14 @@
 // Five Blocks Out's music: an original promenade for piano and strings (4/4, 96 a minute: a bar is 2.5 s), on the film's bars and played
 // by synthesized instruments in Chrome's Web Audio, offline: the same every run, and on the cut's bars to the sample (bar 0 is the video's
 // first frame). Its tune walks, as the film does; the day's four parts:
-//   morning    14 bars  the piano alone in the gateway, rising up a D major chord; then the tune, the cellos and basses walking under
-//                       it in quarters, the inner strings holding; its answer; and the violins taking it up for the stone and the gable
-//   midday      8 bars  in G: a broader tune on the violins, the piano running in quavers under it
-//   afternoon   7 bars  in B minor, the tune down in the cellos; then, for the tower, everyone: the tune in octaves, the piano's chords on
-//                       every beat, and an open half close as the light goes
-//   evening     6 bars  the piano alone again with the strings far off, the tune as it was in the morning; home, and the last chord
-//                       ringing under the end card
+//   morning    31 bars  the piano alone in the gateway, rising up a D major chord; then the tune, the cellos and basses walking under
+//                       it in quarters, the inner strings holding; its answer; the violins taking it up; the tune high and light on the
+//                       piano for the doors; its answer on the violins; the cellos; and the tune in octaves for the masks
+//   midday     16 bars  in G: a broader tune on the violins, the piano running in quavers under it; again on the piano, the violins over it
+//   afternoon  19 bars  in B minor, the tune down in the cellos, the violins answering; the first tune come back on the cellos; then, for
+//                       the tower, everyone: the tune in octaves, the piano's chords on every beat, and an open half close as the light goes
+//   evening     9 bars  the piano alone again with the strings far off, the tune as it was in the morning, the violins once more; home, and
+//                       the last chord ringing under the end card
 //   node arch-music.mjs WORK          -> plan.music.out (WORK/music.wav)
 //   node arch-music.mjs WORK --midi   -> WORK/midi-events.json (the same notes, for FluidSynth via make_arch.py --synth fluidsynth)
 import fs from 'fs';
@@ -101,7 +102,7 @@ async function synth({ bpm, beats, bars, tail, midi }){
   const AFTh = [['Bm', 4], ['G', 4], ['Em', 4], ['A7', 4]];
   const TOW = [[69, 2], [74, 2], [78, 3], [76, 1], [74, 2], [81, 2]];
   const TOWh = [['D', 4], ['Bm', 2], ['G', 1], ['A', 1], ['G', 2], ['A', 2]];
-  const SEC = { morning: 0, midday: 14, afternoon: 22, tower: 26, dusk: 29, home: 33 };
+  const SEC = { morning: 0, masks: 25, midday: 31, afternoon: 47, castle: 55, tower: 63, dusk: 66, home: 73 };
 
   // MORNING. The gateway: the piano alone, up a D major chord, its answer, and down into the tune
   piano(at(0) + 0.02, 38, 0.07, BAR * 2.9); piano(at(0) + 0.05, 50, 0.05, BAR * 2.9);
@@ -115,13 +116,36 @@ async function synth({ bpm, beats, bars, tail, midi }){
   // the stone and the gable: the violins take it up, the piano under them in quavers
   play(BR, 11, (t, m, d) => violin(t, m, 0.022, d * 0.98)); run(11, BRh, 0.042, 57); walk(11, BRh, 0.022);
   harm(11, BRh, (t, [r, ch], d) => hold(t, ch.map(m => m - 12 < 52 ? m : m - 12), d * BEAT, 0.0028, 1200));
+  // the doors, a bar to each: the tune an octave up on the piano, light, broken chords under it, no strings but the held ones
+  play(T1, 14, (t, m, d) => piano(t, m + 12, 0.075, d * 0.9));
+  harm(14, T1h, (t, [r, ch], d) => { piano(t, r + 12, 0.045, d * BEAT * 0.95); for (let k = 0; k < d * 2; k++) piano(t + k * BEAT / 2 + hum(), [ch[0], ch[1], ch[2], ch[1]][k % 4], 0.026, BEAT * 0.5); hold(t, ch, d * BEAT, 0.0026, 1300); });
+  // the pilasters and the balconies: its answer on the violins, the piano running; then the stone, the bridge down in the cellos
+  play(T2, 18, (t, m, d) => { violin(t, m, 0.034, d * 0.98); violin(t, m - 12, 0.014, d * 0.95); }); run(18, T2h, 0.05, 57); walk(18, T2h, 0.023);
+  play(BR, 22, (t, m, d) => cello(t, m - 12, 0.036, d * 0.98)); stride(22, BRh, 0.042);
+  harm(22, BRh, (t, [r, ch], d) => { hold(t, ch, d * BEAT, 0.003, 1300); walkNote(t, r + 12, 0.02, d * BEAT * 0.9); });
+  // the masks: the tune in octaves on the violins over everything, and the close of its answer
+  const T2e = T2.slice(-6), T2eh = [['Bm', 2], ['G', 1], ['A7', 1], ['D', 4]];
+  play(T1, SEC.masks, (t, m, d) => { violin(t, m, 0.032, d * 0.98); violin(t, m + 12, 0.013, d * 0.96); cello(t, m - 12, 0.014, d * 0.96); piano(t, m, 0.07, d * 0.9); }); run(SEC.masks, T1h, 0.046, 55); walk(SEC.masks, T1h, 0.024);
+  play(T2e, SEC.masks + 4, (t, m, d) => { violin(t, m, 0.032, d * 0.98); piano(t, m, 0.1, d * 0.95); }); stride(SEC.masks + 4, T2eh, 0.048);
+  harm(SEC.masks + 4, T2eh, (t, [r, ch], d) => { hold(t, ch, d * BEAT, 0.0034, 1500); walkNote(t, r + 12, 0.022, d * BEAT * 0.9); });
   // MIDDAY. In G: the broader tune on the violins (the seconds a sixth under it), the piano running, the cellos long
   const GMAJ = DMAJ.map(k => k === 1 ? 0 : k);   // (G major: C natural for C sharp)
   play(MID, SEC.midday, (t, m, d) => { violin(t, m, 0.04, d * 0.98); violin(t, m - 9 + (inKey(m - 9, GMAJ) ? 0 : 1), 0.017, d * 0.95); });
   run(SEC.midday, MIDh, 0.058, 55); harm(SEC.midday, MIDh, (t, [r, ch], d) => { cello(t, r + 12, 0.02, d * BEAT * 0.98); hold(t, ch, d * BEAT, 0.0032, 1400); });
+  // again, for the brick and the tiles: the tune on the piano in octaves, the violins singing the chords' tops over it, the basses walking
+  play(MID, SEC.midday + 8, (t, m, d) => { piano(t, m, 0.12, d * 0.97); piano(t, m - 12, 0.05, d * 0.9); }); walk(SEC.midday + 8, MIDh, 0.022, GMAJ);
+  harm(SEC.midday + 8, MIDh, (t, [r, ch], d) => { violin(t, ch[2] + 12, 0.014, d * BEAT * 0.98); violin(t, ch[1] + 12, 0.009, d * BEAT * 0.98); hold(t, ch, d * BEAT, 0.0034, 1500); for (let b = 1; b < d; b += 2) for (const m of ch) piano(t + b * BEAT + hum(), m - 12 + (m < 62 ? 12 : 0), 0.026, BEAT * 0.6); });
   // AFTERNOON. In B minor, the tune down in the cellos, the piano's quavers softer, the violins holding high
   play(AFT, SEC.afternoon, (t, m, d) => cello(t, m, 0.05, d * 0.98)); run(SEC.afternoon, AFTh, 0.048, 60);
   harm(SEC.afternoon, AFTh, (t, [r, ch], d) => { hold(t, ch.map(m => m + 12), d * BEAT, 0.0024, 1700); piano(t + 0.01, r, 0.065, d * BEAT * 0.95); });
+  // the gateway and the yard: the violins answer it an octave up, the cellos going down under them
+  play(AFT, SEC.afternoon + 4, (t, m, d) => { violin(t, m + 12, 0.032, d * 0.98); violin(t, m + 24, 0.009, d * 0.95); }); run(SEC.afternoon + 4, AFTh, 0.044, 55);
+  harm(SEC.afternoon + 4, AFTh, (t, [r, ch], d) => { cello(t, r + 12, 0.022, d * BEAT * 0.98); hold(t, ch, d * BEAT, 0.003, 1500); piano(t + 0.01, r, 0.06, d * BEAT * 0.95); });
+  // the castle, the sphinxes: the first tune come back, broad, on the cellos, the piano's chords; its answer on all the strings
+  play(T1, SEC.castle, (t, m, d) => { cello(t, m - 12, 0.05, d * 0.98); piano(t, m, 0.045, d * 0.9); }); stride(SEC.castle, T1h, 0.05);
+  harm(SEC.castle, T1h, (t, [r, ch], d) => { hold(t, ch, d * BEAT, 0.0036, 1500); walkNote(t, r + 12, 0.022, d * BEAT * 0.9); });
+  play(T2, SEC.castle + 4, (t, m, d) => { violin(t, m, 0.034, d * 0.98); cello(t, m - 12, 0.03, d * 0.98); piano(t, m, 0.06, d * 0.9); }); run(SEC.castle + 4, T2h, 0.05, 55); walk(SEC.castle + 4, T2h, 0.024);
+  harm(SEC.castle + 4, T2h, (t, [r, ch], d) => hold(t, ch, d * BEAT, 0.0036, 1600));
   // the tower: everyone. The tune in octaves on the strings, the piano's chords on every beat, the basses long; louder to the top
   play(TOW, SEC.tower, (t, m, d) => { const k = clamp((t - at(SEC.tower)) / (3 * BAR), 0, 1); violin(t, m, 0.028 + 0.01 * k, d * 0.98); violin(t, m + 12, 0.016 + 0.008 * k, d * 0.98); cello(t, m - 12, 0.02 + 0.008 * k, d * 0.98); });
   harm(SEC.tower, TOWh, (t, [r, ch], d) => { const k = clamp((t - at(SEC.tower)) / (3 * BAR), 0, 1);
@@ -131,6 +155,8 @@ async function synth({ bpm, beats, bars, tail, midi }){
   play(T1, SEC.dusk, (t, m, d) => piano(t, m, 0.105, d * 0.97));
   harm(SEC.dusk, T1h, (t, [r, ch], d) => { piano(t + 0.01, r, 0.06, d * BEAT * 0.96); const arp = [r + 12, ...ch, ch[1] + 12, ...ch.slice().reverse()];
     for (let k = 0; k < d * 2; k++) piano(t + BEAT / 2 + k * BEAT / 2 + hum(), arp[k % arp.length], 0.028, BEAT * 0.6); hold(t, ch, d * BEAT, 0.0024, 1000); });
+  play(BR, SEC.dusk + 4, (t, m, d) => { violin(t, m, 0.015, d * 0.98); piano(t, m, 0.075, d * 0.97); });
+  harm(SEC.dusk + 4, BRh, (t, [r, ch], d) => { piano(t + 0.01, r, 0.055, d * BEAT * 0.96); for (let k = 0; k < d * 2; k++) piano(t + k * BEAT / 2 + hum(), [r + 12, ...ch][k % 4], 0.026, BEAT * 0.6); hold(t, ch, d * BEAT, 0.0026, 1000); });
   // home: the tune's close (down to the tonic), and the last chord: D, its ninth over it, rolled up the piano and held by the strings
   play([[78, 1], [76, 1], [74, 1], [73, 1]], SEC.home, (t, m, d) => { piano(t, m, 0.11, d * 0.97); violin(t, m, 0.012, d); });
   harm(SEC.home, [['G', 2], ['A7', 2]], (t, [r, ch], d) => { piano(t, r, 0.07, d * BEAT * 0.95); for (const m of ch) piano(t + BEAT * 0.5, m, 0.04, d * BEAT * 0.8); hold(t, ch, d * BEAT, 0.003, 1200); walkNote(t, r + 12, 0.02, d * BEAT * 0.9); });

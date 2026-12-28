@@ -374,7 +374,7 @@ bottom (a spire, a gable) stays in. A tall frame at the 16:9 lens would be tunne
 | what the cat does in each shot, and the cameras | `CSHOTS` in `cat-shots.js` |
 | its music | `cat-music.mjs` |
 | Five Blocks Out's shots, in bars, and its words | `EDIT`, `CARDS` in `make_arch.py`; `ARCHW` in `cards.mjs` |
-| its houses, the time of day of each shot, the cameras | `HSE`, `ASHOTS` in `arch-shots.js` |
+| its houses, the time of day of each shot, the cameras, how far out the town is in relief for it | `HSE`, `ASHOTS`, `piece`, the `KITS.reach` line in `arch-shots.js` |
 | its options to choose the houses from, and the framing they share with the film | `AOPT`, `frontPath`, `fovOf`, `alongShot` in `arch-shots.js`; `plan_options`, `assemble_options` in `make_arch.py` |
 | its music | `arch-music.mjs` (and `--midi`, for `make_arch.py --synth fluidsynth`) |
 | the landmarks' films: their shots, in bars, and their words | `FILMS` in `make_landmarks.py`; `LANDW` in `cards.mjs` |
