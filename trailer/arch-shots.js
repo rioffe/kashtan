@@ -21,8 +21,8 @@ var HSE = {
   castle: [-128.5, -67, -Math.PI / 2, 18, 16.34, 21.2],  // red brick over stone, the bay window, the Flemish gable, the mansard's dormers
   shop:   [26.4, -51.5, 0],                         // Stabu iela, our side: two shops, and a doorway with a stained-glass fanlight
   // the four showpieces, one of each in the town (SHOW and `show` in index.html)
-  masks:  [40.8, -51.5, 0, 18, 20.15, 22.8],        // Stabu iela 88: glazed pilasters, a great face at the head of each, bay windows
-  blue:   [-63.3, -51.5, 0, 18, 20.15, 22.8],       // Stabu iela 70: blue glazed brick, the keyhole window
+  masks:  [40.8, -51.5, 0, 18, 20.15, 22.8],        // Stabu iela 86: glazed pilasters, a great face at the head of each, bay windows
+  blue:   [-63.3, -51.5, 0, 18, 20.15, 22.8],       // Stabu iela 68: blue glazed brick, the keyhole window
   sphinx: [-69.5, -138.2, -Math.PI / 2, 18, 20.15, 22.8],  // red glazed strips, half suns, two sphinxes at the door
   lions:  [24.8, -200.5, Math.PI, 21.6, 20.15, 22.8],      // pale green, lions' heads, garlands; it looks north
   tiles:  [-6.2, 7.5, 0],                           // glazed tiles under the first floor's windows
