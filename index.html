@@ -1006,7 +1006,7 @@ const REFL = { X0: -560, N: 1120, K0: -12, KN: 20, set(alongX, inner, sg, a0, a1
     const o = alongX ? TZ0 : TX0, k = Math.floor((inner - o) / CELL) - REFL.K0; if (k < 0 || k >= REFL.KN) return null; const row = ((alongX ? 0 : REFL.KN) + k) * 2 + (sg > 0 ? 1 : 0), D = REFL.tex.image.data, at = [];
     for (let i = Math.ceil(Math.min(a0, a1) - REFL.X0 - 0.5); i + 0.5 + REFL.X0 < Math.max(a0, a1); i++) if (i >= 0 && i < REFL.N) for (let j = 0; j < 3; j++){ const p = ((row * 3 + j) * REFL.N + i) * 4; D.set(d.slice(j * 4, j * 4 + 4), p); if (j === 2) at.push(p); } return at; } };
 REFL.tex = new THREE.DataTexture(new Float32Array(REFL.N * REFL.KN * 12 * 4), REFL.N, REFL.KN * 12, THREE.RGBAFormat, THREE.FloatType);
-const GLASS = `uniform vec3 uGTop, uGHor, uGSun, uGGlow, uGSunL; uniform float uGCloud, uGDay, uGLit, uGPx; uniform highp sampler2D uGRef; uniform sampler2D uGCa, uGMa, uGCb, uGMb;
+const GLASS = `uniform vec3 uGTop, uGHor, uGSun, uGGlow, uGSunL; uniform float uGCloud, uGDay, uGLit, uGPx; uniform highp sampler2D uGRef; uniform sampler2D uGCa, uGMa, uGCb, uGMb, uGV0, uGV1; uniform mat4 uGVM[2]; uniform vec4 uGVP[2]; vec3 gH; vec3 gPl;   // (gH: where the last look met the front over the way; gPl: whose front that is)
     float glH(vec2 p){ p = mod(p, 1021.0); return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
     vec3 glSky(vec3 d){ float h = max(d.y, 0.0); vec3 c = mix(uGHor, uGTop, pow(h, 0.45)); vec2 q = d.xz / (h + 0.22) * 1.5; float n = anN3(vec3(q, 3.0)) * 0.62 + anN3(vec3(q * 2.7, 8.0)) * 0.26 + anN3(vec3(q * 6.3, 1.0)) * 0.12, cl = smoothstep(0.6 - 0.25 * uGCloud, 0.78 - 0.25 * uGCloud, n) * smoothstep(0.03, 0.2, h);
       float s = max(dot(d, uGSun), 0.0); c = mix(c, mix(uGHor, vec3(1.0, 0.985, 0.96) * uGDay, 0.6) + uGGlow * 0.12 * s, cl * 0.85); return c + uGGlow * (pow(s, 700.0) * 7.0 + pow(s, 40.0) * 0.4 + pow(s, 8.0) * 0.14) * (1.0 - 0.8 * cl); }
@@ -1014,10 +1014,10 @@ const GLASS = `uniform vec3 uGTop, uGHor, uGSun, uGGlow, uGSunL; uniform float u
     vec3 glassYard(vec3 R){ float az = atan(R.x, R.z), e = R.y / max(length(R.xz), 1e-3), top_ = 0.2 + 0.16 * anN3(vec3(az * 4.0 + 20.0, 1.0, 2.0)) + 0.07 * anN3(vec3(az * 19.0 + 90.0, 4.0, 2.0)); vec3 sky = glSky(R), l = mix(uGHor, uGTop, 0.35);
       return mix(l * mix(vec3(0.13, 0.15, 0.09), vec3(0.24, 0.23, 0.19), smoothstep(0.35, 0.6, anN3(vec3(az * 7.0, e * 9.0, 5.0)))), sky, smoothstep(top_ - 0.03, top_ + 0.03, e)); }
     bool glBay(ivec2 q, float a, out vec4 A){ A = q.x < 0 || q.x >= ${REFL.N} ? vec4(0.0) : texelFetch(uGRef, q, 0); return A.w > 0.5 && a >= min(A.x, A.y) - 0.01 && a <= max(A.x, A.y) + 0.01; }
-    vec3 glassSees(vec3 P, vec3 N, vec3 R, float dist){ const float C = ${CELL.toFixed(1)}, B = ${BLOCK.toFixed(1)}; vec2 O = vec2(${TX0.toFixed(1)}, ${TZ0.toFixed(1)}), n = normalize(N.xz), m = mod(P.xz - O, C);
+    vec3 glassFlat(vec3 P, vec3 N, vec3 R, float dist){ gPl = vec3(-9.0); const float C = ${CELL.toFixed(1)}, B = ${BLOCK.toFixed(1)}; vec2 O = vec2(${TX0.toFixed(1)}, ${TZ0.toFixed(1)}), n = normalize(N.xz), m = mod(P.xz - O, C);
       // which way is the street: a block's edge just behind us, on the side we look to. If neither, it is a yard
       vec2 w = abs(n) * vec2(n.x > 0.0 ? step(B - 1.2, m.x) * step(m.x, B + 2.5) : max(step(m.x, 1.2), step(C - 2.5, m.x)), n.y > 0.0 ? step(B - 1.2, m.y) * step(m.y, B + 2.5) : max(step(m.y, 1.2), step(C - 2.5, m.y))); if (max(w.x, w.y) < 0.2) return glassYard(R);
-      bool ax = w.y >= w.x; float sg = sign(ax ? n.y : n.x), c = ax ? P.z : P.x, c0 = ax ? O.y : O.x, k = floor((c + sg * ${(STREET / 2).toFixed(1)} - c0) / C) + (sg > 0.0 ? 1.0 : 0.0), plane = c0 + k * C + (sg > 0.0 ? 0.0 : B), rn = max((ax ? R.z : R.x) * sg, 0.02), t = min((plane - c) * sg / rn, 600.0); vec3 H = P + R * t, sky = glSky(R), hemiL = mix(uGHor, uGTop, 0.35);
+      bool ax = w.y >= w.x; float sg = sign(ax ? n.y : n.x), c = ax ? P.z : P.x, c0 = ax ? O.y : O.x, k = floor((c + sg * ${(STREET / 2).toFixed(1)} - c0) / C) + (sg > 0.0 ? 1.0 : 0.0), plane = c0 + k * C + (sg > 0.0 ? 0.0 : B), rn = max((ax ? R.z : R.x) * sg, 0.02), t = min((plane - c) * sg / rn, 600.0); vec3 H = P + R * t, sky = glSky(R), hemiL = mix(uGHor, uGTop, 0.35); gH = H; gPl = vec3(ax ? 1.0 : 0.0, sg, plane);
       float px = (dist + t) * uGPx + 0.004, ex = px / max(rn, 0.06), a = ax ? H.x : H.z, g = a - ${REFL.X0.toFixed(1)}; int row = ((ax ? 0 : ${REFL.KN}) + int(k) - (${REFL.K0})) * 6 + (sg > 0.0 ? 3 : 0); ivec2 q = ivec2(int(floor(g)), row); vec4 A;
       if (!glBay(q, a, A)){ q.x += fract(g) < 0.5 ? -1 : 1; if (!glBay(q, a, A)){   // (nobody there: a crossing, and down it the haze; or a garden, a square)
         float cr = mod(a - (ax ? O.x : O.y), C); return cr > B ? mix(uGHor * 0.5, sky, smoothstep(3.0, 14.0, H.y)) : glassYard(R); } }
@@ -1031,9 +1031,12 @@ const GLASS = `uniform vec3 uGTop, uGHor, uGSun, uGGlow, uGSunL; uniform float u
       float on = step(glH(vec2(floor(A.x * 2.0), floor(M.g * 255.0 / 16.0) + k * 13.0)), uGLit); F = mix(F, hemiL * 0.11 + vec3(1.0, 0.62, 0.27) * 0.8 * on, win);
       float top_ = smoothstep(-px, px, H.y - A.z - mans); vec3 up_ = mix(T2.rgb * light, sky, top_); F = mix(F, mix(up_, F, gab), over_);   // (over the eaves its gable, its mansard, or the sky)
       F = mix(F, vec3(0.13, 0.125, 0.12) * light * 1.3, 1.0 - smoothstep(-px, px, H.y)); return mix(F, mix(uGHor, sky, over_ * (1.0 - gab) * top_), 1.0 - exp(-max(t - 25.0, 0.0) / 190.0)); }   // (the road at its foot; far down the street, the haze)
+    // and, by a window, the street over the way as it really stands, in relief: from the picture taken of it (MIRROR), as far as that goes
+    vec4 glShot(sampler2D T, mat4 M, vec4 pl){ if (pl.w <= 0.0 || distance(gPl, pl.xyz) > 0.5) return vec4(0.0); vec4 q = M * vec4(gH, 1.0); if (q.w <= 0.0) return vec4(0.0); vec2 u = q.xy / q.w * 0.5 + 0.5, e = smoothstep(vec2(0.0), vec2(0.05), min(u, 1.0 - u)); return vec4(texture2D(T, u).rgb, pl.w * e.x * e.y); }
+    vec3 glassSees(vec3 P, vec3 N, vec3 R, float dist){ vec3 c = glassFlat(P, N, R, dist); if (uGVP[0].w + uGVP[1].w > 0.0){ vec4 a = glShot(uGV0, uGVM[0], uGVP[0]), b = glShot(uGV1, uGVM[1], uGVP[1]); c = mix(mix(c, a.rgb, a.a), b.rgb, b.a); } return c; }
     float glassFr(float c, float base){ return base + (1.0 - base) * pow(1.0 - clamp(c, 0.0, 1.0), 3.2); }   // (two panes one behind the other, as the windows there are: twice what one would)
   `;
-const GLASSU = { uGTop: skyU.top, uGHor: skyU.horizon, uGSun: skyU.sunDir, uGGlow: skyU.sunCol, uGSunL: { value: new THREE.Color(0, 0, 0) }, uGCloud: { value: 0.2 }, uGDay: { value: 1 }, uGLit: WINLIT, uGPx: { value: 0.0013 }, uGRef: { value: REFL.tex }, uGCa: { value: null }, uGMa: { value: null }, uGCb: { value: null }, uGMb: { value: null } }, glassOn = sh => Object.assign(sh.uniforms, GLASSU);   // (for the windows' glass: see GLASS)
+const GLASSU = { uGTop: skyU.top, uGHor: skyU.horizon, uGSun: skyU.sunDir, uGGlow: skyU.sunCol, uGSunL: { value: new THREE.Color(0, 0, 0) }, uGCloud: { value: 0.2 }, uGDay: { value: 1 }, uGLit: WINLIT, uGPx: { value: 0.0013 }, uGRef: { value: REFL.tex }, uGCa: { value: null }, uGMa: { value: null }, uGCb: { value: null }, uGMb: { value: null }, uGV0: { value: null }, uGV1: { value: null }, uGVM: { value: [new THREE.Matrix4(), new THREE.Matrix4()] }, uGVP: { value: [new THREE.Vector4(), new THREE.Vector4()] } }, glassOn = sh => Object.assign(sh.uniforms, GLASSU);   // (for the windows' glass: see GLASS)
 // the same for a wall that is a picture with its windows' light in another (emissiveMap): its glass is where that light would be
 function paneGlass(mat, yard = false){ return shaderChain(mat, 'paneGlass' + yard, sh => { glassOn(sh); sh.fragmentShader = sh.fragmentShader.replace('#include <common>', () => '#include <common>\n' + AN_NOISE + GLASS).replace('#include <lights_fragment_end>', () => `#include <lights_fragment_end>
     #ifdef USE_EMISSIVEMAP
@@ -18512,9 +18515,59 @@ function frame(){
   if (firstUp !== true){ if (!firstUp){ firstUp = Promise.race([compileFor(inSight()), new Promise(r => setTimeout(r, 5000))]).then(() => { firstUp = true; }); canvasesFreed = true; freeCanvases(); } return; }   // (the first frame: see the shaders, compiled ahead)
   ZENIT.capture();   // (a picture taken this frame: drawn first, through the lens, and read back)
   if (ALBUM.on) return;   // (the album open over it all: nothing to draw behind it)
-  CHESS.reflect(); if (HK.refl) HK.refl.draw(); renderer.render(scene, camera);   // (the pieces in the chessboard's lacquer first, and the sill's things in my window's glass)
+  CHESS.reflect(); if (HK.refl) HK.refl.draw(); MIRROR.step(dt); renderer.render(scene, camera);   // (the pieces in the chessboard's lacquer first, and the sill's things in my window's glass)
   warmShaders();
 }
+
+/* ---------- the street in its windows, in relief ----------
+   By a window its glass shows the other side of the street as it stands, carved doors, balconies and all: a picture of it, taken from where
+   my eye would be behind the glass, and kept. The houses don't move, so it is taken again only when I have gone half a metre, or the light has
+   changed, or more of the houses have come up in relief; and it is drawn a part at a time, one to a frame (the whole of it at once is some ten
+   million triangles). Finished, it comes in over the one before. Along one side of a street every pane lies in one plane, near enough: one picture
+   does for them all. Further off, on a bicycle, and on phones and tablets, glassFlat's houses. What moves isn't in it: people, cars, the cat */
+const MIRROR = (() => {
+  if (TOUCH || ['nomirror', 'oldtown'].some(k => new URLSearchParams(location.search).has(k))) return { step(){} };
+  const RL = 9, W_ = 3072, H_ = 1792, PART = 9e5, cam = new THREE.PerspectiveCamera(), fr = new THREE.Frustum(), m4 = new THREE.Matrix4(), cc = new THREE.Color(), dir = new V3(), sph = new THREE.Sphere();
+  let work = null, shots = null, quad = null, qs = null, qc = null, lit = false, job = null, idle = 0, top = null, base = null, was = new V3(1e6, 0, 0), speed = 0, cut = false; const known = new WeakSet();   // (known: what it has drawn before; the first time a thing goes to the GPU costs more, so fewer of those to a frame)
+  const start = () => { work = new THREE.WebGLRenderTarget(W_, H_); work.isXRRenderTarget = true; const w = renderer.getRenderTarget(); renderer.setRenderTarget(work); renderer.setRenderTarget(w); work.texture.colorSpace = renderer.outputColorSpace;   // (drawn as the screen is, tone mapping and all, so nothing is compiled for it: see DEP)
+    shots = [0, 1].map(() => { const t = new THREE.WebGLRenderTarget(2560, 1493, { type: THREE.HalfFloatType, depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }); t.texture.anisotropy = 4; return { t, m: new THREE.Matrix4(), pl: new V3(), at: new V3(), key: '', k: 0 }; });
+    // the tone mapping undone (three's ACES), so that the glass can add it to its light as light
+    quad = new THREE.ShaderMaterial({ uniforms: { t: { value: work.texture }, ex: { value: 1 } }, depthTest: false, depthWrite: false, toneMapped: false, vertexShader: 'varying vec2 u; void main(){ u = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
+      fragmentShader: `uniform sampler2D t; uniform float ex; varying vec2 u; const mat3 A = mat3(0.59719, 0.07600, 0.02840, 0.35458, 0.90834, 0.13383, 0.04823, 0.01566, 0.83777), B = mat3(1.60475, -0.10208, -0.00327, -0.53108, 1.10813, -0.07276, -0.07367, -0.00605, 1.07602);
+        void main(){ vec3 c = texture2D(t, u).rgb; c = mix(pow((c + 0.055) / 1.055, vec3(2.4)), c / 12.92, vec3(lessThanEqual(c, vec3(0.04045)))); c = clamp(inverse(B) * min(c, vec3(0.97)), 0.0, 0.985);
+          vec3 a = 1.0 - 0.983729 * c, b = 0.0245786 - 0.432951 * c, d = -0.000090537 - 0.238081 * c; c = (-b + sqrt(max(b * b - 4.0 * a * d, 0.0))) / (2.0 * a); gl_FragColor = vec4(max(inverse(A) * c, vec3(0.0)) * 0.6 / ex, 1.0); }` });
+    qs = new THREE.Scene(); const q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), quad); q.frustumCulled = false; qs.add(q); qc = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); };
+  // which side of the street: the fronts either hand of me (in a crossing, all four), the one I look at most, near ones first
+  const side = p => { let best = null; for (const ax of [1, 0]){ const o = ax ? TZ0 : TX0, c = ax ? p.z : p.x, k = Math.floor((c - o) / CELL), m = c - o - k * CELL; if (m <= BLOCK + 0.05) continue;
+      for (const sg of [1, -1]){ const pane = o + k * CELL + (sg > 0 ? BLOCK : CELL), d = (c - pane) * sg, look = -(ax ? dir.z : dir.x) * sg, sc = look - d / 22 + (top && top.pl.x === ax && top.pl.y === sg ? 0.25 : 0); if (d > 0.05 && look > -0.6 && (!best || sc > best.sc)) best = { ax, sg, pane, over: pane + sg * STREET, d, sc }; } }
+    return best; };
+  const still = o => o.position.lengthSq() < 1e-6 && o.scale.x === 1;   // (a group that stands where it was built: the town's; whatever goes about is a group somewhere else)
+  const begin = (s, key) => { const p = camera.position, n = s.d + 1.3, D = s.d + STREET, x = 32 / D * n, y1 = 27 / D * n, y0 = -0.5 * n;   // (the frustum square to the fronts, its near plane just out from our own)
+    cam.position.set(p.x, p.y, p.z); s.ax ? cam.position.z = s.pane - s.sg * s.d : cam.position.x = s.pane - s.sg * s.d; cam.up.set(0, 1, 0); cam.lookAt(cam.position.x + (s.ax ? 0 : s.sg), p.y, cam.position.z + (s.ax ? s.sg : 0)); cam.updateMatrixWorld();
+    cam.projectionMatrix.makePerspective(-x, x, y1, y0, n, camera.far, renderer.coordinateSystem); cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert(); cam.near = n; cam.far = camera.far; cam.layers.set(RL); m4.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); fr.setFromProjectionMatrix(m4);
+    if (!lit){ scene.traverse(o => { if (o.isLight) o.layers.enable(RL); }); lit = true; }
+    const L = [], add = o => { if (!o.visible) return; if (o.isGroup){ if (still(o)) for (const c of o.children) add(c); return; } if (!o.isMesh || !o.frustumCulled && o !== sky && !BAYEYE.fades.includes(o)) return; if (o.isInstancedMesh && !o.count) return;
+      if (o.frustumCulled){ const g = o.geometry; let b = o.isInstancedMesh ? o.boundingSphere : g.boundingSphere; if (!b){ o.isInstancedMesh ? o.computeBoundingSphere() : g.computeBoundingSphere(); b = o.isInstancedMesh ? o.boundingSphere : g.boundingSphere; } if (!fr.intersectsSphere(sph.copy(b).applyMatrix4(o.matrixWorld))) return; }
+      const g = o.geometry, n = Math.min(g.drawRange.count, g.index ? g.index.count : g.attributes.position.count) / 3 * (o.isInstancedMesh ? o.count : 1); L.push({ o, n: known.has(g) ? n : n * 4 + 6e4, c: o.material.transparent ? 1 : 0 }); };
+    for (const o of scene.children) add(o); L.sort((a, b) => a.c - b.c); const parts = [[]]; let q = 0, c = 0; for (const e of L){ if (q && (q + e.n > PART || e.c !== c)){ parts.push([]); q = 0; } parts[parts.length - 1].push(e.o); q += e.n; c = e.c; }
+    const to = shots.find(t => t !== top && t !== base) || (base && base !== top ? base : shots[0]); if (to === base){ base = null; } to.k = 0;
+    job = { parts, i: 0, to, key, m: m4.clone(), pl: new V3(s.ax, s.sg, s.over), at: p.clone(), wait: false };
+    const fresh = L.filter(e => !known.has(e.o)).map(e => e.o); for (const e of L){ known.add(e.o); known.add(e.o.geometry); } if (fresh.length){ const J = job, P = renderer.info.programs, n0 = P.length, done = compileFor(fresh, cam); if (P.length > n0){ J.wait = true; const go = () => { for (const p of P.slice(n0)) p.getUniforms(); J.wait = false; }; done.then(go, go); } } };   // (shaders not met yet compiled in the background first)
+  const draw = () => { const w = renderer.getRenderTarget(), pa = renderer.getClearAlpha(), au = renderer.shadowMap.autoUpdate, ac = renderer.autoClear, ma = scene.matrixWorldAutoUpdate; renderer.getClearColor(cc);
+    renderer.shadowMap.autoUpdate = false; renderer.autoClear = false; scene.matrixWorldAutoUpdate = false; renderer.setRenderTarget(work); if (!job.i){ renderer.setClearColor(0x000000, 1); renderer.clear(); }
+    const P = job.parts[job.i++]; for (const o of P) o.layers.enable(RL); try { renderer.render(scene, cam); } finally { for (const o of P) o.layers.disable(RL); }
+    if (job.i >= job.parts.length){ quad.uniforms.ex.value = renderer.toneMappingExposure; renderer.setRenderTarget(job.to.t); renderer.render(qs, qc); const t = job.to; t.m.copy(job.m); t.pl.copy(job.pl); t.at.copy(job.at); t.key = job.key; t.part = !!KITS.waiting; t.k = 0; if (top) base = top; top = t; job = null; }
+    renderer.setRenderTarget(w); renderer.setClearColor(cc, pa); renderer.shadowMap.autoUpdate = au; renderer.autoClear = ac; scene.matrixWorldAutoUpdate = ma; };
+  const step = dt => { const p = camera.position, d_ = p.distanceTo(was); was.copy(p); if (d_ > 10){ speed = 0; cut = true; top = base = job = null; } else speed += ((dt > 0 ? d_ / dt : 0) - speed) * Math.min(1, dt * 5);   // (put down somewhere else, or a film's cut: taken all at once, and there at once)
+    camera.getWorldDirection(dir); const h = Math.hypot(dir.x, dir.z) || 1; dir.x /= h; dir.z /= h;
+    const s = p.y < 30 && mode !== 'window' ? side(p) : null, key = [Math.round(TOD * 300), Math.round(S * 40), Math.round(W.cloud * 12), Math.round(WINLIT.value * 30)].join(), P = GLASSU.uGVP.value, far = 0.4 + 0.15 * (s ? s.d : 0);   // (far: how far I go before it is taken again: further when the glass is further)
+    if (top){ const same = s && top.pl.x === s.ax && top.pl.y === s.sg && Math.abs(top.pl.z - s.over) < 0.5, off = top.at.distanceTo(p); top.k = clamp(top.k + (off < 2.5 && p.y < 30 ? dt : -dt) / 0.35); if (base && (top.k >= 1 || base.at.distanceTo(p) > 4)) base = null;
+      if (off > 2.5 && top.k <= 0 && !job){ top = null; }
+      idle = !same || off > far || top.key !== key || top.part && !KITS.waiting ? idle + dt : 0; } else idle += dt;   // (part: taken while some houses were still coming up)
+    if (job){ if (!job.wait) draw(); } else if (cut && !s) cut = false; else if (s && speed < 4.5 && (!top || idle > (top.at.distanceTo(p) > far ? 0.05 : 0.4)) && (!top || top.k >= 1 || top.at.distanceTo(p) > 2.5)){ if (!work) return; idle = 0; begin(s, key); if (cut && !job.wait){ while (job) draw(); top.k = 1; } cut = false; }
+    for (const [i, t] of [[0, base], [1, top]]){ if (t){ GLASSU['uGV' + i].value = t.t.texture; GLASSU.uGVM.value[i].copy(t.m); P[i].set(t.pl.x, t.pl.y, t.pl.z, t.k); } else P[i].w = 0; } };
+  warmAlso(() => { start(); const w = renderer.getRenderTarget(); for (const t of shots){ renderer.setRenderTarget(t.t); renderer.render(qs, qc); } renderer.setRenderTarget(w); return Promise.resolve(); });   // (its pictures made ready while the title card is up)
+  return { step, get state(){ return { top: top && { k: top.k, at: top.at.toArray(), pl: top.pl.toArray(), key: top.key }, job: job && [job.i, job.parts.length] }; }, get shot(){ return top; } }; })();
 
 { const q = new URLSearchParams(location.search);
   if (q.has('stand')){ started = true; $('intro').classList.add('gone'); mode = 'stand';
@@ -18679,7 +18732,7 @@ function frame(){
 document.querySelectorAll('#langs button').forEach(b => b.onclick = () => setLang(b.dataset.l));
 $('hudtop').addEventListener('pointerdown', () => { const n = performance.now(); catTapN = n - catTapT < 450 ? catTapN + 1 : 1; catTapT = n; if (catTapN >= 3 && started){ catTapN = 0; summonCat(); } });   // the secret on a touch screen: triple-tap the season name
 setLang(LANG); updateNutHUD(); syncButtons(); frame();
-window.__k = { KITS, get S(){ return S; }, set S(v){ S = v; }, get TOD(){ return TOD; }, set TOD(v){ TOD = v; }, setMode, setSeason, setTime, camera, get CHESS(){ return CHESS; }, get BIKE(){ return BIKE; }, ZENIT, ALBUM, PHOTOS, get desk(){ return desk; }, cat, updateCat, CM, TOM, SAUCER, BIRDS, PUDS, W, catAct, catGo, catPose, catSurf, catRoute, catStroke, catEpisode, HK, hkArrange, hkCatIn, hkFeed, SYN, walkStep, cam, body };
+window.__k = { KITS, MIRROR, get S(){ return S; }, set S(v){ S = v; }, get TOD(){ return TOD; }, set TOD(v){ TOD = v; }, setMode, setSeason, setTime, camera, get CHESS(){ return CHESS; }, get BIKE(){ return BIKE; }, ZENIT, ALBUM, PHOTOS, get desk(){ return desk; }, cat, updateCat, CM, TOM, SAUCER, BIRDS, PUDS, W, catAct, catGo, catPose, catSurf, catRoute, catStroke, catEpisode, HK, hkArrange, hkCatIn, hkFeed, SYN, walkStep, cam, body };
 </script>
 </body>
 </html>
