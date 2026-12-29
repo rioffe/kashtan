@@ -70,35 +70,35 @@ The script runs from top to bottom, and the sections below are in that order.
 | 572    | textures                                  | shared canvas textures: grass, dirt, bark, the blossom candles, `dotTex` (the soft dot every particle uses), flame |
 | 808    | world layout                              | the coordinates and dimensions everything else reads; the region tests (`inHome`, `onStreet`, `synWalk`, `inChurch`); the street lamps (`LAMP`, `lampLit`) |
 | 945    | lights & sky                              | hemisphere light, `sun` plus the far shadow map (`sunFar`) and its `ShaderChunk` patch; sky dome; stars |
-| 999    | ground & road                             | the ground, the lane, verges |
-| 1182   | the building                              | the apartment house, its entrances and windows, the entrance lamp; then paths and overgrowth |
-| 1593   | my room                                   | the room behind the third-floor window: furniture, books, desk lamp, calculator, Easter cactus, figurine, Salvo Ferrari, Dad's chess set; desk views; picking |
-| 3182   | the chestnut tree                         | branch growth, leaves, blossom candles, husks, leaf litter, the climbing perches (`PERCH`) |
-| 3551   | the road: garages                         | the garage row |
-| 3627   | gardens                                   | plots, sheds, orchard, the leafy bushes (`LEAFY`), fruit trees, beds and crops, the rowan, the workshops |
-| 4828   | what you can stand on                     | `surf()`, `bedY()`, `catSurf()`, ladders |
-| 4867   | Virginia creeper … snowmen                | the creeper, lying snow, flowers (`FLORA`), peonies and dahlias (`BORDER`), bulbs, snowmen |
-| 6065   | the old city                              | the Art Nouveau facade sheet (`AN`), the town in relief (`KITS`), houses assembled from them, balconies, `buildBlock` over the grid; the back lots |
-| 8962   | St. Gertrude's                            | the church, its square and lindens, `CHURCH_CLOCK` |
-| 9574   | the Great Choral Synagogue                | the synagogue, its yard, railing and lindens; its middle doors (`SYN.door`); with `?drawn` (`DRAWN`), its outside rebuilt to the elevation drawings, in its place; with `?meshy` (`MESHY`), the Meshy model of it |
-| 11301  | the synagogue: inside                     | `IN`, the ark (`ARKM`, `arkLoad`), `SYN.floor`, `SYN.inner`; `SYN.build` (the hall, made on the first visit); `SYN.enter`, `leave`, `stairs`, `walkIn`, `update`; the three taps on it are under *camera & controls* |
-| 13013  | smoke from the chimneys                   | `CHSMOKE` |
-| 13069  | weather                                   | clouds, rain, puddles, `updateWeather` |
-| 13195  | icicles                                   | |
-| 13237  | particles & creatures                     | `class Fall`, snowfall, fireflies, falling leaves, chestnuts, birds, the fire; fallen leaves and `LEAFCOV` |
-| 13790  | the neighbourhood cat                     | `cat`; the cat modelled here (`catOldBuild`, built only for `?oldcat` or when the model does not load), the mouse and the sparrow; the model (`catModel`, `cmPlay`, `catModelPre`, `catModelPost`); `POSES`, `catEpisode`, `catRoute`, `CAT_EPS`, `updateCat`, `catOldBody`; the saucer (`SAUCER`), the ginger tom (`TOM`) |
-| 15020  | my Orlyonok                               | the bicycle, `BIKE` |
-| 15857  | Hanukkah                                  | `HK`: the menorah, its candles and flames, the latkes, the dreidel and the kopecks, made on the first three taps on the sill in December; `hkTap`, `hkCatIn`, `hkFeedAt`, `hkHold`, `hkUpdate`; `roomWin`, `hkView`: my window seen through from the yard |
-| 16553  | New Year trees in the windows             | `XMAS`, `xmasTrees`, `xmasAt`: the holiday film's trees in four windows, mid-December to mid-January |
-| 16643  | season & time                             | `S`, `TOD`, the sun over Rīga, `SP()`, colour keys, `WEATHERS`, `updateEnv`, `updateSeasonal` |
-| 16803  | camera & controls                         | `mode`, input handlers, `setMode`, `goBack`, climbing, jumping, the tall house's roof; J to the synagogue and Shift+J back (`synJump`, `synBack`) |
-| 17045  | interactions                              | `shake` (kick the trunk), `roast` |
-| 17067  | audio                                     | `sfx` |
-| 17250  | UI / languages                            | `I18N`, `tr`, `caption`, the button bar, HUD, `syncButtons`, `syncCtx` |
-| 17611  | touch                                     | the stick and buttons |
-| 17630  | my Zenit                                  | `FILMS`; the darkroom, `develop` (run in a worker by `DARKROOM`); `PHOTOS` (IndexedDB); `photoCaption`, `photoSettings`; `ZENIT`: carrying it, the finder, the dials and the exposure, the depth pass, `capture`, the lab; `ALBUM` |
-| 18125  | begin                                     | the Begin button |
-| 18137  | main loop                                 | `walkStep`, the shaders compiled ahead (`compileFor`, `inSight`, `WARM`, `warmShaders`), `freeCanvases`, `frame()`, the URL debug harness, start-up |
+| 1042   | ground & road                             | the ground, the lane, verges |
+| 1225   | the building                              | the apartment house, its entrances and windows, the entrance lamp; then paths and overgrowth |
+| 1636   | my room                                   | the room behind the third-floor window: furniture, books, desk lamp, calculator, Easter cactus, figurine, Salvo Ferrari, Dad's chess set; desk views; picking |
+| 3225   | the chestnut tree                         | branch growth, leaves, blossom candles, husks, leaf litter, the climbing perches (`PERCH`) |
+| 3594   | the road: garages                         | the garage row |
+| 3670   | gardens                                   | plots, sheds, orchard, the leafy bushes (`LEAFY`), fruit trees, beds and crops, the rowan, the workshops |
+| 4871   | what you can stand on                     | `surf()`, `bedY()`, `catSurf()`, ladders |
+| 4910   | Virginia creeper … snowmen                | the creeper, lying snow, flowers (`FLORA`), peonies and dahlias (`BORDER`), bulbs, snowmen |
+| 6108   | the old city                              | the Art Nouveau facade sheet (`AN`), the town in relief (`KITS`), houses assembled from them, balconies, `buildBlock` over the grid; the back lots |
+| 9030   | St. Gertrude's                            | the church, its square and lindens, `CHURCH_CLOCK` |
+| 9642   | the Great Choral Synagogue                | the synagogue, its yard, railing and lindens; its middle doors (`SYN.door`); with `?drawn` (`DRAWN`), its outside rebuilt to the elevation drawings, in its place; with `?meshy` (`MESHY`), the Meshy model of it |
+| 11369  | the synagogue: inside                     | `IN`, the ark (`ARKM`, `arkLoad`), `SYN.floor`, `SYN.inner`; `SYN.build` (the hall, made on the first visit); `SYN.enter`, `leave`, `stairs`, `walkIn`, `update`; the three taps on it are under *camera & controls* |
+| 13081  | smoke from the chimneys                   | `CHSMOKE` |
+| 13137  | weather                                   | clouds, rain, puddles, `updateWeather` |
+| 13263  | icicles                                   | |
+| 13305  | particles & creatures                     | `class Fall`, snowfall, fireflies, falling leaves, chestnuts, birds, the fire; fallen leaves and `LEAFCOV` |
+| 13858  | the neighbourhood cat                     | `cat`; the cat modelled here (`catOldBuild`, built only for `?oldcat` or when the model does not load), the mouse and the sparrow; the model (`catModel`, `cmPlay`, `catModelPre`, `catModelPost`); `POSES`, `catEpisode`, `catRoute`, `CAT_EPS`, `updateCat`, `catOldBody`; the saucer (`SAUCER`), the ginger tom (`TOM`) |
+| 15088  | my Orlyonok                               | the bicycle, `BIKE` |
+| 15925  | Hanukkah                                  | `HK`: the menorah, its candles and flames, the latkes, the dreidel and the kopecks, made on the first three taps on the sill in December; `hkTap`, `hkCatIn`, `hkFeedAt`, `hkHold`, `hkUpdate`; `roomWin`, `hkView`: my window seen through from the yard |
+| 16621  | New Year trees in the windows             | `XMAS`, `xmasTrees`, `xmasAt`: the holiday film's trees in four windows, mid-December to mid-January |
+| 16711  | season & time                             | `S`, `TOD`, the sun over Rīga, `SP()`, colour keys, `WEATHERS`, `updateEnv`, `updateSeasonal` |
+| 16872  | camera & controls                         | `mode`, input handlers, `setMode`, `goBack`, climbing, jumping, the tall house's roof; J to the synagogue and Shift+J back (`synJump`, `synBack`) |
+| 17114  | interactions                              | `shake` (kick the trunk), `roast` |
+| 17136  | audio                                     | `sfx` |
+| 17319  | UI / languages                            | `I18N`, `tr`, `caption`, the button bar, HUD, `syncButtons`, `syncCtx` |
+| 17680  | touch                                     | the stick and buttons |
+| 17699  | my Zenit                                  | `FILMS`; the darkroom, `develop` (run in a worker by `DARKROOM`); `PHOTOS` (IndexedDB); `photoCaption`, `photoSettings`; `ZENIT`: carrying it, the finder, the dials and the exposure, the depth pass, `capture`, the lab; `ALBUM` |
+| 18194  | begin                                     | the Begin button |
+| 18206  | main loop                                 | `walkStep`, the shaders compiled ahead (`compileFor`, `inSight`, `WARM`, `warmShaders`), `freeCanvases`, `frame()`, the URL debug harness, start-up |
 
 ## Lifecycle
 
@@ -499,6 +499,14 @@ matter, because by then the world is built.
   the carved one agree: stained glass (the showpieces, the `stain` doorway, about a quarter of the doors in all), plain thick glass with a ground edge, some
   behind an iron grille, or no glass at all, only carved wood, under a light in wooden bars. The yellow brick houses (`YB`) have two plain styles of
   their own (8 panels, 9 boards), never stained glass, and a plain low arch for their other doorway.
+- **The windows' glass**: what a pane gives back is worked out in the shader (`GLASS`, its uniforms `GLASSU`, set with the sky's), not drawn: the sky of the hour with
+  its clouds and sun, and against it a row of typical houses over the way (`glassSees`: in the sun or in our side's shadow, their windows lit by `WINLIT`, the
+  gaps at the crossings where they are), or over a yard a line of trees and roofs (`glassYard`). How much, `glassFr` says: little from in front,
+  nearly all from along the street. Each casement stands a hair out of true. Used by `facadeMat` (with the room behind the curtains worked out too), the shops'
+  panes, the doors' plain glass, and, through `paneGlass`, by the walls that are pictures: our house, the wooden houses, the back yards; there the glass is
+  where the emissive picture has light. The reflected houses are never the real ones; `?oldtown`'s facades have none of it.
+- **What stands by the doors**: the columns and the women stand at the sill's height on `SCULPT.pedestal`; the sphinxes are made of `loft`s (rounds along a line,
+  closed at both ends).
 - **The wear of 1984**: the trim, the doorways' stucco, the window frames and the houses painted white are greyed and stained in `facadeMat`: `anGrey` by the
   house (T.trim does the same sum for the balconies' stone, so change both), `anStain` by the place (rain, soot under ledges, blotches, chips). From
   afar the picture's mask tells it what is trim; near by the parts themselves do (`M.kind`, in `vKit.z` where there is no pane). The doors' wear is in
