@@ -83,25 +83,25 @@ The script runs from top to bottom, and the sections below are in that order.
 | 6537   | the old city                              | the Art Nouveau facade sheet (`AN`), the town in relief (`KITS`), houses assembled from them, balconies, `buildBlock` over the grid; the back lots |
 | 9693   | St. Gertrude's                            | the church, its square and lindens, `CHURCH_CLOCK` |
 | 10302  | the Great Choral Synagogue                | the synagogue, its yard, railing and lindens; its middle doors (`SYN.door`); the outside after the elevation drawings (`DRAWN`), and with `?oldsyn` the one before it; with `?meshy` (`MESHY`), the Meshy model of it |
-| 12334  | the synagogue: inside                     | `IN`, the ark (`ARKM`, `arkLoad`), `SYN.floor`, `SYN.inner`; `SYN.build` (the hall, made on the first visit); `SYN.enter`, `leave`, `stairs`, `walkIn`, `update`; the three taps on it are under *camera & controls* |
-| 14569  | smoke from the chimneys                   | `CHSMOKE` |
-| 14625  | weather                                   | clouds, rain, puddles, `updateWeather` |
-| 14751  | icicles                                   | |
-| 14793  | particles & creatures                     | `class Fall`, snowfall, fireflies, falling leaves, chestnuts, birds, the fire; fallen leaves and `LEAFCOV` |
-| 15283  | the lawn: blade by blade                  | `LAWNMAP`, `lawnAt`, `LAWN` (the blades and the grass in flower), the turf's colour under them; the dandelions (`DANDY`, `updateDandelions`) |
-| 15916  | the neighbourhood cat                     | `cat`; the cat modelled here (`catOldBuild`, built only for `?oldcat` or when the model does not load), the mouse and the sparrow; the model (`catModel`, `cmPlay`, `catModelPre`, `catModelPost`); `POSES`, `catEpisode`, `catRoute`, `CAT_EPS`, `updateCat`, `catOldBody`; the saucer (`SAUCER`), the ginger tom (`TOM`) |
-| 17237  | my Orlyonok                               | the bicycle, `BIKE` |
-| 18074  | Hanukkah                                  | `HK`: the menorah, its candles and flames, the latkes, the dreidel and the kopecks, made on the first three taps on the sill in December; `hkTap`, `hkCatIn`, `hkFeedAt`, `hkHold`, `hkUpdate`; `roomWin`, `hkView`: my window seen through from the yard |
-| 18800  | New Year trees in the windows             | `XMAS`, `xmasTrees`, `xmasAt`: the holiday film's trees in four windows, mid-December to mid-January |
-| 18890  | season & time                             | `S`, `TOD`, the sun over Rīga, `SP()`, colour keys, `WEATHERS`, `updateEnv`, `updateSeasonal` |
-| 19050  | camera & controls                         | `mode`, input handlers, `setMode`, `goBack`, climbing, jumping, the tall house's roof; J to the synagogue and Shift+J back (`synJump`, `synBack`) |
-| 19306  | interactions                              | `shake` (kick the trunk), `roast` |
-| 19328  | audio                                     | `sfx` |
-| 19525  | UI / languages                            | `I18N`, `tr`, `caption`, the button bar, HUD, `syncButtons`, `syncCtx` |
-| 19898  | touch                                     | the stick and buttons |
-| 19917  | my Zenit                                  | `FILMS`; the darkroom, `develop` (run in a worker by `DARKROOM`); `PHOTOS` (IndexedDB); `photoCaption`, `photoSettings`; `ZENIT`: carrying it, the finder, the dials and the exposure, the depth pass, `capture`, the lab; `ALBUM` |
-| 20412  | begin                                     | the Begin button |
-| 20424  | main loop                                 | `walkStep`, the shaders compiled ahead (`compileFor`, `inSight`, `WARM`, `warmShaders`), `freeCanvases`, `frame()`, the URL debug harness, start-up |
+| 12377  | the synagogue: inside                     | `IN`, the ark (`ARKM`, `arkLoad`), `SYN.floor`, `SYN.inner`; `SYN.build` (the hall, made on the first visit); `SYN.enter`, `leave`, `stairs`, `walkIn`, `update`; the three taps on it are under *camera & controls* |
+| 14687  | smoke from the chimneys                   | `CHSMOKE` |
+| 14743  | weather                                   | clouds, rain, puddles, `updateWeather` |
+| 14869  | icicles                                   | |
+| 14911  | particles & creatures                     | `class Fall`, snowfall, fireflies, falling leaves, chestnuts, birds, the fire; fallen leaves and `LEAFCOV` |
+| 15401  | the lawn: blade by blade                  | `LAWNMAP`, `lawnAt`, `LAWN` (the blades and the grass in flower), the turf's colour under them; the dandelions (`DANDY`, `updateDandelions`) |
+| 16034  | the neighbourhood cat                     | `cat`; the cat modelled here (`catOldBuild`, built only for `?oldcat` or when the model does not load), the mouse and the sparrow; the model (`catModel`, `cmPlay`, `catModelPre`, `catModelPost`); `POSES`, `catEpisode`, `catRoute`, `CAT_EPS`, `updateCat`, `catOldBody`; the saucer (`SAUCER`), the ginger tom (`TOM`) |
+| 17355  | my Orlyonok                               | the bicycle, `BIKE` |
+| 18192  | Hanukkah                                  | `HK`: the menorah, its candles and flames, the latkes, the dreidel and the kopecks, made on the first three taps on the sill in December; `hkTap`, `hkCatIn`, `hkFeedAt`, `hkHold`, `hkUpdate`; `roomWin`, `hkView`: my window seen through from the yard |
+| 18918  | New Year trees in the windows             | `XMAS`, `xmasTrees`, `xmasAt`: the holiday film's trees in four windows, mid-December to mid-January |
+| 19008  | season & time                             | `S`, `TOD`, the sun over Rīga, `SP()`, colour keys, `WEATHERS`, `updateEnv`, `updateSeasonal` |
+| 19168  | camera & controls                         | `mode`, input handlers, `setMode`, `goBack`, climbing, jumping, the tall house's roof; J to the synagogue and Shift+J back (`synJump`, `synBack`) |
+| 19424  | interactions                              | `shake` (kick the trunk), `roast` |
+| 19446  | audio                                     | `sfx` |
+| 19643  | UI / languages                            | `I18N`, `tr`, `caption`, the button bar, HUD, `syncButtons`, `syncCtx` |
+| 20016  | touch                                     | the stick and buttons |
+| 20035  | my Zenit                                  | `FILMS`; the darkroom, `develop` (run in a worker by `DARKROOM`); `PHOTOS` (IndexedDB); `photoCaption`, `photoSettings`; `ZENIT`: carrying it, the finder, the dials and the exposure, the depth pass, `capture`, the lab; `ALBUM` |
+| 20530  | begin                                     | the Begin button |
+| 20542  | main loop                                 | `walkStep`, the shaders compiled ahead (`compileFor`, `inSight`, `WARM`, `warmShaders`), `freeCanvases`, `frame()`, the URL debug harness, start-up |
 
 ## Lifecycle
 
@@ -654,9 +654,12 @@ matter, because by then the world is built.
   the birds fly round or over (`synTop`; `birdOver` has them climb in time, `birdWall` stops them at it), the older building's too. The front doors are the drawn portal's own leaves (`SYN.front`), and while one is
   inside the outside is not drawn (`SYN.skin`; its roof's timbers come down through the hall's ceilings), but for the porch and its
   steps while the doors stand open (`SYN.porch`, those triangles of it alone). The lower side windows have the upper ones' stone tracery
-  and leaded glass outside (the drawings have oak ones), the same stone inside, and stained glass there: stars and chains, the menorah in the middle one either side, and two rising suns in the front doors'
-  fanlight. These are painted by `paintAtlas` (`DL`, `DM`, `DF`) to where each window's own bars and rounds are, which `tracery` returns
-  (`SYN.glD`), so a window reshaped outside keeps its glass fitting; at night the street sees the side windows' glass alight. The books are the study's
+  and leaded glass outside (the drawings have oak ones), the same stone inside, and stained glass there: a star over whole roundels, one to
+  each stage between the bars; the menorah in the middle one either side, whose stone is one light outside as in; two rising suns in the
+  doors' fanlights, their oak cusped as the stone is, and a star on diamonds in the doors' leaves. These are painted by `paintAtlas` (`DL`, `DM`, `DF`…, `LF`) to where each window's own bars and rounds are, which `tracery` returns
+  (`SYN.glD`), so a window reshaped outside keeps its glass fitting; at night the street sees the windows' glass alight. The other windows'
+  glass (`SYN.glD`'s with `q`, one picture for each kind of window) is pale diamonds, a rosette or a star in each stage between the bars, its
+  border along the stone's cusps; the rounds have a petal in each of the stone's foils (`foilP`, by the numbers of `foils`: change one, change the other). The books are the study's
   and the archive's: sets in leather on the shelves (`SETS`, one instanced shape, its spine chosen by `aBk`), and on the tables volumes
   shut (`tome`) and open (`spread`), at the Talmud's first page and the first two Psalms.
   The stairs' railings, and those of the bimah's steps, are the bimah's own carried up a slope (`rake`): its rails swept along it, its
@@ -708,7 +711,10 @@ matter, because by then the world is built.
   pedestal, 0.77 times as large, to stand from the ark's dais to its entablature, and as fine as the upper ones (whose shaft is as
   thick): in the ark's lacquered mahogany (`arkM`), gilt where the hall's are. With `wood`, `creased` lays the grain in metres round
   the column, not a turn to a tile as the marble's. One geometry (27,000 triangles)
-  is drawn at the four places as an `InstancedMesh`, casting no shadow, as the hall's. The dado round the walls is the same marble: the wall's picture is white below `DADO` but for the joints
+  is drawn at the four places as an `InstancedMesh`, casting no shadow, as the hall's. Round the walls below runs a wainscot of the
+  bookcases' mahogany (`wainscot`): plinth, an arcade of raised panels each with a gilt bead, a rounded rail. Each wall built by `WLL`
+  leaves its run in `DADOS`, stopped at door casings and bookcases, low under a window's sill, cut to the steps of a flight beside it, and
+  mitred to the next wall's. It covers the older dado, still to be seen in `?oldsyn`, of the columns' marble: the wall's picture is white below `DADO` but for the joints
   between its slabs, and `wallM`'s shader (`synDado`) multiplies `colT` into it there, laid along the wall by world x + z at the
   lower columns' scale. `colT`'s soft blots are set down from small pictures worked out pixel by pixel, not canvas gradients:
   those are dithered, and thousands of them over each other leave a grid.
@@ -906,10 +912,15 @@ matter, because by then the world is built.
   the candles and flames go in with the hall's. The old chandeliers (two rings of eight candles on plain arms round a turned stem)
   are gone.
 
+  Three small ones (`lustre`), where plain globes were, hang in the entry (1.15 times the kit's size, its collar 5.75 m up) and over
+  the wells of the two stairs (1.3 times, 10.3 m): one tier of six arms round a baluster column, a tent of beaded festoons from the
+  corona to the pans, two fringed hoops, a drop. Their places are `SYN.lustres`; the same loop hangs them and the great ones. Of the
+  three only the entry's is a lamp in `SL.P` (its last). The old synagogue (`?oldsyn`) keeps its globe.
+
   The crystal's material (`crystalM`) is a `MeshBasicMaterial` with the hall's `envIn` as its map, its `envmap_fragment` replaced.
   What lies past the glass is seen through its flat facets, bent, each colour a little its own way (so the windows' colours fringe),
   and squared for contrast. The hall is mirrored in it more at a slant (Fresnel). The chandeliers' own lamps (the second and third
-  of `SL.P`, now at 10.2 m among their candles) glint off its facets and through them, sharply and broadly, and a little of their
+  of `SL.P`, at 10.2 m among their candles, and the entry's) glint off its facets and through them, sharply and broadly, and a little of their
   light is caught in it. At 0.9 opacity a little of what is behind shows through. It does not go through `synLit`, but reads
   `SL.lampC` and `SL.envK`, so it follows the day and the lamps. The chandeliers add about 10 ms to the build and 250,000 triangles
   a frame (160,000 on a phone); where one is in view a frame takes about 0.4 ms more on an M5 Max, elsewhere no measurable time.

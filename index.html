@@ -10621,14 +10621,41 @@ var blockMats = [], roadsMat = null, baseM = null;   // (baseM: the plaster of t
       for (const [x, y, r] of sides){ g.lineWidth = sw; g.beginPath(); g.arc(x, y, r, 0, TAU); g.stroke(); g.lineWidth = sw * 0.62; for (const [qx, qy, qr] of petals(x, y, r, 3)){ g.beginPath(); g.arc(qx, qy, qr, 0, TAU); g.stroke(); } }
       g.lineWidth = s * 1.2; head(s * 0.6); g.stroke(); });
     // DRAWN's lower side windows and its fanlight, seen from inside: the same stained glass, its pieces where those windows' own bars and
-    // rounds are (SYN.glD, by picture, in metres from the window's middle and down from its top: see win and portal), which are real, of
-    // oak, so no stone is painted. DL: two lights, stars and chains; DM: the menorah in one light; DF: over the front doors, two rising suns
+    // rounds are (SYN.glD, by picture, in metres from the window's middle and down from its top: see win and portal), which are real, so
+    // no stone is painted. DL: two lights, stars and chains; DM: the menorah in one light; DF…: the fanlights over the doors, two rising suns; LF: the doors' leaves
     const drawnG = (K, fn) => inR(K, 0, (w, h) => { const D = SYN.glD[K], k = w / D.w; GLASS.on = true; leadW(1.7 * k); g.lineCap = 'butt'; g.fillStyle = SG.cream; g.fillRect(0, 0, w, h);
       fan(w / 2, Math.max(...D.Ys) * k, w * 1.3, [SG.pink, SG.cream, SG.blue, SG.gold]); fn(w, h, D, k, D.cs.map((c, i) => [w / 2 + c * k, D.Ys[i] * k]), D.rl * k);
-      D.rounds.forEach(([x, y, r], i) => figGlass('c', w / 2 + x * k, y * k, r * k, i ? 3 : 5)); GLASS.on = false; });
-    drawnG('DL', (w, h, D, k, L, r) => { for (const [x, y] of L) lightGlass(x - r, 2 * r, y, h, false); });
-    drawnG('DF', (w, h, D, k, L, r) => { for (const [x, y] of L){ g.fillStyle = SG.deep; g.fillRect(x - r, y, 2 * r, h - y); fan(x, y, r, [SG.sky, '#4870ad']); fan(x, y, r * 0.62, [SG.gold, SG.amber]); fan(x, y, r * 0.3, [SG.red, SG.pink]); disc(x, y, r * 0.13, SG.white);
-      const n = 7, q = (h - y) * 0.5; for (let i = 0; i < n; i++){ g.save(); g.translate(x + (i - (n - 1) / 2) * 2 * r / n, (y + h) / 2); g.rotate(Math.PI / 4); g.fillStyle = SG.gold; g.fillRect(-q / 2, -q / 2, q, q); g.strokeRect(-q / 2, -q / 2, q, q); g.restore(); } } });
+      D.rounds.forEach(([x, y, r], i) => D.foil ? foilGlass(w / 2 + x * k, y * k, (r - D.sw) * k, i ? 4 : 6, i ? 0.55 : 0.6, i > 0) : figGlass('c', w / 2 + x * k, y * k, r * k, i ? 3 : 5)); GLASS.on = false; });
+    // (the glass in the stone's own foils (see foils, by the same numbers: R its round, n lobes, their middles c of R out): foilP, their outline
+    // round (x, y) from a0 to a1; band: a strip b wide along the path in hand, inside it, leaded; foilGlass: a round's, a petal in each lobe, a
+    // jewel in the petal, a lead to every cusp, a star or a rosette in the middle)
+    const foilP = (x, y, R, n, c, a0, a1) => { const N = 16 * n, cc = c * R, fr = R - cc, P = []; for (let i = 0; i <= N; i++){ const ph = a0 + (a1 - a0) * i / N; let q = 0; for (let j = 0; j < n; j++){ const dd = ph - (a0 + (a1 - a0) * (j + 0.5) / n), sn = cc * Math.sin(dd); if (Math.abs(sn) <= fr) q = Math.max(q, cc * Math.cos(dd) + Math.sqrt(fr * fr - sn * sn)); } P.push([x + q * Math.cos(ph), y - q * Math.sin(ph)]); } return P; };
+    const band = (b, col) => { const l = g.lineWidth, st = g.strokeStyle; g.lineJoin = 'round'; g.lineWidth = 2 * b + l; g.stroke(); g.strokeStyle = col; g.lineWidth = 2 * b - l; g.stroke(); g.lineWidth = l; g.strokeStyle = st; g.lineJoin = 'miter'; };
+    const foilGlass = (x, y, R, n, c, small) => { const l0 = g.lineWidth, a0 = n === 4 ? -Math.PI / 4 : 0, cc = c * R, fr = R - cc, P = foilP(x, y, R, n, c, a0, a0 + TAU), path = () => { g.beginPath(); P.forEach(([a, b], i) => i ? g.lineTo(a, b) : g.moveTo(a, b)); g.closePath(); };
+      disc(x, y, R * 1.12, SG.deep); g.save(); g.lineWidth = Math.min(l0, R * (small ? 0.05 : 0.04));   // (finer leads in a small one)
+      path(); g.clip(); g.fillStyle = small ? SG.cream : SG.gold; g.fillRect(x - R, y - R, 2 * R, 2 * R);
+      for (let j = 0; j < n; j++){ const a = a0 + j * TAU / n; g.beginPath(); g.moveTo(x, y); g.lineTo(x + R * Math.cos(a), y - R * Math.sin(a)); g.stroke(); }
+      path(); band(fr * 0.3, small ? SG.amber : SG.red);
+      for (let j = 0; j < n; j++){ const a = a0 + (j + 0.5) * TAU / n, X = x + cc * 1.02 * Math.cos(a), Y = y - cc * 1.02 * Math.sin(a); disc(X, Y, fr * 0.44, small ? SG.pink : SG.blue); if (!small) disc(X, Y, fr * 0.2, SG.white); }
+      if (small) rosette(x, y, R * 0.25, SG.blue, SG.white, SG.red); else starDavid(x, y, R * 0.31, false); g.restore(); };
+    // (a light's opening in the stone, its head three foils if D.cusp; the jewels in them)
+    const lightC = (x, ys, r, h, cusp) => { g.beginPath(); g.moveTo(x - r, h + r); g.lineTo(x - r, ys); if (cusp) for (const p of foilP(x, ys, r, 3, 0.62, 0, Math.PI).reverse()) g.lineTo(...p); else g.arc(x, ys, r, Math.PI, TAU, false); g.lineTo(x + r, ys); g.lineTo(x + r, h + r); g.closePath(); };
+    const jewels = (x, ys, r) => { const l = g.lineWidth; g.lineWidth *= 0.7; for (const a of [30, 90, 150]) disc(x + 0.6 * r * Math.cos(a * Math.PI / 180), ys - 0.6 * r * Math.sin(a * Math.PI / 180), r * 0.13, a === 90 ? SG.gold : SG.pink); g.lineWidth = l; };
+    const sq = (x, y, q, col) => { g.save(); g.translate(x, y); g.rotate(Math.PI / 4); g.fillStyle = col; g.fillRect(-q / 2, -q / 2, q, q); g.strokeRect(-q / 2, -q / 2, q, q); g.restore(); };
+    // (DL: a roundel in each stage between the bars, as broad as the light within its border, so whole ones; the star in the head, on rays)
+    drawnG('DL', (w, h, D, k, L, r) => { const st = [...D.bars.map(b => b * k).sort((a, b) => a - b), h - D.s * k], bw = r * 0.17, R = Math.min(r - bw, (st[1] - st[0]) / 2) * 0.985;
+      for (const [x, ys] of L){ g.save(); lightC(x, ys, r, h, D.cusp); g.clip(); g.fillStyle = '#f0dca6'; g.fillRect(x - r, 0, 2 * r, h);
+        g.save(); g.beginPath(); g.rect(x - r, 0, 2 * r, st[0]); g.clip(); rays(x, ys, 2 * r, 16, [SG.white, '#f0dca6']); g.restore();
+        for (let q = 0; q + 1 < st.length; q++){ const ym = (st[q] + st[q + 1]) / 2, A = q % 2 ? SG.pink : SG.blue, B = q % 2 ? SG.blue : SG.pink; g.beginPath(); g.moveTo(x - r, st[q]); g.lineTo(x + r, st[q]); g.stroke();
+          disc(x, ym, R, A); for (let i = 0; i < 8; i++){ const a = (i + 0.5) * TAU / 8; g.beginPath(); g.moveTo(x, ym); g.lineTo(x + R * Math.cos(a), ym + R * Math.sin(a)); g.stroke(); }
+          disc(x, ym, R * 0.74, SG.cream); for (let i = 0; i < 8; i++){ const a = i * TAU / 8; disc(x + R * 0.57 * Math.cos(a), ym + R * 0.57 * Math.sin(a), R * 0.13, i % 2 ? SG.gold : SG.red); }
+          rosette(x, ym, R * 0.36, B, SG.white, SG.green); }
+        starDavid(x, ys + r * 0.06, r * 0.42, false); lightC(x, ys, r, h, D.cusp); band(bw, SG.blue);
+        for (const yy of [...st, ...st.slice(1).map((b, q) => (b + st[q]) / 2)]) for (const e of [x - r, x + r - bw]){ g.fillStyle = SG.gold; g.fillRect(e, yy - bw / 2, bw, bw); g.strokeRect(e, yy - bw / 2, bw, bw); }
+        if (D.cusp) jewels(x, ys, r); g.restore(); } });
+    for (const K in SYN.glD || {}) if (K.startsWith('DF')) drawnG(K, (w, h, D, k, L, r) => { const bw = r * 0.13; for (const [x, y] of L){ g.save(); lightC(x, y, r, h, D.cusp); g.clip(); g.fillStyle = SG.cream; g.fillRect(x - r, 0, 2 * r, h);
+      fan(x, y, r * 1.02, [SG.white, '#f0dca6']); fan(x, y, r * 0.42, [SG.blue, SG.blue]); fan(x, y, r * 0.28, [SG.cream, SG.gold]); disc(x, y, r * 0.12, SG.pink); g.fillStyle = SG.blue; g.fillRect(x - r, y, 2 * r, h - y); g.strokeRect(x - r, y, 2 * r, h - y);
+      const n = 7, q = Math.min(h - y, 0.3 * r) * 0.4; for (let i = 0; i < n; i++) sq(x + (i - (n - 1) / 2) * 2 * r / n, y + Math.min(h - y, 0.3 * r) / 2, q, SG.gold); lightC(x, y, r, h, D.cusp); band(bw, SG.blue); jewels(x, y, r * 0.97); g.restore(); } });
     drawnG('DM', (w, h, D, k, [[cx, ylh]], R0) => { const bw = w * 0.07, rb = R0 - bw / 2, lightP = (ins) => { g.beginPath(); g.moveTo(cx - R0 + ins, h); g.lineTo(cx - R0 + ins, ylh); g.arc(cx, ylh, R0 - ins, Math.PI, 2 * Math.PI, false); g.lineTo(cx + R0 - ins, h); g.closePath(); };
       const yL = h - w * 0.36, yLb = yL + w * 0.05, t = w * 0.034, d = w * 0.094, yA = ylh + w * 0.13, yF = yL - w * 0.16, y1 = yF + w * 0.075;
       g.save(); lightP(0); g.clip(); g.fillStyle = SG.cream; g.fillRect(0, 0, w, h); g.restore();
@@ -10637,6 +10664,22 @@ var blockMats = [], roadsMat = null, baseM = null;   // (baseM: the plaster of t
       { const n = 9, q = (yLb - yL) * 0.42; for (let i = 0; i < n; i++){ g.save(); g.translate(cx + (i - (n - 1) / 2) * 2 * (R0 - bw) / n, (yL + yLb) / 2); g.rotate(Math.PI / 4); g.fillStyle = SG.gold; g.fillRect(-q / 2, -q / 2, q, q); g.strokeRect(-q / 2, -q / 2, q, q); g.restore(); } }
       { const yS = (yLb + h) / 2 - w * 0.02, rS = (h - yLb) / 2 - w * 0.05; starDavid(cx, yS, rS, false); for (const sd of [-1, 1]) rosette(cx + sd * (rS + w * 0.13), yS, w * 0.075, SG.pink, SG.cream, SG.green); }
       menorah(cx, yA, d, t, w * 0.1, w * 0.072, w * 0.04, yF, y1, y1 + w * 0.035, yL, { midKnop: yF - yA - 3 * d > 1.2 * d }); g.restore(); lightP(bw); g.stroke(); });
+    // the other windows' (every kind there is, SYN.glD's with q): pale diamonds leaded to each light, whole ones from bar to bar (D.bars) and across,
+    // a rosette or a star in the middle of each stage, a narrow border of blue along the stone's own edge, foils and all, with gold squares at the bars
+    for (const K in SYN.glD || {}) if (SYN.glD[K].q) drawnG(K, (w, h, D, k, L, r) => { const Yb = h - D.s * k, bw = r * 0.17;
+      L.forEach(([x, ys], li) => { const lightP = () => lightC(x, ys, r, h, D.cusp);
+        const st = [ys, ...D.bars.map(b => b * k).filter(b => b > ys + r * 0.7 && b < Yb - r * 0.5).sort((a, b) => a - b), Yb], NC = 3, dw = 2 * (r - bw) / NC;
+        if (!D.bars.length){ const n = Math.max(1, Math.round((Yb - ys) / (2.3 * r))); st.splice(1, 0, ...Array.from({ length: n - 1 }, (_, i) => ys + (Yb - ys) * (i + 1) / n)); }   // (no bars: stages all the same)
+        g.save(); lightP(); g.clip(); g.fillStyle = SG.cream; g.fillRect(x - r, 0, 2 * r, h);
+        const dia = (cx, cy, dh, col) => { g.fillStyle = col; g.beginPath(); g.moveTo(cx, cy - dh / 2); g.lineTo(cx + dw / 2, cy); g.lineTo(cx, cy + dh / 2); g.lineTo(cx - dw / 2, cy); g.closePath(); g.fill(); g.stroke(); };
+        const stage = (ya, yb, n) => { const dh = (yb - ya) / n; for (let j = 0; j <= 2 * n; j++) for (let i = -1; i <= NC; i++){ const cx = x - r + bw + (i + (j % 2 ? 0.5 : 1)) * dw; dia(cx, ya + j * dh / 2, dh, j % 2 ? (Math.abs(cx - x) < 1 ? '#f0dca6' : SG.white) : '#e9edE0'); } };
+        const dh0 = dw * 1.5, nh = Math.ceil(r / dh0); g.save(); g.beginPath(); g.rect(x - r, 0, 2 * r, ys); g.clip(); stage(ys - nh * dh0, ys, nh); g.restore();
+        for (let q = 0; q + 1 < st.length; q++){ const a = st[q], b = st[q + 1], n = Math.max(1, Math.round((b - a) / dh0)); g.save(); g.beginPath(); g.rect(x - r, a, 2 * r, b - a); g.clip(); stage(a, b, n); g.restore(); g.beginPath(); g.moveTo(x - r, b); g.lineTo(x + r, b); g.stroke();
+          const ym = D.star ? h / 2 : (a + b) / 2, R = D.star ? r * 0.52 : Math.min(r * 0.46, (b - a) * 0.36); if (!(q % 2) === !!D.star) starDavid(x, ym, R, false); else rosette(x, ym, R, SG.blue, SG.cream, SG.pink); }
+        lightP(); band(bw, SG.blue);
+        for (let q = 0; q + 1 < st.length; q++){ const n = Math.max(1, Math.round((st[q + 1] - st[q]) / (2 * r * 0.7))); for (let i = q ? 0 : 1; i <= n; i++){ const yy = st[q] + (st[q + 1] - st[q]) * i / n; for (const sd of [-1, 1]){ g.fillStyle = SG.gold; const a = sd < 0 ? x - r : x + r - bw; g.fillRect(a, yy - bw / 2, bw, bw); g.strokeRect(a, yy - bw / 2, bw, bw); } } }
+        if (D.cusp) jewels(x, ys, r);
+        g.restore(); }); });
     inR('B', 166, (w, h) => { g.fillStyle = cream; g.beginPath(); g.moveTo(2, h); g.lineTo(2, 34); g.quadraticCurveTo(w / 2, 0, w - 2, 34); g.lineTo(w - 2, h); g.closePath(); g.fill();   // a cellar window: segmental, barred
       g.beginPath(); g.moveTo(16, h - 12); g.lineTo(16, 42); g.quadraticCurveTo(w / 2, 14, w - 16, 42); g.lineTo(w - 16, h - 12); g.closePath(); glass(w, h);
       g.fillStyle = '#2a2b2a'; for (let i = 1; i < 7; i++) g.fillRect(16 + i * (w - 32) / 7 - 2, 18, 4, h - 30); g.fillRect(16, h * 0.55, w - 32, 4); });
@@ -11443,7 +11486,7 @@ var blockMats = [], roadsMat = null, baseM = null;   // (baseM: the plaster of t
     // ---- the openings, cut in the walls and the plinth: their reveals, the glass in them and the tracery before it; round them their
     // frames, sills, brackets, aprons and keystones; the portals' pilasters, archivolts, pediments and doors; the cellars' bars. An opening
     // (o): t its middle, w wide, from its foot h0 to its apex h1, round-headed, or under a segmental head rising `rise`, or square (sq)
-    const WD = accC(), GP = acc(), GPM_ = acc(), IRN_ = acc(), DK = acc();   // (the doors' wood, the bars' iron, the dark behind the cellars' bars)
+    const WD = accC(), GP = acc(), GPM_ = acc(), IRN_ = acc(), DK = acc(), GQ = {}, LF_ = acc();   // (the doors' wood, the bars' iron, the dark behind the cellars' bars; the glass, by picture; the doors' leaves')
     const outl = (o, g = 0, foot = y(o.h0)) => { const hd = o.sq ? [[-o.w / 2 - g, y(o.h1) + g], [o.w / 2 + g, y(o.h1) + g]] : o.rise ? segPts(o.w, y(o.h1), o.rise, g) : archPts(o.w, y(o.h1) - o.w / 2, 0.5, g);
       return [[o.t - o.w / 2 - g, foot], ...hd.map(([a, b]) => [o.t + a, b]), [o.t + o.w / 2 + g, foot]]; };   // (its outline grown by g, from its left foot up and over to its right)
     const OPS = [], GAPS = [];   // (the openings cut in the faces; where the string course is broken: [face, out, t0, t1, which band])
@@ -11540,15 +11583,16 @@ var blockMats = [], roadsMat = null, baseM = null;   // (baseM: the plaster of t
       if (cusp && n > 1) cs.forEach((c, i) => foils(f, c, Ys[i], rl, 3, 0, Math.PI, d, 0.62, T));
       rounds.forEach(([x, yy, r], i) => { ringS(f, x, yy, r, r - sw, d, 0.12, 24, T); if (q.plain) return;
         if (cusp) foils(f, x, yy, r - sw, i ? 4 : 6, i ? -Math.PI / 4 : 0, (i ? -Math.PI / 4 : 0) + TAU, d, i ? 0.55 : 0.6, T);
-        else if (r > 0.2){ const ri = r - sw, fr = ri * 0.42; for (let k = 0; k < 4; k++){ const a = Math.PI / 4 + k * Math.PI / 2; ringS(f, x + Math.cos(a) * (ri - fr), yy + Math.sin(a) * (ri - fr), fr, fr - sw * 0.6, d, k % 2 ? 0.1 : 0.11, 6); } } }); return { w: o.w, s, rl, cs: cs.map(c => c - o.t), Ys: Ys.map(v => y(o.h1) - v), rounds: rounds.map(([x, v, r]) => [x - o.t, y(o.h1) - v, r]) }; };   // (where it all is, for the glass painted to it: SYN.glD)
+        else if (r > 0.2){ const ri = r - sw, fr = ri * 0.42; for (let k = 0; k < 4; k++){ const a = Math.PI / 4 + k * Math.PI / 2; ringS(f, x + Math.cos(a) * (ri - fr), yy + Math.sin(a) * (ri - fr), fr, fr - sw * 0.6, d, k % 2 ? 0.1 : 0.11, 6); } } }); return { w: o.w, s, sw, rl, cusp: cusp && n > 1, foil: cusp && !q.plain, cs: cs.map(c => c - o.t), Ys: Ys.map(v => y(o.h1) - v), rounds: rounds.map(([x, v, r]) => [x - o.t, y(o.h1) - v, r]) }; };   // (where it all is, for the glass painted to it: SYN.glD)
     // a window: cut in its face (at dw), its reveal 0.38 deep to the glass, the tracery before the glass
     // (what has been built in B since p0, i0, as pieces of its own, for the hall inside; cut: taken out of it, to stand by itself)
     const tail = (B, p0, i0, cut_ = false) => { const o = p0 / 3, g = { p: B.p.slice(p0), n: B.n.slice(p0), uv: B.uv.slice(2 * o), i: B.i.slice(i0).map(k => k - o) }; if (B.c) pad(B);
       if (cut_){ B.p.length = B.n.length = p0; B.uv.length = 2 * o; B.i.length = i0; if (B.c) B.c.length = p0; } return g; };
-    const win = (f, dw, o, n, hs, q = {}) => { const pts = cut(f, dw, o), B = T; if (q.st) paneU(o.t ? GP : GPM_, f, pts, dw - 0.38, o.t, o.w); else pane(GL, f, pts, dw - 0.38); const p0 = B.p.length, i0 = B.i.length, p1 = IRN_.p.length, i1 = IRN_.i.length;
-      tracery(f, o, dw - 0.37, n, hs, q); let tr = tail(B, p0, i0), gk = null;
-      // (the lower ones (q.st) have stained glass inside, before the leaded: the same stone, the lights without their bars; the middle one's one light, the menorah's)
-      if (q.st){ const A = accC(), one = Math.abs(o.t) < 0.01; gk = one ? 'DM' : 'DL'; const D = tracery(f, o, dw - 0.37, one ? 1 : n, one ? 4.5 : hs, { ...q, B: A, cap: true, bars: [], sides: one }); SYN.glD[gk] = { ...D, h: y(o.h1) - y(o.h0) }; tr = tail(A, 0, 0); }
+    const win = (f, dw, o, n, hs, q = {}) => { const one = q.st && Math.abs(o.t) < 0.01; if (one){ n = 1; hs = 4.5; q = { ...q, bars: [], sides: true }; }   // (the menorah's: one light, no bars across it)
+      const pts = cut(f, dw, o), B = T, kq = 'Q' + [o.w, o.h0, o.h1, n].join('_'); paneU(q.st ? o.t ? GP : GPM_ : GQ[kq] ??= acc(), f, pts, dw - 0.38, o.t, o.w); const p0 = B.p.length, i0 = B.i.length, p1 = IRN_.p.length, i1 = IRN_.i.length;
+      const Dq = tracery(f, o, dw - 0.37, n, hs, q); let tr = tail(B, p0, i0), gk = null; if (!q.st){ gk = kq; SYN.glD[kq] = { ...Dq, h: y(o.h1) - y(o.h0), q: true, bars: (q.bars || []).map(b => o.h1 - b) }; }
+      // (the lower ones (q.st) have stained glass inside, before the leaded: the same stone, the lights without their bars)
+      if (q.st){ gk = one ? 'DM' : 'DL'; SYN.glD[gk] = { ...Dq, h: y(o.h1) - y(o.h0), bars: (q.bars || []).map(b => o.h1 - b) }; if (!one){ const A = accC(); tracery(f, o, dw - 0.37, n, hs, { ...q, B: A, cap: true, bars: [] }); tr = tail(A, 0, 0); } }
       SYN.wins.push({ f, d: dw, o, pts, gk, tr, ir: tail(IRN_, p1, i1) }); };   // (SYN.wins: every window, for the hall's walls inside: see PLAN)
     const VB = [-0.55, 0.55];   // (the leads' uprights in the ends' upper windows' lights, near their edges, as drawn)
     // its frame: a flat surround from its foot to `top`, `half` either side of its middle, the opening cut from it; on that an architrave
@@ -11883,7 +11927,7 @@ var blockMats = [], roadsMat = null, baseM = null;   // (baseM: the plaster of t
       // two little pilasters, an entablature and a pediment)
       mould(WD, f, rectP(c - a, c + a, y(h0 + 0.12), y(p1)), [[0, 0], [0, 0.035], [0.03, 0.045], [0.05, 0.03], [0.06, 0.012], [0.15, 0.04], [0.165, 0.028], [0.24, 0.055], [0.25, 0.055]], 0, 0, d, true); f.raw.box(WD, c - a + 0.25, c + a - 0.25, y(h0 + 0.37), y(p1 - 0.25), d, d + 0.055);
       ledge(WD, f, c - a, c + a, d, 0.02, [[0, p1 + 0.05], ...og(0.01, p1 + 0.06, 0.05, p1 + 0.12, 3), [0.055, p1 + 0.18], ...og(0.05, p1 + 0.19, 0.0, p1 + 0.28, 3)]);
-      const gp = [[c - ga, y(g0)], [c + ga, y(g0)], ...archPts(2 * ga, y(g1) - ga, 0.5, 0, 6).reverse().map(([q, h]) => [c + q, h])]; f.geo(GL, new THREE.ShapeGeometry(shp(gp), 1), 0, 0, d + 0.012); mould(WD, f, gp, [[0, 0.012], [0, 0.03], [0.02, 0.05], [0.045, 0.05], [0.055, 0.03], [0.075, 0.03], [0.08, 0]], 0, 0, d, true, -1);
+      const gp = [[c - ga, y(g0)], [c + ga, y(g0)], ...archPts(2 * ga, y(g1) - ga, 0.5, 0, 6).reverse().map(([q, h]) => [c + q, h])]; SYN.glD.LF ??= { w: 2 * ga, h: g1 - g0, s: 0, sw: 0, rl: ga, cs: [0], Ys: [ga], rounds: [], bars: [], q: true, star: true }; paneU(LF_, f, gp, d + 0.012, c, 2 * ga); mould(WD, f, gp, [[0, 0.012], [0, 0.03], [0.02, 0.05], [0.045, 0.05], [0.055, 0.03], [0.075, 0.03], [0.08, 0]], 0, 0, d, true, -1);
       for (const m of [-1, 1]){ const k = c + m * (a - 0.045); ledge(WD, f, k - 0.04, k + 0.04, d, 0.03, [[0.01, g0 - 0.02], [0.01, g0 + 0.06], [0, g0 + 0.07], [0, g1 + 0.02], [0.012, g1 + 0.03], [0.012, g1 + 0.09]]); }
       ledge(WD, f, c - a, c + a, d, 0.03, [[0, g1 + 0.09], [0.005, g1 + 0.18], ...og(0.01, g1 + 0.19, 0.05, g1 + 0.24, 3), [0.055, g1 + 0.27]]);
       f.ext(WD, shp([[c - a - 0.03, y(g1 + 0.27)], [c + a + 0.03, y(g1 + 0.27)], [c, y(ph + 0.12)]]), 0, 0, d, 0.035);
@@ -11894,15 +11938,15 @@ var blockMats = [], roadsMat = null, baseM = null;   // (baseM: the plaster of t
     const portal = (f, dw, o, ht, n, hs, rv = 0.5) => { const pts = cut(f, dw, o, W, rv, false), dg = dw - rv, s = 0.08;
       pad(ST); poly(ST, [[-o.w / 2, dg - 0.05], [o.w / 2, dg - 0.05], [o.w / 2, dw], [-o.w / 2, dw]].map(([a, d]) => f.at(o.t + a, y(HP), d)), [[-o.w / 2, dg], [o.w / 2, dg], [o.w / 2, dw], [-o.w / 2, dw]], 1); pad(ST);   // (its sill, from the doors to the landing)
       // (the middle one's doors open, onto the hall: its case, fanlight and leaves by themselves, drawn from inside too: see SYN.door)
-      const mid = o.t === 0, at0 = () => [WD, GL].map(B => { if (B.c) pad(B); return [B, B.p.length, B.i.length]; }), take = (m) => m.map(([B, p, i]) => tail(B, p, i, true)), m0 = at0();
+      const mid = o.t === 0, at0 = () => [WD, LF_].map(B => { if (B.c) pad(B); return [B, B.p.length, B.i.length]; }), take = (m) => m.map(([B, p, i]) => tail(B, p, i, true)), m0 = at0();
       f.ext(WD, shp([...outl(o, -0.005), ...outl(o, -s).reverse()]), 0, 0, dg, 0.16);
       f.box(WD, o.t - o.w / 2 + s, o.t + o.w / 2 - s, y(ht), y(ht + 0.115), dg + 0.01, dg + 0.13); ledge(WD, f, o.t - o.w / 2 + s, o.t + o.w / 2 - s, dg + 0.01, 0.12, [[0, ht - 0.02], ...og(0, ht, 0.05, ht + 0.07, 3), [0.055, ht + 0.12]], { l: 0, r: 0 });
-      pane(GL, f, above(pts, y(ht)), dg + 0.005);   // (clear of the case's back)
-      const TR_ = tracery(f, o, dg + 0.01, n, hs, { case: true, m0: ht + 0.12, s, B: WD, plain: true, cusp: false });
+      const TR_ = tracery(f, o, dg + 0.01, n, hs, { case: true, m0: ht + 0.12, s, B: WD }), kf = mid ? 'DF' : 'DF' + [o.w, ht].join('_');   // (cusped as the stone is)
+      SYN.glD[kf] = { ...TR_, h: o.h1 - ht }; paneU(GQ[kf] ??= acc(), f, above(pts, y(ht)), dg + 0.005, o.t, o.w);   // (clear of the case's back)
       const fixed = mid && take(m0), lv = [];
-      // (the fanlight's own woodwork again on the hall's side, mirrored in its glass, from the transom up; SYN.glD.DF: its glass, for in there)
+      // (the fanlight's own woodwork again on the hall's side, mirrored in its glass, from the transom up)
       if (mid){ const A = fixed[0], X2 = 2 * (CX + f.L(0, dg)[0]); fixed[2] = { uv: A.uv.slice(), p: A.p.map((v, k) => k % 3 === 0 ? X2 - v : k % 3 === 1 ? Math.max(v, y(ht - 0.02)) : v), n: A.n.map((v, k) => k % 3 ? v : -v), i: A.i.map((_, k, I) => I[k % 3 === 1 ? k + 1 : k % 3 === 2 ? k - 1 : k]) };
-        SYN.glD.DF = { ...TR_, h: o.h1 - ht }; SYN.fan = { f, pts: above(pts, y(ht)), d: dg - 0.004, t: o.t, w: o.w, ys: y(o.h1) - o.w / 2 }; }
+        SYN.fan = { f, pts: above(pts, y(ht)), d: dg - 0.004, t: o.t, w: o.w, ys: y(o.h1) - o.w / 2 }; }
       for (const [a, b] of [[o.t - o.w / 2 + s, o.t], [o.t, o.t + o.w / 2 - s]]){ const m1 = at0(); leaf(f, a, b, o.h0, ht, dg + 0.08); if (!mid) continue;
         for (const [k0, k1] of [[0.06, 0.32], [0.38, 0.7], [0.75, 0.95]]) for (const [e, dp] of [[0.12, 0.02], [0.2, 0.035]]) f.box(WD, a + e, b - e, y(o.h0 + k0 * (ht - o.h0) + e - 0.12), y(o.h0 + k1 * (ht - o.h0) - e + 0.12), dg - dp, dg);   // (their panels inside)
         if (a >= o.t) f.box(WD, o.t - 0.03, o.t + 0.03, y(o.h0), y(ht), dg + 0.08, dg + 0.11);
@@ -12311,11 +12355,10 @@ var blockMats = [], roadsMat = null, baseM = null;   // (baseM: the plaster of t
     // sides: at a corner that left a dark strip with a hard edge)
     for (let k = 0, m = PL.p.length / 3; k < m; k++) if (Math.abs(PL.n[3 * k + 1]) < 0.5){ PL.uv[2 * k] = Math.abs(PL.n[3 * k]) > 0.7 ? PL.p[3 * k + 2] - CZ : PL.p[3 * k] - CX; if (PL.c.length > 3 * k + 2) PL.c[3 * k] = PL.c[3 * k + 1] = PL.c[3 * k + 2] = 1; }
     mk(W, stoneM); mk(T, stoneM); mk(PL, plM); mk(RF_, rfM); mk(ST, stoneM); mk(WD, dwdM); mk(BR, brickM); mk(PC, peachM); mk(TC, terraM); mk(IRN_, irM); mk(DK, new THREE.MeshBasicMaterial({ color: 0x0c0b0a, side: THREE.DoubleSide }), false);
-    // (the lower windows' panes leaded by day as the upper ones', the leads' squares as large (a pane's u runs 0 to 2, its v 0 to 1: see paneU);
+    // (the windows' panes leaded by day, the leads' squares alike in all (a pane's u runs 0 to 2, its v 0 to 1: see paneU);
     // at night the stained glass inside them alight: see SYN.glD)
-    const leadD = leadT(true); leadD.repeat.set(0.81 / 0.76, 2.93 / 0.92);
-    for (const [B, K] of [[GP, 'DL'], [GPM_, 'DM']]){ const m = lampLit(new THREE.MeshStandardMaterial({ map: leadD, color: 0x46525c, roughness: 0.07, metalness: 0.3, envMap: synEnv, envMapIntensity: 2.0, emissive: 0xffe8c8, emissiveMap: stainT(K, 200), emissiveIntensity: 0, side: THREE.DoubleSide }));
-      mk(B, m, false).onBeforeRender = () => { m.emissiveIntensity = 0.85 * LAMP.k.value * SYN.litOut; }; }
+    let lfM; for (const [B, K] of [[GP, 'DL'], [GPM_, 'DM'], [LF_, 'LF'], ...Object.entries(GQ).map(([k, B]) => [B, k])]){ const D = SYN.glD[K], leadD = leadT(true); leadD.repeat.set(D.w / 2 / 0.76, D.h / 0.92); const m = lampLit(new THREE.MeshStandardMaterial({ map: leadD, color: 0x46525c, roughness: 0.07, metalness: 0.3, envMap: synEnv, envMapIntensity: 2.0, emissive: 0xffe8c8, emissiveMap: stainT(K, K === 'LF' ? 500 : K.startsWith('DF') ? 320 : 200), emissiveIntensity: 0, side: THREE.DoubleSide }));
+      m.userData.lit = () => { m.emissiveIntensity = 0.85 * LAMP.k.value * SYN.litOut; }; mk(B, m, false).onBeforeRender = m.userData.lit; if (K === 'LF') lfM = m; }
     mk(GL, glM, false).onBeforeRender = () => { glM.emissiveIntensity = 1.6 * LAMP.k.value * SYN.litOut; };
     mk(RW, rwM, false).onBeforeRender = () => { rwM.emissiveIntensity = 1.6 * LAMP.k.value * SYN.litOut; };
     // (SYN.skin: all of it but the front doors, put away while one is in the hall, whose own walls stand within these: 1.2 million triangles
@@ -12325,9 +12368,9 @@ var blockMats = [], roadsMat = null, baseM = null;   // (baseM: the plaster of t
     // timbers and gables' backs come down through the hall's ceilings, so the whole is never drawn while one is in)
     SYN.porch = SYN.skin.filter(o => o.isMesh && !o.isInstancedMesh && o.geometry.index).map(o => { const g0 = o.geometry, X = g0.attributes.position.array, I = g0.index.array, q = []; for (let k = 0; k < I.length; k += 3){ const a = 3 * I[k], b = 3 * I[k + 1], c = 3 * I[k + 2]; if (Math.min(X[a], X[b], X[c]) > CX + UF - 0.09 && Math.min(X[a + 1], X[b + 1], X[c + 1]) < y(8.5)) q.push(I[k], I[k + 1], I[k + 2]); }
       if (!q.length) return null; const g = new THREE.BufferGeometry(); for (const k in g0.attributes) g.setAttribute(k, g0.attributes[k]); g.setIndex(q); const m = new THREE.Mesh(g, o.material); m.castShadow = o.castShadow; m.receiveShadow = true; m.visible = false; scene.add(m); return m; }).filter(Boolean);
-    for (const [k, m] of [[0, dwdM], [1, glM], [2, dwdM]]) mk(SYN.front.fixed[k], m, !k);
+    for (const [k, m] of [[0, dwdM], [2, dwdM]]) mk(SYN.front.fixed[k], m, !k);
     SYN.door.lv = SYN.front.lv; SYN.door.g = SYN.front.lv.map(L => { const g = new THREE.Group(); g.position.set(L.x, 0, L.z); scene.add(g);
-      for (const [k, m] of [[0, dwdM], [1, glM]]){ const q = mk(L.B[k], m, !k); scene.remove(q); q.geometry.translate(-L.x, 0, -L.z); g.add(q); } return g; });
+      for (const [k, m] of [[0, dwdM], [1, lfM]]){ const q = mk(L.B[k], m, !k); if (k) q.onBeforeRender = m.userData.lit; scene.remove(q); q.geometry.translate(-L.x, 0, -L.z); g.add(q); } return g; });
     // (for laying it over the drawings: with &ortho, window.__ortho, a camera set from outside, is drawn with in place of mine)
     if (new URLSearchParams(location.search).has('ortho')){ const r0 = renderer.render; renderer.render = function (s, c){ return r0.call(this, s, c === camera && window.__ortho ? window.__ortho : c); }; } }
 
@@ -12762,7 +12805,7 @@ var blockMats = [], roadsMat = null, baseM = null;   // (baseM: the plaster of t
     col.rgb *= mix(0.4, 1.0, smoothstep(0.0015, 0.0015 + fw, e));
     diffuseColor *= col; }`); });
     // the crystal (the chandeliers'): cut glass, what lies past it seen bent through its facets (the hall, as envIn has it), each colour
-    // a little its own way, the hall mirrored in it more at a slant; the chandeliers' light (SL.P's second and third) glinting off its
+    // a little its own way, the hall mirrored in it more at a slant; the chandeliers' light (SL.P's second and third, and the entry's, its last) glinting off its
     // facets and through them, and caught in it; a little of what lies behind it seen through; its facets flat. Its shapes: a bead, a bicone 2.7 long along x, 1 across; a drop, an almond 1 long hanging from its
     // tip at the origin, flattened across z
     const crystalM = shaderChain(new THREE.MeshBasicMaterial({ envMap: envIn, fog: false, transparent: true, opacity: 0.9 }), 'crystal', (sh) => {
@@ -12784,7 +12827,7 @@ var blockMats = [], roadsMat = null, baseM = null;   // (baseM: the plaster of t
     float F = 0.05 + 0.95 * pow(1.0 - max(dot(-V, N), 0.0), 5.0), glow = 0.0;
     vec3 R = reflect(V, N), Tr = normalize(refract(V, N, 0.64) - 0.8 * N), Tg = normalize(refract(V, N, 0.625) - 0.8 * N), Tb = normalize(refract(V, N, 0.61) - 0.8 * N), gl = vec3(0.0);
     vec3 th = vec3(CRY(Tr).r, CRY(Tg).g, CRY(Tb).b), col = mix(1.9 * th * th, CRY(R).rgb, F) * uSynEnvK;
-    for (int k = 1; k < 3; k++){ vec3 d = uSynP[k].xyz - vCrW; float d2 = dot(d, d), a = uSynP[k].w / (d2 + 2.0); vec3 L = d * inversesqrt(d2), t = max(vec3(dot(Tr, L), dot(Tg, L), dot(Tb, L)), 0.0);
+    for (int k = 1; k < 5; k++){ if (k == 3) continue; vec3 d = uSynP[k].xyz - vCrW; float d2 = dot(d, d), a = uSynP[k].w / (d2 + 2.0); vec3 L = d * inversesqrt(d2), t = max(vec3(dot(Tr, L), dot(Tg, L), dot(Tb, L)), 0.0);
       float r = max(dot(R, L), 0.0); glow += a; gl += a * (F * (8.0 * pow(r, 200.0) + 0.5 * pow(r, 16.0)) + pow(t, vec3(60.0)) + 0.06 * pow(t, vec3(8.0))); }
     outgoingLight = col + uSynLampC * (0.15 * gl + 0.008 * glow); }`); });
     const CRYSTAL = (() => { const cut = (prof, m, sz = 1) => { const P = [], pt = (r, y, j) => [r * Math.cos(j * TAU / m), y, r * Math.sin(j * TAU / m) * sz];
@@ -12844,7 +12887,7 @@ var blockMats = [], roadsMat = null, baseM = null;   // (baseM: the plaster of t
     // (its face's t runs from a), from y0 to y1 or to a stepped top (o.top: [t, y] from the far end back), openings cut in it (o.ops: a door
     // or an arch, c a point in it, w wide, from h0, h high or springing at ys; d: its reveal's depth, given on one side of the wall only; fr:
     // framed), and any of the building's windows that lie in it (SYN.wins: as they are cut outside)
-    const MB = acc(), LGL = acc(), LGS = { DL: acc(), DM: acc(), DF: acc() }, LTR = acc(), LTI = acc(), SHB = acc(), SHF = acc(), BKT = acc(), BOOKS = [];   // (marble; the windows' leaded and stained panes, their stone tracery, their iron; the bookcases' insides, their shelves; the tables' books; the shelves')
+    const MB = acc(), LGL = acc(), LGS = Object.fromEntries(Object.keys(SYN.glD || {}).map(k => [k, acc()])), LTR = acc(), LTI = acc(), SHB = acc(), SHF = acc(), BKT = acc(), BOOKS = [];   // (marble; the windows' leaded and stained panes, their stone tracery, their iron; the bookcases' insides, their shelves; the tables' books; the shelves')
     const flatP = (B, pts, y, up, uvf = (u, v) => [u, v]) => { const q = THREE.ShapeUtils.triangulateShape(pts.map(([u, v]) => V2(u, v)), []); for (const t of q) poly(B, t.map(k => P(pts[k][0], y, pts[k][1])), t.map(k => uvf(...pts[k])), up); };
     const mirV = (pts) => pts.map(([u, v]) => [u, -v]).reverse();
     const wOuts = (o) => o.rise ? [[-o.w / 2, o.h0], ...segPts(o.w, o.h0 + o.h, o.rise, 0), [o.w / 2, o.h0]] : o.ys ? [[-o.w / 2, o.h0], ...archPts(o.w, o.ys, 0.5, 0), [o.w / 2, o.h0]] : [[-o.w / 2, o.h0], [-o.w / 2, o.h0 + o.h], [o.w / 2, o.h0 + o.h], [o.w / 2, o.h0]];
@@ -12852,8 +12895,9 @@ var blockMats = [], roadsMat = null, baseM = null;   // (baseM: the plaster of t
     // far out of the face the mirror stands)
     const mirG = (B, g, f, K) => { const o = B.p.length / 3, [u0, v0] = f.L(0, 0); for (let i = 0; i < g.p.length; i += 3){ const q = K - 2 * ((g.p[i] - CX - u0) * f.nu + (g.p[i + 2] - CZ - v0) * f.nv), m = 2 * (g.n[i] * f.nu + g.n[i + 2] * f.nv); B.p.push(g.p[i] + f.nu * q, g.p[i + 1], g.p[i + 2] + f.nv * q); B.n.push(g.n[i] - f.nu * m, g.n[i + 1], g.n[i + 2] - f.nv * m); }
       for (const x of g.uv) B.uv.push(x); for (let i = 0; i < g.i.length; i += 3) B.i.push(o + g.i[i], o + g.i[i + 2], o + g.i[i + 1]); };
-    const wUsed = new Set();
-    const WLL = (a, b, y0, y1, o = {}) => { const L = Math.hypot(b[0] - a[0], b[1] - a[1]), du = (b[0] - a[0]) / L, dv = (b[1] - a[1]) / L, f = face(a[0], a[1], -dv, du), tO = (u, v) => (u - a[0]) * du + (v - a[1]) * dv, B = o.B || IWL;
+    const wUsed = new Set(), DADOS = [];   // (DADOS: the walls that have a panelled foot: see the wainscot)
+    const WLL = (a, b, y0, y1, o = {}) => { const L = Math.hypot(b[0] - a[0], b[1] - a[1]), du = (b[0] - a[0]) / L, dv = (b[1] - a[1]) / L, f = face(a[0], a[1], -dv, du), tO = (u, v) => (u - a[0]) * du + (v - a[1]) * dv, B = o.B || IWL, dd = !o.B && y0 < DADO - 0.3 && y1 > DADO && { a, b, L, y0, cut: [], low: [], top: o.top && o.top[0][1] < y1 + 9 && o.saw ? o.top : null }; if (dd) DADOS.push(dd);
+      if (dd) for (const q of [...(o.ops || []), ...(o.blk || [])]) if (q.h0 === undefined || q.h0 < DADO){ const t = tO(...q.c), w = q.w / 2 + (q.h0 === undefined ? 0 : q.fr === 0 ? 0 : (q.fr || 0.16) + (q.rise || q.ys ? 0.035 : 0)); dd.cut.push([t - w + 0.004, t + w - 0.004]); }
       const holes = [], notch = [];
       for (const q of o.ops || []){ const t = tO(...q.c), pts = wOuts(q).map(([x, y]) => [t + x, y]); (q.h0 <= y0 + 1e-6 ? notch : holes).push(pts);
         const far = q.out ? q.out(pts.length).map(([x, y]) => [t + x, y]) : pts;   // (q.out: its shape at the wall's other side, splayed to it)
@@ -12866,10 +12910,10 @@ var blockMats = [], roadsMat = null, baseM = null;   // (baseM: the plaster of t
         if (t - W.o.w / 2 < 0 || t + W.o.w / 2 > L || lo < y0 || hi > y1 || lo < (o.wmin || 0) || wUsed.has(W)) continue;
         const D = -((W.f.L(0, W.d)[0] - a[0]) * f.nu + (W.f.L(0, W.d)[1] - a[1]) * f.nv) - 0.38 - 0.012; if (D < 0 || D > 1.6) continue; wUsed.add(W); const pts = W.pts.map(([x, y]) => [tO(...W.f.L(x, 0)), y]); holes.push(pts);   // (D: how deep its glass lies)
         let s = 0; for (let k = 0; k < pts.length; k++){ const p = pts[k], q = pts[(k + 1) % pts.length], l = Math.hypot(q[0] - p[0], q[1] - p[1]); if (Math.max(p[1], q[1]) < lo + 1e-4) continue; poly(IPL, [f.at(p[0], p[1], 0), f.at(q[0], q[1], 0), f.at(q[0], q[1], -D), f.at(p[0], p[1], -D)], [[s, 0], [s + l, 0], [s + l, D], [s, D]]); s += l; }
-        if (W.gk) SYN.paneU(LGS[W.gk], f, pts, -D, t, W.o.w); else f.geo(LGL, new THREE.ShapeGeometry(shp(pts), 1), 0, 0, -D); { const K = 2 * (W.d - 0.38) - 0.012; mirG(LTR, W.tr, W.f, K); mirG(LTI, W.ir, W.f, K); }
+        if (W.gk) SYN.paneU(LGS[W.gk], f, pts, -D, t, W.o.w); else f.geo(LGL, new THREE.ShapeGeometry(shp(pts), 1), 0, 0, -D); { const K = 2 * (W.d - 0.38) - 0.012; mirG(LTR, W.tr, W.f, K); if (!SYN.glD[W.gk]?.q) mirG(LTI, W.ir, W.f, K); }   // (the irons are outside the glass, which is not to be seen through)
         // (a moulded frame round it, gilt along its edge; a marble sill)
         const w = W.o.w, h = hi - lo, m = hi > 13.5 ? 0.09 : 0.15; const ring = (B_, g0, g1, d) => { const ol = (g) => W.o.rise ? segPts(w, h, W.o.rise, g) : archPts(w, h - w / 2, 0.5, g);
-          f.ext(B_, shp([[-w / 2 - g1, 0], ...ol(g1), [w / 2 + g1, 0], [w / 2 + g0, 0], ...ol(g0).reverse(), [-w / 2 - g0, 0]]), t, lo, 0, d); }; ring(IPL, 0, m, 0.045); ring(IGD, m, m + 0.03, 0.03);
+          f.ext(B_, shp([[-w / 2 - g1, 0], ...ol(g1), [w / 2 + g1, 0], [w / 2 + g0, 0], ...ol(g0).reverse(), [-w / 2 - g0, 0]]), t, lo, 0, d); }; ring(IPL, 0, m, 0.045); ring(IGD, m, m + 0.03, 0.03); if (dd && lo - 0.09 < DADO + 0.12) dd.low.push([t - w / 2 - m - 0.03, t + w / 2 + m + 0.03, lo - 0.07]);
         f.box(MB, t - w / 2, t + w / 2, lo - 0.05, lo + 0.012, -D, 0, true, false);   // (the sill, in to the glass, its top a centimetre over the opening's foot; and its nose, rounded)
         { const c0 = t - w / 2 - m - 0.06, c1 = t + w / 2 + m + 0.06, yt = lo + 0.012, R = 0.03, pr = [[0, yt], ...Array.from({ length: 9 }, (_, k) => [0.12 - R + R * Math.sin(k / 8 * Math.PI), yt - R + R * Math.cos(k / 8 * Math.PI)]), [0.07, yt - 2 * R], [0.06, yt - 2 * R - 0.012], [0.04, yt - 2 * R - 0.03], [0, yt - 2 * R - 0.04]];
           for (let k = 0; k + 1 < pr.length; k++){ const [d0, y0] = pr[k], [d1, y1] = pr[k + 1], nn = (i) => { const c = i >= 1 && i <= 9 ? [Math.sin((i - 1) / 8 * Math.PI), Math.cos((i - 1) / 8 * Math.PI)] : null, l = Math.hypot(d1 - d0, y1 - y0); return k >= 1 && k <= 8 && c ? c : [(y0 - y1) / l, (d1 - d0) / l]; }, a = nn(k), b = nn(k + 1), V = ([d, h]) => [f.nu * d, h, f.nv * d];
@@ -12878,14 +12922,14 @@ var blockMats = [], roadsMat = null, baseM = null;   // (baseM: the plaster of t
       const top = o.top || [[L, y1], [0, y1]], sh = shp([[0, y0], ...notch.sort((p, q) => p[0][0] - q[0][0]).flat(), [L, y0], ...top]); for (const h of holes) sh.holes.push(new THREE.Path(h.map(([x, y]) => V2(x, y))));
       f.geo(B, new THREE.ShapeGeometry(sh, 1), 0, 0, 0); return { f, L, tO }; };
     // (either side of the axis: the wall as given at +v, mirrored at -v)
-    const WL2 = (s, a, b, y0, y1, o = {}) => s > 0 ? WLL(a, b, y0, y1, o) : WLL([b[0], -b[1]], [a[0], -a[1]], y0, y1, { ...o, ops: (o.ops || []).map(q => ({ ...q, c: [q.c[0], -q.c[1]] })), top: o.top && o.top.map(([t, y]) => [Math.hypot(b[0] - a[0], b[1] - a[1]) - t, y]).reverse() });
+    const WL2 = (s, a, b, y0, y1, o = {}) => s > 0 ? WLL(a, b, y0, y1, o) : WLL([b[0], -b[1]], [a[0], -a[1]], y0, y1, { ...o, ops: (o.ops || []).map(q => ({ ...q, c: [q.c[0], -q.c[1]] })), blk: (o.blk || []).map(q => ({ ...q, c: [q.c[0], -q.c[1]] })), top: o.top && o.top.map(([t, y]) => [Math.hypot(b[0] - a[0], b[1] - a[1]) - t, y]).reverse() });
     // a pair of doors, or one: leaves of mahogany, panelled and gilt, standing open at a right angle to the wall: hinged at (u, v), lying along
     // (du, dv), w wide, h high from y
     const leafIn = (u, v, du, dv, w, y, h) => { const f = face(u, v, -dv, du); f.box(IAK, 0.01, w, y + 0.012, y + h, -0.025, 0.025);
       for (const sd of [-1, 1]) for (const [a, b] of [[0.06, 0.3], [0.36, 0.72], [0.77, 0.95]]){ const q = (t0, t1, y0, y1, d) => f.box(d > 0.036 ? IGD : IAK, t0, t1, y0, y1, sd > 0 ? 0.025 : -d, sd > 0 ? d : -0.025), y0 = y + h * a, y1 = y + h * b;
         q(0.11, w - 0.1, y0, y0 + 0.012, 0.037); q(0.11, w - 0.1, y1 - 0.012, y1, 0.037); q(0.11, 0.122, y0, y1, 0.037); q(w - 0.112, w - 0.1, y0, y1, 0.037); q(0.15, w - 0.14, y0 + 0.04, y1 - 0.04, 0.036); }
       for (const sd of [-1, 1]) f.geo(IGD, new THREE.SphereGeometry(0.03, 10, 8), w - 0.055, y + 1.02, sd * 0.065); };
-    const { E0, E1, W0, W1, T0, T1: TT, ES, C0, C1, AP, AW, VW, UM, UA, AR, dA, dP, dU, dV, dS, aS, WELL: [wu0, wu1, wv0, wv1], RISE, KU, KF, KV, TR, TB, BO, BS, PF, PH, PD, PC } = PL, RC = 13.4, SC = GC;   // (RC, SC: the upper rooms' and the stairs' ceilings; the stairs' level with the galleries', whose cornice and frieze run on round them)
+    const { E0, E1, W0, W1, T0, T1: TT, ES, C0, C1, AP, AW, VW, UM, UA, AR, dA, dP, dU, dV, dS, aS, WELL: [wu0, wu1, wv0, wv1], RISE, KU, KF, KV, TR, TB, BO, BS, PF, PH, PD, PC } = PL, RC = 13.4, SC = GC; SYN.lustres = [];   // (RC, SC: the upper rooms' and the stairs' ceilings; the stairs' level with the galleries', whose cornice and frieze run on round them)
     const SOF = [];   // (the galleries' soffits and ceilings, made with holes for their coffers: see the ceilings)
     const VEST = PLAN && [[UI, AP], [W1, AP], [W1, -AP], [UI, -AP], [UI, -VW], [UM, -VW], [UM, VW], [UI, VW]], TRIB = PLAN && VEST.map(([u, v]) => [u === W1 ? TT : u, v]);
     if (PLAN){ const AY = 9.9, dh = 2.75;   // (AY: where the great arches spring; dh: the rooms' doors' height)
@@ -12928,7 +12972,7 @@ var blockMats = [], roadsMat = null, baseM = null;   // (baseM: the plaster of t
       for (const s of [-1, 1]){ const box4 = (y0, y1, ap, dr, h) => { WL2(s, [E1, WI], [-UI, WI], y0, y1); WL2(s, [-UI, WI], [-UI, AW], y0, y1); WL2(s, [-UI, AW], [E1, AW], y0, y1, { ops: ap ? [{ c: [dP[0], AW], w: 2 * dP[1], h0: PT, h: 2.5, fr: 0.14 }] : [] }); WL2(s, [E1, AW], [E1, WI], y0, y1, { ops: [{ c: [E1, dr[0]], w: 2 * dr[1], h0: y0, h }] }); };
         box4(FL, GS, true, dA, dh); box4(GF, RC, false, dU, dh - 0.1);
         WL2(s, [UI, WI], [W1, WI], FL, SC); WL2(s, [W1, WI], [W1, AW], FL, GS, { win: false }); WL2(s, [W1, AW], [UI, AW], FL, GS, { ops: [{ c: [dS[0], AW], w: 2 * dS[1], h0: FL, h: 2.9 }] }); WL2(s, [TT, AW], [UI, AW], GS, SC);
-        WL2(s, [UI, AW], [UI, WI], FL, SC); WL2(s, [W1, WI], [W1, 9.16], GS, SC, { win: false }); WL2(s, [W1, 9.16], [TT, 7.46], GF, SC, { win: false }); WL2(s, [TT, 7.46], [TT, AW], GF, SC, { win: false, ops: [{ c: [TT, aS[0]], w: 2 * aS[1], h0: GF, ys: GF + 2.3, fr: 0.1 }] });
+        WL2(s, [UI, AW], [UI, WI], FL, SC, { blk: [{ c: [UI, 8.53], w: 2.26 }] }); WL2(s, [W1, WI], [W1, 9.16], GS, SC, { win: false }); WL2(s, [W1, 9.16], [TT, 7.46], GF, SC, { win: false }); WL2(s, [TT, 7.46], [TT, AW], GF, SC, { win: false, ops: [{ c: [TT, aS[0]], w: 2 * aS[1], h0: GF, ys: GF + 2.3, fr: 0.1 }] });
         flat(ISO, rect(-UI, E1, s > 0 ? AW : -WI, s > 0 ? WI : -AW), GS, -1); flat(ISO, rect(-UI, E1, s > 0 ? AW : -WI, s > 0 ? WI : -AW), RC, -1); flat(IPK, rect(-UI, E1, s > 0 ? AW : -WI, s > 0 ? WI : -AW), GF, 1); { const r = [[UI, WI], [UI, AW], [TT, AW], [TT, 7.46], [W1, 9.16], [W1, WI]]; SOF.push([s > 0 ? r : mirV(r), SC]); }
         // the street's door to the stairs, shut: its two leaves in their frame, a light over them
         { const f = face(UI, s * 8.53, -1, 0); f.box(IPL, -1.12, -0.95, FL, FL + 2.75, 0, 0.09); f.box(IPL, 0.95, 1.12, FL, FL + 2.75, 0, 0.09); f.box(IPL, -1.18, 1.18, FL + 2.75, FL + 2.93, 0, 0.12); f.box(IGD, -1.12, 1.12, FL + 2.72, FL + 2.75, 0, 0.11);
@@ -13965,14 +14009,58 @@ var blockMats = [], roadsMat = null, baseM = null;   // (baseM: the plaster of t
         arcade(TT, s * (wv0 - o), wu0, s * (wv0 - o), GF, 0.064, 0.075, true);
         // (the solid flights' sides to the well, and the end of the second, dressed as the walls; in that end, under the landing, the door down to the cellar)
         const saw = (L, n, y) => Array.from({ length: n }, (_, i) => [[L - i * L / n, y + R0 * (i + 1) - 0.03], [L - (i + 1) * L / n, y + R0 * (i + 1) - 0.03]]).flat(), e = 0.003;
-        WL2(s, [wu0 + e, wv1], [wu0 + e, wv0], FL, y1, { win: false, top: saw(wv1 - wv0, n1, FL) }); WL2(s, [wu1, wv1 - e], [wu0, wv1 - e], FL, y2, { win: false, top: saw(wu1 - wu0, n2, y1) });
-        WL2(s, [wu1 + e, WI], [wu1 + e, wv1 - e], FL, y2 - 0.31, { win: false });
+        WL2(s, [wu0 + e, wv1], [wu0 + e, wv0], FL, y1, { win: false, saw: true, top: saw(wv1 - wv0, n1, FL) }); WL2(s, [wu1, wv1 - e], [wu0, wv1 - e], FL, y2, { win: false, saw: true, top: saw(wu1 - wu0, n2, y1) });
+        WL2(s, [wu1 + e, WI], [wu1 + e, wv1 - e], FL, y2 - 0.31, { win: false, blk: [{ c: [wu1 + e, (wv1 + WI) / 2], w: 1.24 }] });
         { const f = face(wu1 + e, s * (wv1 + WI) / 2, 1, 0), w = 0.47, H = 2.1; for (const t of [-1, 1]) f.box(IPL, Math.min(t * w, t * (w + 0.14)), Math.max(t * w, t * (w + 0.14)), FL, FL + H, 0, 0.09);
           f.box(IPL, -w - 0.14, w + 0.14, FL + H, FL + H + 0.14, 0, 0.09); f.box(IPL, -w - 0.19, w + 0.19, FL + H + 0.14, FL + H + 0.22, 0, 0.13); f.box(IGD, -w - 0.16, w + 0.16, FL + H + 0.11, FL + H + 0.14, 0, 0.105); f.box(MB, -w, w, FL, FL + 0.03, 0, 0.1);
           leafIn(wu1 + e + 0.032, s * (wv1 + WI) / 2 - w + 0.003, 0, 1, 2 * w - 0.006, FL + 0.03, H - 0.034); }
-        // (the lamp over the well: a globe on a rod)
-        { const u = (wu0 + wu1) / 2, v = s * (wv0 + wv1) / 2; rod(IGD, L3(u, SC + 0.18, v), L3(u, 8.42, v), 0.012); put(IGD, lathe([[0, 0], [0.09, 0.02], [0.12, 0.1], [0.05, 0.14]], 14), u, 8.28, v); put(IGB, new THREE.SphereGeometry(0.22, 18, 14), u, 8.12, v); } }
-      { const u = (W1 + UI) / 2; rod(IGD, L3(u, GS, 0), L3(u, 6.12, 0), 0.01); put(IGD, lathe([[0, 0], [0.08, 0.02], [0.1, 0.08], [0.05, 0.12]], 12), u, 6.0, 0); put(IGB, new THREE.SphereGeometry(0.2, 16, 12), u, 5.86, 0); }
+        // (over the well a small chandelier: see lustre)
+        { const u = (wu0 + wu1) / 2, v = s * (wv0 + wv1) / 2; SYN.lustres.push([u, 10.3, v, 1.3, SC + 0.18]); } }
+      // ---- the wainscot: round the walls below, the dado's marble no longer painted but panelled in the bookcases' mahogany: a moulded plinth, an
+      // arcade of raised panels, arched as the pews' and the bookcases' doors are, a gilt bead in each one's moulding, a rounded rail with a gilt
+      // bead over it. A wall's run (DADOS): stopped at its doors' casings (cut), low under a window's sill (low), and cut to the steps of
+      // a flight beside it (top); mitred where it meets the next wall's, into a corner or out round it; the apse's round corners in four flats each
+      const wainscot = () => { for (const s of [-1, 1]){ const cr = 1.8, cu = UA + cr, cv = AP - cr, p = (k) => [cu - cr * Math.sin(k * Math.PI / 8), s * (cv + cr * Math.cos(k * Math.PI / 8))];
+          for (let k = 0; k < 4; k++){ const [a, b] = s > 0 ? [p(k), p(k + 1)] : [p(k + 1), p(k)]; DADOS.push({ a, b, L: Math.hypot(b[0] - a[0], b[1] - a[1]), y0: PT, cut: [], low: [], top: null }); } }
+        const D0 = 0.028, dirs = (q) => [(q.b[0] - q.a[0]) / q.L, (q.b[1] - q.a[1]) / q.L], near = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1]) < 0.02;
+        // (how far a run's end moves for each metre out of the wall: back into a corner, on round one that stands out; null: it ends there)
+        const mitre = (p, q) => { const c = dirs(p), d = dirs(q), x = c[0] * d[1] - c[1] * d[0], k = c[0] * d[0] + c[1] * d[1]; return k < -0.5 ? null : -x / (1 + k); };
+        const pnD = (pr) => { const e = pr.slice(1).map((b, i) => { const a = pr[i], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [(b[1] - a[1]) / l, -(b[0] - a[0]) / l]; }), av = (a, b) => { if (!b || a[0] * b[0] + a[1] * b[1] < 0.6) return a; const l = Math.hypot(a[0] + b[0], a[1] + b[1]); return [(a[0] + b[0]) / l, (a[1] + b[1]) / l]; }; return e.map((n, i) => [av(n, e[i - 1]), av(n, e[i + 1])]); };
+        const arcD = (cx, cy, r, a0, a1, n) => Array.from({ length: n + 1 }, (_, i) => { const a = (a0 + (a1 - a0) * i / n) * Math.PI / 180; return [cx + r * Math.cos(a), cy + r * Math.sin(a)]; }), nq = PHONE ? 2 : 4;
+        // [out of the wall, up]: the plinth from the floor, the rail and its bead from DADO
+        const PLIN = [[0.062, 0], [0.062, 0.125], ...arcD(0.05, 0.125, 0.012, 0, 90, nq), [0.046, 0.139], ...arcD(0.046, 0.157, 0.018, -90, -180, nq)],
+          RAIL = [...arcD(D0, -0.075, 0.018, -90, 0, nq), [0.046, -0.06], ...arcD(0.076, -0.06, 0.03, 180, 90, nq).slice(1), ...arcD(0.07, 0.008, 0.032, -90, 90, 2 * nq), [0.03, 0.04]],
+          BEAD = [[0.034, 0.04], ...arcD(0.034, 0.056, 0.016, -90, 90, 2 * nq), [0.03, 0.072], [0.024, 0.09], [0.012, 0.122], [-0.045, 0.122]];
+        const sweepD = (B, f, pr, y, t0, t1, m0, m1) => { const N = pnD(pr); let l = 0; for (let i = 0; i + 1 < pr.length; i++){ const [d0, h0] = pr[i], [d1, h1] = pr[i + 1], l1 = l + Math.hypot(d1 - d0, h1 - h0), E0 = (d) => t0 - (m0 || 0) * d, E1 = (d) => t1 + (m1 || 0) * d, V = ([a, b]) => [f.nu * a, b, f.nv * a];
+            quadN(B, [f.at(E0(d0), y + h0, d0), f.at(E1(d0), y + h0, d0), f.at(E1(d1), y + h1, d1), f.at(E0(d1), y + h1, d1)], [V(N[i][0]), V(N[i][0]), V(N[i][1]), V(N[i][1])], [[l, t0], [l, t1], [l1, t1], [l1, t0]]); l = l1; }
+          const lo = pr[0][1], hi = pr[pr.length - 1][1]; for (const [m, t, sg] of [[m0, t0, -1], [m1, t1, 1]]) if (m === null) f.geo(B, new THREE.ShapeGeometry(shp([[0, y + lo], ...pr.map(([d, h]) => [Math.max(d, 0), y + h]), [0, y + hi]]), 1).rotateY(-Math.PI / 2), t, 0, 0); };
+        // a panel in a convex outline, [t, y] round it to the left: rings of it, each so far in and so far out of the stiles' face; false if there is no room
+        const RINGS = [[0, 0], [0.004, 0.01], [0.012, 0.016], [0.022, 0.015], [0.032, 0.006], [0.034, 0.001], [0.036, 0.008], [0.041, 0.012], [0.047, 0.012], [0.052, 0.008], [0.054, -0.01], [0.07, -0.013], [0.12, 0.007], [0.126, 0.012], [0.134, 0.013]], G0 = 5, G1 = 10;
+        const inset = (P_, e) => { const n = P_.length, out = []; for (let i = 0; i < n; i++){ const a = P_[(i + n - 1) % n], b = P_[i], c = P_[(i + 1) % n], l = Math.hypot(b[0] - a[0], b[1] - a[1]), k = Math.hypot(c[0] - b[0], c[1] - b[1]), n1 = [-(b[1] - a[1]) / l, (b[0] - a[0]) / l], n2 = [-(c[1] - b[1]) / k, (c[0] - b[0]) / k], q = 1 + n1[0] * n2[0] + n1[1] * n2[1]; out.push([b[0] + e * (n1[0] + n2[0]) / q, b[1] + e * (n1[1] + n2[1]) / q, n1, n2]); } return out; };
+        const panelD = (f, P_, z = 1) => { const n = P_.length, I = RINGS.map(([e]) => inset(P_, e * z)), last = I[I.length - 1]; for (let i = 0; i < n; i++){ const j = (i + 1) % n; if ((last[j][0] - last[i][0]) * (P_[j][0] - P_[i][0]) + (last[j][1] - last[i][1]) * (P_[j][1] - P_[i][1]) <= 0) return false; }
+          const N = pnD(RINGS.map(([e, d]) => [e, d])), W = (q, k) => f.at(q[0], q[1], D0 + RINGS[k][1]);
+          for (let k = 0; k + 1 < RINGS.length; k++) for (let i = 0; i < n; i++){ const j = (i + 1) % n, A = I[k], C = I[k + 1], e = A[i][3], sm = (a, b) => { if (a[0] * b[0] + a[1] * b[1] < 0.8) return e; const l = Math.hypot(a[0] + b[0], a[1] + b[1]); return [(a[0] + b[0]) / l, (a[1] + b[1]) / l]; }, ea = sm(A[i][2], A[i][3]), eb = sm(A[j][2], A[j][3]);
+            const V = (m, [x, o]) => { const w = -x, z = -o; return [w * m[0] * f.nv + z * f.nu, w * m[1], -w * m[0] * f.nu + z * f.nv]; };
+            quadN(k >= G0 && k < G1 ? IGD : IAK, [W(A[i], k), W(A[j], k), W(C[j], k + 1), W(C[i], k + 1)], [V(ea, N[k][0]), V(eb, N[k][0]), V(eb, N[k][1]), V(ea, N[k][1])], [A[i], A[j], C[j], C[i]].map(q => [q[0], q[1]])); }
+          const q = last.map(v => [v[0], v[1]]); f.geo(IAK, new THREE.ShapeGeometry(shp(q), 1), 0, 0, D0 + RINGS[RINGS.length - 1][1]); return true; };
+        const under = (P_, m, c) => { const o = []; for (let i = 0; i < P_.length; i++){ const a = P_[i], b = P_[(i + 1) % P_.length], x = a[1] - m * a[0] - c, y = b[1] - m * b[0] - c; if (x <= 0) o.push(a); if ((x <= 0) !== (y <= 0) && Math.abs(x) > 1e-9 && Math.abs(y) > 1e-9){ const k = x / (x - y); o.push([a[0] + k * (b[0] - a[0]), a[1] + k * (b[1] - a[1])]); } } return o; };   // (what of an outline is under the line y = m t + c)
+        for (const q of DADOS){ const [du, dv] = dirs(q), f = face(q.a[0], q.a[1], -dv, du), M0 = DADOS.map(p => p !== q && near(p.b, q.a) ? mitre(p, q) : null).find(v => v !== null) ?? null, M1 = DADOS.map(p => p !== q && near(q.b, p.a) ? mitre(q, p) : null).find(v => v !== null) ?? null;
+          const K = [0, q.L]; for (const [a, b] of [...q.cut, ...q.low]) K.push(Math.min(q.L, Math.max(0, a)), Math.min(q.L, Math.max(0, b))); K.sort((a, b) => a - b);
+          let env = null, tr = null; if (q.top){ const T = q.top, m = (T[2][1] - T[0][1]) / (T[2][0] - T[0][0]), c = Math.min(...T.map(([t, y]) => y - m * t)); env = [m, c]; const lowT = T.filter(([, y]) => y < DADO + 0.13).map(([t]) => t); tr = m > 0 ? Math.max(...lowT) : Math.min(...lowT); }   // (tr: where the steps come down past the rail, at a riser)
+          for (let i = 0; i + 1 < K.length; i++){ const t0 = K[i], t1 = K[i + 1], c = (t0 + t1) / 2; if (t1 - t0 < 0.02 || q.cut.some(([a, b]) => c > a && c < b)) continue;
+            const w = q.low.find(([a, b]) => c > a && c < b), m0 = t0 < 1e-6 ? M0 : null, m1 = t1 > q.L - 1e-6 ? M1 : null, x0 = t0 - (m0 || 0) * D0, x1 = t1 + (m1 || 0) * D0, top = w ? w[2] : DADO - 0.05, H = [];
+            // (its panels, as many as fit, 0.62 m or so broad)
+            const e0 = Math.max(t0, x0) + 0.1, e1 = Math.min(t1, x1) - 0.1, st = 0.12, n = Math.max(1, Math.round((e1 - e0 + st) / 0.76)), pw = (e1 - e0 - (n - 1) * st) / n, ap = q.y0 > FL + 0.2, yb = q.y0 + (ap ? 0.215 : 0.26), yt = (w ? w[2] : DADO - 0.08) - (ap ? 0.07 : 0.1);   // (ap: the apse's, low over its platform)
+            if (pw > 0.3 && yt - yb > 0.3) for (let k = 0; k < n; k++){ const a = e0 + k * (pw + st), b = a + pw, R = pw / 2; let P_ = yt - yb > pw * 0.95 ? [[a, yb], [b, yb], ...arcD((a + b) / 2, yt - R, R, 0, 180, PHONE ? 8 : 14)] : [[a, yb], [b, yb], [b, yt], [a, yt]];
+              if (env){ P_ = under(P_, env[0], env[1] - 0.13); P_ = P_.filter((v, j) => { const z = P_[(j + 1) % P_.length]; return Math.hypot(v[0] - z[0], v[1] - z[1]) > 0.012; }); if (P_.length < 3) continue; } if (panelD(f, P_, ap ? 0.65 : 1)) H.push(P_); }
+            let O = [[x0, q.y0], [x1, q.y0], [x1, top], [x0, top]]; if (env){ const sg = Math.sign(env[0]), ST = q.top.map(([t, y]) => [t < 0.01 ? x0 : t > q.L - 0.01 ? x1 : t - sg * 0.014, y + 0.022]); O = under([[x0, q.y0], [x1, q.y0], ...ST], 0, DADO + 0.06);   // (up under the treads' ends)
+              const yh = Math.max(...q.top.filter(([, y]) => y < DADO + 0.13).map(([, y]) => y)) + 0.022, tl = q.top.filter(([, y]) => Math.abs(y + 0.022 - yh) < 1e-6).map(([t]) => t - sg * 0.014); if (yh > DADO + 0.06) f.box(IAK, Math.min(...tl), Math.max(...tl), DADO + 0.059, yh, 0, D0); }
+            const S = shp(O); for (const h of H) S.holes.push(new THREE.Path(h.map(([x, y]) => V2(x, y)))); f.geo(IAK, new THREE.ShapeGeometry(S, 1), 0, 0, D0);
+            // (along a flight the plinth stops where the steps come down to it, the rail where they come down to it)
+            const cutAt = (h) => { if (!env) return [t0, t1, m0, m1]; const lo = q.top.filter(([, y]) => y < h).map(([t]) => t), t = h > DADO ? tr : !lo.length ? (env[0] > 0 ? 0 : q.L) : env[0] > 0 ? Math.max(...lo) : Math.min(...lo); return env[0] > 0 ? [Math.max(t0, t), t1, t > t0 ? null : m0, m1] : [t0, Math.min(t1, t), m0, t < t1 ? null : m1]; };
+            const go = (B, pr, y, h) => { const [a, b, u, v] = cutAt(h); if (b - a > 0.03) sweepD(B, f, pr, y, a, b, u, v); };
+            go(IAK, PLIN, q.y0, q.y0 + 0.18); if (!w){ go(IAK, RAIL, DADO, DADO + 0.13); go(IGD, BEAD, DADO, DADO + 0.13); } } } };
+      SYN.lustres.push([(W1 + UI) / 2, 5.75, 0, 1.15, GS + 0.18]);   // (the entry's)
       const CS = PHONE ? 2 : 4, arcQ = (cx, cy, r, a0, a1, k) => Array.from({ length: k + 1 }, (_, i) => { const a = (a0 + (a1 - a0) * i / k) * Math.PI / 180; return [cx + r * Math.cos(a), cy + r * Math.sin(a)]; });
       const rrO = (x0, x1, z0, z1, c, open = false) => { const O = [], cor = (cx, cz, a0) => { for (let i = 0; i <= CS; i++){ const a = (a0 + 90 * i / CS) * Math.PI / 180; O.push([cx + c * Math.cos(a), cz + c * Math.sin(a), Math.cos(a), Math.sin(a)]); } };
         if (open) O.push([x1, z0, 1, 0]); else cor(x1 - c, z0 + c, -90); cor(x1 - c, z1 - c, 0); cor(x0 + c, z1 - c, 90); if (open) O.push([x0, z0, -1, 0]); else { cor(x0 + c, z0 + c, 180); O.push(O[0]); } return O; };
@@ -14050,14 +14138,15 @@ var blockMats = [], roadsMat = null, baseM = null;   // (baseM: the plaster of t
         const CRP = [[0, 0], [0.04, 0], [0.045, 0.005], [0.049, 0.014], [0.057, 0.0165], [0.0632, 0.022], [0.0668, 0.032], [0.068, 0.046], ...arcQ(0.068, 0.062, 0.014, -80, 90, 6), [0.062, 0.079], [0.056, 0.085], [0, 0.085]];
         // (a bookcase against a wall: f the wall's face, t0 to t1, from y, h high, D deep: a cupboard as the desks are, shelves of books between
         // colonnettes, a row of the railing's arches over them, a cornice, a gilt ball at either corner)
-        const press = (f, t0, t1, y, h, up, D = 0.36) => { const n = Math.max(1, Math.round((t1 - t0) / 0.95)), w = (t1 - t0) / n, zf = D + 0.08, O = rrO(t0, t1, 0.005, zf, 0.02, true);
+        const press = (f, t0, t1, y, h, up, D = 0.36) => { if (y < DADO) for (const q of DADOS){ const du = (q.b[0] - q.a[0]) / q.L, dv = (q.b[1] - q.a[1]) / q.L, P0 = f.L(t0, 0), P1 = f.L(t1, 0), at = (p) => (p[0] - q.a[0]) * du + (p[1] - q.a[1]) * dv, off = (P0[0] - q.a[0]) * -dv + (P0[1] - q.a[1]) * du, a = Math.min(at(P0), at(P1)), b = Math.max(at(P0), at(P1)); if (Math.abs(off) < 0.05 && f.nu * -dv + f.nv * du > 0.99 && b > 0 && a < q.L) q.cut.push([a + 0.02, b - 0.02]); }   // (the wainscot stops at it)
+          const n = Math.max(1, Math.round((t1 - t0) / 0.95)), w = (t1 - t0) / n, zf = D + 0.08, O = rrO(t0, t1, 0.005, zf, 0.02, true);
           round_(IAK, f, O, PLN, y); round_(IAK, f, O, [[0, 0.13], [0, 0.755]], y); round_(IAK, f, O, CRP.slice(0, -1), y + 0.755); lid(IAK, f, O, 0.056, y + 0.84, 1);
           f.box(SHB, t0 + 0.002, t1 - 0.002, y + 0.84, y + h, 0.005, 0.03);
           for (let i = 0; i <= n; i++){ const t = Math.min(t1 - 0.035, Math.max(t0, t0 + i * w - 0.0175)), c = t + 0.0175; f.box(SHB, t + 0.001, t + 0.034, y + 0.84, y + h, 0.03, D - 0.02); colo(f, i ? i === n ? t1 - 0.036 : c : t0 + 0.036, y + 0.84, D + 0.01, h - 0.84 - 0.1, 1.0); }
           for (const [a, b] of [[t0, t0 + 0.02], [t1 - 0.02, t1]]) rbox(IAK, f, a, b, y + 0.835, y + h + 0.01, 0.004, D + 0.012, 0.009);   // (its ends, a tall panel in each)
           for (const [t, s] of [[t0, -1], [t1, 1]]){ const [u, v] = f.L(t, 0), g = face(u, v, f.nv * s, -f.nu * s), m = f.nu * g.nv - f.nv * g.nu; panelR(g, m * (D / 2 + 0.005), 0.115, y + 0.93, y + h - 0.13, 0); panelR(g, m * (zf / 2), 0.13, y + 0.195, y + 0.695, 0); }
           for (let i = 0; i < n; i++){ const a = t0 + i * w, pw = (w - 0.15) / 2; for (const sd of [-1, 1]){ const c = a + w / 2 + sd * (pw / 2 + 0.025); panelR(f, c, pw / 2, y + 0.195, y + 0.695, zf); f.geo(IGD, new THREE.SphereGeometry(0.014, 12, 8), a + w / 2 + sd * 0.009, y + 0.45, zf + 0.012); }
-            const ns = Math.floor((h - 1.0) / 0.36); for (let q = 0; q <= ns; q++){ const ys = y + 0.84 + q * (h - 0.9) / (ns + 1); if (q){ const b0 = i ? a + 0.0125 : a + 0.015, b1 = a + w - (i < n - 1 ? 0.0125 : 0.015); rbox(SHF, f, b0, b1, ys - 0.013, ys + 0.025, 0.02, D, 0.012); f.box(IGD, b0, b1, ys + 0.0035, ys + 0.0085, D - 0.004, D + 0.002); }   // (the shelves in a lighter satin, a gilt line along each: in the insides' dark wood they were lost against it)
+            const ns = Math.floor((h - 1.0) / 0.36); for (let q = 0; q <= ns; q++){ const ys = y + 0.84 + q * (h - 0.9) / (ns + 1); if (q){ const b0 = i ? a + 0.0125 : a + 0.015, b1 = a + w - (i < n - 1 ? 0.0125 : 0.015); rbox(SHF, f, b0, b1, ys - 0.013, ys + 0.025, 0.02, D, 0.012); f.box(IGD, b0, b1, ys + 0.0035, ys + 0.0085, D - 0.004, D + 0.002); }   // (the shelves of the case's own tone, satin, a gilt line along each to tell them from the dark behind)
               // (its books by sets, each of one height and near one thickness, in their order, a gap here and there; their spines in a line)
               let x = a + 0.037; const y0 = ys + (q ? 0.025 : 0), room = (h - 0.9) / (ns + 1) - 0.055, end = a + w - 0.037; while (x < end - 0.05){ const k = Math.floor(r() * SETS.length), [, , th, hh, , L] = SETS[k], o = SETS.slice(0, k).reduce((c, z) => c + z[5].length, 0), i0 = r() < 0.7 ? 0 : Math.floor(r() * L.length), bh = room * 0.97 * hh, dp = rn(0.19, 0.22) * (0.75 + 0.25 * hh);
                 for (let i = i0; i < L.length; i++){ const bw = th * rn(0.92, 1.1); if (x + bw > end) break; const [u, v] = f.L(x + bw / 2, D - 0.045 - dp / 2 + rn(-0.003, 0.003)); BOOKS.push([u, y0 + bh / 2, v, Math.atan2(f.nu, f.nv), bw - 0.0015, bh, dp, o + i]); x += bw; } x += r() < 0.3 ? rn(0.03, 0.12) : 0.004; if (r() < 0.05) break; } } }
@@ -14090,6 +14179,7 @@ var blockMats = [], roadsMat = null, baseM = null;   // (baseM: the plaster of t
         press(face(-UI, 0, 1, 0), -7.0, -5.75, FL, 2.9, 0); press(face(-UI, 0, 1, 0), -11.35, -10.05, FL, 2.9, 0); press(face(0, AW, 0, 1), -16.33, -14.65, FL, 2.9, 0); press(face(E1, 0, -1, 0), 9.0, 11.2, FL, 2.9, 0);
         // the archive
         press(face(-UI, 0, 1, 0), 5.75, 7.0, FL, 3.1, 0); press(face(-UI, 0, 1, 0), 10.05, 11.35, FL, 3.1, 0); press(face(0, -WI, 0, 1), -16.33, -14.75, FL, 3.1, 0); press(face(E1, 0, -1, 0), -11.2, -9.0, FL, 3.1, 0); press(face(0, -AW, 0, -1), 14.65, 16.33, FL, 3.1, 0);
+        wainscot();
         table(-14.6, -8.8, 1.0, 2.0, FL, 0, false); chair(-13.7, -8.8, -1, 0, FL, 0);
         // the rooms over them
         for (const s of [-1, 1]){ table(-14.6, s * 8.9, 1.0, 2.4, GF, 1, s > 0); bench(IWD, 'v', s > 0 ? 7.8 : -10.0, s > 0 ? 10.0 : -7.8, -15.5, GF, 1); bench(IWD, 'v', s > 0 ? 7.8 : -10.0, s > 0 ? 10.0 : -7.8, -13.65, GF, -1); ob(1, -15.95, -15.1, s * 7.8, s * 10.0); ob(1, -14.05, -13.2, s * 7.8, s * 10.0); press(s > 0 ? face(0, AW, 0, 1) : face(0, -AW, 0, -1), s > 0 ? -16.4 : 13.2, s > 0 ? -13.2 : 16.4, GF, 2.7, 1); }
@@ -14307,6 +14397,15 @@ var blockMats = [], roadsMat = null, baseM = null;   // (baseM: the plaster of t
         body(O, o, k, true, 0.024, 0.46);
         for (let i = 0; i < 6; i++){ const a = (i + 0.5) * Math.PI / 3; arm(O, o, new V3(Math.cos(a), 0, Math.sin(a)), k, 0.024, 0.46); }
         return done(O); };
+      // the crystal, into lists of beads and drops: a bead every 2.4 cm along a line of points; a festoon from a to b, sagging d; a strand of nb beads from p, a drop at its end
+      const crystals = (bead, drop, rn) => { const P = new V3(), Bd = (p, t, sz = 0.0085) => bead.push([p.x, p.y, p.z, t.x, t.y, t.z, sz]), Dr = (p, sz) => drop.push([p.x, p.y, p.z, rn() * TAU, sz]);
+        const chain = (pts) => { const L = lens(pts), tot = L[L.length - 1], nb = Math.max(1, Math.round(tot / 0.024)), T = new V3(); let j = 1;
+          for (let i = 0; i <= nb; i++){ const x = i * tot / nb; while (j < pts.length - 1 && L[j] < x) j++;
+            P.lerpVectors(pts[j - 1], pts[j], (x - L[j - 1]) / (L[j] - L[j - 1] || 1)); Bd(P, T.subVectors(pts[j], pts[j - 1]).normalize()); } };
+        const sagAt = (a, b, d, t) => new V3().lerpVectors(a, b, t).add(new V3(0, -4 * d * t * (1 - t), 0)), sag = (a, b, d) => Array.from({ length: 17 }, (_, i) => sagAt(a, b, d, i / 16));
+        const strand = (p, nb, sz) => { for (let i = 0; i < nb; i++) Bd(P.set(p.x, p.y - 0.012 - 0.024 * i, p.z), UPS); Dr(P.set(p.x, p.y - 0.024 * nb, p.z), sz); };
+        return { Dr, chain, sagAt, sag, strand }; };
+      const hoop = (Gt, R, y, r) => { const m = q ? 64 : 32; tube(Gt, Array.from({ length: m + 1 }, (_, i) => new V3(R * Math.cos(i * TAU / m), y, R * Math.sin(i * TAU / m))), () => r, UPS, q ? 6 : 4); };
       // the chandelier, after a photograph of one: the sconce's drop and urn, 4.4 times as large, its acanthus and gadroons; over them a
       // column turned with the collars of three tiers of arms, 12 reaching 0.95 m (with the volutes), 8 reaching 0.6 m and 6 reaching
       // 0.32 m, each tier higher than the one under it; six C-scrolls round the column over them, a corona of leaves at its top. The
@@ -14323,13 +14422,7 @@ var blockMats = [], roadsMat = null, baseM = null;   // (baseM: the plaster of t
           [0.056, 0.865], [0.05, 0.882], [0.026, 0.89], [0.022, 0.91], [0.03, 0.97], [0.034, 1.03], [0.028, 1.09], [0.02, 1.13], [0.02, 1.19], [0.045, 1.2], [0.065, 1.23],
           [0.075, 1.27], [0.07, 1.31], [0.04, 1.34], [0.016, 1.36], [0.016, 1.37], [0, 1.37]];
         turn(Gt, COL, o0, q ? 20 : 12); calyx(Gt, o0, 1.2, 1.3, rOf(COL), q ? 12 : 8, 0.035);
-        // the crystal: a bead every 2.4 cm along a line of points; a festoon from a to b, sagging d; a strand of nb beads from p, a drop at its end
-        const Bd = (p, t, sz = 0.0085) => bead.push([p.x, p.y, p.z, t.x, t.y, t.z, sz]), Dr = (p, sz) => drop.push([p.x, p.y, p.z, rn() * TAU, sz]);
-        const chain = (pts) => { const L = lens(pts), tot = L[L.length - 1], nb = Math.max(1, Math.round(tot / 0.024)), T = new V3(); let j = 1;
-          for (let i = 0; i <= nb; i++){ const x = i * tot / nb; while (j < pts.length - 1 && L[j] < x) j++;
-            P.lerpVectors(pts[j - 1], pts[j], (x - L[j - 1]) / (L[j] - L[j - 1] || 1)); Bd(P, T.subVectors(pts[j], pts[j - 1]).normalize()); } };
-        const sagAt = (a, b, d, t) => new V3().lerpVectors(a, b, t).add(new V3(0, -4 * d * t * (1 - t), 0)), sag = (a, b, d) => Array.from({ length: 17 }, (_, i) => sagAt(a, b, d, i / 16));
-        const strand = (p, nb, sz) => { for (let i = 0; i < nb; i++) Bd(P.set(p.x, p.y - 0.012 - 0.024 * i, p.z), UPS); Dr(P.set(p.x, p.y - 0.024 * nb, p.z), sz); };
+        const { Dr, chain, sagAt, sag, strand } = crystals(bead, drop, rn);
         // the arms, their pans hung with drops and joined by festoons
         [[12, 0, 0.95, 3.5, 1.8, 0], [8, 0.16, 0.6, 2.8, 1.5, Math.PI / 8], [6, 0.345, 0.32, 2.2, 1.3, Math.PI / 6]].forEach(([N, y, R, ky, kt, a0], ti) => { const kx = R / 0.19, cups = [], sg = [0.12, 0.1, 0.07][ti];
           for (let i = 0; i < N; i++){ const a = a0 + i * TAU / N;
@@ -14343,7 +14436,7 @@ var blockMats = [], roadsMat = null, baseM = null;   // (baseM: the plaster of t
             for (let j = 0, nd = ti ? 8 : 10; j < nd; j++){ const t = (j + 0.5) * TAU / nd; Dr(P.set(c.x + 0.06 * Math.cos(t), c.y + 0.05, c.z + 0.06 * Math.sin(t)), 0.06); } }
           if (ti === 2) for (const c of cups){ const r = Math.hypot(c.x, c.z); chain(sag(new V3(c.x * 0.055 / r, 0.865, c.z * 0.055 / r), new V3(c.x * (r - 0.062) / r, c.y + 0.052, c.z * (r - 0.062) / r), 0.06)); } });
         // the hoops under the arms, on spokes from the urn, the curtains of strands hung from them; strands round the drop, the great drop
-        const ring = (R, y, r) => { const m = q ? 64 : 32; tube(Gt, Array.from({ length: m + 1 }, (_, i) => new V3(R * Math.cos(i * TAU / m), y, R * Math.sin(i * TAU / m))), () => r, UPS, q ? 6 : 4); };
+        const ring = (R, y, r) => hoop(Gt, R, y, r);
         ring(0.7, -0.175, 0.007); ring(0.4, -0.3, 0.006);
         for (let i = 0; i < 6; i++){ const a = (i + 0.25) * TAU / 6, e = new V3(Math.cos(a), 0, Math.sin(a)); tube(Gt, [e.clone().multiplyScalar(0.15).setY(-0.3), e.clone().multiplyScalar(0.4).setY(-0.3)], () => 0.006, UPS, q ? 6 : 4); }
         const onR = (R, y, a) => new V3(R * Math.cos(a), y, R * Math.sin(a));
@@ -14363,7 +14456,31 @@ var blockMats = [], roadsMat = null, baseM = null;   // (baseM: the plaster of t
             return new V3(c * x, y, sn * x); });
           chain(pts); Dr(P.copy(pts[12]).setY(pts[12].y - 0.012), 0.055); if (i % 2) Dr(P.set(0.075 * Math.cos(a), 1.24, 0.075 * Math.sin(a)), 0.05); }
         return { ...done(O), bead, drop }; };
-      return { sconce: sconce(), crown: crown(), chandelier: chandelier() }; };
+      // the small chandelier, the entry's and the stairs': the great one's younger sister, one tier of six arms reaching 0.42 m; the drop and
+      // urn 2.3 times the sconce's, a baluster column with a corona of leaves at its top. Its crystal: a tent of festoons from the corona to
+      // the pans, festoons from pan to pan, drops round the pans, a hoop under the arms and a lesser one on spokes from the urn, fringed with
+      // strands, a drop under it all. Its frame and lists as the great one's; 0.53 m under the collar, 0.72 over it
+      const lustre = () => { const O = { gilt: [], wax: [], flame: [] }, Gt = O.gilt, bead = [], drop = [], K = 2.3, o0 = [0, 0, 0], N = 6, R = 0.42;
+        const { Dr, chain, sagAt, sag, strand } = crystals(bead, drop, mkRng(18710912)), onR = (R, y, a) => new V3(R * Math.cos(a), y, R * Math.sin(a));
+        turn(Gt, DROP, o0, q ? 16 : 8, null, K); turn(Gt, URN, o0, q ? 32 : n, GAD, K); calyx(Gt, o0, -0.108, -0.072, rOf(URN), 8, 0.006, K);
+        const COL = [[0.053, -0.055], [0.046, -0.05], [0.046, -0.041], [0.069, -0.036], [0.078, -0.027], [0.08, -0.014], [0.08, 0.014], [0.078, 0.027], [0.069, 0.036], [0.041, 0.041],
+          [0.028, 0.05], [0.024, 0.08], [0.03, 0.13], [0.04, 0.185], [0.042, 0.225], [0.035, 0.275], [0.021, 0.32], [0.018, 0.34], [0.034, 0.346], [0.038, 0.358], [0.034, 0.37], [0.018, 0.376],
+          [0.016, 0.4], [0.022, 0.46], [0.02, 0.53], [0.014, 0.58], [0.014, 0.6], [0.034, 0.607], [0.048, 0.628], [0.052, 0.655], [0.046, 0.68], [0.024, 0.7], [0.01, 0.715], [0, 0.715]];
+        turn(Gt, COL, o0, q ? 20 : 12); calyx(Gt, o0, 0.05, 0.14, rOf(COL), 6, 0.012); calyx(Gt, o0, 0.61, 0.68, rOf(COL), q ? 10 : 6, 0.026);
+        const kx = R / 0.19, ky = 2.1, kt = 1.35, kc = 1.3, rp = 0.05, cups = [];
+        for (let i = 0; i < N; i++){ const a = i * TAU / N; cups.push(arm(O, o0, new V3(Math.cos(a), 0, Math.sin(a)), 1, 0.0185, 0.27, { kx, ky, kt, kc, m: q ? 24 : 12, vc: [0.124 * kx - 0.0198 * ky, -0.0705 * ky - 0.007 * kt + 0.002] })); }
+        for (let i = 0; i < N; i++){ const c = cups[i], d = cups[(i + 1) % N], a = i * TAU / N, yp = c.y + 0.043, u = new V3().subVectors(d, c).setY(0).normalize();
+          const p = c.clone().addScaledVector(u, rp).setY(yp), p2 = d.clone().addScaledVector(u, -rp).setY(yp); chain(sag(p, p2, 0.09)); strand(sagAt(p, p2, 0.09, 0.5), 3, 0.06); for (const t of [0.25, 0.75]) Dr(sagAt(p, p2, 0.09, t), 0.045);
+          chain(sag(onR(0.052, 0.64, a), onR(R - rp, yp, a), 0.09)); chain(sag(onR(0.052, 0.64, a + TAU / 12), sagAt(p, p2, 0.09, 0.5), 0.05));
+          for (let j = 0; j < 8; j++) Dr(c.clone().add(onR(0.049, 0.041, (j + 0.5) * TAU / 8)), 0.05);
+          Dr(onR(0.06, 0.625, a + TAU / 24), 0.045); Dr(onR(0.06, 0.625, a + TAU / 8), 0.045); }
+        const ya = -0.05 * ky, R1 = 0.305, y2 = -0.19, R2 = 0.175; hoop(Gt, R1, ya, 0.0045); hoop(Gt, R2, y2, 0.004);
+        for (let i = 0; i < 6; i++){ const a = (i + 0.5) * TAU / 6; tube(Gt, [onR(0.06, y2, a), onR(R2, y2, a)], () => 0.004, UPS, q ? 6 : 4); }
+        for (let i = 0; i < 36; i++) strand(onR(R1, ya - 0.004, i * TAU / 36), i % 2 ? 3 : 5, i % 2 ? 0.045 : 0.055);
+        for (let i = 0; i < 24; i++) strand(onR(R2, y2 - 0.004, (i + 0.5) * TAU / 24), i % 2 ? 5 : 7, i % 2 ? 0.05 : 0.06);
+        Dr(new V3(0, -0.4, 0), 0.13);
+        return { ...done(O), bead, drop }; };
+      return { sconce: sconce(), crown: crown(), chandelier: chandelier(), lustre: PLAN ? lustre() : null }; };
     const BRASS = candleKit(!PHONE);
 
     // ---- the ark built here (?oldark; the Meshy model's otherwise, see ARKM), in the niche on a dais of two steps: its cabinet of mahogany,
@@ -14462,12 +14579,13 @@ var blockMats = [], roadsMat = null, baseM = null;   // (baseM: the plaster of t
       put(IGD, new THREE.CylinderGeometry(0.2, 0.24, 0.06, 24), 0, CE - 0.042, 0); }   // (a boss in the glass's red middle)
     // the chandeliers (see candleKit) over the pews either side of the bimah, from the rosettes in the coffers' middles: the gilt drawn at
     // both their places at once, the crystal likewise (beads and drops, crystalM), the candles and flames put with the hall's
-    { const CH = BRASS.chandelier, Y0 = 9.4, SC = 1.25, X = new THREE.Matrix4(), Xi = new THREE.Matrix4(), Q = new THREE.Quaternion(), Qr = new THREE.Quaternion(), T = new V3(), S = new V3(), AX = new V3(1, 0, 0);
-      const ig = new THREE.InstancedMesh(CH.gilt, goldM, 2), ib = new THREE.InstancedMesh(CRYSTAL.bead, crystalM, 2 * CH.bead.length), id = new THREE.InstancedMesh(CRYSTAL.drop, crystalM, 2 * CH.drop.length); let jb = 0, jd = 0;
-      [-8.5, 8.5].forEach((u, i) => { X.makeTranslation(CX + u, Y0, CZ).scale(S.setScalar(SC)); ig.setMatrixAt(i, X); addGeo(IPL, CH.wax.clone().applyMatrix4(X)); addGeo(IBU, CH.flame.clone().applyMatrix4(X));
+    // (and the small ones likewise, SYN.lustres: [u, y, v, how large, where the rod ends])
+    for (const [CH, at, H, rr] of [[BRASS.chandelier, [-8.5, 8.5].map(u => [u, 9.4, 0, 1.25, CE - 0.08]), 1.37, 0.014], [BRASS.lustre, SYN.lustres, 0.715, 0.008]]) if (CH && at?.length){ const NI = at.length, X = new THREE.Matrix4(), Xi = new THREE.Matrix4(), Q = new THREE.Quaternion(), Qr = new THREE.Quaternion(), T = new V3(), S = new V3(), AX = new V3(1, 0, 0);
+      const ig = new THREE.InstancedMesh(CH.gilt, goldM, NI), ib = new THREE.InstancedMesh(CRYSTAL.bead, crystalM, NI * CH.bead.length), id = new THREE.InstancedMesh(CRYSTAL.drop, crystalM, NI * CH.drop.length); let jb = 0, jd = 0;
+      at.forEach(([u, y0, v, sc, top], i) => { X.makeTranslation(CX + u, y0, CZ + v).scale(S.setScalar(sc)); ig.setMatrixAt(i, X); addGeo(IPL, CH.wax.clone().applyMatrix4(X)); addGeo(IBU, CH.flame.clone().applyMatrix4(X));
         for (const [x, y, z, tx, ty, tz, sz] of CH.bead){ Q.setFromUnitVectors(AX, T.set(tx, ty, tz)).multiply(Qr.setFromAxisAngle(AX, jb * 2.39996)); ib.setMatrixAt(jb++, Xi.compose(T.set(x, y, z), Q, S.setScalar(sz)).premultiply(X)); }
         for (const [x, y, z, a, sz] of CH.drop) id.setMatrixAt(jd++, Xi.compose(T.set(x, y, z), Q.setFromAxisAngle(UPS, a), S.setScalar(sz)).premultiply(X));
-        rod(IGD, L3(u, Y0 + 1.37 * SC, 0), L3(u, CE - 0.08, 0), 0.014); });
+        rod(IGD, L3(u, y0 + H * sc, v), L3(u, top, v), rr); });
       ig.castShadow = ig.receiveShadow = true; G.add(ig, ib, id); }
     // the sconces (see candleKit) on the piers between the side windows, under the galleries and up in them: 32, the gilt drawn at all
     // their places at once, the candles and flames put with the hall's
@@ -14491,7 +14609,7 @@ var blockMats = [], roadsMat = null, baseM = null;   // (baseM: the plaster of t
     const mk2 = (B, mat, cast = true) => { if (!B.p.length) return null; const m = mk(B, mat, cast); scene.remove(m); G.add(m); return m; };
     for (const [B, m, c] of [[IWL, wallM, true], [IPL, plainM, true], [ICE, ceilM, true], [ISO, softM, true], [IFL, floorM, false], [IPT, platM, false], [IPK, parqM, false], [ICP, carpM, false], [IGD, goldM, true],
       [IWD, woodM, true], [IAK, arkM, true], [IPR, parM, true], [IVL, velM, true], [IPC, parocM, true], [INI, nicheM, true], [IIN, inscM, false], [IGL, glassM, false],
-      ...(PLAN ? [[MB, mbM, true], [LGL, lgM(SYN.leadT(false), 0.9), false], ...['DL', 'DM', 'DF'].map(k => [LGS[k], lgM(SYN.stainT(k, GPM), 1, 0xffffff, true), false]), [SHF, M({ map: mahT, color: new THREE.Color(0xfff0e2).multiplyScalar(2.1), roughness: 0.5 }), true], [SHB, M({ map: mahT, color: 0xe0d4c8, roughness: 0.85 }), true], [BKT, M({ map: SYN.tabT, roughness: 0.72 }), true], [LTR, M({ map: plasterT, color: 0xf3ebdc, roughness: 0.85 }), true], [LTI, M({ color: 0x232525, metalness: 0.5, roughness: 0.5 }), false]] : []), [IBU, bulbM, false], [IRD, redM, false], [IGB, globeM, false], [ICV, carveM, true]]) mk2(B, m, c);
+      ...(PLAN ? [[MB, mbM, true], [LGL, lgM(SYN.leadT(false), 0.9), false], ...Object.keys(LGS).filter(k => LGS[k].p.length).map(k => [LGS[k], lgM(SYN.stainT(k, SYN.glD[k].q ? GPM * 0.6 : GPM), 1, 0xffffff, true), false]), [SHF, M({ map: mahT, color: new THREE.Color(0xfff8f0).multiplyScalar(1.15), roughness: 0.42 }), true], [SHB, M({ map: mahT, color: 0xe0d4c8, roughness: 0.85 }), true], [BKT, M({ map: SYN.tabT, roughness: 0.72 }), true], [LTR, M({ map: plasterT, color: 0xf3ebdc, roughness: 0.85 }), true], [LTI, M({ color: 0x232525, metalness: 0.5, roughness: 0.5 }), false]] : []), [IBU, bulbM, false], [IRD, redM, false], [IGB, globeM, false], [ICV, carveM, true]]) mk2(B, m, c);
     for (const k in IGLK) mk2(IGLK[k], glassInM(hiGlass(k, IGLK[k].wm, IGLK[k].hm), k), false);
     G.traverse(o => { o.frustumCulled = false; });   // (each mesh spans the hall: culling them buys nothing)
     freeCanvases(G);
