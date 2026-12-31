@@ -17,6 +17,10 @@ currant and gooseberry bushes, and beds of tulips, peonies, dahlias, gladioli, p
 months. The neighbourhood cat (black, with white paws and a white breast) turns up out of nowhere: on the garage roofs, in the
 gardens (sometimes with a mouse or a bird), or dozing on a limb of the chestnut.
 
+Sparrows hop and peck about the yard, pigeons nod across it, bow and coo, and turn up on the pavements wherever you go in the town; hooded crows and jackdaws walk it, magpies flick their tails on the garages, and most of them sit in the
+chestnut; the rooks come in March, the swallows at the end of April, to sit on the lamps' wires in Stabu, and both are gone by winter. Walk up
+slowly: each kind lets you come only so near.
+
 Clamber onto the garage roofs and run along them, scramble from there (or up a garden shed, or a ladder someone left against
 the wall) onto the tin roofs of the workshops. In winter, build a snowman, and come spring, watch him lean, lose his nose and
 melt into the grass.

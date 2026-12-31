@@ -1195,7 +1195,7 @@ const flatMat = (map, color, k = 0.9, off = -1) => snowify(new THREE.MeshStandar
     const feeder = (key, pos) => { const m = new Map(); for (const S of LS){ const k = key(S); if (k === null) continue; if (!m.has(k)) m.set(k, []); m.get(k).push(S); }
       for (const arr of m.values()){ arr.sort((a, b) => pos(a) - pos(b)); for (let k = 1; k < arr.length; k++) if (pos(arr[k]) - pos(arr[k - 1]) < 31) wire([arr[k - 1].x, arr[k - 1].z], [arr[k].x, arr[k].z], LAMP.hy, LAMP.hy, 0.35, 8); } };
     feeder(S => S.L === 2 ? null : Math.round(S.z), S => S.x); feeder(S => S.L === 1 ? null : Math.round(S.x), S => S.z);
-    { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(W, 3)); const wl = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: '#1e1d1c' })); wl.castShadow = true; scene.add(wl); }   // (their shadows thin lines across the street and up the fronts: a texel of the shadow map wide, as a wire's soft shadow is)
+    { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(W, 3)); const wl = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: '#1e1d1c' })); wl.castShadow = true; scene.add(wl); LAMP.wires = W; }   // (their shadows thin lines across the street and up the fronts: a texel of the shadow map wide, as a wire's soft shadow is)
     // the lamp: its shade (a dished hood of dark enamelled iron, the neck up to the wires), the reflector inside it, the globe under it
     const prof = [[0.02, 0.5], [0.02, 0.36], [0.07, 0.34], [0.11, 0.31], [0.17, 0.25], [0.25, 0.15], [0.31, 0.07], [0.335, 0.035], [0.33, 0.02]];
     const shadeG = new THREE.LatheGeometry(prof.map(([r, y]) => new THREE.Vector2(r, y)), 14), innerG = new THREE.LatheGeometry(prof.slice(2, 8).map(([r, y]) => new THREE.Vector2(r * 0.95, y - 0.015)), 14), globeG = new THREE.SphereGeometry(0.16, 14, 10);
@@ -13612,19 +13612,332 @@ function updateNuts(dt, canGather){
       if (n.ht < 0.05 || (i + k + Math.floor(n.ht)) % 7 === 0){ valvesOut.setColorAt(j, nutC.copy(n.hc).lerp(huskOld, age * 0.8)); valvesIn.setColorAt(j, nutC.set('#efe6cf').lerp(liningOld, age)); } } }
   for (const m of [nutsMesh, fallHusks, valvesOut, valvesIn]){ m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
 }
-/* birds */
-const birdMat = new THREE.MeshStandardMaterial({ color: '#3a3430', roughness: 0.8, side: THREE.DoubleSide });
-const birdBody = new THREE.SphereGeometry(0.07, 8, 6).scale(0.85, 0.8, 1.6);
-const wingGeo = new THREE.BufferGeometry(); wingGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array([0, 0, -0.07, 0, 0, 0.08, 0.27, 0, 0.0]), 3)); wingGeo.computeVertexNormals();
-const BIRDS = [];
-for (let i = 0; i < 14; i++){ const g = new THREE.Group(); g.add(new THREE.Mesh(birdBody, birdMat));
-  const wl = new THREE.Mesh(wingGeo, birdMat), wr = new THREE.Mesh(wingGeo, birdMat); wr.scale.x = -1; g.add(wl, wr); g.scale.setScalar(1.25); scene.add(g);
-  const b = { g, wl, wr, p: new V3(TREE.x + rnd(-30, 30), rnd(15, 25), TREE.z + rnd(-10, 40)), vel: new V3(), tgt: new V3(), perch: false, state: 'fly', timer: 0, ph: rng() * TAU }; BIRDS.push(b); birdTarget(b); }
-function birdTarget(b, flee = false){
-  if (flee){ b.tgt.set(TREE.x + rnd(-60, 60), rnd(18, 30), TREE.z + rnd(10, 80)); b.perch = false; return; }
-  if (rng() < 0.65){ const t = pick(tree.tips); b.tgt.copy(t.p).add(TREE).add(new V3(0, 0.05, 0)); b.perch = true; }
-  else { const a = rng() * TAU, r = rnd(5, 15); b.tgt.set(TREE.x + Math.cos(a) * r, rnd(6, 18), TREE.z + Math.sin(a) * r + 3); b.perch = false; }
-}
+/* ---------- the birds: house sparrows (cocks and hens), pigeons (blue-barred and chequered), hooded crows, rooks, jackdaws, magpies and barn swallows, after photographs. Each
+   kind is one model at life size, feather by feather, drawn in one call for all its birds (an InstancedMesh) and posed in the vertex shader:
+   every wing feather has two places, on the open wing and on the folded one lying along the body, and the pose is so much of each; the open
+   wing beats at the shoulder and bends at the wrist, the tail fans, the head turns on the neck, the legs step, the bill opens. +z is
+   forward, +x its left; L is from the tail's root to the forehead ---------- */
+const BKIND = {
+  sparrow: { L: 0.094, girth: 1.2, head: 1.2, wing: 0.108, chord: 0.052, tip: -0.98, tail: 0.056, tw: 0.0115, leg: 0.024, bill: [0.0125, 0.0092, 0.0078, 0.0012], billC: '#4a4038', legC: '#a5755c', eye: [0.0024, '#140c08'], pitch: 0.62, rough: 0.88, under: '#a89c8c',
+    fan: [0.3, 1.45], prim: [0.37, 0.42, 0.44, 0.44, 0.43, 0.41, 0.39, 0.37, 0.36, 0.36], finger: 0 },
+  crow: { L: 0.268, girth: 1.06, head: 1.0, wing: 0.43, chord: 0.17, tip: -1.02, tail: 0.185, tw: 0.036, leg: 0.088, bill: [0.056, 0.021, 0.017, 0.007], billC: '#1c1b1c', legC: '#1b1a1b', eye: [0.0058, '#0d0806'], pitch: 0.55, rough: 0.5, under: '#4a494c', sheen: ['#07080e', '#121826'],
+    fan: [0.2, 1.42], prim: [0.33, 0.42, 0.47, 0.48, 0.47, 0.43, 0.38, 0.36, 0.35, 0.35], finger: 1 },
+  rook: { L: 0.26, girth: 1.0, head: 0.95, wing: 0.42, chord: 0.158, tip: -1.08, tail: 0.18, tw: 0.034, leg: 0.088, bill: [0.06, 0.02, 0.016, 0.005], billC: '#6e6962', legC: '#1b1a1b', eye: [0.0055, '#120a08'], pitch: 0.6, rough: 0.42, under: '#3a3840', sheen: ['#0a0714', '#1c1234'], peak: 1,
+    fan: [0.18, 1.42], prim: [0.34, 0.44, 0.49, 0.49, 0.46, 0.41, 0.37, 0.35, 0.34, 0.34], finger: 1 },
+  jackdaw: { L: 0.19, girth: 1.1, head: 1.12, wing: 0.31, chord: 0.122, tip: -1.04, tail: 0.125, tw: 0.026, leg: 0.06, bill: [0.031, 0.0145, 0.0115, 0.003], billC: '#1d1c1e', legC: '#1c1b1c', eye: [0.0046, '#dfe4e4'], pitch: 0.66, rough: 0.48, under: '#4a4c52', sheen: ['#080a12', '#141c32'],
+    fan: [0.24, 1.42], prim: [0.33, 0.41, 0.45, 0.45, 0.43, 0.4, 0.37, 0.35, 0.34, 0.34], finger: 0.55 },
+  magpie: { L: 0.2, girth: 1.12, head: 0.98, wing: 0.25, chord: 0.122, tip: -0.8, tail: 0.25, tw: 0.027, leg: 0.066, bill: [0.034, 0.0155, 0.012, 0.004], billC: '#1a191a', legC: '#19181a', eye: [0.0046, '#100a08'], pitch: 0.42, rough: 0.42, under: '#3a3a40', sheen: ['#04070e', '#0c1c30'], grad: 0.55, tailUp: 0.06,
+    fan: [0.42, 1.45], prim: [0.24, 0.35, 0.41, 0.43, 0.43, 0.42, 0.41, 0.4, 0.39, 0.39], finger: 0.4 },
+  swallow: { L: 0.082, girth: 1.0, head: 1.16, wing: 0.155, chord: 0.04, tip: -1.38, tail: 0.05, tw: 0.0075, leg: 0.011, bill: [0.0068, 0.0042, 0.0085, 0.0008], billC: '#171416', legC: '#2a2222', eye: [0.0022, '#0c0707'], pitch: 0.42, rough: 0.4, under: '#a8917c', sheen: ['#050918', '#0d1a4a'], fork: 1.15,
+    fan: [0.5, 1.5], prim: [0.68, 0.66, 0.61, 0.55, 0.48, 0.42, 0.37, 0.32, 0.29, 0.27], finger: 0 } };
+BKIND.hen = { ...BKIND.sparrow, billC: '#8a7458' };
+BKIND.pigeon = { L: 0.205, girth: 1.18, head: 0.76, wing: 0.3, chord: 0.122, tip: -0.94, tail: 0.112, tw: 0.03, leg: 0.034, bill: [0.021, 0.0085, 0.0072, 0.0022], billC: '#33302f', legC: '#b0454a', eye: [0.004, '#9c3c14'], pupil: 1, cere: 1, pitch: 0.58, rough: 0.72, under: '#b9bdc2',
+  fan: [0.26, 1.45], prim: [0.42, 0.45, 0.45, 0.43, 0.41, 0.38, 0.36, 0.34, 0.33, 0.33], finger: 0.15 };
+BKIND.chequer = { ...BKIND.pigeon };
+// the body's outline, horizontal, in L's: how far forward, its middle's height, half as wide, up, down (g: how much the girth and the head's size change it)
+const BPROF = [[-0.5, 0.016, 0.02, 0.012, 0.018], [-0.42, 0.01, 0.048, 0.034, 0.042], [-0.31, 0, 0.092, 0.075, 0.085], [-0.18, -0.006, 0.132, 0.112, 0.128], [-0.03, -0.01, 0.158, 0.132, 0.155], [0.12, -0.008, 0.165, 0.135, 0.158], [0.24, 0.004, 0.145, 0.122, 0.138],
+  [0.33, 0.02, 0.114, 0.1, 0.112], [0.4, 0.034, 0.098, 0.094, 0.096], [0.46, 0.042, 0.1, 0.1, 0.094], [0.515, 0.043, 0.099, 0.101, 0.088], [0.56, 0.036, 0.082, 0.087, 0.07], [0.592, 0.026, 0.056, 0.06, 0.046], [0.612, 0.018, 0.03, 0.034, 0.027], [0.62, 0.014, 0.001, 0.001, 0.001]];
+function birdProf(K, z){ let i = 0; while (i < BPROF.length - 2 && BPROF[i + 1][0] < z) i++; const a = BPROF[Math.max(0, i - 1)], b = BPROF[i], c = BPROF[i + 1], d = BPROF[Math.min(BPROF.length - 1, i + 2)], t = clamp((z - b[0]) / (c[0] - b[0]));
+  const cr = k => { const m0 = (c[k] - a[k]) / (c[0] - a[0]) * (c[0] - b[0]), m1 = (d[k] - b[k]) / (d[0] - b[0]) * (c[0] - b[0]), t2 = t * t, t3 = t2 * t; return (2 * t3 - 3 * t2 + 1) * b[k] + (t3 - 2 * t2 + t) * m0 + (3 * t2 - 2 * t3) * c[k] + (t3 - t2) * m1; };
+  const hd = smooth((z - 0.32) / 0.1), g = lerp(K.girth, K.head, hd); return { y: cr(1), w: Math.max(0.0008, cr(2) * g), u: Math.max(0.0008, cr(3) * g * (1 + (K.peak || 0) * 0.16 * bell(z, 0.5, 0.05))), d: Math.max(0.0008, cr(4) * g) }; }
+const bell = (x, c, w) => Math.exp(-(((x - c) / w) ** 2));
+// how far along the picture a place on the body is: the head has nearly half of it
+const birdV = z => z < 0.34 ? (z + 0.5) / 0.84 * 0.56 : 0.56 + (z - 0.34) / 0.28 * 0.44, birdZ = v => v < 0.56 ? v / 0.56 * 0.84 - 0.5 : 0.34 + (v - 0.56) / 0.44 * 0.28;
+// the coats. body(z, a): the colour at z along the body, a from the back (0) round to the belly (pi); the rest its feathers' pictures, across (x, -1 to 1) and along (t, 0 to 1)
+const BCOAT = (() => {
+  const c = h => { const n = parseInt(h.slice(1), 16); return [n >> 16, n >> 8 & 255, n & 255]; }, mx = (a, b, t) => { t = clamp(t); return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]; };
+  const s = (x, a, b) => smooth((x - a) / (b - a)), edge = (base, rim, k = 1) => (x, t) => mx(base, rim, k * Math.max(s(Math.abs(x), 0.62, 0.95), s(t, 0.88, 1))), flat = q => () => q;
+  const BLK = c('#1e1e21'), INK = c('#26252a'), P = {};
+  const spar = male => { const chest = c('#6c371b'), brown = male ? c('#74502f') : c('#7a6146'), dark = c('#2b1d14'), grey = c('#7d7a78'), pale = male ? c('#b5aca0') : c('#b3a48f'), buff = c('#c4a47c'), bib = c('#15110f'), cheek = male ? c('#c3bbaf') : c('#a99a86');
+    return { body(z, a, n){ let q = mx(pale, c('#d4ccbe'), s(a, 2, 3) * 0.6);
+        const back = mx(brown, dark, s(Math.sin(a * 21 + n * 1.4), 0.25, 0.7) * s(z, -0.12, 0.02) * (1 - s(z, 0.3, 0.38))), rump = male ? grey : c('#8d7c68'); q = mx(q, mx(rump, back, s(z, -0.16, -0.04)), 1 - s(a, 1.05, 1.5));
+        const h = s(z, 0.34, 0.4); if (male){ let H = mx(cheek, grey, 1 - s(a, 0.5, 0.62)); H = mx(H, chest, s(a, 0.5, 0.62) * (1 - s(a, 1.12 + (0.5 - z) * 1.6, 1.24 + (0.5 - z) * 1.6)) * (1 - s(z, 0.555, 0.575))); H = mx(H, chest, (1 - s(z, 0.36, 0.42)) * (1 - s(a, 1.3, 1.6)));
+            H = mx(H, bib, s(z, 0.5, 0.53) * bell(a, 1.42, 0.2)); H = mx(H, c('#e6e0d4'), 0.8 * bell(z, 0.5, 0.012) * bell(a, 1.14, 0.09)); q = mx(q, H, h);
+            q = mx(q, bib, s(a, 2.28 - 0.55 * s(z, 0.5, 0.58) + n * 0.08, 2.44 - 0.55 * s(z, 0.5, 0.58) + n * 0.08) * s(z, 0.2 + n * 0.02, 0.27)); }
+          else { let H = mx(cheek, c('#7c6750'), 1 - s(a, 0.85, 1.0)); H = mx(H, buff, bell(a, 1.08, 0.11) * (1 - s(z, 0.55, 0.58)) * s(z, 0.38, 0.45)); H = mx(H, c('#6b543c'), bell(a, 1.42, 0.1) * (1 - s(z, 0.5, 0.53)) * 0.85); q = mx(q, H, h); } return q; },
+      prim: (x, t) => mx(c('#4a3a2e'), c('#a37a52'), s(x, 0.35, 0.8) * 0.9), sec: (x, t) => mx(c('#33251b'), male ? c('#95603a') : c('#b08c62'), Math.max(s(Math.abs(x), 0.4, 0.8), s(t, 0.88, 1))), gc: (x, t) => mx(c('#2f2118'), male ? c('#8a5028') : c('#a98458'), Math.max(s(Math.abs(x), 0.3, 0.75), s(t, 0.85, 1))),
+      mc: (x, t) => mx(mx(c('#33241a'), brown, 0.3), male ? c('#f0eade') : c('#d8c8ac'), s(t, 0.7, 0.82) * (male ? 1 : 0.8)), arm: flat(male ? c('#74401f') : c('#7a6146')), scap: (x, t) => mx(brown, dark, 1 - s(Math.abs(x + 0.15), 0.18, 0.5)), tail: (x, t) => mx(c('#41332a'), c('#8a6e54'), s(Math.abs(x), 0.6, 0.95)), thigh: pale }; };
+  P.sparrow = spar(true); P.hen = spar(false);
+  const black = (rim, k) => ({ prim: edge(BLK, rim, k), sec: edge(INK, rim, k), gc: edge(INK, rim, k), mc: edge(INK, rim, k), arm: flat(INK), scap: edge(INK, rim, k), tail: edge(BLK, rim, k), thigh: BLK });
+  P.crow = { ...black(c('#4a4a53'), 0.7), scap: edge(c('#a39d96'), c('#b5afa8'), 0.8), body(z, a, n){ const g = mx(c('#a7a199'), c('#bab4ac'), s(a, 1.6, 2.8)), sh = 0.86 + 0.14 * Math.min(1, Math.abs(Math.sin(a * 17 + n * 2))); const q = [g[0] * sh, g[1] * sh, g[2] * sh];
+      return mx(q, BLK, Math.max(s(z, 0.335 + n * 0.012, 0.375 + n * 0.012), s(a, 2.15 + n * 0.12, 2.5 + n * 0.12) * s(z, 0.15 + n * 0.035, 0.25 + n * 0.035), 1 - s(z, -0.47, -0.42))); } };
+  P.rook = { ...black(c('#3b364a'), 0.7), body: (z, a, n) => mx(BLK, c('#8d877d'), s(z, 0.563 + 0.012 * Math.cos(a), 0.58 + 0.012 * Math.cos(a)) * 0.95 + s(a, 2.1, 2.6) * s(z, 0.54, 0.57)) };
+  P.jackdaw = { ...black(c('#454a58'), 0.7), body(z, a, n){ const under = mx(c('#222328'), c('#34353c'), s(a, 1.4, 2.6)), nape = mx(c('#5d626b'), c('#969ca4'), bell(a, 1.45, 0.6)); let q = mx(under, nape, s(z, 0.29 + n * 0.012, 0.36) * (1 - s(z, 0.49, 0.525)) * (1 - s(a, 2.3, 2.75))); return mx(q, BLK, s(z, 0.445, 0.475) * (1 - s(a, 0.95, 1.2))); } };
+  const W = c('#eeece6'), blue = c('#123a7a'), teal = c('#0f5a72');
+  P.magpie = { ...black(c('#2a2c34'), 0.5), prim: (x, t) => mx(BLK, W, (1 - s(x, -0.1, 0.1)) * s(t, 0.22, 0.3) * (1 - s(t, 0.82, 0.9))), sec: (x, t) => mx(mx(blue, teal, s(x, -0.2, 0.8)), BLK, 1 - s(x, -0.6, -0.2)), gc: (x, t) => mx(c('#0d2c56'), c('#0b1c30'), 1 - s(x, -0.5, 0.2)), scap: flat(W),
+    tail: (x, t) => mx(mx(c('#0d3a34'), c('#2a1c4a'), s(t, 0.78, 0.9)), c('#0a1c22'), 0.4 * s(Math.abs(x), 0.5, 1)), body: (z, a, n) => mx(BLK, W, s(a, 1.28 + n * 0.05, 1.42 + n * 0.05) * s(z, -0.22 + n * 0.015, -0.17) * (1 - s(z, 0.2 + 0.03 * Math.cos(a * 2) + n * 0.02, 0.235 + 0.03 * Math.cos(a * 2) + n * 0.02))) };
+  P.swallow = { ...black(c('#26283a'), 0.6), thigh: c('#c9ab8c'), tail: (x, t) => mx(BLK, W, 0.85 * s(x, -0.75, -0.6) * (1 - s(x, 0.0, 0.15)) * bell(t, 0.42, 0.09)), body(z, a, n){ let q = mx(c('#e2c8a8'), c('#efe0ca'), s(a, 2.2, 3)); q = mx(q, c('#0e1326'), 1 - s(a, 1.42 + n * 0.05, 1.6 + n * 0.05)); q = mx(q, c('#0e1326'), s(z, 0.27 + n * 0.01, 0.3) * (1 - s(z, 0.36, 0.385)));
+      q = mx(q, c('#0e1326'), s(z, 0.36, 0.4) * (1 - s(a, 1.84, 1.92))); return mx(q, c('#6e2412'), Math.max(s(z, 0.555, 0.575) * (1 - s(a, 0.95, 1.2)), s(z, 0.375, 0.4) * s(a, 1.84, 1.92))); } };
+  // the pigeons: grey, the neck green and violet as the light has it (the fourth number: how much), a pale rump, a dark band at the tail's end;
+  // the wing pale with two black bars, or dark, chequered with pale notches
+  const pig = ch => { const G = c(ch ? '#6c717c' : '#8f96a2'), pale = c(ch ? '#80858f' : '#959ba6'), dk = c('#26272d'), slate = c('#5c636f'), bar = (t, a, z) => s(t, a, a + 0.05) * (1 - s(t, z, z + 0.05));
+    const notch = (x, t) => mx(dk, c('#aeb3ba'), s(Math.abs(x), 0.4, 0.6) * s(t, 0.55, 0.7) * (1 - s(t, 0.9, 0.97)));
+    return { thigh: G, tail: (x, t) => mx(c('#737a85'), dk, bar(t, 0.7, 0.93)), prim: (x, t) => mx(c('#757a84'), c('#3a3b42'), s(t, 0.45, 0.9)), sec: (x, t) => mx(ch ? c('#5d616b') : pale, dk, bar(t, 0.62, 0.84)), gc: ch ? notch : (x, t) => mx(pale, dk, bar(t, 0.66, 0.86)), mc: ch ? notch : edge(pale, c('#a2a8b2'), 0.5),
+      arm: ch ? (x, t) => mx(c('#3a3c44'), pale, s(Math.sin(x * 12.6) * Math.sin(t * 40), 0.35, 0.6)) : flat(pale), scap: ch ? notch : edge(pale, c('#a2a8b2'), 0.5),
+      body(z, a, n){ let q = mx(G, c(ch ? '#565b66' : '#7d8491'), s(z, 0.05, 0.3)); q = mx(q, c('#c3c8ce'), s(z, -0.4, -0.34) * (1 - s(z, -0.2, -0.12)) * (1 - s(a, 0.9, 1.3))); q = mx(q, slate, s(z, 0.4 + n * 0.012, 0.45 + n * 0.012)); q[3] = s(z, 0.2 + n * 0.03, 0.29 + n * 0.03) * (1 - s(z, 0.39 + n * 0.012, 0.44 + n * 0.012)); return q; } }; };
+  P.pigeon = pig(false); P.chequer = pig(true);
+  return P; })();
+const BCELL = ['prim', 'sec', 'gc', 'mc', 'arm', 'scap', 'tail', 'white', 'thigh'];
+// a kind's picture, 512 by 512: down the left quarter the body, from its back to its belly; the rest cells of 64 by 256, a feather to each (its tip at the top)
+function birdTex(kind){ const P = BCOAT[kind], N = 512; return tex(N, N, g => { const id = g.createImageData(N, N), d = id.data, r = mkRng(1984), R = Float32Array.from({ length: 4096 }, () => r() * 2 - 1);
+  const put = (x, y, q, k) => { const o = (y * N + x) * 4; d[o] = Math.min(255, q[0] * k); d[o + 1] = Math.min(255, q[1] * k); d[o + 2] = Math.min(255, q[2] * k); d[o + 3] = 255 - 100 * (q[3] || 0); };
+  for (let y = 0; y < N; y++){ const v = 1 - (y + 0.5) / N, z = birdZ(v), row = z > 0.36 ? 6 : 9, ry = y / row | 0, fy = (y % row) / row;
+    for (let x = 0; x < 128; x++){ const a = x / 127 * Math.PI, cw = z > 0.36 ? 5 : 7, cx = x + (ry & 1 ? cw / 2 : 0), ci = cx / cw | 0, fx = (cx % cw) / cw * 2 - 1, n = R[(ci * 37 + ry * 101) & 4095] * 0.35 + R[(x * 13 + (y >> 3) * 7) & 4095] * 0.65;   // (its little feathers, in rows, each a scale lying over the one behind; ragged where two colours meet)
+      const lip = fy + fx * fx * 0.35; put(x, y, P.body(z, a, n), 0.965 + 0.045 * (1 - lip) + 0.05 * n); } }
+  BCELL.forEach((nm, i) => { const X = 128 + i % 6 * 64, Y = (i / 6 | 0) * 256, F = nm === 'white' ? () => [255, 255, 255] : typeof P[nm] === 'function' ? P[nm] : () => P[nm];
+    for (let y = 0; y < 256; y++) for (let x = 0; x < 64; x++){ const fx = (x - 31.5) / 32, t = 1 - y / 255; let k = 1; if (nm !== 'white'){ const barb = y * 0.9 + Math.abs(fx) * 34; k = 0.94 + 0.08 * Math.sin(barb * 1.15) + R[(barb | 0) * 7 & 4095] * 0.05; if (Math.abs(fx) < 0.045 && nm !== 'arm') k *= 0.72;
+        if (nm === 'arm'){ const ry = y / 20 | 0, qx = ((x + (ry & 1 ? 8 : 0)) % 16) / 8 - 1; k = 0.84 + 0.24 * ((y % 20) / 20 - qx * qx * 0.4) + R[(ry * 31 + ((x + (ry & 1 ? 8 : 0)) >> 4)) & 4095] * 0.08; } } put(X + x, Y + y, F(fx, t), k); } });
+  g.putImageData(id, 0, 0); }); }
+// the grain of the feathers, the same for every kind: scales on the body, barbs and a shaft on the feathers
+const birdBump = () => tex(512, 512, g => { const id = g.createImageData(512, 512), d = id.data; for (let y = 0; y < 512; y++) for (let x = 0; x < 512; x++){ let h;
+    if (x < 128){ const z = birdZ(1 - (y + 0.5) / 512), hd = z > 0.36, row = hd ? 6 : 9, cw = hd ? 5 : 7, ry = y / row | 0, fx = ((x + (ry & 1 ? cw / 2 : 0)) % cw) / cw * 2 - 1; h = 0.45 + (hd ? 0.1 : 0.2) * (y % row) / row - 0.08 * fx * fx + 0.12 * Math.sin(x * 12.9 + ry * 3.1); }
+    else { const i = ((x - 128) >> 6) + (y >> 8) * 6, fx = ((x - 128) % 64 - 31.5) / 32, yy = y & 255; h = i === 7 ? 0.5 : i === 4 ? 0.3 + 0.55 * (yy % 20) / 20 : 0.5 + 0.16 * Math.sin((yy * 0.9 + Math.abs(fx) * 34) * 1.15) + (Math.abs(fx) < 0.05 ? 0.3 : 0); }
+    const o = (y * 512 + x) * 4; d[o] = d[o + 1] = d[o + 2] = h * 255; d[o + 3] = 255; } g.putImageData(id, 0, 0); }, { srgb: false });
+function birdGeo(kind, fine = 1){ const K = BKIND[kind], L = K.L, P = [], N = [], U = [], CO = [], O = [], ON = [], A = [], I = [], cell = nm => { const i = BCELL.indexOf(nm); return [128 + i % 6 * 64, 256 - (i / 6 | 0) * 256]; };
+  const br = mkRng(kind.length * 977 + 5), col = new THREE.Color();
+  const vtx = (p, n, u, v, c, o, on, ax, bone, rough) => { P.push(...p); N.push(...n); U.push(u / 512, v / 512); CO.push(c[0], c[1], c[2]); O.push(...o); ON.push(...on); A.push(ax[0], ax[1], ax[2], bone + rough * 0.9); return P.length / 3 - 1; };
+  const Z4 = [0, 0, 0, 0], WH = [1, 1, 1], nz = v => { const l = Math.hypot(...v) || 1; return [v[0] / l, v[1] / l, v[2] / l]; };
+  const grid = (nu, nv, f, flip = false) => { const id = []; if (!fine){ nu = Math.max(4, nu * 0.45 | 0); nv = Math.max(1, Math.ceil(nv * 0.4)); } for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) id.push(f(i / nu, j / nv)); for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++){ const a = id[j * (nu + 1) + i], b = id[j * (nu + 1) + i + 1], c = id[(j + 1) * (nu + 1) + i], e = id[(j + 1) * (nu + 1) + i + 1]; flip ? I.push(a, c, b, b, c, e) : I.push(a, b, c, b, e, c); } };
+  // the body and the head, in one
+  const skin = (z, a) => { const q = birdProf(K, z), s = Math.sin(a), c = Math.cos(a); return [s * q.w * L, (q.y + c * (c > 0 ? q.u : q.d)) * L, z * L]; };
+  const skinN = (z, a) => { const e = 0.004, p1 = skin(Math.min(0.619, z + e), a), p0 = skin(z - e, a), q1 = skin(z, a + e), q0 = skin(z, a - e), t = [p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2]], u = [q1[0] - q0[0], q1[1] - q0[1], q1[2] - q0[2]]; return nz([t[1] * u[2] - t[2] * u[1], t[2] * u[0] - t[0] * u[2], t[0] * u[1] - t[1] * u[0]]); };
+  grid(28, 40, (u, v) => { const a = (u * 2 - 1) * Math.PI, z = birdZ(v), zz = Math.min(z, 0.6195), n = skinN(zz, a); return vtx(skin(z, a), n, 1 + Math.abs(a) / Math.PI * 125, 1 + v * 510, WH, Z4, Z4, [smooth((z - 0.36) / 0.12), smooth((z - 0.08) / 0.24), 0], 0, K.rough); }, true);
+  // the eyes, in a ring of bare skin; the bill, its upper half hooked over the lower
+  const ball = (c, r, k, rough, n = 10, sq = 1) => { col.set(k); const w = cell('white'); grid(n, n >> 1, (u, v) => { const a = u * TAU, b = v * Math.PI, q = [Math.sin(b) * Math.cos(a), Math.cos(b), Math.sin(b) * Math.sin(a)]; return vtx([c[0] + q[0] * r * sq, c[1] + q[1] * r, c[2] + q[2] * r], q, w[0] + 32, w[1] + 128, [col.r, col.g, col.b], Z4, Z4, [1, 1, 0], 0, rough); }); };
+  for (const s of [-1, 1]){ const ez = 0.527, e = skin(ez, s * 1.33), n = skinN(ez, s * 1.33), r = K.eye[0], at = k => [e[0] + n[0] * k, e[1] + n[1] * k, e[2] + n[2] * k]; ball(at(-r * 1.02), r * 1.22, kind === 'rook' ? '#55504a' : '#1c1816', 0.7, 12, 0.92); ball(at(-r * 0.62), r, K.eye[1], 0.04, 12);
+    if (kind === 'jackdaw' || K.pupil) ball(at(-r * 0.1), r * 0.55, '#050506', 0.03, 10); }
+  const [bl, bh, bw, hook] = K.bill, by = birdProf(K, 0.59).y * L, bz = 0.585 * L, bc = new THREE.Color(K.billC), wc = cell('white');
+  for (const lo of [0, 1]) grid(12, 9, (u, v) => { const a = u * TAU, t = Math.pow(v, 0.85), len = lo ? bl * 0.9 : bl, k = Math.pow(1 - t, 0.62) * (1 - 0.1 * t) + 0.02, cx = Math.cos(a), sy = Math.sin(a), up = lo ? 0.34 : 0.68, y0 = by - bh * 0.14, h = sy > 0 ? (lo ? 0.04 : up) : (lo ? up : 0.06);
+    const g = 1 - 0.25 * (1 - t) + br() * 0.05; return vtx([cx * bw / 2 * k, y0 + sy * h * bh * k - hook * t * t * (lo ? 0.55 : 1) + (lo ? 0 : bh * 0.1 * Math.sin(t * Math.PI)), bz + len * t], nz([cx, sy * 1.1, 0.35]), wc[0] + 32, wc[1] + 128, [bc.r * g, bc.g * g, bc.b * g], Z4, Z4, [1, 1, bz], lo ? 5 : 0, 0.36); });
+  if (K.cere) for (const s of [-1, 1]) ball([s * bw * 0.24, by + bh * 0.42, bz + bl * 0.3], bh * 0.3, '#d8d4cc', 0.8, 8);   // (the white cere over a pigeon's bill)
+  if (hook > 0.0025 && kind !== 'rook'){ col.set('#1a191b'); for (let i = 0; i < 26; i++){ const s = i % 2 ? 1 : -1, a = 0.25 + br() * 1.2, z0 = bz - 0.004 * L, w = bw * 0.035; const r0 = [s * Math.sin(a) * bw * 0.52, by + Math.cos(a) * bh * 0.56, z0 + L * 0.012 * br()], ln = bl * (0.3 + br() * 0.16);   // (the bristles over its nostrils)
+      const ids = [[-w, 0], [w, 0], [0, 1]].map(([o, t]) => vtx([r0[0] * (1 - t * 0.12) + o, r0[1] - t * bh * 0.1, r0[2] + t * ln], nz([s * Math.sin(a), Math.cos(a), 0.2]), wc[0] + 32, wc[1] + 128, [col.r, col.g, col.b], Z4, Z4, [1, 1, 0], 0, 0.6)); I.push(...ids); } }
+  // ---- a feather: from two paths (folded, open), each giving at t along and x across a place and which way is out
+  const TS = fine ? [0, 0.22, 0.45, 0.66, 0.82, 0.92, 0.975, 1] : [0, 0.5, 0.88, 1], SEG = TS.length - 1, shape = (t, fg) => (0.55 + 0.45 * smooth(t / 0.25)) * (1 - fg * 0.48 * smooth((t - 0.42) / 0.16)) * Math.sqrt(Math.max(0.02, 1 - Math.pow(clamp((t - 0.74) / 0.26), 2.4)));
+  const feather = (nm, side, bone, fold, open, hand, tip, fg = 0, ax = [0, 0, 0], rough = K.rough) => { const [cx, cy] = cell(nm), g = 0.9 + br() * 0.17, c = [g, g, g], id = [];
+    for (let j = 0; j <= SEG; j++){ const t = TS[j]; for (const x of [-1, 0, 1]){ const w = shape(t, fg) * x, f = fold(t, w, x), o = open ? open(t, w, x) : null; id.push(vtx([f[0][0] * side, f[0][1], f[0][2]], [f[1][0] * side, f[1][1], f[1][2]], cx + 32 + w * 30, cy + 2 + t * 252, c, o ? [o[0][0] * side, o[0][1], o[0][2], hand] : Z4, o ? [o[1][0] * side, o[1][1], o[1][2], tip * t] : Z4, ax, bone, rough)); } }
+    for (let j = 0; j < SEG; j++) for (const k of [0, 1]){ const a = id[j * 3 + k], b = id[j * 3 + k + 1], e = id[j * 3 + 3 + k], f = id[j * 3 + 4 + k]; side > 0 ? I.push(a, b, e, b, f, e) : I.push(a, e, b, b, e, f); } };
+  // the folded wing lies on a shell round the body: a from the back down the side, z along; past the tail's root it narrows over the tail
+  const tailY = birdProf(K, -0.42).y, shell = (z, a, off) => { const zz = Math.max(z, -0.2), q = birdProf(K, zz), k = smooth((-0.2 - z) / Math.max(0.2, -0.2 - K.tip)), w = lerp(q.w, 0.032, k) + off, u = lerp(q.u, 0.03, k) + off, d = lerp(q.d, 0.02, k) + off, y = lerp(q.y, tailY + 0.018, k), s = Math.sin(a), c = Math.cos(a), h = c > 0 ? u : d;
+    return [[s * w * L, (y + c * h) * L, z * L], nz([s / w, c / h, 0])]; };
+  const along = (z0, a0, z1, a1, hw, off, sink = 0) => (t, w, x) => { const bow = Math.sin(t * Math.PI) * 0.03, z = lerp(z0, z1, t), a = lerp(a0, a1, t) + bow + w * hw * (1 - 0.35 * t) , [p, n] = shell(z, a, off - sink * (1 - smooth(t / 0.4)) + 0.006 * (1 - x * x) * (1 - t * 0.5)); return [p, nz([n[0], n[1] - x * 0.22, n[2]])]; };   // (x = 1 the outer vane: folded, the lower)
+  const h = K.wing, q0 = birdProf(K, 0.17), SH = [q0.w * 0.62 * L, (q0.y + q0.u * 0.45) * L, 0.17 * L], WR = [SH[0] + h * 0.34, SH[1], SH[2] + h * 0.1], HE = [SH[0] + h * 0.54, SH[1], SH[2] + h * (0.05 - 0.04 * (K.fork || 0))], at = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
+  const ray = (r, ang, len, wid, lift, droop) => (t, w, x) => { const dx = Math.cos(ang), dz = -Math.sin(ang), cv = K.fork ? 0.12 * len * t * t : 0.03 * len * t * t; return [[r[0] + dx * len * t + dz * -w * wid - 0.35 * cv, r[1] + lift + (0.12 * w) * wid - droop * t * t * len, r[2] + dz * len * t + dx * w * wid - cv], nz([-0.12 * dz + dx * 0.02, 1, w * -0.1 + 0.03])]; };   // (tilted a little about its shaft, so each lies over the next)
+  const fz = K.tip, NP = 10, NS = 8;
+  for (const s of [1, -1]){ const bone = s > 0 ? 1 : 2;
+    for (let i = 0; i < NP; i++){ const k = i / (NP - 1), ang = lerp(K.fan[0], K.fan[1], Math.pow(k, 0.85)), len = K.prim[i] * h * 1.04; feather('prim', s, bone, along(0.02, 1.62 - k * 0.1, fz + k * 0.42 * Math.min(1, -0.1 - fz), 0.98 - k * 0.1, 0.24, 0.004 + k * 0.006), ray(at(HE, WR, k), ang, len, h * (K.fork ? 0.036 : 0.056), -i * h * 0.0012, 0.03), 1, 1 - k * 0.6, K.finger * smooth(1 - k * 1.5)); }
+    for (let j = 0; j < NS; j++){ const k = j / (NS - 1); feather('sec', s, bone, along(0.08, 1.5 - k * 0.95, lerp(-0.34, -0.42, Math.sin(k * Math.PI)), 1.2 - k * 0.78, 0.26, 0.012 + k * 0.007), ray(at(WR, SH, k), 1.5 + k * 0.1, K.chord * (0.94 - 0.08 * k), h * 0.047, -h * 0.013 + k * h * 0.004, 0.09), 1 - smooth(k * 5), 0.2); }
+    for (let i = 0; i < 7; i++){ const k = i / 6; feather('gc', s, bone, along(0.1, 1.72 - k * 0.12, -0.22 - 0.05 * (1 - k), 1.36 - k * 0.1, 0.15, 0.012 + k * 0.003), ray(at(HE, WR, k), lerp(K.fan[0], K.fan[1], k), K.prim[Math.round(k * 9)] * h * 0.4, h * 0.046, h * 0.004 - i * h * 0.0006, 0.03), 1, 0.3); }
+    for (let j = 0; j < 9; j++){ const k = j / 8; feather('gc', s, bone, along(0.17, 1.58 - k * 1.12, -0.1, 1.42 - k * 1.05, 0.17, 0.021 + k * 0.004), ray(at(WR, SH, k), 1.5 + k * 0.08, K.chord * 0.54, h * 0.043, h * 0.003 + k * h * 0.003, 0.05), 1 - smooth(k * 5), 0.05); }
+    for (let j = 0; j < 9; j++){ const k = j / 8; feather('mc', s, bone, along(0.2, 1.52 - k * 1.05, 0.035, 1.42 - k * 1.0, 0.16, 0.028 + k * 0.003), ray(at(WR, SH, k), 1.5 + k * 0.08, K.chord * 0.36, h * 0.042, h * 0.009 + k * h * 0.003, 0.03), 1 - smooth(k * 5), 0); }
+    // the arm: the wing's thick leading edge, its small coverts over it; folded, the bend of the wing at the breast's side
+    const [ax_, ay_] = cell('arm'); for (const top of [1, 0]) grid(12, 5, (u, v) => { const wst = 0.62, p = u < wst ? at(SH, WR, u / wst) : at(WR, HE, (u - wst) / (1 - wst) * 1.2), ch = K.chord * lerp(0.34, 0.15, u) * (1 - 0.75 * smooth((u - 0.86) / 0.14)), th = h * 0.021 * (1 - 0.6 * u), y = Math.sin(Math.pow(v, 0.6) * Math.PI) * th * (top ? 1 : -0.55), ez = th * 0.9;
+        const [fp, fn] = shell(lerp(0.265 - 0.05 * Math.abs(u - 0.55) - 0.03 * u, 0.07, v), 0.36 + u * 1.3, top ? -0.022 + 0.052 * smooth(v / 0.4) : -0.024);
+        return vtx([fp[0] * s, fp[1], fp[2]], [fn[0] * s, fn[1], fn[2] + 0.7 * (1 - v)], ax_ + 2 + u * 60, ay_ + 250 - v * 120, WH, [p[0] * s, p[1] + y + h * 0.006 * top, p[2] + ez - v * ch, smooth((u - wst + 0.08) / 0.16)], [0, top ? 1 : -1, 0.9 * (1 - v) ** 2, 0.1 * u], [0, 0, 0], bone, K.rough); }, (s > 0) !== !!top);
+    for (let j = 0; j < 6; j++){ const k = j / 5; feather('scap', s, 0, along(0.2 - 0.02 * k, 0.32 + k * (kind === 'magpie' ? 0.85 : 0.52), -0.17 + 0.1 * k, 0.4 + k * (kind === 'magpie' ? 0.62 : 0.4), 0.21, 0.034 + k * 0.003, 0.05), null, 0, 0); }   // (the scapulars: the back's, lying over where the wing joins it)
+    // the tail: six a side, the middle pair on top
+    for (let k = 0; k < 6; k++){ const r = (k + 0.35) / 5.35, f = K.fork ? 0.72 + (k === 5 ? K.fork : 0.42 * r * r) : 1 - (K.grad || 0.06) * Math.pow(r, 1.1), len = K.tail * f * 1.1, x0 = r * 0.026 * L; const tw = K.tw * (K.fork && k === 5 ? 0.6 : 1);
+      feather('tail', s, 3, (t, w, x) => { const nr = K.fork && k === 5 ? 1 - 0.72 * smooth((t - 0.35) / 0.3) : 1; return [[x0 + w * tw * 0.5 * nr + r * tw * 0.28 * t, (tailY + 0.022 - r * 0.02) * L + (1 - x * x) * tw * 0.05, -0.36 * L - len * t], nz([x * 0.2 + 0.05, 1, 0])]; }, null, 0, 0, 0, [r * s, 0, 0]); }
+    // the leg: a feathered thigh, the scaled shank, three toes before and one behind, clawed
+    const H = K.leg + 0.11 * L, lc = new THREE.Color(K.legC), sx = 0.062 * L * K.girth, r0 = L * 0.0085 * (K.L < 0.1 ? 1.15 : 1.2), kn = [0, -(H - K.leg * 0.74), -H * 0.16], ft = [0, -H + r0 * 0.8, H * 0.02 + 0.004 * L], tube = (a, b, ra, rb, c, anch, nm = 'white', n = 6, rough = 0.6) => { const cl = cell(nm), d = nz([b[0] - a[0], b[1] - a[1], b[2] - a[2]]), e1 = nz(Math.abs(d[1]) > 0.8 ? [1, 0, 0] : [d[2], 0, -d[0]]), e2 = [d[1] * e1[2] - d[2] * e1[1], d[2] * e1[0] - d[0] * e1[2], d[0] * e1[1] - d[1] * e1[0]];
+        grid(n, 4, (u, v) => { const an = u * TAU, ca = Math.cos(an), sa = Math.sin(an), r = (nm === 'thigh' ? Math.sqrt(Math.max(0, 1 - (v * 1.02 - 0.18) ** 2)) * lerp(ra, rb, v) : lerp(ra, rb, v) * (1 + 0.08 * Math.sin(v * 40))), p = at(a, b, v), o = [e1[0] * ca + e2[0] * sa, e1[1] * ca + e2[1] * sa, e1[2] * ca + e2[2] * sa], an_ = anch || p; return vtx([p[0] - an_[0] + o[0] * r, p[1] - an_[1] + o[1] * r, p[2] - an_[2] + o[2] * r], o, cl[0] + 4 + u * 56, cl[1] + 10 + v * 200, c, Z4, Z4, [sx * s + an_[0], an_[1], an_[2]], s > 0 ? 4 : 6, rough); }); };
+    tube([0, 0.012 * L, 0.02 * L], [kn[0], kn[1] - 0.012 * L, kn[2]], 0.062 * L * K.girth, 0.02 * L, WH, null, 'thigh', 10, K.rough); tube(kn, ft, r0 * 1.05, r0 * 0.85, [lc.r, lc.g, lc.b], null);
+    const tl = K.leg * 0.42 + 0.03 * L; for (const [az, k] of [[0, 1], [0.5, 0.8], [-0.5, 0.8], [Math.PI, 0.72]]){ const e = [ft[0] + Math.sin(az) * tl * k, ft[1], ft[2] + Math.cos(az) * tl * k], m = at(ft, e, 0.55); m[1] += r0 * 0.7; tube(ft, m, r0 * 0.8, r0 * 0.7, [lc.r, lc.g, lc.b], ft); tube(m, e, r0 * 0.7, r0 * 0.5, [lc.r, lc.g, lc.b], ft); tube(e, [lerp(e[0], ft[0], -0.24), e[1] - r0 * 0.7, lerp(e[2], ft[2], -0.24)], r0 * 0.45, r0 * 0.04, [0.02, 0.018, 0.018], ft); } }
+  const g = new THREE.BufferGeometry(), set = (n, a, k) => g.setAttribute(n, new THREE.Float32BufferAttribute(a, k)); set('position', P, 3); set('normal', N, 3); set('uv', U, 2); set('color', CO, 3); set('aOpen', O, 4); set('aOpenN', ON, 4); set('aAux', A, 4); g.setIndex(I);
+  g.userData = { SH, WR, tail: [0, tailY * L, -0.36 * L], neck: [0, 0.024 * L, 0.4 * L], H: K.leg + 0.11 * L, bill: [by - bh * 0.14 - hook - bh * 0.05, bz + bl, bl], tip: [(tailY + 0.002) * L, -0.36 * L - K.tail * 1.1 * (K.fork ? 0.72 + K.fork : 1)] }; return g; }
+const BIRD_VS = `attribute vec4 aOpen, aOpenN, aAux, iA, iB, iC, iD; uniform vec3 uSh, uWr, uTl, uNk; uniform vec2 uHL; varying float vBR, vBW;
+  vec3 bX(vec3 v, float a){ float c = cos(a), s = sin(a); return vec3(v.x, c * v.y - s * v.z, s * v.y + c * v.z); }
+  vec3 bY(vec3 v, float a){ float c = cos(a), s = sin(a); return vec3(c * v.x + s * v.z, v.y, c * v.z - s * v.x); }
+  vec3 bZ(vec3 v, float a){ float c = cos(a), s = sin(a); return vec3(c * v.x - s * v.y, s * v.x + c * v.y, v.z); }
+  // iA: folded, the wing's beat, the wrist's, the body's pitch; iB: the head's turn, its nod, the tail's fan, its lift; iC: the legs' swing, how far down they are, the bill's gape; iD: the tips' bend, the wing's twist (folded: how far the neck is bent down, below 0), the crouch, how far the head is thrust forward (in L's)
+  void birdPose(out vec3 p, out vec3 n){ float b = floor(aAux.w + 0.001), bp = iA.w, legs = iC.z; p = position; n = normal; vBR = fract(aAux.w + 0.001) / 0.9; vBW = 0.0;
+    if (b > 3.5 && b != 5.0){ float sw = b < 4.5 ? iC.x : iC.y; vec3 hip = vec3(aAux.x, 0.0, 0.0), a = bX(vec3(0.0, aAux.yz), sw); a.y += iD.z * uHL.x * clamp(-a.y / uHL.x, 0.0, 1.0);
+      float k = mix(0.25, 1.0, legs); p = hip + (a + p) * k; p = mix(bX(p + vec3(0.0, -0.05 * uHL.y, -0.12 * uHL.y), -bp), p, smoothstep(0.0, 0.5, legs)); }
+    else { if (b == 1.0 || b == 2.0){ float s = b == 1.0 ? 1.0 : -1.0, un = 1.0 - iA.x; vec3 S = uSh * vec3(s, 1.0, 1.0), W = uWr * vec3(s, 1.0, 1.0); p = mix(aOpen.xyz, p, iA.x); n = normalize(mix(aOpenN.xyz, n, iA.x)); vBW = un;
+        p.y += aOpenN.w * aOpenN.w * iD.x * un; float h = s * iA.z * un * aOpen.w; p = bZ(p - W, h) + W; n = bZ(n, h); float tw = iD.y * un * smoothstep(0.0, 1.0, abs(aOpen.x - S.x) / abs(W.x - S.x)); p = bX(p - S, tw) + S; n = bX(n, tw); float f = s * iA.y * un; p = bZ(p - S, f) + S; n = bZ(n, f); }
+      else if (b == 3.0){ float a = -aAux.x * iB.z; p = bY(p - uTl, a); n = bY(n, a); p = bX(p, iB.w) + uTl; n = bX(n, iB.w); }
+      else { float w = aAux.x, w2 = aAux.y, up = bp * 0.8 * legs + iD.y * smoothstep(0.95, 1.0, iA.x); if (b == 5.0){ p.y -= iC.w * max(0.0, p.z - aAux.z); }
+        if (w > 0.0){ p = bX(p - uNk, iB.y * w); n = bX(n, iB.y * w); p = bY(p, iB.x * w); n = bY(n, iB.x * w); p = bX(p, (bp + up) * w) + uNk; n = bX(n, (bp + up) * w); }
+        if (w2 > 0.0){ vec3 B = vec3(0.0, uNk.y - 0.02 * uHL.y, 0.14 * uHL.y); p = bX(p - B, -up * w2) + B; n = bX(n, -up * w2); p += bX(vec3(0.0, 0.0, iD.w * uHL.y * w2), bp); } }
+      p = bX(p, -bp); n = bX(n, -bp); }
+    p.y += uHL.x * (1.0 - iD.z) ; }
+`;
+let birdGrain = null; const BMAT = {};
+function birdMesh(kind, n, fine = 1){ const K = BKIND[kind], g = birdGeo(kind, fine), u = g.userData, U = { uSh: { value: new V3(...u.SH) }, uWr: { value: new V3(...u.WR) }, uTl: { value: new V3(...u.tail) }, uNk: { value: new V3(...u.neck) }, uHL: { value: new THREE.Vector2(u.H, K.L) }, uUnder: { value: new THREE.Color(K.under) }, uRo: { value: K.rough },
+    uSA: { value: new THREE.Color(K.sheen ? K.sheen[0] : '#000') }, uSB: { value: new THREE.Color(K.sheen ? K.sheen[1] : '#000') } };
+  const ig = new THREE.InstancedBufferGeometry().copy(g); const at = ['iA', 'iB', 'iC', 'iD'].map(k => { const a = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4); a.setUsage(THREE.DynamicDrawUsage); ig.setAttribute(k, a); return a; });
+  if (!BMAT[kind]){ const m = new THREE.MeshStandardMaterial({ map: birdTex(kind), bumpMap: birdGrain ||= birdBump(), bumpScale: K.L < 0.1 ? 0.5 : 0.8, vertexColors: true, side: THREE.DoubleSide });
+  m.onBeforeCompile = sh => { Object.assign(sh.uniforms, U); sh.vertexShader = BIRD_VS + sh.vertexShader.replace('#include <beginnormal_vertex>', 'vec3 bP, objectNormal; birdPose(bP, objectNormal);').replace('#include <begin_vertex>', 'vec3 transformed = bP;');
+    sh.fragmentShader = 'uniform vec3 uUnder, uSA, uSB; uniform float uRo; varying float vBR, vBW;\n' + sh.fragmentShader.replace('#include <roughnessmap_fragment>', 'float roughnessFactor = clamp(vBR, 0.04, 1.0);')
+      .replace('#include <color_fragment>', 'float irA = diffuseColor.a; diffuseColor.a = 1.0;\n#include <color_fragment>\n if (!gl_FrontFacing) diffuseColor.rgb = mix(diffuseColor.rgb, uUnder, 0.55 * vBW);')
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+        { float dk = 1.0 - smoothstep(0.03, 0.12, max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b))), nv = clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0); diffuseColor.rgb += dk * step(abs(vBR - uRo), 0.02) * (1.0 - 0.6 * vBW) * mix(uSB, uSA, nv); }   // (the gloss on black feathers: blue, violet)
+        { float ir = clamp((1.0 - irA) * 2.55, 0.0, 1.0), nv = clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0); vec3 wn = inverseTransformDirection(normal, viewMatrix); diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(0.12, 0.055, 0.135), vec3(0.03, 0.14, 0.1), smoothstep(0.25, 0.75, 0.5 + 0.5 * sin(wn.y * 3.0 + nv * 5.0))), 0.62 * ir); }   // (a pigeon's neck)`); };
+  m.customProgramCacheKey = () => 'bird';
+  const dm = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide }); dm.onBeforeCompile = sh => { Object.assign(sh.uniforms, U); sh.vertexShader = BIRD_VS + sh.vertexShader.replace('#include <begin_vertex>', 'vec3 transformed, bN; birdPose(transformed, bN);'); }; dm.customProgramCacheKey = () => 'birdD'; BMAT[kind] = [m, dm]; }
+  const me = new THREE.InstancedMesh(ig, BMAT[kind][0], n); me.instanceMatrix.setUsage(THREE.DynamicDrawUsage); me.customDepthMaterial = BMAT[kind][1]; me.frustumCulled = false; me.castShadow = me.receiveShadow = true; me.count = 0; me.at = at; me.name = 'birds: ' + kind; return me; }
+/* What they do. Each bird (BIRDS) belongs to a flock (or is alone in one), which picks a place: the ground of the yard and the lane, the
+   chestnut's limbs, the garages' and the sheds' roofs, (the pigeons) the pavements where you are, our house's chimneys, the lamps' wires in Stabu; its birds go there one after another, each to a spot
+   of its own, and there look about (in jerks, as birds do), peck, hop or walk, preen, call. b.state 'fly' goes to b.tgt, and lands there if b.perch;
+   'perch' is sitting or on foot, b.timer to its leaving. Who is about when: sparrows, crows, jackdaws and magpies all year, rooks from March to October,
+   swallows from the end of April to the middle of September. Their own random numbers (bR), the world's drawn as the old birds drew them */
+for (let i = 0; i < 14; i++){ rnd(-30, 30); rnd(15, 25); rnd(-10, 40); rng(); if (rng() < 0.65) pick(tree.tips); else { rng(); rng(); rng(); } }
+const BIRDS = [], bR = mkRng(19840412), bRn = (a, b) => a + (b - a) * bR(), bPick = a => a[bR() * a.length | 0];
+// how each flies and goes about: its speed, wingbeats a second, how far they swing, how hard it turns, how near it lets you come, its walk (0: it hops), the pace, where it likes to be, how long it stays
+const BWAYS = {
+  sparrow: { v: 7.5, hz: 13, amp: 1.0, acc: 20, shy: 1.7, walk: 0, home: { ground: 5, tree: 3, roof: 1.5 }, stay: [9, 26] },
+  crow: { v: 8.5, hz: 4.1, amp: 0.62, acc: 9, shy: 3.2, walk: 0.34, home: { ground: 4, tree: 3, roof: 3 }, stay: [18, 50] },
+  rook: { v: 9, hz: 4.5, amp: 0.62, acc: 9, shy: 3.6, walk: 0.32, home: { ground: 7, tree: 3 }, stay: [20, 50] },
+  jackdaw: { v: 9, hz: 5.6, amp: 0.7, acc: 13, shy: 2.6, walk: 0.38, home: { ground: 4, roof: 2, chimney: 4, tree: 2 }, stay: [14, 40] },
+  magpie: { v: 7.5, hz: 6.4, amp: 0.8, acc: 13, shy: 3.6, walk: 0.36, home: { ground: 4, tree: 4, roof: 2 }, stay: [10, 30] },
+  swallow: { v: 10, hz: 6.2, amp: 0.75, acc: 24, shy: 1.6, walk: 0, home: { wire: 1 }, stay: [15, 45] } };
+BWAYS.hen = BWAYS.sparrow;
+BWAYS.pigeon = BWAYS.chequer = { v: 10, hz: 6.8, amp: 0.95, acc: 13, shy: 1.5, walk: 0.3, home: { ground: 6, roof: 2, chimney: 1.5 }, stay: [18, 50] };
+let BT = 0;   // (the time, as updateBirds has it)
+const FLOCKS = [], BMESH = {}, BIRD_NEAR = PHONE ? 7 : 14;
+for (const [kinds, name] of [[['sparrow', 'hen', 'sparrow', 'hen', 'hen'], 'sparrow'], [['sparrow', 'hen', 'sparrow', 'hen'], 'sparrow'], [['crow', 'crow'], 'crow'], [['crow'], 'crow'], [['jackdaw', 'jackdaw'], 'jackdaw'], [['jackdaw', 'jackdaw'], 'jackdaw'], [['magpie'], 'magpie'], [['magpie'], 'magpie'], [['rook', 'rook', 'rook', 'rook'], 'rook'], [['pigeon', 'chequer', 'pigeon', 'pigeon', 'chequer'], 'pigeon'], [['pigeon', 'chequer', 'pigeon', 'pigeon'], 'pigeon'], [['swallow', 'swallow', 'swallow', 'swallow', 'swallow'], 'swallow']]){
+  const F = { name, birds: [], where: 'tree', c: new V3(), until: -1 }; FLOCKS.push(F);
+  for (const kind of kinds){ const g = new THREE.Object3D(); g.visible = false; const b = { kind, K: BKIND[kind], Y: BWAYS[kind], F, g, p: new V3(TREE.x, 20, TREE.z), vel: new V3(), tgt: new V3(), perch: false, state: 'fly', timer: 0, ph: bR() * TAU, size: bRn(0.95, 1.06), on: false, yaw: bR() * TAU, pitch: 0, roll: 0,
+      fold: 0, beat: 0, legs: 0, fan: 0.1, lift: 0, hy: 0, hp: 0, ly: 0, lp: 0, look: 0, gape: 0, bp: 0, crouch: 0, swL: 0, swR: 0, act: null, at: 0, ad: 0, air: 9 }; F.birds.push(b); BIRDS.push(b); } }
+for (const kind of Object.keys(BKIND)){ const n = BIRDS.filter(b => b.kind === kind).length; BMESH[kind] = [birdMesh(kind, n, 1), birdMesh(kind, n, 0)]; scene.add(...BMESH[kind]); }
+const birdDay = () => ((349 + S * 365.25 / 4) % 365 + 365) % 365;   // (the day of the year: see rigaAstro)
+function birdAbout(kind){ const d = birdDay(); return env.day > 0.35 && (kind === 'rook' ? d > 68 && d < 298 : kind === 'swallow' ? d > 116 && d < 258 && W.rain < 0.4 : true); }
+// the spots: on top of the chestnut's limbs; the lamps' wires near us
+let BSPOTS = null;
+function birdSpots(){ if (BSPOTS) return BSPOTS; const tr = [], up = new V3(), D = new V3();
+  for (const s of tree.segs){ const n = s.depth < 2 || s.depth > 6 ? 0 : 2; D.subVectors(s.b, s.a).normalize(); if (Math.abs(D.y) > 0.72) continue; for (let i = 0; i < n; i++){ const t = 0.25 + 0.4 * i, r = lerp(s.r0, s.r1, t); up.set(0, 1, 0).addScaledVector(D, -D.y).normalize(); const p = s.a.clone().lerp(s.b, t).addScaledVector(up, r * 0.96).add(TREE);
+      if (p.y > 2.6) tr.push({ p, r, yaw: Math.atan2(D.x, D.z) + Math.PI / 2 }); } }   // (across the limb)
+  const wi = []; for (let i = 0; i + 5 < LAMP.wires.length; i += 6){ const w = LAMP.wires; if (Math.abs(w[i]) > 45 || w[i + 2] > -28 || w[i + 2] < -62 || w[i + 1] < 9) continue; const a = new V3(w[i], w[i + 1], w[i + 2]), b = new V3(w[i + 3], w[i + 4], w[i + 5]), l = a.distanceTo(b); for (let d = 0.2; d < l - 0.1; d += 0.22) wi.push({ p: a.clone().lerp(b, d / l), yaw: Math.atan2(b.x - a.x, b.z - a.z) + Math.PI / 2 }); }
+  return BSPOTS = { tree: tr, wire: wi, chimney: CHSMOKE.CH.filter(c => Math.abs(c.p.x) < 19 && Math.abs(c.p.z + 156) < 8) }; }
+const birdCold = () => birdSpots().chimney.filter(c => c.k < 0.02);   // (our chimneys with no fire under them: nobody sits in the smoke)
+// may a bird stand on the ground here: in the yard or the lane, clear of the trunk, the fire, the benches, the rowan, the bushes along the edges
+function birdGround(x, z){ if (!inHome(x, z, 1)) return onStreet(x, z, 0.7) && kerbY(x, z) > 0.1 && surf(x, z) < 0.01;   // (out in the town: the pavements)
+  const yard = x > -15.6 && x < 15.4 && z > -145 && z < -128.6, lane = Math.abs(x - ROAD_X) < 1.4 && z > -127 && z < -64; if (!yard && !lane) return false;
+  return Math.hypot(x - TREE.x, z - TREE.z) > 1.5 && Math.hypot(x - FIRE.x, z - FIRE.z) > 1.4 && Math.hypot(x - ROWAN.x, z - ROWAN.z) > 1 && BENCHES.every(B => Math.hypot(x - B.x, z - B.z) > 1.3) && surf(x, z) < 0.01; }
+const birdSurf = (x, z) => { const k = surfKind, y = catSurf(x, z); surfKind = k; return y; };
+// where a bird of kind K stands at (x, z): on the highest thing under its feet (a path's edge, a fold); null against a step (the next garage's roof, a kerb)
+const birdStand = (K, x, z) => { let y = birdSurf(x, z); const y0 = y; for (let r = 0; r < 2; r++) for (let i = 0; i < 8; i++){ const a = i * TAU / 8, q = r ? K.L * 0.55 + K.tail * 0.8 : K.leg * 0.6 + K.L * 0.12, h = birdSurf(x + Math.sin(a) * q, z + Math.cos(a) * q); if (h > y0 + 0.035) return null; y = Math.max(y, h); } return y; };
+const birdRoofOk = (x, z) => { const k = surfKind, y = surf(x, z); surfKind = k; return y > 1.8 && y < 9; };
+// a flock's next place; away: at least so far from us
+function flockMove(F, away = 0){ const H = BWAYS[F.name].home, e = camera.position, X = birdSpots(), keys = Object.keys(H).filter(k => k !== 'chimney' || birdCold().length); let sum = 0; for (const k of keys) sum += H[k]; let q = bR() * sum, w = keys[0]; for (const k of keys){ if ((q -= H[k]) < 0){ w = k; break; } }
+  F.where = w; const outside = mode === 'walk' || mode === 'lie' || mode === 'bike';
+  if (F.name === 'pigeon' && outside && !inHome(e.x, e.z, 1)){ F.where = 'ground'; F.until = BT + bRn(...BWAYS.pigeon.stay); const o = F.c.clone(), far = Math.hypot(o.x - e.x, o.z - e.z) > 26;   // (out in the town with you: on a pavement near, no house between the old place and the new)
+    for (let i = 0; i < 80; i++){ const a = bR() * TAU, r = bRn(Math.max(5, away), away ? 24 : 18), x = e.x + Math.cos(a) * r, z = e.z + Math.sin(a) * r, q = far || i > 50 ? e : o; if (birdGround(x, z) && [0.25, 0.5, 0.75].every(k => onStreet(lerp(q.x, x, k), lerp(q.z, z, k), 0.3)) && FLOCKS.every(f => f === F || f.c.distanceTo(P3.set(x, 0, z)) > 5)){ F.c.set(x, birdSurf(x, z), z); return; } } return; }
+  for (let i = 0; i < 40; i++){ const near = outside && bR() < 0.55, a = bR() * TAU, r = bRn(5, 16), x = near ? e.x + Math.cos(a) * r : bRn(-16, 15.5), z = near ? e.z + Math.sin(a) * r : bR() < 0.7 ? bRn(-145, -128) : bRn(-127, -64);   // (more often than not somewhere about us)
+    if (w === 'ground'){ if (!birdGround(x, z)) continue; F.c.set(x, birdSurf(x, z), z); }
+    else if (w === 'roof'){ const z1 = near ? z : bRn(-126, -66), x1 = bR() < 0.7 ? bRn(-17.6, -12.2) : x; if (!birdRoofOk(x1, z1)) continue; F.c.set(x1, birdSurf(x1, z1), z1); }
+    else if (w === 'chimney') F.c.copy(bPick(birdCold()).p); else { const L = w === 'wire' && X.wire.length ? X.wire : X.tree; F.c.copy(bPick(L).p); }
+    if (F.c.distanceTo(e) > away && F.birds.every(b => !b.on || b.p.distanceTo(F.c) > 2.5)) break; }
+  const st = BWAYS[F.name].stay; F.until = BT + bRn(...st); }
+// a spot of its own there, clear of the others; false if there is none
+function birdSpot(b){ const F = b.F, X = birdSpots(), free = p => BIRDS.every(o => o === b || !o.on || (o.perch ? o.tgt : o.p).distanceTo(p) > (b.K.L + o.K.L) * 1.1);
+  for (let i = 0; i < 30; i++){ const sp = F.name === 'sparrow' ? 1.6 : 2.6, x = F.c.x + bRn(-sp, sp), z = F.c.z + bRn(-sp, sp); let p = null, yaw = null;
+    if (F.where === 'ground'){ if (birdGround(x, z)){ const y = birdStand(b.K, x, z); if (y !== null) p = P3.set(x, y, z); } }
+    else if (F.where === 'roof'){ if (birdRoofOk(x, z) && birdRoofOk(x + 0.3, z) && birdRoofOk(x - 0.3, z)){ const y = birdStand(b.K, x, z); if (y !== null) p = P3.set(x, y, z); } }
+    else if (F.where === 'chimney'){ const cold = birdCold(); if (!cold.length) return false; const C1 = bPick(cold), c = C1.p, s = bR() < 0.5 ? 1 : -1; p = P3.set(c.x + s * 0.33, c.y - 0.1, c.z + bRn(-0.2, 0.2)); yaw = s * Math.PI / 2; b.chim = C1; }
+    else { const L = F.where === 'wire' && X.wire.length ? X.wire : X.tree, near = L.filter(s => s.p.distanceTo(F.c) < (F.where === 'wire' ? 2.5 : 3.6) && (F.where === 'wire' || s.r > b.K.leg * 0.12)); if (!near.length) return false; const s = bPick(near); p = P3.copy(s.p); yaw = s.yaw + (bR() < 0.5 ? Math.PI : 0); }
+    if (p && free(p)){ b.tgt.copy(p); b.perch = true; b.face = yaw; b.where = F.where; return true; } }
+  return false; }
+function birdTarget(b, flee = false){ b.land = null; b.face = null;
+  if (flee){ b.tgt.set(TREE.x + bRn(-60, 60), bRn(18, 30), TREE.z + bRn(10, 80)); b.perch = false; return; }
+  if (b.kind === 'swallow' && !(b.F.rest > BT)){   // (after flies: long curves over the yard, the gardens and the lane, low over the ground, then up over the roofs)
+    const low = bR() < 0.55; b.perch = false; for (let i = 0; i < 8; i++){ b.tgt.set(bRn(-14, 15), 0, bRn(-146, -66)); if (b.tgt.distanceTo(b.p) > 14) break; } b.tgt.y = birdFloor(b.tgt.x, b.tgt.z) + (low ? bRn(0.5, 2) : bRn(5, 15)); return; }
+  if (BT > b.F.until) flockMove(b.F);
+  if (!birdSpot(b)){ b.F.until = Math.min(b.F.until, BT + 2); const a = bR() * TAU; b.tgt.set(TREE.x + Math.cos(a) * 9, bRn(12, 18), TREE.z + Math.sin(a) * 9 + 3); b.perch = false; } }
+// the least height to fly at: over the roofs, the walls, our house
+const birdFloor = (x, z) => { const k = surfKind, y = x > -18.6 && x < 18.6 && z < -149.4 && z > -162.6 ? BH + 2.4 * clamp(1 - Math.abs(z - BZ + BD / 2) / (BD / 2 + 0.4)) + 0.1 : !inHome(x, z) && !onStreet(x, z, 0) ? 20 : surf(x, z); surfKind = k; return Math.min(y, 26); };
+function birdOff(b, flee){ if (b.state !== 'fly'){ b.state = 'fly'; } b.timer = 0; birdTarget(b, flee); }
+// startled at p: every bird of its flock near goes, a moment apart, somewhere else
+function birdScare(b){ const F = b.F; flockMove(F, 9); for (const o of F.birds) if (o.on && !o.hold && o.state === 'perch' && (o === b || o.p.distanceTo(b.p) < 6)) o.timer = o === b ? -1 : bRn(0.03, 0.35), o.act = null, o.fled = true; if (b.p.distanceTo(camera.position) < 9) sfx.flutter(b.K.L > 0.15 ? 0.8 : 0.4); }
+const birdCam = () => mode === 'walk' || mode === 'lie' || mode === 'climb' || mode === 'bike', bDamp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt)), bTurn = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a)), BV = new V3(), BE = new THREE.Euler(0, 0, 0, 'YXZ'), BC = new V3();
+// what to do next, sitting or on foot
+function birdAct(b){ const q = bR(), foot = b.where === 'ground' || b.where === 'roof', sw = b.kind === 'swallow'; b.at = 0; b.act = 'look'; b.ad = bRn(0.6, 2.4);
+  if (b.hold){ if (q < 0.6){ b.act = 'peck'; b.n = 1 + (bR() * 3 | 0); b.ad = 0.34 * b.n; } return; }
+  if (foot && q < 0.72){ const eats = b.where === 'ground' ? 0.4 : 0.15; if (q < eats){ b.act = 'peck'; b.n = 1 + (bR() * 4 | 0); b.ad = (b.K.L < 0.12 ? 0.3 : 0.62) * b.n; }
+    else { b.act = b.Y.walk && !(b.kind === 'magpie' && bR() < 0.35) ? 'walk' : 'hop'; const c = b.p.distanceTo(b.F.c) > 2.5 ? Math.atan2(b.F.c.x - b.p.x, b.F.c.z - b.p.z) : b.yaw + bRn(-1.3, 1.3); b.head = c; b.n = 1 + (bR() * 5 | 0); b.ad = b.act === 'walk' ? bRn(0.8, 3) : 0.27 * b.n; } }
+  const r = bR(), song = b.F.name === 'sparrow' ? 0.4 : sw ? 0.5 : 0.24;
+  if (b.act !== 'look') return; if (foot && b.F.name === 'pigeon' && r > 0.88) b.act = 'preen', b.ad = bRn(1.5, 4), b.side = 1;
+  if (r < 0.13){ b.act = 'preen'; b.ad = bRn(1.5, 4.5); b.side = bR() < 0.5 ? -1 : 1; }
+  else if (r < song){ b.act = 'call'; b.n = b.kind === 'crow' ? 2 + (bR() * 3 | 0) : b.kind === 'rook' ? 1 + (bR() * 2 | 0) : b.kind === 'magpie' ? 1 : 1 + (bR() * 3 | 0); b.per = b.kind === 'crow' ? 0.62 : b.kind === 'rook' ? 0.9 : b.kind === 'magpie' ? 0.75 : b.kind === 'swallow' ? 0.8 : b.F.name === 'pigeon' ? 1.7 : 0.42; b.side = bR() < 0.5 ? -1 : 1; b.ad = b.n * b.per; b.said = 0; }
+  else if (r < song + 0.08) b.act = 'flick', b.ad = 0.3; }
+const birdStep = (b, x, z) => { if (b.where === 'ground' ? !birdGround(x, z) : !birdRoofOk(x, z)) return null; const y = birdStand(b.K, x, z); return y === null || Math.abs(y - b.p.y) > 0.07 + b.K.leg * 0.5 || BIRDS.some(o => o !== b && o.on && o.state === 'perch' && Math.hypot(o.p.x - x, o.p.z - z) < (b.K.L + o.K.L) * 0.75 && Math.hypot(o.p.x - x, o.p.z - z) < Math.hypot(o.p.x - b.p.x, o.p.z - b.p.z)) ? null : y; };
+// how high over its feet the tip of its bill is (birdPose's sums, for that one point), and how far before them; and any point of the body's (y, z)
+const BTIP = [0, 0];
+function birdTip(b, bp, nk, hp, crouch, thrust){ const u = BMESH[b.kind][0].geometry.userData, L = b.K.L, up = bp * 0.8 * b.legs + nk, rot = (y, z, a) => { const c = Math.cos(a), s = Math.sin(a); BTIP[0] = c * y - s * z; BTIP[1] = s * y + c * z; }, ny = u.neck[1], nz = u.neck[2], By = ny - 0.02 * L, Bz = 0.14 * L;
+  rot(u.bill[0] - b.gape * u.bill[2] - ny, u.bill[1] - nz, hp + bp + up); rot(BTIP[0] + ny - By, BTIP[1] + nz - Bz, -up); BTIP[0] += By; BTIP[1] += Bz; rot(BTIP[0], BTIP[1], -bp); BTIP[1] += thrust * L; BTIP[0] = (BTIP[0] + u.H * (1 - crouch)) * b.size; BTIP[1] *= b.size; return BTIP[0]; }
+const birdPt = (b, y, z, bp, crouch) => (Math.cos(bp) * y + Math.sin(bp) * z + BMESH[b.kind][0].geometry.userData.H * (1 - crouch)) * b.size;
+function birdTailEnd(b, bp, lift, crouch){ const u = BMESH[b.kind][0].geometry.userData, y = u.tip[0] - u.tail[1], z = u.tip[1] - u.tail[2], c = Math.cos(lift), s = Math.sin(lift); return birdPt(b, c * y - s * z + u.tail[1], s * y + c * z + u.tail[2], bp, crouch); }
+// the pose it can have on the ground: the breast clear of it, the wings' tips and the tail too, the bill bent down only until its tip touches (a kerb or a slope before it reckoned in)
+const BPOSE = { bp: 0, nk: 0, hp: 0, cr: 0, lift: 0 };
+function birdFoot(b, bp, nk, hp, cr, lift, thrust){ const K = b.K, L = K.L, d = 0.166 * K.girth * L, m = 0.004 + L * 0.012, H = BMESH[b.kind][0].geometry.userData.H, breast = (p, c) => Math.min(birdPt(b, -d, 0.02 * L, p, c), birdPt(b, -d, 0.14 * L, p, c), birdPt(b, -d * 0.84, 0.26 * L, p, c)) - m;
+  if (breast(bp, cr) < 0) cr = Math.max(0, cr + breast(bp, cr) / H); if (breast(bp, cr) < 0) for (let i = 0; i < 30 && bp < K.pitch && breast(bp, cr) < 0; i++) bp += 0.03;
+  const wy = (birdProf(K, -0.42).y - 0.016) * L, wz = (K.tip - 0.02) * L; for (let i = 0; i < 40 && bp > 0 && birdPt(b, wy, wz, bp, cr) < m; i++){ if (cr > 0.02) cr = Math.max(0, cr - 0.05); else bp -= 0.03; }
+  for (let i = 0; i < 30 && birdTailEnd(b, bp, lift, cr) < m + L * 0.02; i++) lift += 0.03;
+  birdTip(b, bp, nk, hp, cr, thrust); const g = clamp(birdSurf(b.p.x + Math.sin(b.yaw) * BTIP[1], b.p.z + Math.cos(b.yaw) * BTIP[1]) - b.p.y, 0, 0.15) + 0.0025, low = (k, q) => birdTip(b, bp, nk * k, hp * q, cr, thrust) < g;
+  if (low(1, 1)){ let lo = 0, hi = 1; const neck = !low(0, 1); for (let i = 0; i < 9; i++){ const k = (lo + hi) / 2; if (neck ? low(k, 1) : low(0, k)) hi = k; else lo = k; } if (neck) nk *= lo; else { nk = 0; hp *= lo; for (let i = 0; i < 30 && low(0, 0) && bp < K.pitch; i++) bp += 0.03; } }
+  BPOSE.bp = bp; BPOSE.nk = nk; BPOSE.hp = hp; BPOSE.cr = cr; BPOSE.lift = lift; }
+function updateBirds(dt, t){ BT = t; const e = camera.position, near = birdCam(), U = updateBirds; if (Math.abs(S - (U.S ?? 99)) > 0.03 || Math.abs(TOD - (U.T ?? 99)) > 0.02) U.j = t + 0.6; U.S = S; U.T = TOD; const jump = t < U.j;   // (for a moment after: the daylight follows)
+  dt = Math.min(dt, 0.05);
+  for (const F of FLOCKS) if (F.name === 'swallow' && !(F.next > t)){ if (F.next){ F.rest = t + bRn(18, 45); flockMove(F); F.until = F.rest; } F.next = (F.next ? F.rest : t) + bRn(40, 90); }
+  for (const b of BIRDS) if (b.on && b.perch && b.where === 'chimney' && b.chim && b.chim.k > 0.02 && !b.gone){ b.F.until = 0; b.act = null; if (b.state === 'perch') b.timer = -1; else birdTarget(b); }   // (a fire lit under it: off, or somewhere else)
+  for (const F of FLOCKS) if (F.name === 'pigeon' && near && !(F.re > t) && Math.hypot(F.c.x - e.x, F.c.z - e.z) > 45 && !(inHome(e.x, e.z, 1) && inHome(F.c.x, F.c.z, 1))){ F.re = t + 6; F.until = 0; flockMove(F, 8);   // (you have gone off into the town, or come back: they come down from the roofs near you)
+      if (Math.hypot(F.c.x - e.x, F.c.z - e.z) < 45) for (const b of F.birds) if (b.on){ b.state = 'fly'; b.hold = null; b.air = 2; b.legs = 0; b.vel.set(0, 0, 0); birdTarget(b); b.p.copy(b.tgt).add(BC.set(bRn(-3, 3), bRn(15, 20), bRn(-3, 3))); } }
+  for (const k in BMESH) for (const m of BMESH[k]) m.count = 0;
+  for (const b of BIRDS){ const K = b.K, Y = b.Y, want = birdAbout(b.kind);
+    // coming and going with the season, the hour and the rain: flying in from afar and off again; at once if the date or the hour has jumped
+    if (want && !b.on){ b.on = true; b.gone = false; b.state = 'fly'; b.vel.set(0, 0, 0); birdTarget(b); if (b.perch && jump){ b.p.copy(b.tgt); b.state = 'perch'; b.fold = b.legs = 1; b.timer = bRn(4, 22); b.yaw = b.face ?? bR() * TAU; b.bp = K.pitch; } else if (jump) b.p.copy(b.tgt).add(BC.set(bRn(-6, 6), bRn(1, 4), bRn(-6, 6))); else b.p.set(TREE.x + bRn(-70, 70), bRn(20, 32), bR() < 0.5 ? bRn(-240, -215) : bRn(-52, 0)); }
+    else if (!want && b.on){ if (jump || b.gone && (b.gone -= dt) <= 0){ b.on = false; if (b.hold) birdUp(b); } else if (!b.gone && (b.gone = bRn(14, 18))){ if (b.hold) birdUp(b); birdOff(b, true); b.tgt.set(TREE.x + bRn(-90, 90), 32, bR() < 0.5 ? -290 : 40); } }
+    b.g.visible = b.on; if (!b.on) continue;
+    let fold = 1, beat = 0, legs = 1, fan = 0.05, lift = K.tailUp || 0, bp = K.pitch, hy = b.ly, hp = b.lp, gape = 0, crouch = 0, swL = 0, swR = 0, bend = 0, thrust = 0, neck = 0, bk = 22, wing = 0.1, wrist = 0, tw = 0;
+    if (b.state === 'fly'){ if (b.air > 5 && b.legs > 0.6 && !b.land){ b.air = 0; const d = BV.subVectors(b.tgt, b.p).setY(0).normalize(); b.vel.set(d.x * Y.v * 0.28, 1.6 + K.L * 4, d.z * Y.v * 0.28); if (b.fled) b.vel.multiplyScalar(1.4); b.fled = false; }   // (it springs off)
+      b.air += dt; const d = BV.subVectors(b.tgt, b.p), dist = d.length(), dh = Math.hypot(d.x, d.z);
+      if (b.land){ // the last of it: a curve down onto the spot, its wings beating against it, the tail spread, the legs out
+        const L_ = b.land; L_.t = Math.min(1, L_.t + dt / L_.T); const k = L_.t, k2 = k * k, k3 = k2 * k, h0 = 2 * k3 - 3 * k2 + 1, h1 = k3 - 2 * k2 + k, h2 = 3 * k2 - 2 * k3, h3 = k3 - k2; b.p.set(h0 * L_.p.x + h1 * L_.v.x * L_.T + h2 * b.tgt.x, h0 * L_.p.y + h1 * L_.v.y * L_.T + h2 * b.tgt.y - h3 * 0.5 * L_.T, h0 * L_.p.z + h1 * L_.v.z * L_.T + h2 * b.tgt.z);
+        if (b.where === 'roof' || b.where === 'ground') b.p.y = Math.max(b.p.y, birdSurf(b.p.x, b.p.z)); const f = smooth(k * 1.3); fold = 0; legs = smooth((k - 0.25) / 0.4); fan = 0.05 + 0.75 * f; bp = 0.1 + 0.85 * f; b.vel.copy(L_.v).multiplyScalar(1 - k); b.flap = 1; bk = 14;
+        if (k >= 1){ b.state = 'perch'; b.land = null; b.p.copy(b.tgt); b.vel.set(0, 0, 0); b.timer = b.hold ? 1e9 : Math.max(2.5, b.F.until - t + bRn(-1, 4)); b.act = 'look'; b.at = 0; b.ad = bRn(0.4, 1.2); b.air = 9; } }
+      else { const sp = b.perch ? Math.min(Y.v, 1.6 + dist * 0.9) : Y.v, fl = birdFloor(b.p.x + b.vel.x * 0.5, b.p.z + b.vel.z * 0.5), c = b.perch ? 1.2 * clamp((dh - 1.2) / 5) : b.kind === 'swallow' ? 0.35 : 1.2; d.y += (b.perch ? 0.4 : 0) + (dh > 5 ? Math.min(5, (dh - 5) * 0.28) * (b.perch ? 1 : 0.2) : 0); d.normalize().multiplyScalar(sp * (0.45 + 0.55 * smooth(b.air / 0.9))); if (b.p.y < fl + c) d.y = Math.max(d.y, Math.min(6, (fl + c - b.p.y) * 3));
+        const a = d.sub(b.vel), al = a.length(), mx = Y.acc * dt; if (al > mx) a.multiplyScalar(mx / al); b.vel.add(a); b.p.addScaledVector(b.vel, dt); const g_ = birdFloor(b.p.x, b.p.z); if (b.p.y < g_ + 0.12 && !(b.perch && dist < 1.5)) b.p.y = g_ + 0.12;
+        b.timer -= dt; if (b.perch && !b.hold && !b.gone && b.air > 25){ b.air = 2; birdTarget(b); } const v = b.vel.length(); if (b.perch && dist < Math.max(0.5, v * 0.3) && (b.p.y > b.tgt.y || dist < 0.45)){ b.land = { t: 0, T: clamp(dist / Math.max(v, 1) * 1.9, 0.3, 0.8), p: b.p.clone(), v: b.vel.clone() }; }
+        else if (!b.perch && (dist < (b.kind === 'swallow' ? 2.5 : 1) || b.timer < -15) && !b.gone && (b.kind === 'swallow' || b.timer < 0)) { birdTarget(b); b.timer = 0; } else if (!b.perch && dist < 1) b.tgt.add(BC.set(bRn(-9, 9), bRn(-2, 2), bRn(-9, 9)));
+        // when to beat: a sparrow in bursts, its wings shut between them; a magpie in flurries and glides; the crows steadily, gliding down; a swallow a few beats, then a long glide
+        b.fq = (b.fq ?? 0) - dt; if (b.fq <= 0){ b.flap = b.flap ? 0 : 1; const s_ = b.F.name === 'sparrow'; b.fq = b.flap ? (s_ ? bRn(0.3, 0.55) : b.kind === 'magpie' ? bRn(0.6, 1.3) : b.kind === 'swallow' ? bRn(0.35, 1.1) : bRn(2.5, 6)) : (s_ ? bRn(0.1, 0.2) : b.kind === 'magpie' ? bRn(0.25, 0.6) : b.kind === 'swallow' ? bRn(0.4, 1.4) : bRn(0.3, 1.1)); }
+        if (b.air < 1.2 || b.vel.y > 1.6) b.flap = 1; fold = b.flap ? 0 : b.F.name === 'sparrow' ? 0.93 : b.kind === 'swallow' ? 0.16 : 0.08; legs = b.air < 0.12 ? 1 : 0; fan = b.air < 0.6 ? 0.5 : 0.08 + Math.min(0.35, Math.abs(b.roll) * 0.5); lift = 0; bp = clamp(Math.atan2(b.vel.y, Math.max(1, Math.hypot(b.vel.x, b.vel.z))), -0.9, 0.9) * 0.75 + (b.air < 0.5 ? 0.35 : 0.04); bk = 8; }
+      const vh = Math.hypot(b.vel.x, b.vel.z); if (vh > 0.3){ const dy = bTurn(b.yaw, Math.atan2(b.vel.x, b.vel.z)), st = dy * (1 - Math.exp(-9 * dt)); b.yaw += st; b.roll = bDamp(b.roll, b.land ? 0 : clamp(-st / Math.max(dt, 0.004) * vh / 11, -1.15, 1.15), 6, dt); }
+      if (b.land && b.face != null) b.yaw += bTurn(b.yaw, b.face) * smooth(b.land.t) * Math.min(1, dt * 9);
+      b.beat = bDamp(b.beat, b.flap ? 1 : 0, 16, dt); const hz = Y.hz * (b.land || b.air < 0.7 ? 1.25 : 1); b.ph += dt * TAU * hz; const c = Math.cos(b.ph), s = Math.sin(b.ph), A = Y.amp * b.beat * (b.land || b.air < 0.7 ? 1.25 : 1);
+      wing = 0.1 + A * c * 0.95; wrist = -0.1 * A + 0.42 * A * Math.cos(b.ph - 1.25) - 0.05; fold = Math.max(b.flap ? 0 : fold, 0.3 * b.beat * Math.max(0, -s)); bend = K.wing * (0.16 * A * Math.max(0, s) + 0.05); tw = 0.22 * A * s; hy = 0; hp = 0; b.act = null;    // (up with the wrist bent and the wing half shut, down with it open, the tips bending)
+      b.fold = b.flap && b.beat > 0.4 ? fold : bDamp(b.fold, fold, 24, dt); }
+    else { // sitting, or on foot
+      if (b.where !== 'tree' && b.p.y > 9.4 && b.where !== 'wire' && b.where !== 'chimney') b.where = 'tree'; b.roll = bDamp(b.roll, 0, 12, dt); b.air = 9; b.beat = 0; b.timer -= dt; b.at += dt; if (b.hold && b.p.distanceTo(b.tgt) > 0.02) b.p.lerp(b.tgt, Math.min(1, dt * 6)); if (!b.act || b.at > b.ad) birdAct(b);
+      if ((b.look -= dt) < 0){ b.look = bRn(0.18, 1.3); b.ly = bRn(-1.15, 1.15); b.lp = bRn(-0.22, 0.22); }   // (its head: still, and then at once somewhere else)
+      hy = b.ly; hp = b.lp; const foot = b.where === 'ground' || b.where === 'roof', u = b.at / b.ad, small = K.L < 0.12;
+      if (b.face != null && (b.where === 'tree' || b.where === 'wire' || b.where === 'chimney')) b.yaw += bTurn(b.yaw, b.face) * Math.min(1, dt * 7);
+      if (b.act === 'peck'){ const q = Math.sin(clamp(u) * b.n * Math.PI) ** 2, k = smooth(u * b.n * 2) * smooth((1 - u) * b.n * 2); bp = K.pitch - k * (K.pitch + 0.16 + 0.12 * q); neck = -k * (0.5 + 1.3 * q); hp = k * (0.5 + 0.3 * q); hy = 0; crouch = k * (0.1 + 0.12 * q); lift = 0.12 * k; bk = 30; gape = small ? 0 : 0.12 * k; }
+      else if (b.act === 'walk'){ b.yaw += bTurn(b.yaw, b.head) * Math.min(1, dt * 4); const v = Y.walk * smooth(b.at * 4) * smooth((b.ad - b.at) * 4), x = b.p.x + Math.sin(b.yaw) * v * dt, z = b.p.z + Math.cos(b.yaw) * v * dt, y = birdStep(b, x, z); if (y === null){ b.head = b.yaw + bRn(1.6, 3.6); b.stuck = (b.stuck || 0) + 1; if (b.stuck > 30){ b.stuck = 0; b.act = 'look'; b.at = 0; b.ad = 1; } } else { b.stuck = 0; b.p.set(x, Math.max(y, bDamp(b.p.y, y, 14, dt)), z); }
+        const H = K.leg + 0.11 * K.L; b.step = (b.step || 0) + v * dt / (H * 1.5) * Math.PI; const s = Math.sin(b.step); swL = s * 0.48; swR = -s * 0.48; bp = K.pitch * 0.72; hp = -0.1 * Math.cos(b.step * 2); b.roll = 0.05 * s; hy = b.ly * 0.35; crouch = 0.03 + 0.03 * Math.cos(b.step * 2);
+        { const pg = b.F.name === 'pigeon', q = ((b.step / Math.PI) % 1 + 1) % 1, am = H * 1.5 / K.L * (pg ? 0.4 : 0.14) * smooth(b.at * 4) * smooth((b.ad - b.at) * 4); thrust = am * (q < 0.68 ? 1 - 2 * q / 0.68 : -1 + 2 * smooth((q - 0.68) / 0.32)); if (pg){ hp = 0; hy = 0; b.roll *= 0.6; } } }   // (the nod: the head stays where it is while the body walks on under it, then is thrown forward)
+      else if (b.act === 'hop'){ const per = b.ad / b.n, i = b.at / per | 0, f = clamp((b.at % per) / (per * 0.6)); if (i !== b.hopI){ b.hopI = i; b.yaw += clamp(bTurn(b.yaw, b.head + bRn(-0.4, 0.4)), -0.9, 0.9); const l = K.L * bRn(0.9, 1.6), x = b.p.x + Math.sin(b.yaw) * l, z = b.p.z + Math.cos(b.yaw) * l, y = birdStep(b, x, z); b.h0 = b.p.clone(); b.h1 = y === null ? null : new V3(x, y, z); if (!b.h1) b.head = b.yaw + bRn(1.5, 3.5); }
+        if (b.h1){ b.p.lerpVectors(b.h0, b.h1, f); b.p.y = Math.max(b.p.y + Math.sin(f * Math.PI) * K.L * 0.32, birdSurf(b.p.x, b.p.z)); swL = swR = Math.sin(f * TAU) * 0.4; crouch = 0.25 * bell(f, 0, 0.18) + 0.25 * bell(f, 1, 0.12); bp = K.pitch * (0.8 + 0.2 * f); } }
+      else if (b.act === 'preen'){ const k = smooth(u * 6) * smooth((1 - u) * 6); hy = b.side * 2.35 * k; hp = k * (0.5 + 0.13 * Math.sin(b.at * 21) * (Math.sin(b.at * 2.3) > -0.3 ? 1 : 0)); fold = 1 - 0.05 * k; bk = 9; gape = 0.08 * k * Math.max(0, Math.sin(b.at * 21)); }
+      else if (b.act === 'call'){ const i = b.at / b.per | 0, f = (b.at % b.per) / b.per, k = b.kind === 'magpie' ? 0.5 + 0.5 * Math.sin(b.at * 60) : Math.sin(clamp(f / 0.6) * Math.PI); if (i >= b.said && i < b.n){ b.said = i + 1; birdVoice(b); } gape = 0.34 * k; hy = b.ly * 0.3; hp = -0.12 * k; if (b.F.name === 'pigeon'){ const bow = smooth(u * 5) * smooth((1 - u) * 5); gape = 0; bp = K.pitch - bow * (0.42 + 0.2 * Math.sin(b.at * 5)); hp = 0.55 * bow; hy = 0; fan = 0.05 + 0.4 * bow; crouch = 0.12 * bow; if (foot) b.yaw += b.side * 2.1 * bow * dt; }   // (a cock bowing and turning about as he coos)
+        else if (!small){ bp = lerp(K.pitch, 0.22, 0.6) - 0.16 * k; fan = 0.05 + 0.22 * k; lift = (K.tailUp || 0) - 0.12 * k; } bk = 18; }
+      else if (b.act === 'flick'){ const k = Math.sin(clamp(u) * Math.PI); fold = 1 - 0.14 * k; fan = 0.25 * k; }
+      if (b.kind === 'magpie' || b.F.name === 'sparrow'){ if ((b.tf = (b.tf ?? 1) - dt) < 0) b.tf = bRn(0.8, 3.5); lift += (b.kind === 'magpie' ? 0.32 : 0.16) * bell(b.tf, 0.18, 0.09); }   // (the tail flicked up)
+      if (W.rain > 0.3 || snowU.value > 0.5 && b.where !== 'ground'){ crouch = Math.max(crouch, 0.35); if (b.act === 'look'){ hy *= 0.4; bp = K.pitch * 0.9; } }   // (hunched down over its feet)
+      // you, too near, or the cat
+      if (near && !b.hold){ const d = b.p.distanceTo(e) - 0.55; if (d < Y.shy * b.size) birdScare(b); else if (d < Y.shy * 1.8 && b.act !== 'hop' && b.act !== 'walk'){ hy = clamp(bTurn(b.yaw, Math.atan2(e.x - b.p.x, e.z - b.p.z)) + (b.ly > 0 ? 0.8 : -0.8), -1.7, 1.7); bp = K.pitch * 1.12; } }   // (an eye on you: a bird looks sideways)
+      if (b.hold && near && e.distanceTo(b.p) < 2.2){ birdUp(b); sfx.flutter(0.5); }
+      if (!b.hold && cat.root.visible && b.p.distanceTo(cat.root.position) < 1.7) birdScare(b);
+      if (b.timer < 0 && !b.hold && b.state === 'perch' && (b.act !== 'hop' || b.fled)) birdOff(b);
+      b.fold = bDamp(b.fold, fold, b.fold < 0.8 ? 13 : 30, dt); }
+    b.legs = bDamp(b.legs, legs, 16, dt); b.fan = bDamp(b.fan, fan, 14, dt); b.lift = bDamp(b.lift, lift, 26, dt); b.bp = bDamp(b.bp, bp, bk, dt); b.hy = bDamp(b.hy, hy, b.act === 'preen' ? 9 : 24, dt); b.hp = bDamp(b.hp, hp, 24, dt); b.gape = bDamp(b.gape, gape, 34, dt); b.crouch = bDamp(b.crouch, crouch, 26, dt); b.swL = swL; b.swR = swR;
+    let sBp = b.bp, sHp = b.hp, sCr = b.crouch, sLift = b.lift, sTw = tw; b.nk = bDamp(b.nk || 0, neck, 30, dt);
+    if (b.state === 'perch'){ sTw = b.nk; if (b.where === 'ground' || b.where === 'roof'){ birdFoot(b, sBp, sTw, sHp, sCr, sLift, thrust); sBp = BPOSE.bp; sTw = BPOSE.nk; sHp = BPOSE.hp; sCr = BPOSE.cr; sLift = BPOSE.lift; } }   // (never into the ground)
+    b.g.position.copy(b.p); b.g.quaternion.setFromEuler(BE.set(0, b.yaw, b.roll)); b.g.scale.setScalar(b.size); b.g.updateMatrix(); const M = BMESH[b.kind][b.p.distanceToSquared(e) * (camera.fov / 60) ** 2 < BIRD_NEAR ** 2 ? 0 : 1], i = M.count++; M.setMatrixAt(i, b.g.matrix); const [A, B, C_, D_] = M.at;
+    A.setXYZW(i, b.fold, wing, wrist, sBp); B.setXYZW(i, b.hy, sHp, b.fan, sLift); C_.setXYZW(i, b.swL, b.swR, b.legs, b.gape); D_.setXYZW(i, bend, sTw, sCr, thrust); }
+  for (const k in BMESH) for (const m of BMESH[k]) if (m.visible = m.count > 0){ m.instanceMatrix.needsUpdate = true; for (const a of m.at) a.needsUpdate = true; } }
+// its call, as loud as it is near, from its side
+function birdVoice(b){ const d = BC.subVectors(b.p, camera.position), l = d.length(), r = d.x * Math.cos(cam.yaw) - d.z * Math.sin(cam.yaw); sfx.bird(b.F.name, clamp(1.5 / (1 + l * 0.16)) * (mode === 'window' ? 0.25 + 0.75 * winOpen.v : 1) * (SYN.inside ? 0.1 : 1), clamp(r / Math.max(l, 1), -0.9, 0.9)); }
 /* campfire: a ring of stones, an ash bed, a teepee of logs, glowing coals, shader flames, smoke and sparks */
 const fire = { on: false, lit: false, t: 0, roastT: 0, flameK: 0, emberK: 0, fl: 1, g: new THREE.Group(), tongues: [], smoke: [] };
 {
@@ -15062,8 +15375,8 @@ function catNuts(step){ if (step.type !== 'pose' || !/^(sit|stand)$/.test(CM.st)
 /* a sparrow down on the ground, and the cat after it. A bird is asked down to G (birdDown); it hops and pecks there until you come within
    2.2 m of it, or the cat is on it. The cat sees it, sinks into a crouch, creeps, waits with its tail going, and pounces: one time in four it
    comes away with the sparrow */
-function birdDown(G){ let b = null, bd = 1e9; for (const o of BIRDS){ const d = o.p.distanceTo(G); if (o.g.visible && !o.hold && d < bd){ bd = d; b = o; } } if (b){ b.hold = G; b.tgt.copy(G).y += 0.075; b.perch = true; b.state = 'fly'; b.timer = 0; } return b; }
-function birdUp(b, gone = false){ if (!b || !b.hold) return; b.hold = null; b.perch = false; b.state = 'fly'; birdTarget(b, true); b.timer = rnd(6, 12); if (gone){ b.p.set(TREE.x + rnd(-60, 60), 28, TREE.z - 40); b.tgt.y = 26; } }
+function birdDown(G){ let b = null, bd = 1e9; for (const o of BIRDS){ const d = o.p.distanceTo(G); if (o.g.visible && !o.hold && o.F.name === 'sparrow' && !(o.state === 'perch' && o.where === 'ground' && d > 6) && d < bd){ bd = d; b = o; } } if (b){ b.hold = G; b.tgt.copy(G); b.perch = true; b.where = 'ground'; b.face = null; b.land = null; b.state = 'fly'; b.timer = 0; } return b; }
+function birdUp(b, gone = false){ if (!b || !b.hold) return; b.hold = null; b.perch = false; b.state = 'fly'; birdTarget(b, true); b.timer = rnd(6, 12); if (gone){ b.p.set(TREE.x + rnd(-60, 60), 28, TREE.z - 40); b.tgt.y = 26; b.legs = 0; b.air = 2; } }
 const birdsAbout = () => SP(S).birds > 0.3 && env.day > 0.25 && W.rain < 0.5;
 function catHunt(P0){ if (!birdsAbout()) return false; let G = null;
   for (let i = 0; i < 16 && !G; i++){ const a = cmR() * TAU, x = P0.x + Math.cos(a) * 3.4, z = P0.z + Math.sin(a) * 3.4; if (x < GX0 + 1.5 || x > 16 || z > LANE_END - 2 || z < -125) continue;
@@ -17286,7 +17599,7 @@ function shake(){
   if (sp.snow > 0.3){ for (let i = 0; i < 900; i++){ const t = pick(tree.tips); snowPuff.spawn(TREE.x + t.p.x + rnd(-0.6, 0.6), TREE.y + t.p.y, TREE.z + t.p.z + rnd(-0.6, 0.6), rnd(-0.3, 0.3), rnd(-1, 0), rnd(-0.3, 0.3), rnd(3, 6)); }
     caption('Snow came down from every branch at once — straight down our collars.', 4); }
   if (sp.blossom > 0.25 || sp.petals > 0.2){ for (let i = 0; i < 400; i++){ const t = pick(tree.tips); petals.spawn(TREE.x + t.p.x + rnd(-0.8, 0.8), t.p.y + rnd(0, 0.8), TREE.z + t.p.z + rnd(-0.8, 0.8)); } caption('A white blizzard of petals, in May.', 4); }
-  if (sp.birds > 0.4){ BIRDS.forEach(b => { b.hold = null; b.state = 'fly'; birdTarget(b, true); b.timer = rnd(6, 12); }); sfx.flutter(); }
+  { const up = BIRDS.filter(b => b.on && b.state === 'perch' && Math.hypot(b.p.x - TREE.x, b.p.z - TREE.z) < 11); for (const b of up){ b.hold = null; b.state = 'fly'; birdTarget(b, true); b.timer = rnd(6, 12); } if (up.length) sfx.flutter(); }
   if (sp.husk > 0.2 || sp.nutfall > 0.1){ const n = 8 + Math.floor(rng() * 8); for (let i = 0; i < n; i++){ const t = pick(tree.tips); spawnNut(t.p.clone().add(TREE)); }
     for (let i = 0; i < 40; i++){ const li = Math.floor(rng() * LEAVES.length), L = LEAVES[li]; spawnLeaf(L.p.clone().add(TREE), C(pick(['#d8a83a', '#c47a2a', '#8a5a2a'])), li); }
     caption('Kick the trunk and they rain down — mind your head!', 4); }
@@ -17475,7 +17788,21 @@ const sfx = (() => {
     load(){ if (ctx){ const t = ctx.currentTime; noiseHit(t, 'bandpass', 2600, 0.05, 0.02); noiseHit(t + 0.22, 'lowpass', 900, 0.1, 0.05); tone(t + 0.22, 190, 95, 0.05, 0.06); } },   // a cassette in, the back shut
     tick(){ if (ctx){ const t = ctx.currentTime; noiseHit(t, 'bandpass', 3600, 0.035, 0.008); noiseHit(t + 0.006, 'bandpass', 2200, 0.02, 0.01); } },   // a click of the speed dial, or of the aperture ring
     page(){ if (ctx){ const t = ctx.currentTime; noiseHit(t, 'bandpass', 1700, 0.03, 0.28); noiseHit(t + 0.12, 'highpass', 3800, 0.015, 0.16); } },   // a page of the album turned
-    flutter(){ if (ctx) for (let i = 0; i < 14; i++) noiseHit(ctx.currentTime + i * 0.03 + Math.random() * 0.2, 'bandpass', 600 + Math.random() * 500, 0.06, 0.05); },
+    flutter(v = 1){ if (ctx) for (let i = 0; i < 14; i++) noiseHit(ctx.currentTime + i * 0.03 + Math.random() * 0.2, 'bandpass', 600 + Math.random() * 500, 0.06 * v, 0.05); },
+    // one call of a bird, v loud, from pan (-1 to 1). The crows' and the magpie's are rough: a buzzing tone and noise through the throat's resonances
+    bird(kind, v, pan){ if (!ctx || ctx.state !== 'running' || v < 0.02) return; const t = ctx.currentTime + 0.01, P = ctx.createStereoPanner(); P.pan.value = pan; P.connect(amb); const j = 1 + (Math.random() - 0.5) * 0.12;
+      const caw = (t0, f0, f1, dur, vol, res, rasp) => { const o = ctx.createOscillator(), g = ctx.createGain(), am = ctx.createGain(), m = ctx.createOscillator(), md = ctx.createGain(), n = ctx.createBufferSource(), ng = ctx.createGain(); o.type = 'sawtooth'; o.frequency.setValueAtTime(f0 * j * 0.85, t0); o.frequency.linearRampToValueAtTime(f0 * j, t0 + dur * 0.25); o.frequency.linearRampToValueAtTime(f1 * j, t0 + dur);
+        m.type = 'triangle'; m.frequency.value = rasp; md.gain.value = 0.45; am.gain.value = 0.55; m.connect(md); md.connect(am.gain); n.buffer = noiseBuf; n.loop = true; ng.gain.value = 0.35; n.connect(ng); ng.connect(am); o.connect(am);
+        g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(vol * v, t0 + dur * 0.16); g.gain.setValueAtTime(vol * v, t0 + dur * 0.55); g.gain.linearRampToValueAtTime(0, t0 + dur); for (const [f, q, k] of res){ const bf = ctx.createBiquadFilter(), bg = ctx.createGain(); bf.type = 'bandpass'; bf.frequency.value = f * j; bf.Q.value = q; bg.gain.value = k; am.connect(bf); bf.connect(bg); bg.connect(g); }
+        g.connect(P); for (const x of [o, m, n]){ x.start(t0); x.stop(t0 + dur + 0.03); } };
+      const pipe = (t0, f0, f1, f2, dur, vol) => { const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.setValueAtTime(f0 * j, t0); o.frequency.exponentialRampToValueAtTime(f1 * j, t0 + dur * 0.45); o.frequency.exponentialRampToValueAtTime(f2 * j, t0 + dur); g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(vol * v, t0 + dur * 0.2); g.gain.linearRampToValueAtTime(0, t0 + dur); o.connect(g); g.connect(P); o.start(t0); o.stop(t0 + dur + 0.02); };
+      if (kind === 'crow') caw(t, 520, 430, 0.36, 0.16, [[1250, 5, 1], [2100, 6, 0.6], [700, 3, 0.4]], 78);
+      else if (kind === 'rook') caw(t, 390, 345, 0.5, 0.15, [[1000, 5, 1], [1700, 6, 0.4], [560, 3, 0.6]], 62);
+      else if (kind === 'jackdaw') caw(t, 1050, 640, 0.13, 0.2, [[1700, 4, 1], [2900, 5, 0.5]], 150);
+      else if (kind === 'magpie') for (let i = 0; i < 7; i++) caw(t + i * 0.085, 900, 780, 0.06, 0.13, [[2400, 3, 1], [3600, 4, 0.7]], 190);
+      else if (kind === 'swallow') for (let i = 0; i < 7; i++) pipe(t + i * 0.085 + Math.random() * 0.02, 3000 + Math.random() * 1800, 4200 + Math.random() * 1800, 2900 + Math.random() * 1200, 0.07, 0.035);
+      else if (kind === 'pigeon') for (const [d, f0, f1, f2, l, k] of [[0, 300, 330, 310, 0.22, 0.5], [0.3, 330, 420, 340, 0.55, 1], [0.95, 320, 390, 300, 0.4, 0.8]]){ pipe(t + d, f0, f1, f2, l, 0.13 * k); pipe(t + d, f0 * 2, f1 * 2, f2 * 2, l, 0.022 * k); }
+      else { pipe(t, 2700, 4300, 3100, 0.11, 0.06); if (Math.random() < 0.4) pipe(t + 0.13, 3400, 4100, 2700, 0.08, 0.045); } setTimeout(() => P.disconnect(), 2500); },
     strike(){ if (ctx){ const t = ctx.currentTime; noiseHit(t, 'bandpass', 3400, 0.1, 0.04); noiseHit(t + 0.03, 'bandpass', 2600, 0.08, 0.05); noiseHit(t + 0.07, 'bandpass', 900, 0.12, 0.4); } },   // a match struck on its box, and catching
     spin(){ if (ctx){ const t = ctx.currentTime; for (let i = 0; i < 26; i++) noiseHit(t + i * 0.11 + i * i * 0.0012, 'bandpass', 1500 + Math.random() * 600, 0.03 * (1 - i / 30), 0.03); } },   // a wooden dreidel's point running on the table, slowing
   };
@@ -18576,24 +18903,7 @@ function frame(){
   // chestnuts
   updateNuts(dt, (mode === 'walk' && body.feet < 0.3) || mode === 'lie');
 
-  // birds
-  const birdsOn = sp.birds > 0.3 && env.day > 0.25 && W.rain < 0.5;
-  for (const b of BIRDS){
-    if (!birdsOn){ b.g.visible = false; if (b.hold) birdUp(b); continue; } b.g.visible = true;
-    if (b.state === 'fly'){ const d = P3.copy(b.tgt).sub(b.p), dist = d.length();
-      if (dist < 0.25){ if (b.perch){ b.state = 'perch'; b.timer = rnd(3, 10); b.vel.set(0, 0, 0); } else birdTarget(b); }
-      else { d.normalize().multiplyScalar(dist < 3 && b.perch ? 2.5 : 7); b.vel.lerp(d, Math.min(1, dt * 2.5)); b.p.addScaledVector(b.vel, dt); }
-      b.timer -= dt; if (b.timer < -15 && !b.perch) birdTarget(b);
-      const flap = Math.sin(t * 26 + b.ph) * 0.95; b.wl.rotation.z = flap; b.wr.rotation.z = -flap;
-      if (b.vel.lengthSq() > 0.01) b.g.lookAt(P3.copy(b.p).add(b.vel));
-    } else if (b.hold){ b.wl.rotation.z = -0.15; b.wr.rotation.z = 0.15; b.p.lerp(b.tgt, Math.min(1, dt * 6)); if (rng() < dt * 0.8) b.yaw = (b.yaw || 0) + rnd(-1.4, 1.4);   // (down on the ground, pecking about, until someone comes: see birdDown)
-      const pk = Math.max(0, Math.sin(t * 5.5 + b.ph)) ** 3 * (Math.sin(t * 0.9 + b.ph) > 0 ? 0.9 : 0); b.g.quaternion.setFromEuler(b.eu ||= new THREE.Euler(0, 0, 0, 'YXZ')); b.eu.set(pk, b.yaw || 0, 0);
-      if (camera.position.distanceTo(b.p) < 2.2){ birdUp(b); sfx.flutter(); }
-    } else { b.timer -= dt; b.wl.rotation.z = -0.15; b.wr.rotation.z = 0.15; if (rng() < dt * 0.6) b.g.rotation.y += rnd(-1, 1);
-      if (b.timer < 0){ b.state = 'fly'; birdTarget(b); } }
-    b.g.position.copy(b.p);
-  }
-
+  updateBirds(dt, t);
   updateCat(dt, t); hkUpdate(dt, t); xmasAt(); updateSnowmen(dt, t);
   winOpen.v += (winOpen.target - winOpen.v) * Math.min(1, dt * 2.2);
   for (const sh of winOpen.sashes) sh.g.rotation.y = -sh.dir * smooth(winOpen.v) * 1.45;
@@ -18840,7 +19150,7 @@ const MIRROR = (() => {
 document.querySelectorAll('#langs button').forEach(b => b.onclick = () => setLang(b.dataset.l));
 $('hudtop').addEventListener('pointerdown', () => { const n = performance.now(); catTapN = n - catTapT < 450 ? catTapN + 1 : 1; catTapT = n; if (catTapN >= 3 && started){ catTapN = 0; summonCat(); } });   // the secret on a touch screen: triple-tap the season name
 setLang(LANG); updateNutHUD(); syncButtons(); frame();
-window.__k = { KITS, MIRROR, get S(){ return S; }, set S(v){ S = v; }, get TOD(){ return TOD; }, set TOD(v){ TOD = v; }, setMode, setSeason, setTime, camera, get CHESS(){ return CHESS; }, get BIKE(){ return BIKE; }, ZENIT, ALBUM, PHOTOS, get desk(){ return desk; }, cat, updateCat, CM, TOM, SAUCER, BIRDS, PUDS, W, catAct, catGo, catPose, catSurf, catRoute, catStroke, catEpisode, calc, HK, hkArrange, hkCatIn, hkFeed, SYN, walkStep, cam, body };
+window.__k = { KITS, MIRROR, get S(){ return S; }, set S(v){ S = v; }, get TOD(){ return TOD; }, set TOD(v){ TOD = v; }, setMode, setSeason, setTime, camera, get CHESS(){ return CHESS; }, get BIKE(){ return BIKE; }, ZENIT, ALBUM, PHOTOS, get desk(){ return desk; }, cat, updateCat, CM, TOM, SAUCER, BIRDS, FLOCKS, BMESH, PUDS, W, catAct, catGo, catPose, catSurf, catRoute, catStroke, catEpisode, calc, HK, hkArrange, hkCatIn, hkFeed, SYN, walkStep, cam, body };
 </script>
 </body>
 </html>

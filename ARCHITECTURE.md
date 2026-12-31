@@ -88,19 +88,19 @@ The script runs from top to bottom, and the sections below are in that order.
 | 13289  | weather                                   | clouds, rain, puddles, `updateWeather` |
 | 13415  | icicles                                   | |
 | 13457  | particles & creatures                     | `class Fall`, snowfall, fireflies, falling leaves, chestnuts, birds, the fire; fallen leaves and `LEAFCOV` |
-| 14010  | the neighbourhood cat                     | `cat`; the cat modelled here (`catOldBuild`, built only for `?oldcat` or when the model does not load), the mouse and the sparrow; the model (`catModel`, `cmPlay`, `catModelPre`, `catModelPost`); `POSES`, `catEpisode`, `catRoute`, `CAT_EPS`, `updateCat`, `catOldBody`; the saucer (`SAUCER`), the ginger tom (`TOM`) |
-| 15240  | my Orlyonok                               | the bicycle, `BIKE` |
-| 16077  | Hanukkah                                  | `HK`: the menorah, its candles and flames, the latkes, the dreidel and the kopecks, made on the first three taps on the sill in December; `hkTap`, `hkCatIn`, `hkFeedAt`, `hkHold`, `hkUpdate`; `roomWin`, `hkView`: my window seen through from the yard |
-| 16773  | New Year trees in the windows             | `XMAS`, `xmasTrees`, `xmasAt`: the holiday film's trees in four windows, mid-December to mid-January |
-| 16863  | season & time                             | `S`, `TOD`, the sun over Rīga, `SP()`, colour keys, `WEATHERS`, `updateEnv`, `updateSeasonal` |
-| 17024  | camera & controls                         | `mode`, input handlers, `setMode`, `goBack`, climbing, jumping, the tall house's roof; J to the synagogue and Shift+J back (`synJump`, `synBack`) |
-| 17280  | interactions                              | `shake` (kick the trunk), `roast` |
-| 17302  | audio                                     | `sfx` |
-| 17485  | UI / languages                            | `I18N`, `tr`, `caption`, the button bar, HUD, `syncButtons`, `syncCtx` |
-| 17858  | touch                                     | the stick and buttons |
-| 17877  | my Zenit                                  | `FILMS`; the darkroom, `develop` (run in a worker by `DARKROOM`); `PHOTOS` (IndexedDB); `photoCaption`, `photoSettings`; `ZENIT`: carrying it, the finder, the dials and the exposure, the depth pass, `capture`, the lab; `ALBUM` |
-| 18372  | begin                                     | the Begin button |
-| 18384  | main loop                                 | `walkStep`, the shaders compiled ahead (`compileFor`, `inSight`, `WARM`, `warmShaders`), `freeCanvases`, `frame()`, the URL debug harness, start-up |
+| 14323  | the neighbourhood cat                     | `cat`; the cat modelled here (`catOldBuild`, built only for `?oldcat` or when the model does not load), the mouse and the sparrow; the model (`catModel`, `cmPlay`, `catModelPre`, `catModelPost`); `POSES`, `catEpisode`, `catRoute`, `CAT_EPS`, `updateCat`, `catOldBody`; the saucer (`SAUCER`), the ginger tom (`TOM`) |
+| 15553  | my Orlyonok                               | the bicycle, `BIKE` |
+| 16390  | Hanukkah                                  | `HK`: the menorah, its candles and flames, the latkes, the dreidel and the kopecks, made on the first three taps on the sill in December; `hkTap`, `hkCatIn`, `hkFeedAt`, `hkHold`, `hkUpdate`; `roomWin`, `hkView`: my window seen through from the yard |
+| 17086  | New Year trees in the windows             | `XMAS`, `xmasTrees`, `xmasAt`: the holiday film's trees in four windows, mid-December to mid-January |
+| 17176  | season & time                             | `S`, `TOD`, the sun over Rīga, `SP()`, colour keys, `WEATHERS`, `updateEnv`, `updateSeasonal` |
+| 17337  | camera & controls                         | `mode`, input handlers, `setMode`, `goBack`, climbing, jumping, the tall house's roof; J to the synagogue and Shift+J back (`synJump`, `synBack`) |
+| 17593  | interactions                              | `shake` (kick the trunk), `roast` |
+| 17615  | audio                                     | `sfx` |
+| 17812  | UI / languages                            | `I18N`, `tr`, `caption`, the button bar, HUD, `syncButtons`, `syncCtx` |
+| 18185  | touch                                     | the stick and buttons |
+| 18204  | my Zenit                                  | `FILMS`; the darkroom, `develop` (run in a worker by `DARKROOM`); `PHOTOS` (IndexedDB); `photoCaption`, `photoSettings`; `ZENIT`: carrying it, the finder, the dials and the exposure, the depth pass, `capture`, the lab; `ALBUM` |
+| 18699  | begin                                     | the Begin button |
+| 18711  | main loop                                 | `walkStep`, the shaders compiled ahead (`compileFor`, `inSight`, `WARM`, `warmShaders`), `freeCanvases`, `frame()`, the URL debug harness, start-up |
 
 ## Lifecycle
 
@@ -1048,7 +1048,20 @@ Call it after changing the mode, season, time, weather or language.
   seeded on `furP` (a place on the skin that doesn't move as it bends) reaches that high. `furK` shortens it per vertex: clear of
   the eyes, bare at the nose and the muzzle (fur that short is left off: its shells would flicker on the skin), and away where a
   smaller part of the other colour overlaps (a sock over a leg). The shells cast no shadow and are hidden beyond 14 m.
-- **Birds** (`BIRDS`) switch between flying and perching, and all fly off when the trunk is kicked.
+- **Birds** (`BIRDS`, `FLOCKS`) are house sparrows, pigeons (two coats), hooded crows, rooks, jackdaws, magpies and barn swallows. A kind (`BKIND`: its sizes;
+  `BCOAT`: its colours) is one model at life size, about 8,200 triangles near (`BIRD_NEAR`, 14 m) and far fewer beyond, built feather by feather in
+  `birdGeo` and drawn by one InstancedMesh for each fineness (`BMESH`). It is posed in the vertex shader (`birdPose`) from four numbers-by-four a bird
+  (`iA` to `iD`: how far the wing is folded, its beat, the wrist, the head, the tail, the legs, the bill); a wing's vertex has two places,
+  open (`aOpen`) and folded (`position`), and the shadow's material uses the same pose. `updateBirds` moves them. A flock picks a
+  place (`flockMove`: the ground, the chestnut's limbs, the garages' roofs, our chimneys, the lamps' wires), each bird its spot in it
+  (`birdSpot`), and there `birdAct` picks what it does: peck, walk or hop, preen, call, look about. They fly off when you or the cat come
+  within a kind's distance (`BWAYS[kind].shy`), and those in the chestnut when the trunk is kicked. `birdAbout` says who is here when: rooks from
+  March to October, swallows from late April to mid-September, the rest all year. The pigeons keep you company: out in the town `flockMove` puts them on
+  a pavement near you (`onStreet`, `kerbY`), and left 45 m behind they come down from the roofs where you are now. A pigeon's neck changes from green to
+  violet with the view, as far as its picture's alpha says. On foot, `birdFoot` corrects each pose before it is drawn, so that no
+  bill, breast, wing or tail goes into the ground, and `birdStand` keeps them off steps. Nobody sits on a chimney with a fire under it
+  (`birdCold`, from `CHSMOKE.CH`). They use their own random numbers (`bR`). To put a
+  bird somewhere, set `b.tgt` and `b.perch`, and `b.state = 'fly'`; `b.p` is where its feet are.
 - **The bike** (`BIKE`) is a closure module with its own model, physics and interface: `mount`, `dismount`, `step`, `update`,
   `parkHere`, `bell`, `riding`, `roll`. Its reflectors (front, back, the pedals') are retroreflective: their material
   (`retro`) wraps three's `RE_Direct`, so every light, the street lamps' too, sends some of its light straight back, and a
@@ -1335,7 +1348,7 @@ filtered noise and gain envelopes.
   6 m. The tune is stored in `LAMENT` as bars of melody and chords, played by `violin()` and `strings()`. Inside it, the wind is
   muffled to a fifth and the rain to a quarter, the steps are `stone` on the floor and the ark's platform, `carpet` (hushed) on the bimah and `wood` on the gallery, and
   its doors `creak` open and `thunk` shut.
-- **Ambience.** Birdsong plays when there are birds and it is day; there are crickets on summer nights and a distant crow. Looped
+- **Ambience.** Birdsong plays from spring to autumn by day; besides, each bird that opens its bill is heard from where it is (`birdVoice`, `sfx.bird`); there are crickets on summer nights and a distant crow. Looped
   filtered noise makes the wind (louder up the tree), the rustling leaves, the rain and the fire, each with its gain set from the
   game state. In the room these are muffled unless the window is open.
 - **The wind.** The gusts that sway the plants (`windU`) are set by the audio tick. Until Begin, the wind holds at its starting
