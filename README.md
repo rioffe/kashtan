@@ -34,8 +34,8 @@ the bimah in the middle of them, the choir by the ark and no organ.
 
 Two more things are yours. Leaning against the wall to the right of our entrance is the Orlyonok, the bicycle my parents finally
 bought me when I was twelve: click it and ride round the yard and out into the streets. Up in my room are the desk lamp, the Easter
-cactus on the sill, and, on the table, the Post machine book, an Elektronika B3-34 calculator, a porcelain *Young bather*, and a
-1984 Ferrari Formula 1 built from Salvo bricks. Dad's chess set is set up on the sofa, under the political map of the world as it
+cactus on the sill, and, on the table, the Post machine book, an Elektronika B3-34 calculator, a porcelain *Young bather*, a
+1984 Ferrari Formula 1 built from Salvo bricks, and next to it, in the same bricks, the West Tower of Cēsis Castle. Dad's chess set is set up on the sofa, under the political map of the world as it
 was in 1984 (drawn from [Natural Earth](https://www.naturalearthdata.com/)'s public-domain data), and my Zenit-3M camera stands on
 the bookshelf among the books, on my photo album. Load it with a roll of film and take it anywhere: the roll is developed and
 printed the night after you finish it, and in the morning the prints are in the album.
@@ -61,7 +61,8 @@ EN / RU / LV button (or `?lang=ru`, `?lang=lv`).
 the lamp (**O**) to switch it on, any book on the shelf to open the [Post machine](https://rioffe.github.io/post-machine/).
 Click the chair (**X**) to sit at the table, then click anything on it to look closer: drag to turn it, scroll to
 zoom, **Esc** to get up. Click a thing a second time to use it: the calculator switches on, the book opens the Post machine,
-and the Formula 1 races downhill in [Riga Downhill](https://rioffe.github.io/riga-downhill/). Click the chessboard to sit
+the Formula 1 races downhill in [Riga Downhill](https://rioffe.github.io/riga-downhill/), and the brick tower takes you to
+Cēsis Castle in [The Black Dog of Cēsis](https://rioffe.github.io/cesis-castle/). Click the chessboard to sit
 down on the sofa beside it. Click the Zenit on the bookshelf to look it over and bring up its card (see *My Zenit* below).
 
 **A game on Dad's chessboard:** sitting by the board, choose on the card to play **White** or **Black** and a **level**
