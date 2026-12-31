@@ -15,7 +15,7 @@ Behind the garages and the gardens stand the squat red-brick workshops with thei
 Virginia creeper on the low workshop wall. The gardens are full of apple, pear and plum trees, lilac, elder and mock orange, red
 currant and gooseberry bushes, and beds of tulips, peonies, dahlias, gladioli, pansies and sunflowers that come and go with the
 months. The neighbourhood cat (black, with white paws and a white breast) turns up out of nowhere: on the garage roofs, in the
-gardens (sometimes with a mouse or a bird), or dozing on a limb of the chestnut.
+gardens (sometimes with a mouse or a sparrow hanging from its jaws), or dozing on a limb of the chestnut.
 
 Sparrows hop and peck about the yard, pigeons nod across it, bow and coo, and turn up on the pavements wherever you go in the town; hooded crows and jackdaws walk it, magpies flick their tails on the garages, and most of them sit in the
 chestnut; the rooks come in March, the swallows at the end of April, to sit on the lamps' wires in Stabu, and both are gone by winter. Walk up
@@ -24,6 +24,12 @@ slowly: each kind lets you come only so near.
 The grass is grass, blade by blade: short along the paths, long at the foot of the walls, in flower by June. The dandelions open in
 the morning, shut at night, turn to clocks and go bald. The windows of our house and of the old wooden ones give back the yard and
 the chestnut; look up at mine and there is my room behind the glass.
+
+The other plants are made as closely: leaves with their veins and paler undersides, no two quite the same green, spotted brown by
+autumn; bark of its own on the lindens, the rowan and the fruit trees, and twigs down to the winter buds; rowan and elder blossom
+flower by flower. Lean in to the cactus on my sill: it has bristles.
+The beds are dug earth, clods and crumbs spilling into the grass; under the chestnut it is trodden hard and banked up round the roots.
+The lane to the house is packed dirt and gravel, two ruts worn into it, the grass straggling in from the sides.
 
 Clamber onto the garage roofs and run along them, scramble from there (or up a garden shed, or a ladder someone left against
 the wall) onto the tin roofs of the workshops. In winter, build a snowman, and come spring, watch him lean, lose his nose and

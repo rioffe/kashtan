@@ -12,7 +12,7 @@ Line numbers below are approximate and drift with every change. Each section of 
 - **Three.js 0.160 from unpkg**, through an import map. The page also imports `mergeGeometries` / `mergeVertices` / `toCreasedNormals` from the addons,
   and fetches `GLTFLoader` and the meshopt decoder only when the room needs the figurine or the synagogue's hall its ark. Two `modulepreload` links (after the
   import map, which must come first) start fetching `three.module.js` and `BufferGeometryUtils.js` while the rest of the page is
-  still downloading. Otherwise the fetch would wait for the whole inline script, which is most of the page's 2.1 MB.
+  still downloading. Otherwise the fetch would wait for the whole inline script, which is most of the page's 2.9 MB.
 - **Everything is made in code at load time.** Geometry is built vertex by vertex, every texture is painted on a canvas, and all
   sound is synthesised with the Web Audio API. The binary assets are `models/bather.glb` (the porcelain figurine on the table),
   `models/ark-meshy.glb` (the synagogue's ark), `models/synagogue-meshy.glb` (a model of the synagogue, only with `?meshy`) and a
@@ -68,40 +68,40 @@ The script runs from top to bottom, and the sections below are in that order.
 |-----:|---------------------|--------------------------------------|
 | 1      | `<head>`, `<body>`                        | CSS; the import map; the DOM overlay (title card, HUD, caption, button bar, touch controls, the chess and Zenit cards, the Zenit's finder, the album, fade) |
 | 274    | utilities                                 | seeded RNG (`rng`, `rnd`, `pick`, `mkRng`), math (`clamp`, `smooth`, `lerp`, `wrapA`, `yawTo`), noise (`vnoise`, `fbm`, `stainNoise`), `tex()`, `phoneSized`, `spent`, the window-light ranks (`rankAlpha`, `winLit`, `winShare`), canvas painters (`stains`, `reflect`) |
-| 370    | renderer                                  | `renderer`, `scene`, `camera`; the shared uniforms; the base material hooks (`snowify`, `swayify`, `bendify`) and several chained ones (`roofWear`, `wetRoof`, `leafGlow`, `leafWet`); chimneys |
-| 579    | textures                                  | shared canvas textures: grass, dirt, bark, the blossom candles, `dotTex` (the soft dot every particle uses), flame |
-| 819    | world layout                              | the coordinates and dimensions everything else reads; the region tests (`inHome`, `onStreet`, `synWalk`, `inChurch`); the street lamps (`LAMP`, `lampLit`) |
-| 956    | lights & sky                              | hemisphere light, `sun` plus the far shadow map (`sunFar`) and its `ShaderChunk` patch; sky dome; stars |
-| 1079   | ground & road                             | the ground, the lane, verges |
-| 1266   | the building                              | the apartment house, its entrances and windows, the entrance lamp; then paths and overgrowth |
-| 1619   | my room                                   | the room behind the third-floor window: furniture, books, desk lamp, calculator, Easter cactus, figurine, Salvo Ferrari and Cēsis tower, Dad's chess set; desk views; picking |
-| 3286   | the chestnut tree                         | branch growth, leaves, blossom candles, husks, leaf litter, the climbing perches (`PERCH`) |
-| 3655   | the road: garages                         | the garage row |
-| 3731   | gardens                                   | plots, sheds, orchard, the leafy bushes (`LEAFY`), fruit trees, beds and crops, the rowan, the workshops |
-| 4932   | what you can stand on                     | `surf()`, `bedY()`, `catSurf()`, ladders |
-| 4971   | Virginia creeper … snowmen                | the creeper, lying snow, flowers (`FLORA`), peonies and dahlias (`BORDER`), bulbs, snowmen |
-| 6169   | the old city                              | the Art Nouveau facade sheet (`AN`), the town in relief (`KITS`), houses assembled from them, balconies, `buildBlock` over the grid; the back lots |
-| 9138   | St. Gertrude's                            | the church, its square and lindens, `CHURCH_CLOCK` |
-| 9750   | the Great Choral Synagogue                | the synagogue, its yard, railing and lindens; its middle doors (`SYN.door`); with `?drawn` (`DRAWN`), its outside rebuilt to the elevation drawings, in its place; with `?meshy` (`MESHY`), the Meshy model of it |
-| 11477  | the synagogue: inside                     | `IN`, the ark (`ARKM`, `arkLoad`), `SYN.floor`, `SYN.inner`; `SYN.build` (the hall, made on the first visit); `SYN.enter`, `leave`, `stairs`, `walkIn`, `update`; the three taps on it are under *camera & controls* |
-| 13189  | smoke from the chimneys                   | `CHSMOKE` |
-| 13245  | weather                                   | clouds, rain, puddles, `updateWeather` |
-| 13371  | icicles                                   | |
-| 13413  | particles & creatures                     | `class Fall`, snowfall, fireflies, falling leaves, chestnuts, birds, the fire; fallen leaves and `LEAFCOV` |
-| 13897  | the lawn: blade by blade                  | `LAWNMAP`, `lawnAt`, `LAWN` (the blades and the grass in flower), the turf's colour under them; the dandelions (`DANDY`, `updateDandelions`) |
-| 14479  | the neighbourhood cat                     | `cat`; the cat modelled here (`catOldBuild`, built only for `?oldcat` or when the model does not load), the mouse and the sparrow; the model (`catModel`, `cmPlay`, `catModelPre`, `catModelPost`); `POSES`, `catEpisode`, `catRoute`, `CAT_EPS`, `updateCat`, `catOldBody`; the saucer (`SAUCER`), the ginger tom (`TOM`) |
-| 15743  | my Orlyonok                               | the bicycle, `BIKE` |
-| 16580  | Hanukkah                                  | `HK`: the menorah, its candles and flames, the latkes, the dreidel and the kopecks, made on the first three taps on the sill in December; `hkTap`, `hkCatIn`, `hkFeedAt`, `hkHold`, `hkUpdate`; `roomWin`, `hkView`: my window seen through from the yard |
-| 17306  | New Year trees in the windows             | `XMAS`, `xmasTrees`, `xmasAt`: the holiday film's trees in four windows, mid-December to mid-January |
-| 17396  | season & time                             | `S`, `TOD`, the sun over Rīga, `SP()`, colour keys, `WEATHERS`, `updateEnv`, `updateSeasonal` |
-| 17556  | camera & controls                         | `mode`, input handlers, `setMode`, `goBack`, climbing, jumping, the tall house's roof; J to the synagogue and Shift+J back (`synJump`, `synBack`) |
-| 17812  | interactions                              | `shake` (kick the trunk), `roast` |
-| 17834  | audio                                     | `sfx` |
-| 18031  | UI / languages                            | `I18N`, `tr`, `caption`, the button bar, HUD, `syncButtons`, `syncCtx` |
-| 18404  | touch                                     | the stick and buttons |
-| 18423  | my Zenit                                  | `FILMS`; the darkroom, `develop` (run in a worker by `DARKROOM`); `PHOTOS` (IndexedDB); `photoCaption`, `photoSettings`; `ZENIT`: carrying it, the finder, the dials and the exposure, the depth pass, `capture`, the lab; `ALBUM` |
-| 18918  | begin                                     | the Begin button |
-| 18930  | main loop                                 | `walkStep`, the shaders compiled ahead (`compileFor`, `inSight`, `WARM`, `warmShaders`), `freeCanvases`, `frame()`, the URL debug harness, start-up |
+| 380    | renderer                                  | `renderer`, `scene`, `camera`; the shared uniforms; the base material hooks (`snowify`, `swayify`, `bendify`) and several chained ones (`roofWear`, `wetRoof`, `leafGlow`, `leafWet`); chimneys |
+| 636    | textures                                  | shared canvas textures: grass, dirt, bark, the blossom candles, `dotTex` (the soft dot every particle uses), flame |
+| 1028   | world layout                              | the coordinates and dimensions everything else reads; the region tests (`inHome`, `onStreet`, `synWalk`, `inChurch`); the street lamps (`LAMP`, `lampLit`) |
+| 1165   | lights & sky                              | hemisphere light, `sun` plus the far shadow map (`sunFar`) and its `ShaderChunk` patch; sky dome; stars |
+| 1288   | ground & road                             | the ground, the lane, verges |
+| 1495   | the building                              | the apartment house, its entrances and windows, the entrance lamp; then paths and overgrowth |
+| 1848   | my room                                   | the room behind the third-floor window: furniture, books, desk lamp, calculator, Easter cactus, figurine, Salvo Ferrari and Cēsis tower, Dad's chess set; desk views; picking |
+| 3539   | the chestnut tree                         | branch growth, leaves, blossom candles, husks, leaf litter, the climbing perches (`PERCH`) |
+| 3929   | the road: garages                         | the garage row |
+| 4005   | gardens                                   | plots, sheds, orchard, the leafy bushes (`LEAFY`), fruit trees, beds and crops, the rowan, the workshops |
+| 5251   | what you can stand on                     | `surf()`, `bedY()`, `catSurf()`, ladders |
+| 5290   | Virginia creeper … snowmen                | the creeper, lying snow, flowers (`FLORA`), peonies and dahlias (`BORDER`), bulbs, snowmen |
+| 6507   | the old city                              | the Art Nouveau facade sheet (`AN`), the town in relief (`KITS`), houses assembled from them, balconies, `buildBlock` over the grid; the back lots |
+| 9476   | St. Gertrude's                            | the church, its square and lindens, `CHURCH_CLOCK` |
+| 10085  | the Great Choral Synagogue                | the synagogue, its yard, railing and lindens; its middle doors (`SYN.door`); with `?drawn` (`DRAWN`), its outside rebuilt to the elevation drawings, in its place; with `?meshy` (`MESHY`), the Meshy model of it |
+| 11812  | the synagogue: inside                     | `IN`, the ark (`ARKM`, `arkLoad`), `SYN.floor`, `SYN.inner`; `SYN.build` (the hall, made on the first visit); `SYN.enter`, `leave`, `stairs`, `walkIn`, `update`; the three taps on it are under *camera & controls* |
+| 13524  | smoke from the chimneys                   | `CHSMOKE` |
+| 13580  | weather                                   | clouds, rain, puddles, `updateWeather` |
+| 13706  | icicles                                   | |
+| 13748  | particles & creatures                     | `class Fall`, snowfall, fireflies, falling leaves, chestnuts, birds, the fire; fallen leaves and `LEAFCOV` |
+| 14232  | the lawn: blade by blade                  | `LAWNMAP`, `lawnAt`, `LAWN` (the blades and the grass in flower), the turf's colour under them; the dandelions (`DANDY`, `updateDandelions`) |
+| 14821  | the neighbourhood cat                     | `cat`; the cat modelled here (`catOldBuild`, built only for `?oldcat` or when the model does not load), the mouse and the sparrow; the model (`catModel`, `cmPlay`, `catModelPre`, `catModelPost`); `POSES`, `catEpisode`, `catRoute`, `CAT_EPS`, `updateCat`, `catOldBody`; the saucer (`SAUCER`), the ginger tom (`TOM`) |
+| 16142  | my Orlyonok                               | the bicycle, `BIKE` |
+| 16979  | Hanukkah                                  | `HK`: the menorah, its candles and flames, the latkes, the dreidel and the kopecks, made on the first three taps on the sill in December; `hkTap`, `hkCatIn`, `hkFeedAt`, `hkHold`, `hkUpdate`; `roomWin`, `hkView`: my window seen through from the yard |
+| 17705  | New Year trees in the windows             | `XMAS`, `xmasTrees`, `xmasAt`: the holiday film's trees in four windows, mid-December to mid-January |
+| 17795  | season & time                             | `S`, `TOD`, the sun over Rīga, `SP()`, colour keys, `WEATHERS`, `updateEnv`, `updateSeasonal` |
+| 17955  | camera & controls                         | `mode`, input handlers, `setMode`, `goBack`, climbing, jumping, the tall house's roof; J to the synagogue and Shift+J back (`synJump`, `synBack`) |
+| 18211  | interactions                              | `shake` (kick the trunk), `roast` |
+| 18233  | audio                                     | `sfx` |
+| 18430  | UI / languages                            | `I18N`, `tr`, `caption`, the button bar, HUD, `syncButtons`, `syncCtx` |
+| 18803  | touch                                     | the stick and buttons |
+| 18822  | my Zenit                                  | `FILMS`; the darkroom, `develop` (run in a worker by `DARKROOM`); `PHOTOS` (IndexedDB); `photoCaption`, `photoSettings`; `ZENIT`: carrying it, the finder, the dials and the exposure, the depth pass, `capture`, the lab; `ALBUM` |
+| 19317  | begin                                     | the Begin button |
+| 19329  | main loop                                 | `walkStep`, the shaders compiled ahead (`compileFor`, `inSight`, `WARM`, `warmShaders`), `freeCanvases`, `frame()`, the URL debug harness, start-up |
 
 ## Lifecycle
 
@@ -291,8 +291,10 @@ There are two kinds:
 | `roofWear(mat)` | tin sheets, standing seams, rust and grime laid out in world space, so no two roofs match |
 | `wetRoof(mat, k, flatPud)` | wet darkening, gloss, sky sheen, raindrop rings, puddles on flat roofs (needs `snowify`'s `vSnowN`) |
 | `leafGlow(mat)` | light through leaves when the sun is behind them (`leafU`) |
-| `petalGlow`, `flowerify` | the same, gentler, for petals; flowers opening toward their centres |
+| `leafReal(mat, {gloss, under, age, vary, scale})` | each leaf its own green, mottled, browning with age (`leafU.age`), paler and duller underneath, a sheen of sky on top |
+| `petalGlow`, `flowerify` | the same as `leafGlow`, gentler, for petals; flowers opening toward their centres, and darker down in their hearts (`aDk`, worked out in `flGeo`) |
 | `leafWet(mat, drops, onGround)` | wet leaves: darker, glossy, with beads of water near the eye (`wetU`) |
+| `earthy(mat, damp)` | drier and damper patches of earth by the place in the world, so its tile doesn't show; dark when wet (`wetU.ground`) |
 | `lodify(mat, near)` | collapses instances nearer or farther than `lodU.d` from `lodU.eye` |
 | `leafCover(mat)` | discards plant fragments that would poke up through a fallen leaf (`LEAFCOV`) |
 | `lampLit(mat)` | street-lamp light, computed in the shader (below) |
@@ -399,6 +401,27 @@ to 45, phones to 26. The lots round the workshops still have the older cards of 
 The dandelions are each a flower, a bud, a clock or a bald head by the season, shut at night, their leaves in a rosette: a plain
 set for far off and two finer ones near (`DAND_R`), all from `DANDS`, where they always stood.
 
+### Earth
+
+`earthMaps(trod)` piles up clods into one height map and takes both the colour and the normal map from it: dug earth for the beds
+(`SOIL.mat`), trampled earth for the ring round the chestnut (`SOIL.trod`). `earthBump` roughens the beds' meshes a little, but what is
+planted, and the cat, stand by the smooth shape (`hy`, `bedY`). Loose clods, small stones and twigs are instanced (`crumbs`,
+`bedCrumbs`), drawn only near and never under snow (`earthLod`). The earth banked up at the foot of the trunk follows the line where the
+trunk and its roots cross the ground; `layerTop` doesn't count it, as it lies only within 40 cm of the wood.
+
+The lane and the lots' dirt roads are `earthMaps('lane')` with `rutted`: two pale wheel ruts, the middle and the sides darker. The lane's
+mesh is flat, as `layerTop`, the puddles and the fallen leaves reckon; only its normals have the ruts in them. `LANE_RAG(side, z)` says
+where its earth ends on either side. Both the dirt's edge (`LANE_EDGE`) and the grass (`LAWNMAP`) follow it: change one and the other
+must follow, or the grass starts in a straight line beside a ragged road. The border is frayed in the shader, near only. The old
+`dirtTex` is still painted, though not shown, because it draws from `rng()`.
+
+### What the cat carries
+
+`cat.mouse` and `cat.bird` hang from the bite, between the teeth, in the frame of the head (`mouthAt`); the jaw opens as far as each
+is thick (`.jaw`). The mouse is modelled there, with the cat's own kind of fur. The bird is the yard's sparrow (`birdMesh`), a cock or a
+hen as it was caught (`cat.bird.kind`), its shader changed so that one wing hangs open. `catPrey` swings them as the cat goes. While
+`catHolds()`, the cat doesn't wash, yawn, meow, doze or hunt.
+
 ## The world
 
 ### Coordinates
@@ -462,6 +485,13 @@ matter, because by then the world is built.
 - **Bushes and fruit trees.** These are `LEAFY`: lilac, hazel, elder, mock orange, currant, gooseberry, apple, pear, plum and
   the rowan, their blossom and berries, and the beds' crops (`VEG`). They come from a few shared factories, and each instance
   exposes `update(S)` and `lod()`.
+- **Wood and twigs.** `limbTubes(segs)` makes a tree's straight pieces into smooth limbs with collars and a root flare; `BARKS` paints
+  the linden's, the rowan's and the fruit trees' bark (use `fruitBark()`, painted once). `twigsFor(segs, nodes)` joins every leafy
+  shoot to the wood by instanced twigs, with the year's shoots and the winter buds; `twigsLod()` shows only those near. `leafShade`
+  says how much sky each leaf sees through the others. The chestnut's own limbs keep their old geometry, as the cat's ways go by it.
+- **Leaves and petals, painted.** `paintBlade` with `veinNet` paints a leaf. A cut-out's texture should be made with `{ bleed: true }`, which
+  carries its colours out under the clear part, so no dark rim shows. The flowers' atlas `FLA` is laid out in cells of 128, but painted
+  three times as large (`FLAK`; twice on phones). `corymb` makes the rowan's and the elder's heads flower by flower, near to.
 - **Flowers.** `FLORA`, `BORDER` (peonies and dahlias), `TOMATO`, `GLAD`, `PANSY`, `MARIGOLD` and the bulbs, each with its own
   `update(S)`.
 - **The town.** `AN` is the facade sheet, and `buildBlock(gx, gz)` puts each block together (`townBlock` for houses, `ghostBlock`
