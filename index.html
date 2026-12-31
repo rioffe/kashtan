@@ -1080,26 +1080,36 @@ const churchCell = (gx, gz) => gx === -3 && (gz === -4 || gz === -3);
 // the Great Choral Synagogue: the block three south of the tall house across Stabu given over to it and its yard (its houses built all the
 // same and taken away, as the church's are: see buildBlock; its pavements, kerbs and lamps round it as any block's); cx, cz: its middle
 // (in the middle of it: across, exactly; along, the building with its front steps, a metre and a half clear of the railing either end)
-const SYN = { gx: 0, gz: 3, x0: bx0(0), x1: bx0(0) + BLOCK, z0: bz0(3), z1: bz0(3) + BLOCK, cx: bx0(0) + 20.4, cz: bz0(3) + BLOCK / 2, yp: KERB_H + 0.003, portals: [], gate: [0, 0], trees: [], door: { v: 0, target: 0 },   /* (yp: the yard's paving; door: the middle one, open or shut, see the inside) */ pl: { hu: 16.2, hv: 1.3, vc: 17.1, r: 0.6 } };   // (pl: the planters the lindens stand in, along each long side)
+const SYN = { gx: 0, gz: 3, x0: bx0(0), x1: bx0(0) + BLOCK, z0: bz0(3), z1: bz0(3) + BLOCK, cx: bx0(0) + 20.4, cz: bz0(3) + BLOCK / 2, yp: KERB_H + 0.003, portals: [], air: [[-19, 19, -13.2, 13.2, 25.2], [-20.1, 20.6, -5.4, 5.4, 25.2], [18, 20.6, -11.8, 11.8, 25.2]], gate: [0, 0], trees: [], door: { v: 0, target: 0 },   /* (yp: the yard's paving; door: the middle one, open or shut, see the inside) */ pl: { hu: 16.2, hv: 1.3, vc: 17.1, r: 0.6 } };   // (pl: the planters the lindens stand in, along each long side)
 const synCell = (gx, gz) => gx === SYN.gx && gz === SYN.gz;
 for (const s of [-1, 1]) for (const u of [-14, -4.7, 4.7, 14]) SYN.trees.push([SYN.cx + u, SYN.cz + s * 17.1]);   // (its lindens: four in a straight row along each long side, midway between the wall and the railing)
 // how high its front steps are at (x, z) (0 off them); and whether one may stand at (x, z), m clear of things, in its yard: in through the
 // gate in the railing, round the building, up the steps and into the doorways (see the synagogue's portals, which fill SYN.portals)
 const synStepY = (x, z) => { const u = x - SYN.cx, v = z - SYN.cz; let h = 0;
+  if (SYN.foot){ for (const Q of SYN.foot.steps) if (u > Q.door - 1 && u < Q.u + Q.td * Q.n && Math.abs(v - Q.v) < Q.w + 0.38) h = Math.max(h, SYN.yp + Q.h * (Q.n - Math.max(0, Math.floor((u - Q.u) / Q.td))) / Q.n); return h; }   // (DRAWN's: see its foot)
   for (const Q of SYN.portals){ const d = u - Q.u0, dv = Math.abs(v - Q.v); if (d < Q.d0 - 0.02 || d > Q.L1 + 7 * Q.td) continue;
     for (let q = 0; q <= 7; q++) if (dv <= Q.hw + 0.12 * q && d <= Q.L1 + Q.td * q){ h = Math.max(h, Q.y0 - Q.rs * q); break; } }
   return h; };
 const synWalk = (x, z, m) => { const lx = x - SYN.x0, lz = z - SYN.z0, inside = lx > 0 && lx < BLOCK && lz > 0 && lz < BLOCK;
   const dE = inside ? Math.min(lx, BLOCK - lx, lz, BLOCK - lz) : Math.hypot(Math.max(0, -lx, lx - BLOCK), Math.max(0, -lz, lz - BLOCK));
-  if (dE < m + 0.25 && !(Math.abs(x - SYN.x1) < m + 0.3 && z > SYN.gate[0] + m && z < SYN.gate[1] - m)) return false;   // (the railing, but for its gate)
+  if (dE < m + (inside && SYN.foot ? 0 : 0.25) && !(Math.abs(x - SYN.x1) < m + 0.3 && z > SYN.gate[0] + m && z < SYN.gate[1] - m)) return false;   // (the railing, but for its gate)
   const u = x - SYN.cx, v = z - SYN.cz, av = Math.abs(v);
   { const r = SYN.inner ? SYN.inner(u, v, m) : null; if (r !== null) return r; }   // (in it, and through its middle doorway: see the inside)
+  if (SYN.foot){ const F = SYN.foot;   // (DRAWN's building: up its steps between their cheeks and in through its porches; else clear of every stone of it)
+    for (const Q of F.steps) if (Math.abs(v - Q.v) < (u < Q.u ? Q.r : Q.w) - m && u > (Q.v || SYN.door.v < 0.85 ? Q.door + m : 19.2) && u < Q.u + Q.td * Q.n + m) return true;
+    for (const [u0, u1, v0, v1] of F.rects) if (u > u0 - Math.min(m, 0.15) && u < u1 + m && v > v0 - m && v < v1 + m) return false;   // (at the back, 15 cm: it stands close to the railing)
+    return !(Math.abs(u) < SYN.pl.hu + m && Math.abs(av - SYN.pl.vc) < SYN.pl.hv + m); }
   if (av < 12.25 + m && (Math.abs(u) < 18 + m || (av < 4.5 + m && Math.abs(u) < 18.8 + m))) return false;   // (the building)
   if (u < 0 && av < 2.85 + m && u > -19.12 - m) return false;   // (the pilasters round the back's middle window, further out)
   for (const Q of SYN.portals){ const d = u - Q.u0, dv = Math.abs(v - Q.v);   // (its portals' blocks of stone, but for their doorways)
     if (dv < Q.px + m && d > -0.1 && d < Q.d0 + Q.D + 0.06 + m && !(dv < Q.r - m && d > Q.d0 + 0.2 + m)) return false; }
   if (Math.abs(u) < SYN.pl.hu + m && Math.abs(av - SYN.pl.vc) < SYN.pl.hv + m) return false;   // (the planters the lindens stand in)
   return true; };
+// how high a bird must be over the synagogue's block to be clear of it: over the building and all that stands out of its walls, its top; over its
+// railing; its yard. null off the block
+const synTop = (x, z) => { const u = x - SYN.cx, v = z - SYN.cz, lx = x - SYN.x0, lz = z - SYN.z0; if (lx < -0.4 || lx > BLOCK + 0.4 || lz < -0.4 || lz > BLOCK + 0.4) return null;
+  for (const [u0, u1, v0, v1, h] of SYN.air) if (u > u0 && u < u1 && v > v0 && v < v1) return h;
+  return Math.min(lx, BLOCK - lx, lz, BLOCK - lz) < 0.4 ? 2.9 : SYN.yp; };
 const inChurch = (x, z, m = 0) => { const u = x - CHURCH_SQ.cx, v = Math.abs(z - CHURCH_SQ.cz);   // (its footprint, roughly, for walking round it)
   return (u > -17.7 - m && u < 18.2 + m && v < 12.6 + m) || (u > -9.4 - m && u < 5.4 + m && v < 19.2 + m) || (u > -28.6 - m && u < -17 && v < 8.4 + m) || (u > 17.5 && u < 28.4 + m && v < 7.8 + m); };
 const blockOn = (gx, gz) => gx >= -7 && gx <= 7 && gz >= -9 && gz <= 8 && !homeCell(gx, gz) && !churchCell(gx, gz) && (gx * gx + gz * gz <= 57 || gz <= 5);   // (out to 440 m on the old grid; the same blocks)
@@ -10304,7 +10314,7 @@ var blockMats = [], roadsMat = null, baseM = null;   // (baseM: the plaster of t
    (its front at +u, to the east), v across it (its north side at -v) ---------- */
 { const SY = SYN, CX = SY.cx, CZ = SY.cz, UPS = new V3(0, 1, 0);
   const MESHY = new URLSearchParams(location.search).has('meshy') && (new URLSearchParams(location.search).get('meshy') || 'fit'), SC0 = scene.children.length;   // (?meshy, for a look: the Meshy model in place of this one, see the end of the outside)
-  const DRAWN = new URLSearchParams(location.search).has('drawn');   // (NEW, being built: the outside after the three elevations, in place of this one, see the end of the outside)
+  const DRAWN = !MESHY && !new URLSearchParams(location.search).has('oldsyn');   // (the game's own: the outside after the three elevations, see the end of the outside, and the inside after the plan. ?oldsyn: the one it had before, built here, in its place)
   const acc = () => ({ p: [], n: [], uv: [], i: [] }), WL = acc(), TM = acc(), PB = acc(), RF = acc(), WN = acc(), GD = acc(), IR = acc(), RL = acc(), PV = acc(), DWD = acc(), DWK = acc(), IRN = acc(), KH = acc(), STP = acc(), GLB = acc(), SOIL = acc(), FN = acc(), RK = acc(), FENCE = { panels: [], longs: [], shorts: [], legs: [], stiles: [], scrolls: [], yw: 0 };
   const P = (u, y, v) => [CX + u, y, CZ + v];
   // a flat polygon, its corners in order; its normal from them (up 1: turned to face the sky, -1: the ground); uv per corner
@@ -10610,7 +10620,7 @@ var blockMats = [], roadsMat = null, baseM = null;   // (baseM: the plaster of t
       g.lineWidth = sw; g.beginPath(); g.arc(w / 2, yc, rc, 0, TAU); g.stroke(); g.lineWidth = sw * 0.65; for (let k = 0; k < 5; k++){ const a = -Math.PI / 2 + k * TAU / 5; g.beginPath(); g.arc(w / 2 + Math.cos(a) * rc * 0.5, yc + Math.sin(a) * rc * 0.5, rc * 0.4, 0, TAU); g.stroke(); }
       for (const [x, y, r] of sides){ g.lineWidth = sw; g.beginPath(); g.arc(x, y, r, 0, TAU); g.stroke(); g.lineWidth = sw * 0.62; for (const [qx, qy, qr] of petals(x, y, r, 3)){ g.beginPath(); g.arc(qx, qy, qr, 0, TAU); g.stroke(); } }
       g.lineWidth = s * 1.2; head(s * 0.6); g.stroke(); });
-    // ?drawn's lower side windows and its fanlight, seen from inside: the same stained glass, its pieces where those windows' own bars and
+    // DRAWN's lower side windows and its fanlight, seen from inside: the same stained glass, its pieces where those windows' own bars and
     // rounds are (SYN.glD, by picture, in metres from the window's middle and down from its top: see win and portal), which are real, of
     // oak, so no stone is painted. DL: two lights, stars and chains; DM: the menorah in one light; DF: over the front doors, two rising suns
     const drawnG = (K, fn) => inR(K, 0, (w, h) => { const D = SYN.glD[K], k = w / D.w; GLASS.on = true; leadW(1.7 * k); g.lineCap = 'butt'; g.fillStyle = SG.cream; g.fillRect(0, 0, w, h);
@@ -11175,7 +11185,7 @@ var blockMats = [], roadsMat = null, baseM = null;   // (baseM: the plaster of t
     return g; });
   { const glM = new THREE.MeshStandardMaterial({ color: 0xf4ecda, roughness: 0.25, emissive: 0xffc27a, emissiveIntensity: 0 }), gm = mk(GLB, glM, false);   // (the door lamps' globes: lit as the street lamps are)
     gm.onBeforeRender = () => { glM.emissiveIntensity = 1.6 * LAMP.k.value * LAMP.b.value; }; }
-  if (MESHY || DRAWN){ const I = STP.i, p = STP.p, out = [];   // (?meshy, ?drawn: the portals' steps left out, the model has its own; the yard's edge, posts and planters kept)
+  if (MESHY || DRAWN){ const I = STP.i, p = STP.p, out = [];   // (but with ?oldsyn: the portals' steps left out, the model has its own; the yard's edge, posts and planters kept)
     for (let k = 0; k < I.length; k += 3){ let u = 0, v = 0; for (let j = 0; j < 3; j++){ u += p[3 * I[k + j]]; v += p[3 * I[k + j] + 2]; } u = u / 3 - CX; v = v / 3 - CZ;
       if (!SYN.portals.some(Q => u - Q.u0 > Q.d0 - 0.05 && u - Q.u0 < Q.L1 + 7 * Q.td + 0.02 && Math.abs(v - Q.v) < Q.hw + 0.86)) out.push(I[k], I[k + 1], I[k + 2]); }
     STP.i = out; }
@@ -11248,7 +11258,7 @@ var blockMats = [], roadsMat = null, baseM = null;   // (baseM: the plaster of t
         const up = SYN.update; SYN.update = (dt) => { up(dt); R.visible = !SYN.inside; }; })   // (not inside: its walls are not the hall's)
       .catch(e => { SYN.meshy.loading = false; console.warn(MF + ' did not load', e); }); }
 
-  // ---- NEW (?drawn): the synagogue after the three elevations in docs/designs/synagogue-elevations (front.png, side.png, rear.png), to
+  // ---- the synagogue (DRAWN: all but with ?oldsyn or ?meshy): the synagogue after the three elevations in docs/designs/synagogue-elevations (front.png, side.png, rear.png), to
   // their own proportions, scaled by the main cornice at 14.4 m, the front view's heights where they disagree: see DIMENSIONS.md there,
   // whose numbers these are. Stage 1, its masses: the plinth, the walls, the piers and pilasters, the string course, the cornices, the
   // attics, the gables in outline, the roof, the openings flat and dark, the steps. Heights over the yard's paving (y). The ends' faces
@@ -11319,7 +11329,7 @@ var blockMats = [], roadsMat = null, baseM = null;   // (baseM: the plaster of t
     // a flat field (brick, plaster, terracotta) in a frame: t0 to t1, h0 to h1 over the yard, at d, shaded along its edges by the frame
     const fieldP = (B, f, t0, t1, h0, h1, d, e0 = 0.1, v = 0.66) => { const e = Math.min(e0, 0.3 * (t1 - t0), 0.3 * (h1 - h0)), X = [t0, t0 + e, t1 - e, t1], Y = [h0, h0 + e, h1 - e, h1]; pad(B);
       for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++){ const q = [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]]; poly(B, q.map(([a, b]) => f.at(X[a], SY.yp + Y[b], d)), q.map(([a, b]) => [X[a], Y[b]])); for (const [a, b] of q) tone(B, a % 3 && b % 3 ? 1 : b === 3 ? v - 0.12 : v); } };
-    const W = accC(), T = accC(), PL = accC(), RF_ = accC(), GL = acc(), ST = accC(), RW = acc(), BR = accC(), PC = accC(), TC = accC(), OAK = accC();   // (walls' reveals, stone trim, plinth, roof, glass, steps, the round windows' stained glass; brick, peach plaster, terracotta, the lower windows' oak)
+    const W = accC(), T = accC(), PL = accC(), RF_ = accC(), GL = acc(), ST = accC(), RW = acc(), BR = accC(), PC = accC(), TC = accC();   // (walls' reveals, stone trim, plinth, roof, glass, steps, the round windows' stained glass; brick, peach plaster, terracotta)
     const noRep = (P_) => P_.filter((q, i) => { const r = P_[(i + 1) % P_.length]; return q[0] !== r[0] || q[1] !== r[1]; });   // (a corner that is the next one dropped: VP = VS)
     const FPN = noRep([[UF, -VM], [UF, VM], [UE, VM], [UE, VS], [UP, VS], [UP, VP], [-UP, VP], [-UP, VS], [-UE, VS], [-UE, VM], [UR, VM], [UR, -VM], [-UE, -VM], [-UE, -VS], [-UP, -VS], [-UP, -VP], [UP, -VP], [UP, -VS], [UE, -VS], [UE, -VM]]);
     const FPC = noRep([[UE, -VS], [UE, VS], [UP, VS], [UP, VP], [-UP, VP], [-UP, VS], [-UE, VS], [-UE, -VS], [-UP, -VS], [-UP, -VP], [UP, -VP], [UP, -VS]]);   // (the same without the middle bays standing forward)
@@ -11342,10 +11352,14 @@ var blockMats = [], roadsMat = null, baseM = null;   // (baseM: the plaster of t
     // there: as the Meshy model's do, a strip of it ww broad standing out of the bay's side, wb back along it behind the bay's face (so that,
     // seen from the side, the pier stands clear of the bay's side, a pier and not the wall), its base and its bands round it
     const PIERS = [];
-    const pier = (f, t0, t1, d, p, h1, bands, b0 = 0, b1 = 0, cn = 0, ce = 0, ob = 0, wb = 0, ww = 0) => { PIERS.push([f, t0, t1, d, p, h1, cn, ce, ob, wb, ww]);
-      const ht = h1 === HA ? HC : HMC; f.box(T, t0, t1, y(HP), y(ht), d, d + p); f.box(PL, t0 - b0, t1 + b1, 0, y(HP), d, d + p + 0.15);   // (up to its cornice's top, the mouldings round it: see FPX)
+    // (at a corner a pier is two boxes side by side, one face to the eye: that face not shaded down one box's side, which left a dark strip along
+    // the corner, and the stone's marks running on over both. even(from, sd): T's from there on, sd the end (0: all of it))
+    const evenOn = (f) => (n0, sd) => { pad(T); for (let k = n0; k < T.p.length; k += 3) if (Math.abs(T.n[k + 1]) < 0.5){ const side = T.n[k] * f.nv - T.n[k + 2] * f.nu; T.uv[k / 3 * 2] = Math.abs(T.n[k]) > 0.7 ? T.p[k + 2] - CZ : T.p[k] - CX; T.uv[k / 3 * 2 + 1] = T.p[k + 1];
+      if (!sd || side * sd > 0.5) T.c[k] = T.c[k + 1] = T.c[k + 2] = 1; } };
+    const pier = (f, t0, t1, d, p, h1, bands, b0 = 0, b1 = 0, cn = 0, ce = 0, ob = 0, wb = 0, ww = 0) => { PIERS.push([f, t0, t1, d, p, h1, cn, ce, ob, wb, ww]); const even = evenOn(f);
+      const ht = h1 === HA ? HC : HMC, n0 = T.p.length; f.box(T, t0, t1, y(HP), y(ht), d, d + p); even(n0, cn || ob); f.box(PL, t0 - b0, t1 + b1, 0, y(HP), d, d + p + 0.15);   // (up to its cornice's top, the mouldings round it: see FPX)
       if (wb){ const [a, b] = ob > 0 ? [t1 - ww, t1] : [t0, t0 + ww];   // (the strip: its base outside the plinth's face, its bands from the bay side's own)
-        f.box(T, a, b, y(HP), y(ht), d - wb, d); f.box(PL, ob > 0 ? b : a - 0.15, ob > 0 ? b + 0.15 : a, 0, y(HP), d - wb - 0.15, d);
+        const n1 = T.p.length; f.box(T, a, b, y(HP), y(ht), d - wb, d); even(n1, 0); f.box(PL, ob > 0 ? b : a - 0.15, ob > 0 ? b + 0.15 : a, 0, y(HP), d - wb - 0.15, d);
       } };
     // (the middle bays' piers: wrapping their bays' corners by WW, back along their sides, as the Meshy model's, so far that each one's side
     // is 1.45 deep (four modillions over it seen from the side, the front's and the rear's alike, as the user asked): the front's to 0.75 m
@@ -11511,7 +11525,7 @@ var blockMats = [], roadsMat = null, baseM = null;   // (baseM: the plaster of t
         f.box(T, cs[i] + rl, cs[i] + rl + mw, m0, lo, d, d + 0.13); if (hi > lo) f.box(T, cs[i] + rl, cs[i] + rl + mw, lo, hi, d, d + 0.12, false, false); }
       cs.forEach((c, i) => arcS(f, c, Ys[i], rl, rl + mw / 2, d, 0.13, T));
       // (a little capital at each light's springing, on the mullions and at the jambs; the glazing bars, at the heights q.bars, and q.vb upright in each light)
-      if (!q.case && !q.B) for (let i = 0; i <= n; i++) for (const Yc of new Set([i ? Ys[i - 1] : Ys[0], i < n ? Ys[i] : Ys[n - 1]])){ const x0 = i ? cs[i - 1] + rl : cs[0] - rl - 0.03, x1 = i < n ? cs[i] - rl : cs[n - 1] + rl + 0.03, h = Yc - SY.yp;
+      if (!q.case && (!q.B || q.cap)) for (let i = 0; i <= n; i++) for (const Yc of new Set([i ? Ys[i - 1] : Ys[0], i < n ? Ys[i] : Ys[n - 1]])){ const x0 = i ? cs[i - 1] + rl : cs[0] - rl - 0.03, x1 = i < n ? cs[i] - rl : cs[n - 1] + rl + 0.03, h = Yc - SY.yp;
         ledge(T, f, x0, x1, d, 0.13, [[0.004, h - 0.17], [0.03, h - 0.165], [0.03, h - 0.14], ...og(0.01, h - 0.13, 0.045, h - 0.05, 3), [0.048, h]]); }
       for (const h of q.bars || []) f.box(T, o.t - o.w / 2 + s, o.t + o.w / 2 - s, y(h) - (q.bw || 0.02), y(h) + (q.bw || 0.02), d, d + 0.05);
       if (q.vb) cs.forEach((c, i) => { for (const k of q.vb) f.box(IRN_, c + k * rl - 0.008, c + k * rl + 0.008, y(o.h0) + s, Ys[i] + rl * Math.sqrt(1 - k * k) - 0.02, d, d + 0.03); });
@@ -11523,7 +11537,7 @@ var blockMats = [], roadsMat = null, baseM = null;   // (baseM: the plaster of t
         const [xs, ys, rs] = fitRound(o.t + co - 0.1, o.t + o.w / 2 - s, Y, yM, (px, py) => room(px, py, [...big, ...mid])); rounds.push(...mid, [xs, ys, rs], [2 * o.t - xs, ys, rs]); }
       else if (q.sides){ const [xs, ys, rs] = fitRound(o.t + 0.05, o.t + o.w / 2 - s, Y, hc + Ri, (px, py) => room(px, py, [[o.t, ym, rm]])); if (rs > 0.12) rounds.push([xs, ys, rs], [2 * o.t - xs, ys, rs]); }
       const cusp = q.cusp !== false;   // (every window's tracery cusped, as the middle bays' great windows')
-      if (cusp) cs.forEach((c, i) => foils(f, c, Ys[i], rl, 3, 0, Math.PI, d, 0.62, T));
+      if (cusp && n > 1) cs.forEach((c, i) => foils(f, c, Ys[i], rl, 3, 0, Math.PI, d, 0.62, T));
       rounds.forEach(([x, yy, r], i) => { ringS(f, x, yy, r, r - sw, d, 0.12, 24, T); if (q.plain) return;
         if (cusp) foils(f, x, yy, r - sw, i ? 4 : 6, i ? -Math.PI / 4 : 0, (i ? -Math.PI / 4 : 0) + TAU, d, i ? 0.55 : 0.6, T);
         else if (r > 0.2){ const ri = r - sw, fr = ri * 0.42; for (let k = 0; k < 4; k++){ const a = Math.PI / 4 + k * Math.PI / 2; ringS(f, x + Math.cos(a) * (ri - fr), yy + Math.sin(a) * (ri - fr), fr, fr - sw * 0.6, d, k % 2 ? 0.1 : 0.11, 6); } } }); return { w: o.w, s, rl, cs: cs.map(c => c - o.t), Ys: Ys.map(v => y(o.h1) - v), rounds: rounds.map(([x, v, r]) => [x - o.t, y(o.h1) - v, r]) }; };   // (where it all is, for the glass painted to it: SYN.glD)
@@ -11531,10 +11545,10 @@ var blockMats = [], roadsMat = null, baseM = null;   // (baseM: the plaster of t
     // (what has been built in B since p0, i0, as pieces of its own, for the hall inside; cut: taken out of it, to stand by itself)
     const tail = (B, p0, i0, cut_ = false) => { const o = p0 / 3, g = { p: B.p.slice(p0), n: B.n.slice(p0), uv: B.uv.slice(2 * o), i: B.i.slice(i0).map(k => k - o) }; if (B.c) pad(B);
       if (cut_){ B.p.length = B.n.length = p0; B.uv.length = 2 * o; B.i.length = i0; if (B.c) B.c.length = p0; } return g; };
-    const win = (f, dw, o, n, hs, q = {}) => { const pts = cut(f, dw, o), B = q.B || T; if (q.B) paneU(o.t ? GP : GPM_, f, pts, dw - 0.38, o.t, o.w); else pane(GL, f, pts, dw - 0.38); const p0 = B.p.length, i0 = B.i.length, p1 = IRN_.p.length, i1 = IRN_.i.length;
+    const win = (f, dw, o, n, hs, q = {}) => { const pts = cut(f, dw, o), B = T; if (q.st) paneU(o.t ? GP : GPM_, f, pts, dw - 0.38, o.t, o.w); else pane(GL, f, pts, dw - 0.38); const p0 = B.p.length, i0 = B.i.length, p1 = IRN_.p.length, i1 = IRN_.i.length;
       tracery(f, o, dw - 0.37, n, hs, q); let tr = tail(B, p0, i0), gk = null;
-      // (the oak ones have stained glass inside, before the plain: the lights without their bars; the middle one's one light, the menorah's)
-      if (q.B){ const A = accC(), one = Math.abs(o.t) < 0.01; gk = one ? 'DM' : 'DL'; const D = tracery(f, o, dw - 0.37, one ? 1 : n, one ? 4.5 : hs, { ...q, B: A, bars: [], sides: one }); SYN.glD[gk] = { ...D, h: y(o.h1) - y(o.h0) }; tr = tail(A, 0, 0); }
+      // (the lower ones (q.st) have stained glass inside, before the leaded: the same stone, the lights without their bars; the middle one's one light, the menorah's)
+      if (q.st){ const A = accC(), one = Math.abs(o.t) < 0.01; gk = one ? 'DM' : 'DL'; const D = tracery(f, o, dw - 0.37, one ? 1 : n, one ? 4.5 : hs, { ...q, B: A, cap: true, bars: [], sides: one }); SYN.glD[gk] = { ...D, h: y(o.h1) - y(o.h0) }; tr = tail(A, 0, 0); }
       SYN.wins.push({ f, d: dw, o, pts, gk, tr, ir: tail(IRN_, p1, i1) }); };   // (SYN.wins: every window, for the hall's walls inside: see PLAN)
     const VB = [-0.55, 0.55];   // (the leads' uprights in the ends' upper windows' lights, near their edges, as drawn)
     // its frame: a flat surround from its foot to `top`, `half` either side of its middle, the opening cut from it; on that an architrave
@@ -11797,7 +11811,7 @@ var blockMats = [], roadsMat = null, baseM = null;   // (baseM: the plaster of t
         f.geo(T, new THREE.SphereGeometry(0.045, 10, 8), k, y(5.52), d + z0 + 0.03);
         ledge(T, f, k - 0.15, k + 0.15, d, 0.42, [[0, 6.54], [0.02, 6.55], ...bead(0.02, 6.56, 6.6, 0.02, 3), ...og(0.03, 6.61, 0.16, 6.72), [0.19, 6.73], [0.19, 6.81], [0.22, 6.82], [0.22, 6.86], [0.0, 6.9]]);
         const Hc = 0.36; ledge(T, f, k - 0.17, k + 0.17, d, 0.36, [[0.01, 6.87], [0.01, 6.93]]); acroSet(f, acroC(), k + m * 0.535 * Hc, 6.93, d + 0.24, Hc, -m); }
-      f.box(T, t - 0.78, t + 0.78, y(1.7), y(2.98), d, d + 0.07); panelB(f, t - 0.64, t + 0.64, y(1.93), y(2.56), d + 0.07, 0.09, 0.04); f.box(T, t - 0.5, t + 0.5, y(2.07), y(2.42), d + 0.07, d + 0.09);
+      f.box(T, t - 0.78, t + 0.78, y(HP - 0.01), y(2.98), d, d + 0.07); panelB(f, t - 0.64, t + 0.64, y(1.93), y(2.56), d + 0.07, 0.09, 0.04); f.box(T, t - 0.5, t + 0.5, y(2.07), y(2.42), d + 0.07, d + 0.09);
       ledge(T, f, t - 0.8, t + 0.8, d, 0.1, [[-0.02, 2.66], ...og(-0.02, 2.67, 0.05, 2.8, 4), [0.07, 2.81], [0.07, 2.88], [0.0, 2.95], [-0.02, 3.09]], { l: 0, r: 0 });
       // (the arch over it: its soffit's moulding, two fasciae, the corona and the cymatium over them, sloping back to the wall)
       mould(T, f, arc(Rs, 6.62), [[0, 0], [0, 0.2], [0.02, 0.23], [0.045, 0.23], [0.055, 0.28], [0.09, 0.28], ...og(0.095, 0.29, 0.13, 0.44, 4), [0.135, 0.47], [0.175, 0.47], ...og(0.18, 0.48, 0.215, 0.56, 3), [0.235, 0.57], [0.245, 0.56], [0.29, 0]], t, SY.yp, d);
@@ -11841,7 +11855,7 @@ var blockMats = [], roadsMat = null, baseM = null;   // (baseM: the plaster of t
         acroSet(f, acroA(), o.t, top + 0.275 * w, D + 0.2, w); }
       // (the field)
       dim(T, 0.72, () => f.raw.ext(T, shp([[o.t - pc, ys], ...archPts(o.w, ys, 0.5, av).map(([q, h]) => [o.t + q, h]), [o.t + pc, ys], [o.t + pc, y(HK - 0.04)], ...rake(0.04, tf), [o.t - pc, y(HK - 0.04)]]), 0, 0, D, 0.1));   // (the field darker, to show its carving)
-      mould(T, f, outl(o), [[0, -0.01], [0, 0.15], [0.015, 0.175], [0.05, 0.175], [0.065, 0.12], [av - 0.07, 0.12], [av - 0.055, 0.17], [av - 0.02, 0.185], [av, 0.17], [av, -0.01]], 0, 0, D);
+      mould(T, f, outl(o), [[0, 0], [0, 0.15], [0.015, 0.175], [0.05, 0.175], [0.065, 0.12], [av - 0.07, 0.12], [av - 0.055, 0.17], [av - 0.02, 0.185], [av, 0.17], [av, -0.01]], 0, 0, D);
       const Ra = o.w / 2 + av, Ro = Ra + 0.25;   // (the moulding round the arch: a roll 9 cm broad, 0.21 out (not the keystone's 0.22), a band outside it 0.17 out)
       mould(T, f, archPts(o.w, ys, 0.5, av).map(([q, h]) => [o.t + q, h]), [[0, 0], [0, 0.19], [0.03, 0.225], [0.07, 0.225], ...og(0.075, 0.22, 0.12, 0.17, 3), [0.18, 0.17], [0.2, 0.14], [0.235, 0.14], [0.25, 0.1]], 0, 0, D);
       for (const sd of [-1, 1]){ const x0 = o.t + sd * o.w / 2, x1 = o.t + sd * (o.w / 2 + av), h = ys - SY.yp; ledge(T, f, Math.min(x0, x1), Math.max(x0, x1), D, 0.13, [[0.005, h - 0.42], [0.02, h - 0.41], [0.02, h - 0.37], [0.005, h - 0.36], [0.005, h - 0.2], ...og(0.01, h - 0.19, 0.07, h - 0.09, 4), [0.085, h - 0.08], [0.085, h]], sd > 0 ? { l: 0.004 } : { r: 0.004 }); }
@@ -11936,8 +11950,8 @@ var blockMats = [], roadsMat = null, baseM = null;   // (baseM: the plaster of t
       const oU = { t, w: 1.74, h0: 8.82, h1: 12.25, rise: 0.37 };   // (its head segmental, as drawn)
       win(f, d, oU, 2, 11.08, { bars: [10.84, 10.19, 9.52], bw: 0.018 }); frame(f, d, oU, 1.13, 12.6); crest(f, t, 12.3, 0.54, 0.62, d, 0.3);
       sillB(f, d, t, 1.31, 8.8, 0.32, 0.9, 0.25, [0.78, 7.78, 8.33]);
-      const oD = { t, w: 1.62, h0: 3.09, h1: 6.02 };   // (its frame and bars oak, plain, as drawn)
-      win(f, d, oD, 2, 5.03, { B: OAK, plain: true, cusp: false, s: 0.1, mw: 0.13, sw: 0.06, bars: [4.98, 4.36, 3.75], bw: 0.028 }); sideLow(f, d, oD);
+      const oD = { t, w: 1.62, h0: 3.09, h1: 6.02 };   // (its tracery stone, as the upper ones')
+      win(f, d, oD, 2, 5.03, { st: true, bars: [4.79, 4.25, 3.7], bw: 0.018 }); sideLow(f, d, oD);
       GAPS.push([f, d, t - 1.14, t + 1.14, 'base'], [f, d, t - 1.13, t + 1.13, 'frieze'], [f, d, t - 1.13, t + 1.13, 'ledge']);
       cellar(f, d + 0.2, { t, w: 1.235, h0: 0.15, h1: 0.93, sq: true }); }
     // the plinth, the walls, the middle bays up to their own cornice: the openings cut out of them; the string course, its frieze and the
@@ -12212,6 +12226,16 @@ var blockMats = [], roadsMat = null, baseM = null;   // (baseM: the plaster of t
             const A = ST.p.slice(3 * o, 3 * o + 9), e = [0, 1, 2].map(j => A[3 + j] - A[j]), g = [0, 1, 2].map(j => A[6 + j] - A[j]), nn = ST.n.slice(3 * o, 3 * o + 3), m = ST.n.slice(3 * o + 6, 3 * o + 9).map((v, j) => v + nn[j]);
             const w = (e[1] * g[2] - e[2] * g[1]) * m[0] + (e[2] * g[0] - e[0] * g[2]) * m[1] + (e[0] * g[1] - e[1] * g[0]) * m[2]; ST.i.push(...(w > 0 ? [o, o + 1, o + 2, o, o + 2, o + 3] : [o, o + 2, o + 1, o, o + 3, o + 2])); l = l2; } }
         for (const m of [-1, 1]){ const a = Math.min(t + m * wi, t + m * wo), b = Math.max(t + m * wi, t + m * wo); fF.box(PL, a, b, 0, y(HP - 0.17), d0, d0 + TR * N, false); ledge(ST, fF, a, b, d0, TR * N, [[0.0, HP - 0.17], [0.04, HP - 0.155], [0.04, HP - 0.01], [0.03, HP]], m > 0 ? { l: 0.0 } : { r: 0.0 }); } } }
+    // ---- where one's feet and the birds' wings may not go (synWalk, synStepY, synTop): its walls on their plinth, the middle bays, every pier's base
+    // (and what of it wraps round a corner), the porches, the steps' cheeks, as [u0, u1, v0, v1] about its middle; the steps: from u down, each td
+    // deep, n of them down from h, w half as broad, the passage behind them r, in to the doors
+    { const box = (f, t0, t1, d0, d1) => { const a = f.L(t0, d0), b = f.L(t1, d1); return [Math.min(a[0], b[0]), Math.max(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[1], b[1])]; };
+      const rects = [[-UE - 0.2, UE + 0.2, -VS - 0.2, VS + 0.2], [UR - 0.2, UF + 0.2, -VM - 0.2, VM + 0.2]], steps = [];
+      for (const [f, t0, t1, d, p, , , , ob, wb] of PIERS){ rects.push(box(f, t0, t1, d, d + p + 0.15)); if (wb) rects.push(box(f, ob > 0 ? t1 - 0.1 : t0 - 0.15, ob > 0 ? t1 + 0.15 : t0 + 0.1, d - wb - 0.15, d + p + 0.15)); }
+      for (const [v, d0, pc, r, door] of [[-8.53, PP, 1.9, 1.2, UE - 0.3], [8.53, PP, 1.9, 1.2, UE - 0.3], [0, DF + MP, 2.39, 1.6, UF - 0.08]]){ const wi = pc - 0.38, wo = pc + 0.38, U = UE + d0;
+        rects.push([UE - 0.5, U, v - wo, v + wo], [U - 0.1, U + 0.348 * 6, v - wo, v - wi], [U - 0.1, U + 0.348 * 6, v + wi, v + wo]); steps.push({ u: U, v, w: wi, r, door, td: 0.348, n: 6, h: HP }); }
+      // (the back's windows' pilasters, on pedestals of their own)
+      SYN.foot = { rects, steps }; SYN.air = [[-UE - 1, UE + 1, -VS - 1.1, VS + 1.1, 25.2], [UR - 1, UF + 1.9, -VM - 1.1, VM + 1.1, 25.2], [UE, UE + 1.9, -11.6, 11.6, 25.2], ...steps.map(q => [UE, q.u + 2.5, q.v - q.w - 1.1, q.v + q.w + 1.1, 2.6])]; }
     // ---- what it is made of, after the side drawing's colours: a warm pale stone; brick, long and thin, straw to honey, in fine even courses; peach
     // plaster; terracotta behind the carved friezes and spandrels; big smooth blocks for the plinth; grey sheets of zinc on the roof, their
     // cross seams staggered. Their own random numbers, so that nothing else is drawn differently
@@ -12240,7 +12264,6 @@ var blockMats = [], roadsMat = null, baseM = null;   // (baseM: the plaster of t
       for (let i = 0; i < 4; i++) for (let j = -1; j < 2; j++){ const t = dn(0.93, 1.05), y0 = j * h / 2 + (i % 2) * h / 4; for (const oy of j < 0 ? [0, h] : [0]){ g.fillStyle = `rgb(${132 * t | 0},${139 * t | 0},${147 * t | 0})`; g.fillRect(i * sw + 2, y0 + oy + 2, sw - 4, h / 2 - 4); g.fillStyle = 'rgba(40,44,50,.55)'; g.fillRect(i * sw, y0 + oy - 1, sw, 2.5); g.fillStyle = 'rgba(214,222,230,.4)'; g.fillRect(i * sw, y0 + oy + 1.5, sw, 1.5); } }
       for (let i = 0; i < 4; i++){ g.fillStyle = 'rgba(206,214,222,.6)'; g.fillRect(i * sw, 0, 3, h); g.fillStyle = 'rgba(34,38,44,.6)'; g.fillRect(i * sw + 3, 0, 2.5, h); }
       speck(g, w, h, 500, ['60,66,74', '196,204,210', '104,108,104'], 0.03, 0.1, 4, 30); }, { repeat: [1 / 2.4, 1 / 2.4] });
-    const oakT = tex(256, 256, (g, w, h) => { g.fillStyle = '#a07a55'; g.fillRect(0, 0, w, h); for (let i = 0; i < 420; i++){ g.fillStyle = `rgba(${dr_() < 0.6 ? '84,56,32' : '206,170,128'},${dn(0.06, 0.22).toFixed(2)})`; const x = dr_() * w; g.fillRect(x, 0, dn(0.5, 2.5), h); } }, { repeat: [1 / 0.4, 1 / 0.4] });
     // (the walls darker close under the cornices, the string course and the base's moulding, and beside the piers, as in the drawings' wash)
     const shadeW = (mat) => shaderChain(mat, 'drawnWash', (sh) => { sh.vertexShader = 'varying vec3 vWashP;\n' + sh.vertexShader.replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\n vWashP = (modelMatrix * vec4(transformed, 1.0)).xyz;');
       const q = (v) => v.toFixed(3); sh.fragmentShader = 'varying vec3 vWashP;\nfloat washE(float d, float r){ return d < 0.0 ? 0.0 : exp(-d / r); }\n' + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
@@ -12250,7 +12273,7 @@ var blockMats = [], roadsMat = null, baseM = null;   // (baseM: the plaster of t
         a += 0.3 * washE(p0, 0.2); diffuseColor.rgb *= 1.0 - min(a, 0.6) * vec3(0.9, 1.0, 1.08); }`); });
     const M_ = (o) => new THREE.MeshStandardMaterial({ roughness: 0.9, side: THREE.DoubleSide, vertexColors: true, ...o });
     const stoneM = lampLit(snowify(M_({ map: stoneT, color: 0xf6eedf, roughness: 0.84 }), 1)), peachM = shadeW(lampLit(snowify(M_({ map: stuccoT, color: 0xf7d3ae, roughness: 0.93 }), 0.6))), terraM = lampLit(snowify(M_({ map: stuccoT, color: 0xe0ac84, roughness: 0.93 }), 0.6));
-    const brickM = shadeW(lampLit(snowify(M_({ map: brickT, color: 0xfffaf0, bumpMap: brickB, bumpScale: 1.2 }), 0.6))), oakM = lampLit(M_({ map: oakT, roughness: 0.55 }));
+    const brickM = shadeW(lampLit(snowify(M_({ map: brickT, color: 0xfffaf0, bumpMap: brickB, bumpScale: 1.2 }), 0.6)));
     const plM = lampLit(snowify(M_({ map: ashT, color: 0xf6eedf, roughness: 0.84 }), 1)), rfM = wetRoof(snowify(M_({ map: zincT, roughness: 0.5, metalness: 0.3 }), 1.3));
     // the glass: leaded panes 19 by 23 cm, a little coloured (pale amber, greenish, cream, rose), an iron saddle bar every other row (46 cm,
     // as the drawings' are); dark by day, mirroring the sky; lit from inside in their colours when the hall is (see SYN.litOut)
@@ -12283,11 +12306,15 @@ var blockMats = [], roadsMat = null, baseM = null;   // (baseM: the plaster of t
     // (the steps, the cheeks' caps and the landings: the piers' stone itself; the fence's posts, copings and planters, and its wall, given it too)
     for (const [o, map] of [[SYN.stpM, stoneT], [SYN.rkM, fwT]]){ const m = o.material; m.map = map; m.bumpMap = null; m.color.set(0xf6eedf); m.roughness = 0.84; m.needsUpdate = true; }
     const irM = lampLit(new THREE.MeshStandardMaterial({ color: 0x232525, metalness: 0.55, roughness: 0.42, envMap: synEnv, envMapIntensity: 0.8 }));
-    for (const B of [W, T, PL, RF_, ST, BR, PC, TC, OAK]) pad(B);
-    mk(W, stoneM); mk(T, stoneM); mk(PL, plM); mk(RF_, rfM); mk(ST, stoneM); mk(WD, dwdM); mk(BR, brickM); mk(PC, peachM); mk(TC, terraM); mk(OAK, oakM); mk(IRN_, irM); mk(DK, new THREE.MeshBasicMaterial({ color: 0x0c0b0a, side: THREE.DoubleSide }), false);
-    // (the oak windows' panes plain by day, old glass a little uneven; at night the stained glass inside them alight: see SYN.glD)
-    const plainT = tex(16, 256, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#a4adb3'); gr.addColorStop(1, '#7f847f'); g.fillStyle = gr; g.fillRect(0, 0, w, h); });
-    for (const [B, K] of [[GP, 'DL'], [GPM_, 'DM']]){ const m = lampLit(new THREE.MeshStandardMaterial({ map: plainT, color: 0x3f4548, roughness: 0.05, metalness: 0.3, envMap: synEnv, envMapIntensity: 1.8, emissive: 0xffe8c8, emissiveMap: stainT(K, 200), emissiveIntensity: 0, side: THREE.DoubleSide }));
+    for (const B of [W, T, PL, RF_, ST, BR, PC, TC]) pad(B);
+    // (the plinth's blocks run on from one of its boxes to the next, laid by where they are along the wall, and no box is shaded down its own
+    // sides: at a corner that left a dark strip with a hard edge)
+    for (let k = 0, m = PL.p.length / 3; k < m; k++) if (Math.abs(PL.n[3 * k + 1]) < 0.5){ PL.uv[2 * k] = Math.abs(PL.n[3 * k]) > 0.7 ? PL.p[3 * k + 2] - CZ : PL.p[3 * k] - CX; if (PL.c.length > 3 * k + 2) PL.c[3 * k] = PL.c[3 * k + 1] = PL.c[3 * k + 2] = 1; }
+    mk(W, stoneM); mk(T, stoneM); mk(PL, plM); mk(RF_, rfM); mk(ST, stoneM); mk(WD, dwdM); mk(BR, brickM); mk(PC, peachM); mk(TC, terraM); mk(IRN_, irM); mk(DK, new THREE.MeshBasicMaterial({ color: 0x0c0b0a, side: THREE.DoubleSide }), false);
+    // (the lower windows' panes leaded by day as the upper ones', the leads' squares as large (a pane's u runs 0 to 2, its v 0 to 1: see paneU);
+    // at night the stained glass inside them alight: see SYN.glD)
+    const leadD = leadT(true); leadD.repeat.set(0.81 / 0.76, 2.93 / 0.92);
+    for (const [B, K] of [[GP, 'DL'], [GPM_, 'DM']]){ const m = lampLit(new THREE.MeshStandardMaterial({ map: leadD, color: 0x46525c, roughness: 0.07, metalness: 0.3, envMap: synEnv, envMapIntensity: 2.0, emissive: 0xffe8c8, emissiveMap: stainT(K, 200), emissiveIntensity: 0, side: THREE.DoubleSide }));
       mk(B, m, false).onBeforeRender = () => { m.emissiveIntensity = 0.85 * LAMP.k.value * SYN.litOut; }; }
     mk(GL, glM, false).onBeforeRender = () => { glM.emissiveIntensity = 1.6 * LAMP.k.value * SYN.litOut; };
     mk(RW, rwM, false).onBeforeRender = () => { rwM.emissiveIntensity = 1.6 * LAMP.k.value * SYN.litOut; };
@@ -12320,7 +12347,7 @@ var blockMats = [], roadsMat = null, baseM = null;   // (baseM: the plaster of t
   const IN = { FL: H.fl, GF: 7.6, GS: 7.2, GC: 15.0, EN: 15.2, CE: 17.2, WI: 11.3, UI: 17.3, CV: 6.8, CU: 12.8, PU: 14.3, SU: 15.5, BW: -16.55, ND: 17.97, NW: 3.7, NS: 10.7, PT: H.fl + 0.85, BT: H.fl + 0.51, SD: 8.45,
     COLS: [-13.0, -9.3, -5.625, -1.875, 1.875, 5.625, 9.3], PIERS: [-13.125, -9.375, -5.625, -1.875, 1.875, 5.625, 9.375, 13.125] };   // (the floors; the walls' inner faces; the colonnades' line; the entrance gallery's front; the vestibule's partition; the women's stairs' halls; the wall over the ark, over its cornice; how far back the ark's niche goes (short of the cornice outside, run on behind the middle bay), its half-width and where its arch springs; the ark's platform, the bimah; the stairs' doors; the columns along the sides; the piers between the side windows)
   IN.CP = [...[...IN.COLS, IN.CU].flatMap(u => [[u, IN.CV], [u, -IN.CV]]), [IN.CU, 2.27], [IN.CU, -2.27]];   // (the columns, both storeys)
-  // ---- the hall of ?drawn, after the plans of the ground floor and of the women's gallery (docs/designs/synagogue-elevations/DIMENSIONS.md,
+  // ---- the hall of DRAWN, after the plans of the ground floor and of the women's gallery (docs/designs/synagogue-elevations/DIMENSIONS.md,
   // "The inside"): measured off the plans against the building's own outline and windows, east up on them, here -u, north +v. PL: the cross
   // walls' faces: the hall from E0 (the ark's end) to W0, the rooms beside the ark behind E1, the vestibule and the stairs behind W1;
   // upstairs the wall with the great arch over the vestibule from T0 to T1, the stairs' enclosure's face ES, its corner cut from (ES, C1) to
@@ -12362,8 +12389,8 @@ var blockMats = [], roadsMat = null, baseM = null;   // (baseM: the plaster of t
   IN.PEWS = [];   // ([u0, u1, |v|0, |v|1, the first row, rows]: the blocks of pews)
   for (const [rows, v0, v1] of [[[[-11.3, 8], [4.6, 8]], 1.5, 5.9], [[[-2.85, 7]], 2.6, 5.9], [[[-12.25, 9], [-2.85, 7], [4.6, 8]], 8.1, 10.6]])
     for (const [u, n] of rows) IN.PEWS.push([u - 0.36, u + 0.95 * (n - 1) + 0.36, v0, v1, u, n]);
-  if (PLAN){ IN.PEWS = [];   // (as the plan has them, 1.16 m apart, facing the ark: three rows before the bimah, five behind it, the last cut short by the doorway; in the aisles eight and eight, the bimah's cross aisle between them, and a short one in the corner by either room's door)
-    for (const [u, n, v0, v1] of [[-7.2, 3, 0.95, 5.3], [5.8, 4, 0.95, 5.3], [10.42, 1, 2.0, 5.3], [-9.68, 8, 7.75, 11.38], [1.28, 8, 7.75, 11.38], [-10.92, 1, 9.0, 11.2]]) IN.PEWS.push([u - 0.36, u + 1.16 * (n - 1) + 0.36, v0, v1, u, n, 1.16]); }
+  if (PLAN){ IN.PEWS = [];   // (as the plan has them, 1.16 m apart, facing the ark: three rows before the bimah, five behind it, the last cut short by the doorway; in the aisles eight and eight, the bimah's cross aisle between them)
+    for (const [u, n, v0, v1] of [[-7.2, 3, 0.95, 5.3], [5.8, 4, 0.95, 5.3], [10.42, 1, 2.0, 5.3], [-9.68, 8, 7.75, 11.38], [1.28, 8, 7.75, 11.38]]) IN.PEWS.push([u - 0.36, u + 1.16 * (n - 1) + 0.36, v0, v1, u, n, 1.16]); }
   // what one stands on in it (null: not in it); and whether one may stand at (u, v), m clear (null: not in it, the yard's rules). Up on the
   // gallery if that is where the eye is
   const upNow = () => camera.position.y > 6.5;
@@ -12400,7 +12427,7 @@ var blockMats = [], roadsMat = null, baseM = null;   // (baseM: the plaster of t
         if (Math.hypot(u + 14.1, v - 3.9) < 0.45 + m) return false; } }
     return true; };
 
-  // ---- the same for ?drawn's hall: the walls by the rooms and the openings between them, on either floor, and the stairs, which are walked
+  // ---- the same for DRAWN's hall: the walls by the rooms and the openings between them, on either floor, and the stairs, which are walked
   // up: which floor one is on is told by where one's feet are (the highest there is there that a step reaches)
   if (PLAN){ const { E0, E1, W0, W1, T0, T1, ES, C0, C1, AP, AW, VW, UM, UA, AR, dA, dP, dU, dV, dS, aS, dF, WELL: [wu0, wu1, wv0, wv1], RISE, PF, PH, PD, PC, BS, KU, KF, KV, TR, TB } = PL, { FL, GF, PT, BT, WI, UI, CV } = IN;
     const R0 = (GF - FL) / RISE.reduce((a, b) => a + b);
@@ -12813,11 +12840,11 @@ var blockMats = [], roadsMat = null, baseM = null;   // (baseM: the plaster of t
       const sh = shp(outl); for (const o of holes) sh.holes.push(new THREE.Path(o.ol.map(([x, y]) => V2(o.t + x, y))));
       for (const c of cut) sh.holes.push(new THREE.Path(c.map(([x, y]) => V2(x, y))));
       f.geo(IWL, new THREE.ShapeGeometry(sh, 12), 0, 0, 0); for (const o of holes) windowIn(f, o); };
-    // ---- ?drawn's hall (PLAN): the walls, floors and ceilings of all its rooms. A wall (WLL): from a to b, the room on its left going along
+    // ---- DRAWN's hall (PLAN): the walls, floors and ceilings of all its rooms. A wall (WLL): from a to b, the room on its left going along
     // (its face's t runs from a), from y0 to y1 or to a stepped top (o.top: [t, y] from the far end back), openings cut in it (o.ops: a door
     // or an arch, c a point in it, w wide, from h0, h high or springing at ys; d: its reveal's depth, given on one side of the wall only; fr:
     // framed), and any of the building's windows that lie in it (SYN.wins: as they are cut outside)
-    const MB = acc(), LGL = acc(), LGS = { DL: acc(), DM: acc(), DF: acc() }, LTR = acc(), LTO = acc(), LTI = acc(), SHB = acc(), BKT = acc(), BOOKS = [];   // (marble; the windows' leaded and stained panes, their stone and oak tracery, their iron; the bookcases' insides; the tables' books; the shelves')
+    const MB = acc(), LGL = acc(), LGS = { DL: acc(), DM: acc(), DF: acc() }, LTR = acc(), LTI = acc(), SHB = acc(), BKT = acc(), BOOKS = [];   // (marble; the windows' leaded and stained panes, their stone tracery, their iron; the bookcases' insides; the tables' books; the shelves')
     const flatP = (B, pts, y, up, uvf = (u, v) => [u, v]) => { const q = THREE.ShapeUtils.triangulateShape(pts.map(([u, v]) => V2(u, v)), []); for (const t of q) poly(B, t.map(k => P(pts[k][0], y, pts[k][1])), t.map(k => uvf(...pts[k])), up); };
     const mirV = (pts) => pts.map(([u, v]) => [u, -v]).reverse();
     const wOuts = (o) => o.rise ? [[-o.w / 2, o.h0], ...segPts(o.w, o.h0 + o.h, o.rise, 0), [o.w / 2, o.h0]] : o.ys ? [[-o.w / 2, o.h0], ...archPts(o.w, o.ys, 0.5, 0), [o.w / 2, o.h0]] : [[-o.w / 2, o.h0], [-o.w / 2, o.h0 + o.h], [o.w / 2, o.h0 + o.h], [o.w / 2, o.h0]];
@@ -12839,7 +12866,7 @@ var blockMats = [], roadsMat = null, baseM = null;   // (baseM: the plaster of t
         if (t - W.o.w / 2 < 0 || t + W.o.w / 2 > L || lo < y0 || hi > y1 || lo < (o.wmin || 0) || wUsed.has(W)) continue;
         const D = -((W.f.L(0, W.d)[0] - a[0]) * f.nu + (W.f.L(0, W.d)[1] - a[1]) * f.nv) - 0.38 - 0.012; if (D < 0 || D > 1.6) continue; wUsed.add(W); const pts = W.pts.map(([x, y]) => [tO(...W.f.L(x, 0)), y]); holes.push(pts);   // (D: how deep its glass lies)
         let s = 0; for (let k = 0; k < pts.length; k++){ const p = pts[k], q = pts[(k + 1) % pts.length], l = Math.hypot(q[0] - p[0], q[1] - p[1]); if (Math.max(p[1], q[1]) < lo + 1e-4) continue; poly(IPL, [f.at(p[0], p[1], 0), f.at(q[0], q[1], 0), f.at(q[0], q[1], -D), f.at(p[0], p[1], -D)], [[s, 0], [s + l, 0], [s + l, D], [s, D]]); s += l; }
-        if (W.gk) SYN.paneU(LGS[W.gk], f, pts, -D, t, W.o.w); else f.geo(LGL, new THREE.ShapeGeometry(shp(pts), 1), 0, 0, -D); { const K = 2 * (W.d - 0.38) - 0.012; mirG(W.gk ? LTO : LTR, W.tr, W.f, K); mirG(LTI, W.ir, W.f, K); }
+        if (W.gk) SYN.paneU(LGS[W.gk], f, pts, -D, t, W.o.w); else f.geo(LGL, new THREE.ShapeGeometry(shp(pts), 1), 0, 0, -D); { const K = 2 * (W.d - 0.38) - 0.012; mirG(LTR, W.tr, W.f, K); mirG(LTI, W.ir, W.f, K); }
         // (a moulded frame round it, gilt along its edge; a marble sill)
         const w = W.o.w, h = hi - lo, m = hi > 13.5 ? 0.09 : 0.15; const ring = (B_, g0, g1, d) => { const ol = (g) => W.o.rise ? segPts(w, h, W.o.rise, g) : archPts(w, h - w / 2, 0.5, g);
           f.ext(B_, shp([[-w / 2 - g1, 0], ...ol(g1), [w / 2 + g1, 0], [w / 2 + g0, 0], ...ol(g0).reverse(), [-w / 2 - g0, 0]]), t, lo, 0, d); }; ring(IPL, 0, m, 0.045); ring(IGD, m, m + 0.03, 0.03);
@@ -13445,7 +13472,7 @@ var blockMats = [], roadsMat = null, baseM = null;   // (baseM: the plaster of t
     // the upper ones stand on piers in the galleries' fronts, mahogany, capped in gilt
     for (const [u, v] of IN.CP){ bx(IWD, u - 0.27, u + 0.27, GF, 8.69, v - 0.27, v + 0.27); bx(IGD, u - 0.3, u + 0.3, 8.69, 8.75, v - 0.3, v + 0.3); }
     // the galleries' fronts: the panelling (the handrail on it: see the bimah's railing, whose handrail it is)
-    const sweep0 = [];   // (?drawn's fronts' handrails: laid when the railing's mouldings are made)
+    const sweep0 = [];   // (DRAWN's fronts' handrails: laid when the railing's mouldings are made)
     if (!PLAN) for (const s of [-1, 1]) bx(IPR, -UI, CU, GF, 8.65, s * 6.66, s * 6.84);
     if (!PLAN) bx(IPR, CU - 0.09, CU + 0.09, GF, 8.65, -6.84, 6.84);
     // their panelling, on the side to the hall, bay by bay between the columns' pedestals: a moulded base and a frieze rail, a gilt bead on
@@ -13467,7 +13494,7 @@ var blockMats = [], roadsMat = null, baseM = null;   // (baseM: the plaster of t
           f.box(IGD, a, b, y0, y0 + g, 0, 0.034); f.box(IGD, a, b, y1 - g, y1, 0, 0.034); f.box(IGD, a, a + g, y0 + g, y1 - g, 0, 0.034); f.box(IGD, b - g, b, y0 + g, y1 - g, 0, 0.034);
           if (k === n){ const c = (a + b) / 2, cy = (y0 + y1) / 2; f.geo(IAK, starG[0].clone(), c, cy, 0.029); f.geo(IAK, starG[1].clone(), c, cy, 0.035); f.geo(IAK, ringG.clone(), c, cy, 0.022); }   // (carved in the ark's lighter, polished mahogany)
           t = b; f.box(IPR, t, t + ST, y0, y1, 0, 0.03); t += ST; }); };
-      // (?drawn's: along either side from the ark's end to the cut corner, round it and across the front over the vestibule's doors, a post at
+      // (DRAWN's: along either side from the ark's end to the cut corner, round it and across the front over the vestibule's doors, a post at
       // each corner and two between, as the plan has them; the gilt balls on them)
       if (PLAN){ const c = 0.05, PT_ = [[E0, CV - c], [KU, CV - c], [KF - c, KV], [KF - c, -KV], [KU, -(CV - c)], [E0, -(CV - c)]], oct = (u, v, r) => Array.from({ length: 8 }, (_, k) => [u + r * Math.cos((k + 0.5) * TAU / 8), v + r * Math.sin((k + 0.5) * TAU / 8)]);
         const stops = [[0, ...IN.COLS.map(u => u - E0), null], [0, null], [0, KV - 1.74, KV + 1.74, null], [0, null], [0, ...IN.COLS.map(u => u + KU), null]];
@@ -14420,7 +14447,7 @@ var blockMats = [], roadsMat = null, baseM = null;   // (baseM: the plaster of t
       ig.castShadow = ig.receiveShadow = true; G.add(ig, ib, id); }
     // the sconces (see candleKit) on the piers between the side windows, under the galleries and up in them: 32, the gilt drawn at all
     // their places at once, the candles and flames put with the hall's
-    { const SK = BRASS.sconce, X = new THREE.Matrix4(), Q = new THREE.Quaternion(), T = new V3(), ONE = new V3(1, 1, 1), at = [];   // (at: [u, v, y, which way]; ?drawn's in the other rooms too: the vestibule, the rooms by the ark, the stairs, the arch over the vestibule)
+    { const SK = BRASS.sconce, X = new THREE.Matrix4(), Q = new THREE.Quaternion(), T = new V3(), ONE = new V3(1, 1, 1), at = [];   // (at: [u, v, y, which way]; DRAWN's in the other rooms too: the vestibule, the rooms by the ark, the stairs, the arch over the vestibule)
       for (const s of [-1, 1]) for (const u of IN.PIERS) for (const y of [5.1, 11.1]) at.push([u, s * (WI - 0.02), y, s > 0 ? Math.PI : 0]);
       if (PLAN) for (const s of [-1, 1]){ for (const [u, y] of [[-15.52, 5.75], [-14.8, 11.4]]) at.push([u, s * AW, y, s > 0 ? 0 : Math.PI]);   // (over the bookcases)
         at.push([W1, s * 3.2, 4.7, Math.PI / 2], [E1, s * 10.6, 5.6, -Math.PI / 2], [E1, s * 10.2, 10.5, -Math.PI / 2], [E0, s * 9.9, 5.1, Math.PI / 2], [W0, s * 3.2, 4.9, -Math.PI / 2], [W0, s * 8.8, 4.9, -Math.PI / 2], [14.6, s * AP, 10.6, s > 0 ? Math.PI : 0], [E0, s * 10.3, 11.1, Math.PI / 2], [-15.4, s * AP, 5.6, s > 0 ? Math.PI : 0]); }
@@ -14428,7 +14455,7 @@ var blockMats = [], roadsMat = null, baseM = null;   // (baseM: the plaster of t
       at.forEach(([u, v, y, a], i) => { im.setMatrixAt(i, X.compose(T.set(CX + u, y, CZ + v), Q.setFromAxisAngle(UPS, a), ONE)); addGeo(IPL, SK.wax.clone().applyMatrix4(X)); addGeo(IBU, SK.flame.clone().applyMatrix4(X)); });
       im.castShadow = im.receiveShadow = true; G.add(im); }
 
-    // (?drawn's marble, the columns', by the metre; and its windows' panes: the light come through them, the sky's, and the sun's in those it
+    // (DRAWN's marble, the columns', by the metre; and its windows' panes: the light come through them, the sky's, and the sun's in those it
     // shines on, in the panes' colours)
     const mbT = PLAN && colT.clone(); if (mbT){ mbT.repeat.set(1 / 0.74, 0.5); mbT.needsUpdate = true; }
     const mbM = PLAN && M({ map: mbT, roughness: 0.3, envMap: envIn, envMapIntensity: 0.5 });
@@ -14440,7 +14467,7 @@ var blockMats = [], roadsMat = null, baseM = null;   // (baseM: the plaster of t
     const mk2 = (B, mat, cast = true) => { if (!B.p.length) return null; const m = mk(B, mat, cast); scene.remove(m); G.add(m); return m; };
     for (const [B, m, c] of [[IWL, wallM, true], [IPL, plainM, true], [ICE, ceilM, true], [ISO, softM, true], [IFL, floorM, false], [IPT, platM, false], [IPK, parqM, false], [ICP, carpM, false], [IGD, goldM, true],
       [IWD, woodM, true], [IAK, arkM, true], [IPR, parM, true], [IVL, velM, true], [IPC, parocM, true], [INI, nicheM, true], [IIN, inscM, false], [IGL, glassM, false],
-      ...(PLAN ? [[MB, mbM, true], [LGL, lgM(SYN.leadT(false), 0.9), false], ...['DL', 'DM', 'DF'].map(k => [LGS[k], lgM(SYN.stainT(k, GPM), 1, 0xffffff, true), false]), [SHB, M({ map: mahT, color: 0x8a8078, roughness: 0.85 }), true], [BKT, M({ map: SYN.tabT, roughness: 0.72 }), true], [LTR, M({ map: plasterT, color: 0xf3ebdc, roughness: 0.85 }), true], [LTO, woodM, true], [LTI, M({ color: 0x232525, metalness: 0.5, roughness: 0.5 }), false]] : []), [IBU, bulbM, false], [IRD, redM, false], [IGB, globeM, false], [ICV, carveM, true]]) mk2(B, m, c);
+      ...(PLAN ? [[MB, mbM, true], [LGL, lgM(SYN.leadT(false), 0.9), false], ...['DL', 'DM', 'DF'].map(k => [LGS[k], lgM(SYN.stainT(k, GPM), 1, 0xffffff, true), false]), [SHB, M({ map: mahT, color: 0x8a8078, roughness: 0.85 }), true], [BKT, M({ map: SYN.tabT, roughness: 0.72 }), true], [LTR, M({ map: plasterT, color: 0xf3ebdc, roughness: 0.85 }), true], [LTI, M({ color: 0x232525, metalness: 0.5, roughness: 0.5 }), false]] : []), [IBU, bulbM, false], [IRD, redM, false], [IGB, globeM, false], [ICV, carveM, true]]) mk2(B, m, c);
     for (const k in IGLK) mk2(IGLK[k], glassInM(hiGlass(k, IGLK[k].wm, IGLK[k].hm), k), false);
     G.traverse(o => { o.frustumCulled = false; });   // (each mesh spans the hall: culling them buys nothing)
     freeCanvases(G);
@@ -15096,7 +15123,7 @@ function birdSpots(){ if (BSPOTS) return BSPOTS; const tr = [], up = new V3(), D
   return BSPOTS = { tree: tr, wire: wi, chimney: CHSMOKE.CH.filter(c => Math.abs(c.p.x) < 19 && Math.abs(c.p.z + 156) < 8) }; }
 const birdCold = () => birdSpots().chimney.filter(c => c.k < 0.02);   // (our chimneys with no fire under them: nobody sits in the smoke)
 // may a bird stand on the ground here: in the yard or the lane, clear of the trunk, the fire, the benches, the rowan, the bushes along the edges
-function birdGround(x, z){ if (!inHome(x, z, 1)) return onStreet(x, z, 0.7) && kerbY(x, z) > 0.1 && surf(x, z) < 0.01;   // (out in the town: the pavements)
+function birdGround(x, z){ if (!inHome(x, z, 1)) return !(synTop(x, z) > 1) && onStreet(x, z, 0.7) && kerbY(x, z) > 0.1 && surf(x, z) < 0.01;   // (out in the town: the pavements)
   const yard = x > -15.6 && x < 15.4 && z > -145 && z < -128.6, lane = Math.abs(x - ROAD_X) < 1.4 && z > -127 && z < -64; if (!yard && !lane) return false;
   return Math.hypot(x - TREE.x, z - TREE.z) > 1.5 && Math.hypot(x - FIRE.x, z - FIRE.z) > 1.4 && Math.hypot(x - ROWAN.x, z - ROWAN.z) > 1 && BENCHES.every(B => Math.hypot(x - B.x, z - B.z) > 1.3) && surf(x, z) < 0.01; }
 const birdSurf = (x, z) => { const k = surfKind, y = catSurf(x, z); surfKind = k; return y; };
@@ -15130,7 +15157,13 @@ function birdTarget(b, flee = false){ b.land = null; b.face = null;
   if (BT > b.F.until) flockMove(b.F);
   if (!birdSpot(b)){ b.F.until = Math.min(b.F.until, BT + 2); const a = bR() * TAU; b.tgt.set(TREE.x + Math.cos(a) * 9, bRn(12, 18), TREE.z + Math.sin(a) * 9 + 3); b.perch = false; } }
 // the least height to fly at: over the roofs, the walls, our house
-const birdFloor = (x, z) => { const k = surfKind, y = x > -18.6 && x < 18.6 && z < -149.4 && z > -162.6 ? BH + 2.4 * clamp(1 - Math.abs(z - BZ + BD / 2) / (BD / 2 + 0.4)) + 0.1 : !inHome(x, z) && !onStreet(x, z, 0) ? 20 : surf(x, z); surfKind = k; return Math.min(y, 26); };
+const birdFloor = (x, z) => { const sy = synTop(x, z); if (sy !== null) return sy; const k = surfKind, y = x > -18.6 && x < 18.6 && z < -149.4 && z > -162.6 ? BH + 2.4 * clamp(1 - Math.abs(z - BZ + BD / 2) / (BD / 2 + 0.4)) + 0.1 : !inHome(x, z) && !onStreet(x, z, 0) ? 20 : surf(x, z); surfKind = k; return Math.min(y, 26); };
+// the synagogue in its way: it does not fly in, but along the wall, climbing, until it is over or round it (o: where it was)
+const birdWall = (b, o) => { const hit = (x, z) => synTop(x, z) > b.p.y; if (!hit(b.p.x, b.p.z)) return; b.vel.y = Math.max(b.vel.y, 4);
+  if (hit(o.x, o.z)){ if (synTop(o.x, o.z) > 3) b.p.y = synTop(o.x, o.z) + 0.3; }   // (come from afar into the midst of it: over it)
+  else if (!hit(b.p.x, o.z)){ b.p.z = o.z; b.vel.z = 0; } else if (!hit(o.x, b.p.z)){ b.p.x = o.x; b.vel.x = 0; } else { b.p.x = o.x; b.p.z = o.z; b.vel.x = b.vel.z = 0; } };
+// the synagogue on its way to where it is going, in the next 30 m: how high it must be by then
+const birdOver = (b, dh) => { let h = 0; if (Math.abs(b.p.x - SYN.cx) < 60 && Math.abs(b.p.z - SYN.cz) < 60) for (let q = 3; q < Math.min(dh, 31); q += 4) h = Math.max(h, synTop(b.p.x + (b.tgt.x - b.p.x) * q / dh, b.p.z + (b.tgt.z - b.p.z) * q / dh) || 0); return h; };
 function birdOff(b, flee){ if (b.state !== 'fly'){ b.state = 'fly'; } b.timer = 0; birdTarget(b, flee); }
 // startled at p: every bird of its flock near goes, a moment apart, somewhere else
 function birdScare(b){ const F = b.F; flockMove(F, 9); for (const o of F.birds) if (o.on && !o.hold && o.state === 'perch' && (o === b || o.p.distanceTo(b.p) < 6)) o.timer = o === b ? -1 : bRn(0.03, 0.35), o.act = null, o.fled = true; if (b.p.distanceTo(camera.position) < 9) sfx.flutter(b.K.L > 0.15 ? 0.8 : 0.4); }
@@ -15180,8 +15213,8 @@ function updateBirds(dt, t){ BT = t; const e = camera.position, near = birdCam()
         const L_ = b.land; L_.t = Math.min(1, L_.t + dt / L_.T); const k = L_.t, k2 = k * k, k3 = k2 * k, h0 = 2 * k3 - 3 * k2 + 1, h1 = k3 - 2 * k2 + k, h2 = 3 * k2 - 2 * k3, h3 = k3 - k2; b.p.set(h0 * L_.p.x + h1 * L_.v.x * L_.T + h2 * b.tgt.x, h0 * L_.p.y + h1 * L_.v.y * L_.T + h2 * b.tgt.y - h3 * 0.5 * L_.T, h0 * L_.p.z + h1 * L_.v.z * L_.T + h2 * b.tgt.z);
         if (b.where === 'roof' || b.where === 'ground') b.p.y = Math.max(b.p.y, birdSurf(b.p.x, b.p.z)); const f = smooth(k * 1.3); fold = 0; legs = smooth((k - 0.25) / 0.4); fan = 0.05 + 0.75 * f; bp = 0.1 + 0.85 * f; b.vel.copy(L_.v).multiplyScalar(1 - k); b.flap = 1; bk = 14;
         if (k >= 1){ b.state = 'perch'; b.land = null; b.p.copy(b.tgt); b.vel.set(0, 0, 0); b.timer = b.hold ? 1e9 : Math.max(2.5, b.F.until - t + bRn(-1, 4)); b.act = 'look'; b.at = 0; b.ad = bRn(0.4, 1.2); b.air = 9; } }
-      else { const sp = b.perch ? Math.min(Y.v, 1.6 + dist * 0.9) : Y.v, fl = birdFloor(b.p.x + b.vel.x * 0.5, b.p.z + b.vel.z * 0.5), c = b.perch ? 1.2 * clamp((dh - 1.2) / 5) : b.kind === 'swallow' ? 0.35 : 1.2; d.y += (b.perch ? 0.4 : 0) + (dh > 5 ? Math.min(5, (dh - 5) * 0.28) * (b.perch ? 1 : 0.2) : 0); d.normalize().multiplyScalar(sp * (0.45 + 0.55 * smooth(b.air / 0.9))); if (b.p.y < fl + c) d.y = Math.max(d.y, Math.min(6, (fl + c - b.p.y) * 3));
-        const a = d.sub(b.vel), al = a.length(), mx = Y.acc * dt; if (al > mx) a.multiplyScalar(mx / al); b.vel.add(a); b.p.addScaledVector(b.vel, dt); const g_ = birdFloor(b.p.x, b.p.z); if (b.p.y < g_ + 0.12 && !(b.perch && dist < 1.5)) b.p.y = g_ + 0.12;
+      else { const sp = b.perch ? Math.min(Y.v, 1.6 + dist * 0.9) : Y.v, fl = Math.max(birdFloor(b.p.x + b.vel.x * 0.5, b.p.z + b.vel.z * 0.5), birdOver(b, dh)), c = b.perch ? 1.2 * clamp((dh - 1.2) / 5) : b.kind === 'swallow' ? 0.35 : 1.2; d.y += (b.perch ? 0.4 : 0) + (dh > 5 ? Math.min(5, (dh - 5) * 0.28) * (b.perch ? 1 : 0.2) : 0); d.normalize().multiplyScalar(sp * (0.45 + 0.55 * smooth(b.air / 0.9))); if (b.p.y < fl + c) d.y = Math.max(d.y, Math.min(6, (fl + c - b.p.y) * 3));
+        const a = d.sub(b.vel), al = a.length(), mx = Y.acc * dt; if (al > mx) a.multiplyScalar(mx / al); b.vel.add(a); BC.copy(b.p); b.p.addScaledVector(b.vel, dt); birdWall(b, BC); const g_ = birdFloor(b.p.x, b.p.z); if (b.p.y < g_ + 0.12 && !(b.perch && dist < 1.5)) b.p.y = g_ + 0.12;
         b.timer -= dt; if (b.perch && !b.hold && !b.gone && b.air > 25){ b.air = 2; birdTarget(b); } const v = b.vel.length(); if (b.perch && dist < Math.max(0.5, v * 0.3) && (b.p.y > b.tgt.y || dist < 0.45)){ b.land = { t: 0, T: clamp(dist / Math.max(v, 1) * 1.9, 0.3, 0.8), p: b.p.clone(), v: b.vel.clone() }; }
         else if (!b.perch && (dist < (b.kind === 'swallow' ? 2.5 : 1) || b.timer < -15) && !b.gone && (b.kind === 'swallow' || b.timer < 0)) { birdTarget(b); b.timer = 0; } else if (!b.perch && dist < 1) b.tgt.add(BC.set(bRn(-9, 9), bRn(-2, 2), bRn(-9, 9)));
         // when to beat: a sparrow in bursts, its wings shut between them; a magpie in flurries and glides; the crows steadily, gliding down; a swallow a few beats, then a long glide

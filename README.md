@@ -41,8 +41,9 @@ and windows lit by the hour. The sun stands where it stood over Rīga in 1984. A
 Gertrude's Old Church among its lindens; three blocks south across Stabu is the Great Choral Synagogue, and as you come near it
 the music gives way to a violin playing *Oyfn Pripetshik*. Tap it three times and its middle doors open (see *Three-tap
 secrets*). It was burned in July 1941 and no
-photograph of its prayer hall survives, so the hall is pieced together from the choral synagogues of its time: Liepāja's, of the
-same years, for the dark mahogany ark between paired columns, the brass chandeliers and the latticed galleries; Rīga's Peitav shul
+photograph of its prayer hall survives. The building follows drawings of its three sides and a plan of its two floors, and
+the hall's furnishing is pieced together from the choral synagogues of its time: Liepāja's, of the
+same years, for the dark mahogany ark between paired columns, the brass chandeliers and the galleries; Rīga's Peitav shul
 for the coffered ceiling, pale blue and gilt, and the ring of lamps over the bimah; and what is written of this one, three aisles,
 the bimah in the middle of them, the choir by the ark and no organ.
 
@@ -133,8 +134,8 @@ Tap (or click) three times in quick succession, about a second for all three:
   chestnut over the roofs. Walk its tin slopes round the chimneys and dormers; **Esc** / ↩︎ brings you back down to its door.
 - **The Great Choral Synagogue:** while walking, from across its yard or the street, tap the synagogue three times. Its
   middle doors swing open and you walk in, through the vestibule into the prayer hall. Walk down the aisle between the pews,
-  up the steps of the bimah in the middle, and to the ark at the far end on its platform; at either end of the front, stand
-  facing the door in the corner and you go up the women's stairs to the gallery (and down again the same way). **Esc** / ↩︎
+  up the steps of the bimah in the middle, and to the ark at the far end on its platform. Either side of
+  the vestibule a staircase goes up to the women's galleries. **Esc** / ↩︎
   takes you back out to the steps, or walk out through the open doors; they shut behind you.
 - **My windowsill in December:** in my room, tap the sill three times and it is set for Hanukkah: a brass menorah with
   the shamash and the first night's candle and a plate of latkes with sour cream on the sill, a dreidel and a few kopecks on

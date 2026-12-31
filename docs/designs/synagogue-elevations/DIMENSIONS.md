@@ -11,7 +11,8 @@ usable (the front's is labelled 0 5 0 20 20, the rear's 0 5 0 10 20; the side's 
 | Rear | y 1478 | y 669 | 0.0178 | middle axis x 1106 |
 
 Decisions taken (2026-12-15): the drawings' own proportions; **the front view's heights wherever the drawings disagree**;
-the new outside behind a flag, `?drawn`, beside the old one. Heights are above the yard's paving. In the game, u runs along
+the new outside behind a flag, `?drawn`, beside the old one (since 2026-12-31 it is the game's own, and the old one is
+behind `?oldsyn`). Heights are above the yard's paving. In the game, u runs along
 the building (front, to the east, at +u), v across it (north side at −v); the building's middle is the old one's (SYN.cx, SYN.cz).
 
 ## Plan
@@ -69,14 +70,14 @@ wall, its reveal 0.38 deep to the glass (0.5 to the doors, 0.22 to a cellar's ba
 | End bays, upstairs | w 2.56, 8.95 to 12.20, segmental head rising 0.40 | 3 lights springing 10.92; 3 rounds | frame ±1.68 to 12.78, architrave 0.14, keystone and shell to 13.2; sill ±1.92 (8.73–8.95) on brackets to 7.89, apron ±1.20 (8.13–8.65), as the back's lower windows' (the user's; drawn ±1.29, 7.97–8.60), clear of the acroteria under it |
 | Middle bays, upstairs | w 3.76, 9.02 to 13.81, segmental rising 0.42 | 4 lights, the outer two springing 11.97, the middle two 12.48 (as in the user's photograph of it); 5 rounds: a large one on the axis (cusped in six), a middling one over either mullion between a middle and an outer light, a small one over either outer light (cusped in four), each as large as fits; the lights' heads cusped in three | frame ±2.23 to 14.42, architrave 0.16, keystone, shell to 14.85; sill ±2.45 (8.84–9.02) over the pediment below; at the back (the user's) sill ±2.45 (8.82–9.02) on brackets to 7.96 and an apron ±1.60 (8.17–8.69), as the lower window's under it, the apex acroterion's point before its foot |
 | Long sides, upstairs | w 1.70, 8.82 to 12.24, round head | 2 lights springing 11.00; 1 round | frame ±1.14 to 12.52, architrave 0.12, keystone, cartouche; sill ±1.32 on brackets to 7.57, apron ±0.84 (7.62–8.49) |
-| Long sides, downstairs | w 1.45, 3.09 to 6.04, round head | an oak frame: 2 lights, 1 round, uncusped, glazing bars across, plain glass | see "The long sides' lower windows" |
+| Long sides, downstairs | w 1.45, 3.09 to 6.04, round head | 2 lights, 1 round, cusped, glazing bars across, leaded glass, stained glass inside (drawn as a plain oak frame; stone as the upper ones' at the user's asking, 2026-12-31) | see "The long sides' lower windows" |
 | Side portals (front) | w 2.40, landing to 6.12, round head | fanlight over a transom at 4.55: 2 lights, 1 round | pilasters at ±1.90 (0.60): pedestals to 3.13, shafts to 5.64, capitals to 6.02, blocks with a sunk panel to 6.90, the string course's ledge broken round them as their cornices (6.90–7.08, ±0.20 past them), a plinth, the corner's acroterion on it (0.51 high); archivolt 0.35 down the jambs, impost, keystone, a moulding 0.25 round it; no cornice across: from the cornices' inner ends (±1.40, 7.08) a raking cornice at 1 in 2 to a flat top ±0.39 (7.585), the apex's acroterion on a plinth there to 8.10; one field from the arch to the rake; the frieze and ledge broken over it. The great portal's design at 0.75 (the drawing's pediments here pointed: made one design with the middle one's, as the user asked, for a front in harmony) |
 | Middle portal (front) | w 3.20, landing to 6.85, round head | fanlight over a transom at 4.95: 2 lights, 1 round | pilasters at ±2.39 (0.60): pedestals to 3.06, shafts to 5.73, capitals to 6.07; on each two blocks with sunk panels, each under a cornice (6.90–7.08, the ledge's, and 7.85–8.05), a plinth and the corner's acroterion over the top one (0.68 high); archivolt 0.25, a moulding 0.25 round it; no attic or cornice across: a raking cornice from ±1.89 (8.05) at 1 in 2 to a flat top ±0.52 (8.735), the apex's acroterion on a plinth there to 9.43, before the window over it; one field from the arch to the rake (the user's correction, after the drawing; the design all six share) |
 | Back, lower (side bays / middle) | as the portals over them, from a sill at 2.70 | 3 lights springing 4.55 (side bays) / 4.75 (middle), no transom; 3 rounds touching, as the end windows' over them (the user's choice, for the drawing's transom and one round) | the portals' surrounds and pediments over them, single-tiered all three (the middle one too, as the user asked: no second tier, its pediment lower, the side windows' design), the middle window's arch at 6.45 as the rear drawing has it (not the portal's 6.85), its tracery 0.4 lower with it (springing 4.35); the drawing's pediments are pointed: one design with the front's, as the user asked; sill and apron (1.9–2.42) between the pedestals |
 | Cellars | long sides: w 1.235, 0.15–0.93, square; back: w 1.16, 0.14–0.96, segmental | 7 iron bars, a flat bar across | — |
 | Doors | two leaves under the transom | — | in each a low panel, a glazed panel over it, a little pediment over that |
 
-Every window's tracery but the long sides' lower ones' (plain oak, as drawn) is cusped as the middle bays' great windows' are (the user's choice): each light's head in three, the
+Every window's tracery is cusped as the middle bays' great windows' are (the user's choice): each light's head in three, the
 round on the axis in six, the others in four.
 
 The portals' steps: from the porches' fronts (see below), as broad as between their pedestals' bases (3.04 m at the side
@@ -242,7 +243,7 @@ two scrolls either side. On the crown a palmette, on either block a half one tur
 
 ## The inside
 
-Behind `?drawn`, after a plan of the ground floor and of the women's gallery (a drawing the user supplied, titled "Choral-Synagoge
+After a plan of the ground floor and of the women's gallery (a drawing the user supplied, titled "Choral-Synagoge
 in Riga (1871), Grundrisse"; not in the repository). East, the ark's end, is up on it: here −u; north is +v. It was scaled to the building
 as built (35.1 px a metre across, 36.7 along), its windows matching the outside's: five a side in the hall, one in each room by the ark, one in each stair hall.
 

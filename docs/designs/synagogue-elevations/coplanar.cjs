@@ -1,11 +1,11 @@
-// overlapping coplanar triangles in the ?drawn building that can be seen from outside (z-fighting): a pair counts only from a side both are
+// overlapping coplanar triangles in the synagogue that can be seen from outside (z-fighting): a pair counts only from a side both are
 // drawn from (their materials' sides, the way each faces), and only if a ray off it that way, out 60 m, meets nothing of the building and
 // does not pass through the hall's room (the inside of the shell is never seen). Needs the game served at localhost:8765; prints JSON
 const puppeteer = require('/opt/homebrew/lib/node_modules/@mermaid-js/mermaid-cli/node_modules/puppeteer');
 (async () => {
   const b = await puppeteer.launch({ headless: 'new', args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'], protocolTimeout: 1800000 });
   const p = await b.newPage(); await p.setViewport({ width: 600, height: 400 });
-  await p.goto('http://localhost:8765/index.html?s=1.5&tod=0.45&noui&drawn&cam=40,1.7,169,1.57,0', { waitUntil: 'load', timeout: 120000 });
+  await p.goto('http://localhost:8765/index.html?s=1.5&tod=0.45&noui&cam=40,1.7,169,1.57,0', { waitUntil: 'load', timeout: 120000 });
   await new Promise(r => setTimeout(r, 8000));
   const out = await p.evaluate(async () => {
     const T = await import('https://unpkg.com/three@0.160.0/build/three.module.js');

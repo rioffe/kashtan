@@ -1,4 +1,4 @@
-// orthographic renders of the ?drawn synagogue at each drawing's own scale, for laying over the drawings
+// orthographic renders of the synagogue at each drawing's own scale, for laying over the drawings
 const puppeteer = require('/opt/homebrew/lib/node_modules/@mermaid-js/mermaid-cli/node_modules/puppeteer');
 const OUT = __dirname + '/overlays/';
 const CX = 3.4, CZ = 169, Y0 = 0.143, UF = 19.02;
@@ -16,7 +16,7 @@ const views = process.argv.slice(2).length ? process.argv.slice(2) : Object.keys
     let u = v.pos[0], w = v.pos[1];
     if (u === null) u = UF - (v.ax - 346) * v.s;   // (the side: its front's middle bay at column 346)
     const cam = `${(CX + u * 0.6).toFixed(2)},1.7,${(CZ + w * 0.6).toFixed(2)},0,0`;
-    await p.goto(`http://localhost:8765/index.html?s=1.5&tod=0.45&noui&drawn&ortho&cam=${cam}`, { waitUntil: 'load', timeout: 120000 });
+    await p.goto(`http://localhost:8765/index.html?s=1.5&tod=0.45&noui&ortho&cam=${cam}`, { waitUntil: 'load', timeout: 120000 });
     await new Promise(r => setTimeout(r, 9000));
     await p.evaluate(async (v, CX, CZ, Y0, u, w) => {
       const T = await import('https://unpkg.com/three@0.160.0/build/three.module.js');
