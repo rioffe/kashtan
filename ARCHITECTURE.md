@@ -83,25 +83,25 @@ The script runs from top to bottom, and the sections below are in that order.
 | 6537   | the old city                              | the Art Nouveau facade sheet (`AN`), the town in relief (`KITS`), houses assembled from them, balconies, `buildBlock` over the grid; the back lots |
 | 9693   | St. Gertrude's                            | the church, its square and lindens, `CHURCH_CLOCK` |
 | 10302  | the Great Choral Synagogue                | the synagogue, its yard, railing and lindens; its middle doors (`SYN.door`); the outside after the elevation drawings (`DRAWN`), and with `?oldsyn` the one before it; with `?meshy` (`MESHY`), the Meshy model of it |
-| 12377  | the synagogue: inside                     | `IN`, the ark (`ARKM`, `arkLoad`), `SYN.floor`, `SYN.inner`; `SYN.build` (the hall, made on the first visit); `SYN.enter`, `leave`, `stairs`, `walkIn`, `update`; the three taps on it are under *camera & controls* |
-| 14687  | smoke from the chimneys                   | `CHSMOKE` |
-| 14743  | weather                                   | clouds, rain, puddles, `updateWeather` |
-| 14869  | icicles                                   | |
-| 14911  | particles & creatures                     | `class Fall`, snowfall, fireflies, falling leaves, chestnuts, birds, the fire; fallen leaves and `LEAFCOV` |
-| 15401  | the lawn: blade by blade                  | `LAWNMAP`, `lawnAt`, `LAWN` (the blades and the grass in flower), the turf's colour under them; the dandelions (`DANDY`, `updateDandelions`) |
-| 16034  | the neighbourhood cat                     | `cat`; the cat modelled here (`catOldBuild`, built only for `?oldcat` or when the model does not load), the mouse and the sparrow; the model (`catModel`, `cmPlay`, `catModelPre`, `catModelPost`); `POSES`, `catEpisode`, `catRoute`, `CAT_EPS`, `updateCat`, `catOldBody`; the saucer (`SAUCER`), the ginger tom (`TOM`) |
-| 17355  | my Orlyonok                               | the bicycle, `BIKE` |
-| 18192  | Hanukkah                                  | `HK`: the menorah, its candles and flames, the latkes, the dreidel and the kopecks, made on the first three taps on the sill in December; `hkTap`, `hkCatIn`, `hkFeedAt`, `hkHold`, `hkUpdate`; `roomWin`, `hkView`: my window seen through from the yard |
-| 18918  | New Year trees in the windows             | `XMAS`, `xmasTrees`, `xmasAt`: the holiday film's trees in four windows, mid-December to mid-January |
-| 19008  | season & time                             | `S`, `TOD`, the sun over Rīga, `SP()`, colour keys, `WEATHERS`, `updateEnv`, `updateSeasonal` |
-| 19168  | camera & controls                         | `mode`, input handlers, `setMode`, `goBack`, climbing, jumping, the tall house's roof; J to the synagogue and Shift+J back (`synJump`, `synBack`) |
-| 19424  | interactions                              | `shake` (kick the trunk), `roast` |
-| 19446  | audio                                     | `sfx` |
-| 19643  | UI / languages                            | `I18N`, `tr`, `caption`, the button bar, HUD, `syncButtons`, `syncCtx` |
-| 20016  | touch                                     | the stick and buttons |
-| 20035  | my Zenit                                  | `FILMS`; the darkroom, `develop` (run in a worker by `DARKROOM`); `PHOTOS` (IndexedDB); `photoCaption`, `photoSettings`; `ZENIT`: carrying it, the finder, the dials and the exposure, the depth pass, `capture`, the lab; `ALBUM` |
-| 20530  | begin                                     | the Begin button |
-| 20542  | main loop                                 | `walkStep`, the shaders compiled ahead (`compileFor`, `inSight`, `WARM`, `warmShaders`), `freeCanvases`, `frame()`, the URL debug harness, start-up |
+| 12370  | the synagogue: inside                     | `IN`, the ark (`ARKM`, `arkLoad`), `SYN.floor`, `SYN.inner`; `SYN.build` (the hall, made on the first visit); `SYN.enter`, `leave`, `stairs`, `walkIn`, `update`; the three taps on it are under *camera & controls* |
+| 14684  | smoke from the chimneys                   | `CHSMOKE` |
+| 14740  | weather                                   | clouds, rain, puddles, `updateWeather` |
+| 14866  | icicles                                   | |
+| 14908  | particles & creatures                     | `class Fall`, snowfall, fireflies, falling leaves, chestnuts, birds, the fire; fallen leaves and `LEAFCOV` |
+| 15398  | the lawn: blade by blade                  | `LAWNMAP`, `lawnAt`, `LAWN` (the blades and the grass in flower), the turf's colour under them; the dandelions (`DANDY`, `updateDandelions`) |
+| 16031  | the neighbourhood cat                     | `cat`; the cat modelled here (`catOldBuild`, built only for `?oldcat` or when the model does not load), the mouse and the sparrow; the model (`catModel`, `cmPlay`, `catModelPre`, `catModelPost`); `POSES`, `catEpisode`, `catRoute`, `CAT_EPS`, `updateCat`, `catOldBody`; the saucer (`SAUCER`), the ginger tom (`TOM`) |
+| 17352  | my Orlyonok                               | the bicycle, `BIKE` |
+| 18189  | Hanukkah                                  | `HK`: the menorah, its candles and flames, the latkes, the dreidel and the kopecks, made on the first three taps on the sill in December; `hkTap`, `hkCatIn`, `hkFeedAt`, `hkHold`, `hkUpdate`; `roomWin`, `hkView`: my window seen through from the yard |
+| 18915  | New Year trees in the windows             | `XMAS`, `xmasTrees`, `xmasAt`: the holiday film's trees in four windows, mid-December to mid-January |
+| 19005  | season & time                             | `S`, `TOD`, the sun over Rīga, `SP()`, colour keys, `WEATHERS`, `updateEnv`, `updateSeasonal` |
+| 19165  | camera & controls                         | `mode`, input handlers, `setMode`, `goBack`, climbing, jumping, the tall house's roof; J to the synagogue and Shift+J back (`synJump`, `synBack`) |
+| 19421  | interactions                              | `shake` (kick the trunk), `roast` |
+| 19443  | audio                                     | `sfx` |
+| 19640  | UI / languages                            | `I18N`, `tr`, `caption`, the button bar, HUD, `syncButtons`, `syncCtx` |
+| 20013  | touch                                     | the stick and buttons |
+| 20032  | my Zenit                                  | `FILMS`; the darkroom, `develop` (run in a worker by `DARKROOM`); `PHOTOS` (IndexedDB); `photoCaption`, `photoSettings`; `ZENIT`: carrying it, the finder, the dials and the exposure, the depth pass, `capture`, the lab; `ALBUM` |
+| 20527  | begin                                     | the Begin button |
+| 20539  | main loop                                 | `walkStep`, the shaders compiled ahead (`compileFor`, `inSight`, `WARM`, `warmShaders`), `freeCanvases`, `frame()`, the URL debug harness, start-up |
 
 ## Lifecycle
 
@@ -656,7 +656,9 @@ matter, because by then the world is built.
   steps while the doors stand open (`SYN.porch`, those triangles of it alone). The lower side windows have the upper ones' stone tracery
   and leaded glass outside (the drawings have oak ones), the same stone inside, and stained glass there: a star over whole roundels, one to
   each stage between the bars; the menorah in the middle one either side, whose stone is one light outside as in; two rising suns in the
-  doors' fanlights, their oak cusped as the stone is, and a star on diamonds in the doors' leaves. These are painted by `paintAtlas` (`DL`, `DM`, `DF`…, `LF`) to where each window's own bars and rounds are, which `tracery` returns
+  doors' fanlights, their oak cusped as the stone is, and a star on diamonds in the doors' leaves,
+  seen from inside too (the front doors' leaves glazed on both sides, `SYN.door.bk`; the stairs' doors on the hall's side alone). The star's
+  medallion fills the dormers' round windows (`RS`). These are painted by `paintAtlas` (`DL`, `DM`, `DF`…, `LF`) to where each window's own bars and rounds are, which `tracery` returns
   (`SYN.glD`), so a window reshaped outside keeps its glass fitting; at night the street sees the windows' glass alight. The other windows'
   glass (`SYN.glD`'s with `q`, one picture for each kind of window) is pale diamonds, a rosette or a star in each stage between the bars, its
   border along the stone's cusps; the rounds have a petal in each of the stone's foils (`foilP`, by the numbers of `foils`: change one, change the other). The books are the study's
