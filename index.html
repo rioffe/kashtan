@@ -13113,13 +13113,15 @@ var blockMats = [], roadsMat = null, baseM = null;   // (baseM: the plaster of t
       for (const K of COFG.values()) for (const [g, m] of [[K.body, cofM], [K.ros, rosM]]){ const im = new THREE.InstancedMesh(g, m, K.at.length); im.receiveShadow = true;
         K.at.forEach((q, i) => im.setMatrixAt(i, X.makeTranslation(q[0], q[1], q[2]))); G.add(im); }
       // the beams between the nave's bays, a gilt bead along each edge of their soffits
-      for (const sd of [-1, 1]){ const a = sd * B, b = sd * (B + beam); bx(IPL, a, b, yC - 0.34, yC, -B, B);
-        for (const e of [a + sd * 0.02, b - sd * 0.02]) bx(IGD, e - 0.016, e + 0.016, yC - 0.34 - 0.016, yC - 0.34 + 0.016, -B, B); }
+      for (const sd of [-1, 1]){ const a = sd * B, b = sd * (B + beam); bx(IPL, a, b, yC - 0.34, yC, -B, B); }   // (the beads with the bay's mouldings, below)
       // the bay over the bimah, sunk as the coffers round it are, from the beams' soffits (yC - 0.34): the glass in its middle in a ring, and
       // between the ring and the bay's sides a coffer in each corner, from axis to axis, its rosette in the middle of its widest part. The
       // ring and the corners in the coffers' mouldings, the same height but KS as wide, to leave the corners' fields room at the axes
       // (where the ring comes within 0.64 m of the bay's sides). The glass shows within RG
       const KS = 0.7, RG = 3.85, RA = RG + 0.34 * KS, NR = 160, A = { p: [], n: [], c: [], ix: [] }, ring = [];
+      // (the beams' beads painted as the coffers' are: in goldM, turned down, they showed the dark floor, two black lines)
+      { const bd = Array.from({ length: 9 }, (_, k) => [-0.022 * Math.cos(k / 8 * Math.PI), -0.022 * Math.sin(k / 8 * Math.PI), GL]);
+        for (const sd of [-1, 1]) for (const e of [B + 0.03, B + beam - 0.03]) sweepA([[-B, B].map(z => ({ x: CX + sd * e, z: CZ + z, ex: 1, ez: 0, nx: 1, nz: 0 }))], bd, yC - 0.34, A); }
       for (let k = 0; k < NR; k++){ const E = (a) => ({ x: CX + RA * Math.cos(a), z: CZ + RA * Math.sin(a), ex: -Math.cos(a), ez: -Math.sin(a), nx: -Math.cos(a), nz: -Math.sin(a) }); ring.push([E(k / NR * TAU), E((k + 1) / NR * TAU)]); }
       sweepA(ring, UCF.slice(1, -3).map(([e, h, c, sh]) => [e * KS, h, c, sh]), yC - 0.34, A);   // (from the soffit's edge to the cove's top, over the glass's edge)
       // the cornices. CRN: one high (H = 1), projecting 0.87; its dentils (DN, the same measures); along a run of walls (pts [u, v], the room on
@@ -13799,9 +13801,9 @@ var blockMats = [], roadsMat = null, baseM = null;   // (baseM: the plaster of t
         quad([at(t0, y0, d1), at(t1, y0, d1), at(t1, y1, d1), at(t0, y1, d1)], R([0, 0, 1])); quad([at(t0, y1, d0), at(t1, y1, d0), at(t1, y1, d1), at(t0, y1, d1)], R([0, 1, 0]));
         quad([at(t0, y0, d0), at(t1, y0, d0), at(t1, y0, d1), at(t0, y0, d1)], R([0, -1, 0])); quad([at(t0, y0, d0), at(t0, y1, d0), at(t0, y1, d1), at(t0, y0, d1)], R([-1, 0, 0]));
         quad([at(t1, y0, d0), at(t1, y1, d0), at(t1, y1, d1), at(t1, y0, d1)], R([1, 0, 0])); };
-      const newel = (free, top) => { const out = {}, off = (prof) => prof.map(([d, y]) => [d + PO, y]), yo = 1.305, Lo = 0.77,
+      const newel = (free, top, bare = false) => { const out = {}, off = (prof) => prof.map(([d, y]) => [d + PO, y]), yo = 1.305, Lo = 0.77,
           uvC = (e, h, y) => [0.5 + e * h / 0.166, (y - yo) / Lo], uvO = (e, h, y) => [(e + 1) / 2, (y - yo) / Lo];
-        square(off(RAILS[0])); for (let f = 0; f < 4; f++) face(f, free.includes(f)); square(off(RAILS[1]));
+        if (!bare){ square(off(RAILS[0])); for (let f = 0; f < 4; f++) face(f, free.includes(f)); square(off(RAILS[1])); }   // (bare: what stands on it alone)
         const lamp = top === 'lamp' || top === 'menorah';
         if (lamp){ square([[PH, 0.95], [PH, 0.97]]); square([[0.152, 1.135], [0.2, 1.135]]); square([[0.2, 1.176], [0.198, 1.18], [0.146, 1.18]]); }
         else square([[0.062, 0.95], [0.062, 1.004], [0.066, 1.007], [0.07, 1.012], [0.07, 1.018], [0.066, 1.021], [top === 'ball' ? 0.03 : 0, 1.021]]);
@@ -13919,7 +13921,7 @@ var blockMats = [], roadsMat = null, baseM = null;   // (baseM: the plaster of t
       if (!PLAN) sweep(IWD, [GH], CU - m, -(6.75 - m), CU - m, 6.75 - m, 0); }
     // a newel post at (u, v) on a floor at y (see RK.newel: free, its faces no rail meets; top, what is on it), its wood read from its own
     // spot in the picture. The posts stand 0.035 in from the rails' line, so their bases come out flush with the platforms' edges
-    const post = (u, v, y, free, top, dh = 0) => { const N = RK.newel(free, top), uv = N.wood.attributes.uv; if (dh){ const p = N.wood.attributes.position; for (let i = 0; i < p.count; i++) if (p.getY(i) > 0.6) p.setY(i, p.getY(i) + dh); }   // (dh: its shaft that much taller, for a stair's rails to die into it under its cap)
+    const post = (u, v, y, free, top, dh = 0, bare = null) => { const N = RK.newel(free, top, bare !== null); if (bare !== null) for (const g of Object.values(N)) g.rotateY(-bare); const uv = N.wood.attributes.uv; if (dh){ const p = N.wood.attributes.position; for (let i = 0; i < p.count; i++) if (p.getY(i) > 0.6) p.setY(i, p.getY(i) + dh); }   // (dh: its shaft that much taller, for a stair's rails to die into it under its cap)
       for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) + u * 0.37 + v * 0.53);
       put(IAK, N.wood, u, y, v); if (N.gilt) put(IGD, N.gilt, u, y, v); if (N.carve) put(ICV, N.carve, u, y, v); if (N.glass) put(IGB, N.glass, u, y, v);
       if (top === 'ball') put(IGD, new THREE.SphereGeometry(0.05, 14, 10), u, y + 1.1 + dh, v); };
@@ -13990,16 +13992,38 @@ var blockMats = [], roadsMat = null, baseM = null;   // (baseM: the plaster of t
         for (const s of [-1, 1]){ rbox(MB, face(-14.9, s * 4.05, 1, 0), -0.26, 0.26, PT - 0.03, PT + 0.06, -0.26, 0.26, 0.025); post(-14.9, s * 4.05, PT + 0.06, [0, 1, 2, 3], 'menorah'); } }
       // ---- the bimah, eight-sided, in the middle of the hall, the reader and the choir on it: steps up either side, a rail round it, lamps on
       // the posts of its corners, balls on those by the steps; the desk facing the ark; benches along the cut sides, and one at the ark's side
-      { prism(IWD, BO, FL, BT - 0.06, false, false); prism(IGD, off(BO, 0.025), BT - 0.075, BT - 0.045, true, true); prism(IWD, off(BO, 0.045), BT - 0.045, BT - 0.003, false, true); flatP(ICP, off(BO, 0.045), BT, 1); prism(IWD, off(BO, 0.04), FL, FL + 0.1, true, false); prism(IGD, off(BO, 0.03), FL + 0.1, FL + 0.115, true, false);
+      { // (a moulding [out, up], from its foot up, carried round a polygon, mitred; only: these of its sides, their ends square; up: its grain upright)
+        const ring = (B, pts, prof, y0, { only = null, up = false } = {}) => { const n = pts.length, N2 = RK.pn(prof); let ar = 0; pts.forEach((p, k) => { const q = pts[(k + 1) % n]; ar += p[0] * q[1] - q[0] * p[1]; }); const sg = Math.sign(ar);
+          const E = pts.map((p, k) => { const q = pts[(k + 1) % n], l = Math.hypot(q[0] - p[0], q[1] - p[1]); return [sg * (q[1] - p[1]) / l, -sg * (q[0] - p[0]) / l, l]; });
+          const at = (k, d, e) => { if (only) return [pts[k % n][0] + d * E[e][0], pts[k % n][1] + d * E[e][1]]; const a = E[(k + n - 1) % n], b = E[k % n], t = 1 + a[0] * b[0] + a[1] * b[1], p = pts[k % n]; return [p[0] + d * (a[0] + b[0]) / t, p[1] + d * (a[1] + b[1]) / t]; };
+          let s0 = 0; for (let j = 0; j + 1 < prof.length; j++){ const [d0, h0] = prof[j], [d1, h1] = prof[j + 1], s1 = s0 + Math.hypot(d1 - d0, h1 - h0); let l = 0;
+            for (let k = 0; k < n; k++){ const l1 = l + E[k][2]; if (!only || only.includes(k)){ const W = (i, d, h) => { const p = at(i, d, k); return P(p[0], y0 + h, p[1]); }, V = (q) => [E[k][0] * q[0], q[1], E[k][1] * q[0]], [na, nb] = N2[j];
+              quadN(B, [W(k, d0, h0), W(k + 1, d0, h0), W(k + 1, d1, h1), W(k, d1, h1)], [V(na), V(na), V(nb), V(nb)], up ? [[l, h0], [l1, h0], [l1, h1], [l, h1]] : [[s0, l], [s0, l1], [s1, l1], [s1, l]]); } l = l1; } s0 = s1; } };
+        const NS = PHONE ? 6 : 12, half = (d, h, q, a0 = -90) => Array.from({ length: NS + 1 }, (_, k) => { const a = (a0 + (90 - a0) * k / NS) * Math.PI / 180; return [d + q * Math.cos(a), h + q * Math.sin(a)]; }), hollow = (d0, h0, d1, h1) => Array.from({ length: 7 }, (_, k) => { const a = k / 6 * Math.PI / 2; return [d0 + (d1 - d0) * (1 - Math.cos(a)), h0 + (h1 - h0) * Math.sin(a)]; });
+        // its sides: a foot, a gilt bead in it; under the floor's edge a hollow, a gilt bead, a round nose of the railing's wood, which runs in under
+        // the rail, where the carpet stops
+        prism(IWD, BO, FL, BT, false, false);
+        ring(IWD, BO, [[0.045, 0], [0.045, 0.084], [0.042, 0.089], [0.032, 0.09], [0.032, 0.106], [0.026, 0.108], ...hollow(0, 0.142, 0.026, 0.108).reverse()], FL); ring(IGD, BO, half(0.032, 0.098, 0.008), FL);
+        ring(IAK, BO, [[0, -0.116], [0.006, -0.116], [0.006, -0.108], ...hollow(0.006, -0.108, 0.03, -0.072), [0.034, -0.072], [0.034, -0.045], ...half(0.036, -0.022, 0.022), [-0.095, 0]], BT); ring(IGD, BO, half(0.034, -0.0585, 0.0075), BT);
+        flatP(ICP, off(BO, -0.095), BT, 1);
         // (its sides panelled)
         for (let k = 0; k < 8; k++){ const a = BO[k], b = BO[(k + 1) % 8], L = Math.hypot(b[0] - a[0], b[1] - a[1]), du = (b[0] - a[0]) / L, dv = (b[1] - a[1]) / L, f = face((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, -dv, du); const out = f.nu * (a[0] + b[0]) + f.nv * (a[1] + b[1]) > 0 ? 1 : -1, F = out > 0 ? f : face((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, dv, -du);
-          if (Math.abs(F.nv) > 0.99) continue; const n = 3, w = (L - 0.2) / n; for (let i = 0; i < n; i++){ const t0 = -L / 2 + 0.1 + i * w + 0.05, t1 = t0 + w - 0.1, y0 = FL + 0.17, y1 = BT - 0.13; F.box(IGD, t0, t1, y0, y0 + 0.012, 0, 0.016); F.box(IGD, t0, t1, y1 - 0.012, y1, 0, 0.016); F.box(IGD, t0, t0 + 0.012, y0, y1, 0, 0.016); F.box(IGD, t1 - 0.012, t1, y0, y1, 0, 0.016); F.box(IWD, t0 + 0.05, t1 - 0.05, y0 + 0.05, y1 - 0.05, 0, 0.014); } }
-        const [bh, bv, bt] = BS, I = off(BO, -0.095);
-        for (const s of [-1, 1]){ for (let k = 0; k < 3; k++){ const v0 = bv + bt * k + 0.045, v1 = bv + bt * (k + 1) + 0.045, r = rect(-bh, bh, s > 0 ? v0 : -v1, s > 0 ? v1 : -v0), y = BT - 0.17 * (k + 1); prism(IWD, r, FL, y, false, false); flat(ICP, r, y, 1); bx(IGD, -bh, bh, y - 0.03, y - 0.004, s * v1, s * (v1 + 0.008)); }
+          if (Math.abs(F.nv) > 0.99) continue; const n = 3, w = (L - 0.2) / n; for (let i = 0; i < n; i++){ const t0 = -L / 2 + 0.1 + i * w + 0.05, t1 = t0 + w - 0.1, y0 = FL + 0.18, y1 = BT - 0.15; F.box(IGD, t0, t1, y0, y0 + 0.012, 0, 0.016); F.box(IGD, t0, t1, y1 - 0.012, y1, 0, 0.016); F.box(IGD, t0, t0 + 0.012, y0, y1, 0, 0.016); F.box(IGD, t1 - 0.012, t1, y0, y1, 0, 0.016); 
+            { const V = [F.at(1, 0, 0)[0] - F.at(0, 0, 0)[0], F.at(1, 0, 0)[2] - F.at(0, 0, 0)[2]], O1 = rect(t0 + 0.03, t1 - 0.03, y0 + 0.03, y1 - 0.03), O2 = rect(t0 + 0.065, t1 - 0.065, y0 + 0.065, y1 - 0.065), D0 = 0.001, D1 = 0.012, c = 0.035 / Math.hypot(0.035, D1 - D0), sn = (D1 - D0) / Math.hypot(0.035, D1 - D0), nr = (a, b) => [V[0] * a * sn + F.nu * c, b * sn, V[1] * a * sn + F.nv * c];   // (raised, its edges sloped)
+              [[0, -1], [1, 0], [0, 1], [-1, 0]].forEach(([a, b], q) => { const e = (q + 1) % 4, m = nr(a, b); quadN(IWD, [F.at(...O1[q], D0), F.at(...O1[e], D0), F.at(...O2[e], D1), F.at(...O2[q], D1)], [m, m, m, m], [O1[q], O1[e], O2[e], O2[q]]); });
+              const m = [F.nu, 0, F.nv]; quadN(IWD, O2.map(q => F.at(...q, D1)), [m, m, m, m], O2); } } }
+        const [bh, bv, bt] = BS, I = off(BO, -0.095), PE = 0.1;
+        for (const s of [-1, 1]){ for (let k = 0; k < 3; k++){ const v0 = bv + (k ? bt * k + 0.045 : 0), v1 = bv + bt * (k + 1) + 0.045, bw = bh + 0.032, R = (a, b) => rect(-bw, bw, s > 0 ? a : -b, s > 0 ? b : -a), y = BT - 0.17 * (k + 1), only = [s > 0 ? 2 : 0];   // (in under the rails' boards)
+            prism(IWD, R(v0, v1 - 0.03), FL, y - 0.001, false, false); ring(IWD, R(v0, v1), [[0, FL - y], [0, -0.044]], y, { only });
+            { const N = [[0, -0.044], ...half(0, -0.022, 0.022), [-0.06, 0]]; ring(IAK, R(v0, v1), N, y, { only }); const C = [-0.06, FL - y], W = (e, [d, h]) => P(e * (bw + 0.001), y + h, s * (v1 + d)); for (const e of [-1, 1]) for (const Q = [[0, FL - y], ...N], n = [e, 0, 0], q = { i: 0 }; q.i + 1 < Q.length; q.i++){ const a = Q[q.i], b = Q[q.i + 1]; quadN(IAK, [W(e, C), W(e, a), W(e, b), W(e, b)], [n, n, n, n], [C, a, b, b]); } } ring(IGD, R(v0, v1), half(0, -0.0515, 0.0075), y, { only }); flat(ICP, R(v0, v1 - 0.06), y, 1); }
           for (const t of [-1, 1]){ const u = t * (bh + 0.09), vt = bv - 0.095, vf = bv + 3 * bt + 0.12; post(u, s * vt, BT, [], 'ball'); post(u, s * vf, FL, s > 0 ? [0, 1, 2] : [0, 2, 3], 'ball', 0.1); { const g = (BT - FL - 0.1) / (vf - vt - 0.15); rake([u, FL + 0.02 - 0.075 * g, s * vf], [u, BT - 0.08 + 0.075 * g, s * vt], 0, FL); }
-            arcade(u, s * (bv - 0.06), t * (1.5 - 0.05), s * (bv - 0.06), BT, 0.075, 0.075); } }
-        for (const [k, e] of [[0, 1], [1, 1], [3, 1], [4, 1], [5, 1], [7, 1]]){ const a = I[k], b = I[(k + 1) % 8], L = Math.hypot(b[0] - a[0], b[1] - a[1]); arcade(a[0], a[1], b[0], b[1], BT, 0.075, 0.075); }
-        I.forEach(([u, v]) => post(u, v, BT, [], Math.abs(u) > 2 ? 'lamp' : 'ball'));
+            { const c = I.find(q => q[0] * t > 0 && Math.abs(q[0]) < 2 && q[1] * s > 0); arcade(u, c[1], c[0], c[1], BT, 0.075, PE); } } }
+        for (const [k, e] of [[0, 1], [1, 1], [3, 1], [4, 1], [5, 1], [7, 1]]){ const a = I[k], b = I[(k + 1) % 8], L = Math.hypot(b[0] - a[0], b[1] - a[1]); arcade(a[0], a[1], b[0], b[1], BT, PE, PE); }
+        // (the corners' posts bent as the rail bends there, PE along it either way, its mouldings carried round them 3 cm further out; what stands on them square to the corner)
+        I.forEach((c, k) => { const to = (q) => { const l = Math.hypot(q[0] - c[0], q[1] - c[1]); return [(q[0] - c[0]) / l, (q[1] - c[1]) / l]; }, a = to(I[(k + 7) % 8]), b = to(I[(k + 1) % 8]), out = (d) => { const n = [-d[1], d[0]]; return n[0] * c[0] + n[1] * c[1] > 0 ? n : [-n[0], -n[1]]; }, na = out(a), nb = out(b), h = 0.062, t = 1 + na[0] * nb[0] + na[1] * nb[1], m = [(na[0] + nb[0]) / t, (na[1] + nb[1]) / t];
+          const at = (d, n, sg) => [c[0] + d[0] * PE + sg * h * n[0], c[1] + d[1] * PE + sg * h * n[1]], X = [at(a, na, 1), [c[0] + h * m[0], c[1] + h * m[1]], at(b, nb, 1), at(b, nb, -1), [c[0] - h * m[0], c[1] - h * m[1]], at(a, na, -1)];
+          ring(IAK, X, [...RK.RAILS[0].map(([d, y]) => [d - 0.032, y]).slice(0, -1), [0, 0.8731], ...RK.RAILS[1].slice(1).map(([d, y]) => [d - 0.032, y + 0.004]).slice(0, -1)], BT, { up: true }); flatP(IAK, X, BT + 0.954, 1);   // (4 mm over the rails' tops)
+          post(c[0], c[1], BT, [], Math.abs(c[0]) > 2 ? 'lamp' : 'ball', 0, Math.atan2(m[1], m[0])); });
         const phi = Math.atan2(1.5, 1.6); for (const a of [phi, Math.PI - phi, Math.PI + phi, -phi]) turned(IAK, a, 0, 0, () => bench(IAK, 'v', -0.82, 0.82, 2.62, BT, -1));
         turned(IAK, Math.PI, 0, 0, () => bench(IAK, 'v', -0.7, 0.7, 2.42, BT, -1));
         lectern({ f: face(0, 0, 1, 0), y0: BT, plan: rect(-0.65, 0.65, -0.48, 0.48), H: 0.82, star: [0, 2], top: { W: 1.4, D: 1.06, hF: 0.12, hB: 0.24, R: 0.06, fall: true } }); }

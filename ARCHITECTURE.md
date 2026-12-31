@@ -84,24 +84,24 @@ The script runs from top to bottom, and the sections below are in that order.
 | 9693   | St. Gertrude's                            | the church, its square and lindens, `CHURCH_CLOCK` |
 | 10302  | the Great Choral Synagogue                | the synagogue, its yard, railing and lindens; its middle doors (`SYN.door`); the outside after the elevation drawings (`DRAWN`), and with `?oldsyn` the one before it; with `?meshy` (`MESHY`), the Meshy model of it |
 | 12334  | the synagogue: inside                     | `IN`, the ark (`ARKM`, `arkLoad`), `SYN.floor`, `SYN.inner`; `SYN.build` (the hall, made on the first visit); `SYN.enter`, `leave`, `stairs`, `walkIn`, `update`; the three taps on it are under *camera & controls* |
-| 14545  | smoke from the chimneys                   | `CHSMOKE` |
-| 14601  | weather                                   | clouds, rain, puddles, `updateWeather` |
-| 14727  | icicles                                   | |
-| 14769  | particles & creatures                     | `class Fall`, snowfall, fireflies, falling leaves, chestnuts, birds, the fire; fallen leaves and `LEAFCOV` |
-| 15259  | the lawn: blade by blade                  | `LAWNMAP`, `lawnAt`, `LAWN` (the blades and the grass in flower), the turf's colour under them; the dandelions (`DANDY`, `updateDandelions`) |
-| 15892  | the neighbourhood cat                     | `cat`; the cat modelled here (`catOldBuild`, built only for `?oldcat` or when the model does not load), the mouse and the sparrow; the model (`catModel`, `cmPlay`, `catModelPre`, `catModelPost`); `POSES`, `catEpisode`, `catRoute`, `CAT_EPS`, `updateCat`, `catOldBody`; the saucer (`SAUCER`), the ginger tom (`TOM`) |
-| 17213  | my Orlyonok                               | the bicycle, `BIKE` |
-| 18050  | Hanukkah                                  | `HK`: the menorah, its candles and flames, the latkes, the dreidel and the kopecks, made on the first three taps on the sill in December; `hkTap`, `hkCatIn`, `hkFeedAt`, `hkHold`, `hkUpdate`; `roomWin`, `hkView`: my window seen through from the yard |
-| 18776  | New Year trees in the windows             | `XMAS`, `xmasTrees`, `xmasAt`: the holiday film's trees in four windows, mid-December to mid-January |
-| 18866  | season & time                             | `S`, `TOD`, the sun over Rīga, `SP()`, colour keys, `WEATHERS`, `updateEnv`, `updateSeasonal` |
-| 19026  | camera & controls                         | `mode`, input handlers, `setMode`, `goBack`, climbing, jumping, the tall house's roof; J to the synagogue and Shift+J back (`synJump`, `synBack`) |
-| 19282  | interactions                              | `shake` (kick the trunk), `roast` |
-| 19304  | audio                                     | `sfx` |
-| 19501  | UI / languages                            | `I18N`, `tr`, `caption`, the button bar, HUD, `syncButtons`, `syncCtx` |
-| 19874  | touch                                     | the stick and buttons |
-| 19893  | my Zenit                                  | `FILMS`; the darkroom, `develop` (run in a worker by `DARKROOM`); `PHOTOS` (IndexedDB); `photoCaption`, `photoSettings`; `ZENIT`: carrying it, the finder, the dials and the exposure, the depth pass, `capture`, the lab; `ALBUM` |
-| 20388  | begin                                     | the Begin button |
-| 20400  | main loop                                 | `walkStep`, the shaders compiled ahead (`compileFor`, `inSight`, `WARM`, `warmShaders`), `freeCanvases`, `frame()`, the URL debug harness, start-up |
+| 14569  | smoke from the chimneys                   | `CHSMOKE` |
+| 14625  | weather                                   | clouds, rain, puddles, `updateWeather` |
+| 14751  | icicles                                   | |
+| 14793  | particles & creatures                     | `class Fall`, snowfall, fireflies, falling leaves, chestnuts, birds, the fire; fallen leaves and `LEAFCOV` |
+| 15283  | the lawn: blade by blade                  | `LAWNMAP`, `lawnAt`, `LAWN` (the blades and the grass in flower), the turf's colour under them; the dandelions (`DANDY`, `updateDandelions`) |
+| 15916  | the neighbourhood cat                     | `cat`; the cat modelled here (`catOldBuild`, built only for `?oldcat` or when the model does not load), the mouse and the sparrow; the model (`catModel`, `cmPlay`, `catModelPre`, `catModelPost`); `POSES`, `catEpisode`, `catRoute`, `CAT_EPS`, `updateCat`, `catOldBody`; the saucer (`SAUCER`), the ginger tom (`TOM`) |
+| 17237  | my Orlyonok                               | the bicycle, `BIKE` |
+| 18074  | Hanukkah                                  | `HK`: the menorah, its candles and flames, the latkes, the dreidel and the kopecks, made on the first three taps on the sill in December; `hkTap`, `hkCatIn`, `hkFeedAt`, `hkHold`, `hkUpdate`; `roomWin`, `hkView`: my window seen through from the yard |
+| 18800  | New Year trees in the windows             | `XMAS`, `xmasTrees`, `xmasAt`: the holiday film's trees in four windows, mid-December to mid-January |
+| 18890  | season & time                             | `S`, `TOD`, the sun over Rīga, `SP()`, colour keys, `WEATHERS`, `updateEnv`, `updateSeasonal` |
+| 19050  | camera & controls                         | `mode`, input handlers, `setMode`, `goBack`, climbing, jumping, the tall house's roof; J to the synagogue and Shift+J back (`synJump`, `synBack`) |
+| 19306  | interactions                              | `shake` (kick the trunk), `roast` |
+| 19328  | audio                                     | `sfx` |
+| 19525  | UI / languages                            | `I18N`, `tr`, `caption`, the button bar, HUD, `syncButtons`, `syncCtx` |
+| 19898  | touch                                     | the stick and buttons |
+| 19917  | my Zenit                                  | `FILMS`; the darkroom, `develop` (run in a worker by `DARKROOM`); `PHOTOS` (IndexedDB); `photoCaption`, `photoSettings`; `ZENIT`: carrying it, the finder, the dials and the exposure, the depth pass, `capture`, the lab; `ALBUM` |
+| 20412  | begin                                     | the Begin button |
+| 20424  | main loop                                 | `walkStep`, the shaders compiled ahead (`compileFor`, `inSight`, `WARM`, `warmShaders`), `freeCanvases`, `frame()`, the URL debug harness, start-up |
 
 ## Lifecycle
 
@@ -642,7 +642,7 @@ matter, because by then the world is built.
   The game's own (`DRAWN`: without `?oldsyn` or `?meshy`) has another inside, laid out after a plan of its two floors (`PLAN`, which is `DRAWN`; its measures in `PL`, and in
   DIMENSIONS.md, "The inside"): the ark in an apse with rounded corners through a great arch, its floor coming out into the hall down three steps, their corners quarter
   rounds about one middle; the rabbi's study and the archive either side of it, two rooms over them; the hall with four columns a side, five windows a side, an eight-sided bimah with steps up from
-  either side; the vestibule in the front's middle bay, with a stair hall either side of it; and upstairs the women's galleries along
+  either side (its corners' posts are bent as the rail bends, `RK.RAILS` carried round them; the carpet stops under the rail, at a round nose of the rail's wood); the vestibule in the front's middle bay, with a stair hall either side of it; and upstairs the women's galleries along
   both sides, their front's corners cut, and benches over the vestibule behind an arch of their own. The old hall's code stands beside
   it in `if (!PLAN)`; the columns, coffers, cornices, friezes, pews, railings and lamps are the same kit in other places. Its walls
   (`WLL`, a wall from a to b with the room on one side) find their own windows: the outside's block keeps each it makes in `SYN.wins`
