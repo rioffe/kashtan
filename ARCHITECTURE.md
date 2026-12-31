@@ -7,7 +7,7 @@ Line numbers below are approximate and drift with every change. Each section of 
 
 ## At a glance
 
-- **One page, no build step.** The whole game is `index.html`: about 15,800 lines and 2.2 MB, of which the first hundred are the
+- **One page, no build step.** The whole game is `index.html`: about 20,800 lines and 3.2 MB, of which the first hundred are the
   HTML and CSS of the overlay and the rest is a single `<script type="module">`.
 - **Three.js 0.160 from unpkg**, through an import map. The page also imports `mergeGeometries` / `mergeVertices` / `toCreasedNormals` from the addons,
   and fetches `GLTFLoader` and the meshopt decoder only when the room needs the figurine or the synagogue's hall its ark. Two `modulepreload` links (after the
@@ -83,25 +83,25 @@ The script runs from top to bottom, and the sections below are in that order.
 | 6527   | the old city                              | the Art Nouveau facade sheet (`AN`), the town in relief (`KITS`), houses assembled from them, balconies, `buildBlock` over the grid; the back lots |
 | 9683   | St. Gertrude's                            | the church, its square and lindens, `CHURCH_CLOCK` |
 | 10292  | the Great Choral Synagogue                | the synagogue, its yard, railing and lindens; its middle doors (`SYN.door`); with `?drawn` (`DRAWN`), its outside rebuilt to the elevation drawings, in its place; with `?meshy` (`MESHY`), the Meshy model of it |
-| 12248  | the synagogue: inside                     | `IN`, the ark (`ARKM`, `arkLoad`), `SYN.floor`, `SYN.inner`; `SYN.build` (the hall, made on the first visit); `SYN.enter`, `leave`, `stairs`, `walkIn`, `update`; the three taps on it are under *camera & controls* |
-| 13960  | smoke from the chimneys                   | `CHSMOKE` |
-| 14016  | weather                                   | clouds, rain, puddles, `updateWeather` |
-| 14142  | icicles                                   | |
-| 14184  | particles & creatures                     | `class Fall`, snowfall, fireflies, falling leaves, chestnuts, birds, the fire; fallen leaves and `LEAFCOV` |
-| 14668  | the lawn: blade by blade                  | `LAWNMAP`, `lawnAt`, `LAWN` (the blades and the grass in flower), the turf's colour under them; the dandelions (`DANDY`, `updateDandelions`) |
-| 15301  | the neighbourhood cat                     | `cat`; the cat modelled here (`catOldBuild`, built only for `?oldcat` or when the model does not load), the mouse and the sparrow; the model (`catModel`, `cmPlay`, `catModelPre`, `catModelPost`); `POSES`, `catEpisode`, `catRoute`, `CAT_EPS`, `updateCat`, `catOldBody`; the saucer (`SAUCER`), the ginger tom (`TOM`) |
-| 16622  | my Orlyonok                               | the bicycle, `BIKE` |
-| 17459  | Hanukkah                                  | `HK`: the menorah, its candles and flames, the latkes, the dreidel and the kopecks, made on the first three taps on the sill in December; `hkTap`, `hkCatIn`, `hkFeedAt`, `hkHold`, `hkUpdate`; `roomWin`, `hkView`: my window seen through from the yard |
-| 18185  | New Year trees in the windows             | `XMAS`, `xmasTrees`, `xmasAt`: the holiday film's trees in four windows, mid-December to mid-January |
-| 18275  | season & time                             | `S`, `TOD`, the sun over Rīga, `SP()`, colour keys, `WEATHERS`, `updateEnv`, `updateSeasonal` |
-| 18435  | camera & controls                         | `mode`, input handlers, `setMode`, `goBack`, climbing, jumping, the tall house's roof; J to the synagogue and Shift+J back (`synJump`, `synBack`) |
-| 18691  | interactions                              | `shake` (kick the trunk), `roast` |
-| 18713  | audio                                     | `sfx` |
-| 18910  | UI / languages                            | `I18N`, `tr`, `caption`, the button bar, HUD, `syncButtons`, `syncCtx` |
-| 19283  | touch                                     | the stick and buttons |
-| 19302  | my Zenit                                  | `FILMS`; the darkroom, `develop` (run in a worker by `DARKROOM`); `PHOTOS` (IndexedDB); `photoCaption`, `photoSettings`; `ZENIT`: carrying it, the finder, the dials and the exposure, the depth pass, `capture`, the lab; `ALBUM` |
-| 19797  | begin                                     | the Begin button |
-| 19809  | main loop                                 | `walkStep`, the shaders compiled ahead (`compileFor`, `inSight`, `WARM`, `warmShaders`), `freeCanvases`, `frame()`, the URL debug harness, start-up |
+| 12307  | the synagogue: inside                     | `IN`, the ark (`ARKM`, `arkLoad`), `SYN.floor`, `SYN.inner`; `SYN.build` (the hall, made on the first visit); `SYN.enter`, `leave`, `stairs`, `walkIn`, `update`; the three taps on it are under *camera & controls* |
+| 14518  | smoke from the chimneys                   | `CHSMOKE` |
+| 14574  | weather                                   | clouds, rain, puddles, `updateWeather` |
+| 14700  | icicles                                   | |
+| 14742  | particles & creatures                     | `class Fall`, snowfall, fireflies, falling leaves, chestnuts, birds, the fire; fallen leaves and `LEAFCOV` |
+| 15226  | the lawn: blade by blade                  | `LAWNMAP`, `lawnAt`, `LAWN` (the blades and the grass in flower), the turf's colour under them; the dandelions (`DANDY`, `updateDandelions`) |
+| 15859  | the neighbourhood cat                     | `cat`; the cat modelled here (`catOldBuild`, built only for `?oldcat` or when the model does not load), the mouse and the sparrow; the model (`catModel`, `cmPlay`, `catModelPre`, `catModelPost`); `POSES`, `catEpisode`, `catRoute`, `CAT_EPS`, `updateCat`, `catOldBody`; the saucer (`SAUCER`), the ginger tom (`TOM`) |
+| 17180  | my Orlyonok                               | the bicycle, `BIKE` |
+| 18017  | Hanukkah                                  | `HK`: the menorah, its candles and flames, the latkes, the dreidel and the kopecks, made on the first three taps on the sill in December; `hkTap`, `hkCatIn`, `hkFeedAt`, `hkHold`, `hkUpdate`; `roomWin`, `hkView`: my window seen through from the yard |
+| 18743  | New Year trees in the windows             | `XMAS`, `xmasTrees`, `xmasAt`: the holiday film's trees in four windows, mid-December to mid-January |
+| 18833  | season & time                             | `S`, `TOD`, the sun over Rīga, `SP()`, colour keys, `WEATHERS`, `updateEnv`, `updateSeasonal` |
+| 18993  | camera & controls                         | `mode`, input handlers, `setMode`, `goBack`, climbing, jumping, the tall house's roof; J to the synagogue and Shift+J back (`synJump`, `synBack`) |
+| 19249  | interactions                              | `shake` (kick the trunk), `roast` |
+| 19271  | audio                                     | `sfx` |
+| 19468  | UI / languages                            | `I18N`, `tr`, `caption`, the button bar, HUD, `syncButtons`, `syncCtx` |
+| 19841  | touch                                     | the stick and buttons |
+| 19860  | my Zenit                                  | `FILMS`; the darkroom, `develop` (run in a worker by `DARKROOM`); `PHOTOS` (IndexedDB); `photoCaption`, `photoSettings`; `ZENIT`: carrying it, the finder, the dials and the exposure, the depth pass, `capture`, the lab; `ALBUM` |
+| 20355  | begin                                     | the Begin button |
+| 20367  | main loop                                 | `walkStep`, the shaders compiled ahead (`compileFor`, `inSight`, `WARM`, `warmShaders`), `freeCanvases`, `frame()`, the URL debug harness, start-up |
 
 ## Lifecycle
 
@@ -637,6 +637,30 @@ matter, because by then the world is built.
   *Know before Whom you stand*, its letters spaced along it; the arch rises into the cornice, which is broken over it. Nothing is known of how it looked inside: the comment
   over `IN` names the synagogues it is pieced together from.
 
+  With `?drawn` the inside is another, laid out after a plan of its two floors (`PLAN`, which is `DRAWN`; its measures in `PL`, and in
+  DIMENSIONS.md, "The inside"): the ark in an apse with rounded corners through a great arch, its floor coming out into the hall down three steps, their corners quarter
+  rounds about one middle; the rabbi's study and the archive either side of it, two rooms over them; the hall with four columns a side, five windows a side, an eight-sided bimah with steps up from
+  either side; the vestibule in the front's middle bay, with a stair hall either side of it; and upstairs the women's galleries along
+  both sides, their front's corners cut, and benches over the vestibule behind an arch of their own. The old hall's code stands beside
+  it in `if (!PLAN)`; the columns, coffers, cornices, friezes, pews, railings and lamps are the same kit in other places. Its walls
+  (`WLL`, a wall from a to b with the room on one side) find their own windows: the outside's block keeps each it makes in `SYN.wins`
+  (its outline, its tracery), and whichever stand before a wall are cut through it, splayed, and glazed. So a window moved outside
+  moves inside. The stairs are walked, up a stone flight round each stair hall's four sides: `SYN.floor` gives the highest floor within
+  a step of one's feet (`body.feet`), and `SYN.inner` asks which floor one is on. There is no `SYN.stairs` here. The rooms' furniture
+  and the open doors' leaves are in one's way by `PL.OB`. The front doors are the drawn portal's own leaves (`SYN.front`), and while one is
+  inside the outside is not drawn (`SYN.skin`; its roof's timbers come down through the hall's ceilings), but for the porch and its
+  steps while the doors stand open (`SYN.porch`, those triangles of it alone). The lower side windows are oak with plain glass outside, as
+  drawn, and stained glass inside: stars and chains, the menorah in the middle one either side, and two rising suns in the front doors'
+  fanlight. These are painted by `paintAtlas` (`DL`, `DM`, `DF`) to where each window's own bars and rounds are, which `tracery` returns
+  (`SYN.glD`), so a window reshaped outside keeps its glass fitting; at night the street sees the side windows' glass alight. The books are the study's
+  and the archive's: sets in leather on the shelves (`SETS`, one instanced shape, its spine chosen by `aBk`), and on the tables volumes
+  shut (`tome`) and open (`spread`), at the Talmud's first page and the first two Psalms.
+  The stairs' railings, and those of the bimah's steps, are the bimah's own carried up a slope (`rake`): its rails swept along it, its
+  colonnettes upright, its arches sheared to it, one shape for each slope (`RKA`); their posts are taller (`post`'s `dh`), so that a
+  rail dies into the shaft, under the cap. The stair halls' ceilings are the galleries', at the same height, coffers, cornice and frieze;
+  under the gallery's floor the hall's frieze and cornice run on along their outer walls. In the end of the second flight, under its
+  landing, is the door to the cellar: it is shut, and there is no cellar behind it.
+
   The ark is a Meshy AI model of one, `models/ark-meshy.glb` (`ARKM`, after `IN`): carved and gilt, with its own stepped base,
   balustrades and parochet, its tablets painted with the Ten Commandments. It is fetched when the hall is built (`arkLoad`;
   with `?meshyark` or `?meshyark-hq` in the address, at load, for the trailer) and added to `SYN.G` when it comes
@@ -653,6 +677,16 @@ matter, because by then the world is built.
   a verse on the valance, the crown of the Torah, the Tablets with the commandments' opening words; hung at the picture's
   proportions, 2.52 m wide, the ark's mahogany showing either side; loaded, for it alone, when the hall is built, and drawn
   once it comes).
+
+  Its steps in stone (the ark's floor's, and those down from it to the study and the archive) are laid by `nosed`: an outline of the
+  nose (`cornersO`, its corners rounded), the riser 3 cm back under it, a half round 4.5 cm thick, the tread. The rooms' furniture is
+  the bimah's in little (`press`, `table`, `chair`): the railing's colonnettes for the tables' and chairs' legs, the chairs' posts and between
+  the bookcases' bays (`colo`: squeezed to a height, or the shaft alone made longer, `RKT`), its arches under the cornices, the desks'
+  plinth, cornice and round-headed panels with a gilt bead (`panelR`). No edge is left sharp: `round_` sweeps a profile round a rounded
+  rectangle (`rrO`), `lid` closes it, `rbox` is a block with every edge rounded.
+
+  Where each colonnade meets the cross walls stands half a column (`IN.HC`), its axis in the wall's face: `corinthian`'s with `bare`, which
+  leaves the capital off and sets a small base, turned over, on the shaft.
 
   The columns are Vignola's Corinthian order, as `tools/column.py` builds it in Blender, made again in the page by
   `corinthian(M, H, pedestal, q)`: the module `M` (the shaft's lower radius: 0.235 m below, 0.185 m above, 0.181 m at the ark), the height `H` to the
@@ -1522,7 +1556,7 @@ states.
 | `oldark` | the synagogue's ark built in `index.html` instead of `models/ark-meshy.glb` (works without `s`) |
 | `meshyark=<H>`, `meshyark-hq[=<H>]` | the ark H m high (7.9 by default); `-hq`, the model whole, `models/ark-meshy-hq.glb` (not in the repository); with either, the model is fetched at load, not when the hall is built (`SYN.ark.loading`) |
 | `arkmah=<K>`, `noarkmah` | the ark's wood K of the way from Meshy's red to the hall's mahogany (1 by default); Meshy's own materials |
-| `drawn` | the synagogue's outside as it is being rebuilt to the three elevation drawings (`DRAWN`; its numbers in `docs/designs/synagogue-elevations/DIMENSIONS.md`), in place of the one the game has; the yard, its railing and the inside as they are |
+| `drawn` | the synagogue's outside as it is being rebuilt to the three elevation drawings (`DRAWN`; its numbers in `docs/designs/synagogue-elevations/DIMENSIONS.md`), in place of the one the game has, its plinth, front steps, fence posts and fence wall of the piers' stone, and its inside laid out anew after a plan (`PLAN`) |
 | `meshy`, `meshy=u` | the Meshy model of the synagogue, `models/synagogue-meshy.glb` (`MESHY`, `SYN.meshy`), in place of the one the game has: bare, stretched to its plan (1.2 across and up, 1.351 along); `u`, its own proportions (1.2 every way); the yard, its railing and the inside as they are, the model hidden while you are inside |
 | `meshyhq` | with `meshy`: the model whole instead, `models/synagogue-meshy-hq.glb` (240 MB, not in the repository), for films |
 | `synin=hall`, `gallery`, `ark`, `door`, `enter` | in the synagogue: standing in the hall, on the gallery or before the ark, outside its open doors (held open), or walked in as by three taps (`SYN.debugIn`) |

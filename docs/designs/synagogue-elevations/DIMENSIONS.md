@@ -80,7 +80,8 @@ Every window's tracery but the long sides' lower ones' (plain oak, as drawn) is 
 round on the axis in six, the others in four.
 
 The portals' steps: from the porches' fronts (see below), as broad as between their pedestals' bases (3.04 m at the side
-portals, 4.02 at the middle), between cheek blocks as broad as those bases (0.76) and as high as the landing, 2.09 m out.
+portals, 4.02 at the middle), between cheek blocks as broad as those bases (0.76) and as high as the landing, 2.09 m out. Their treads end in a half round, 3.5 cm in radius. The plinth, the steps, the doors' sills, the
+fence's posts and the wall under it are of the piers' stone (the user's choice).
 
 ## The depths (after the Meshy model)
 
@@ -236,5 +237,31 @@ two scrolls either side. On the crown a palmette, on either block a half one tur
    on the higher ridge.
 4. **The plinth**: 1.39 m at the front, 1.64 m on the side. The side's, the user's choice (2026-12-17), with six steps up to it.
 5. **The lower windows**: sills 3.09 m on the long sides, 2.70 m at the back (in the portals' surrounds). Each as drawn.
-6. **No plan was drawn**: every depth (the middle bays' projections, the piers, the porches, the steps' cheeks, the plinth)
+6. **No plan was drawn** with the elevations (one came later, for the inside: see The inside): every depth (the middle bays' projections, the piers, the porches, the steps' cheeks, the plinth)
    is the Meshy model's, as the user asked (2026-12-17): see The depths. The side view's outline had the middle bays shallower.
+
+## The inside
+
+Behind `?drawn`, after a plan of the ground floor and of the women's gallery (a drawing the user supplied, titled "Choral-Synagoge
+in Riga (1871), Grundrisse"; not in the repository). East, the ark's end, is up on it: here −u; north is +v. It was scaled to the building
+as built (35.1 px a metre across, 36.7 along), its windows matching the outside's: five a side in the hall, one in each room by the ark, one in each stair hall.
+
+| Part | In the game (m) |
+|---|---|
+| Hall | u −11.50 to 11.10, v ±11.50; its floor at 1.80, the galleries' at 7.60, their ceiling 15.0, the nave's 17.2 |
+| Columns | u ±1.94, ±5.82, on v ±6.20, two storeys |
+| Apse | v ±5.00, back to u −17.90, its corners rounded; through an arch of radius 4.70 |
+| Study (north), archive and sacristy (south) | u −16.93 to −12.05, v 5.55 to 11.50; the same again upstairs |
+| Vestibule | u 11.65 to 16.93, v ±5.00, and on into the middle bay (v ±4.50) to 18.50 |
+| Stair halls | either side of the vestibule; 34 risers in flights of 10, 7, 10 and 7 round a well |
+| Bimah | eight-sided, 6.0 by 6.2, 0.68 high, three steps up from either side |
+| Ark's platform | 0.51 high, out to u −10.15, its corners rounded (0.90 m, the steps' about the same middle), three steps, their noses round |
+| Half columns | on the cross walls at v ±6.20, both ends below, the ark's end above; the columns' own size, no capital |
+| Galleries' front | v ±6.20, its corners cut from (9.25, ±6.20) to (10.60, ±4.85) |
+
+The front doorway is splayed: a segmental head on the vestibule's side, crown at 6.28, opening out over 0.9 m to the portal's own round arch (crown 6.99),
+so the fanlight is seen whole. The arches from the stairs to the gallery are 1.32 wide, their edge where the stairs' rail ends.
+The stair halls' ceilings are at 15.0, as the galleries'. A door to the cellar, 0.94 by 2.1, is in the end of each second flight, under the landing (u 15.33, v ±10.70); shut, nothing behind it.
+
+Where the plan and the building differ, the building is kept: the plan's two windows beside the front door have none to match
+outside. The materials, the furniture and everything above the floors are not on the plan: they are the older hall's, or made up to suit.
