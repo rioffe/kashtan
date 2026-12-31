@@ -21,6 +21,10 @@ Sparrows hop and peck about the yard, pigeons nod across it, bow and coo, and tu
 chestnut; the rooks come in March, the swallows at the end of April, to sit on the lamps' wires in Stabu, and both are gone by winter. Walk up
 slowly: each kind lets you come only so near.
 
+The grass is grass, blade by blade: short along the paths, long at the foot of the walls, in flower by June. The dandelions open in
+the morning, shut at night, turn to clocks and go bald. The windows of our house and of the old wooden ones give back the yard and
+the chestnut; look up at mine and there is my room behind the glass.
+
 Clamber onto the garage roofs and run along them, scramble from there (or up a garden shed, or a ladder someone left against
 the wall) onto the tin roofs of the workshops. In winter, build a snowman, and come spring, watch him lean, lose his nose and
 melt into the grass.

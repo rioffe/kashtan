@@ -302,6 +302,7 @@ function hnHole(on){ const F = T.buildingFront; if (!HN.hole){ HN.hole = { value
       sh.fragmentShader = sh.fragmentShader.replace('void main() {', 'uniform vec4 uHnHole;\nvoid main() {')
         .replace('#include <map_fragment>', '#include <map_fragment>\n  if (uHnHole.z > uHnHole.x && vMapUv.x > uHnHole.x && vMapUv.x < uHnHole.z && vMapUv.y > uHnHole.y && vMapUv.y < uHnHole.w) discard;'); };
     F.customProgramCacheKey = function (){ return (key ? key.call(this) : '') + '|hn-hole'; }; F.needsUpdate = true; }
+  if (T.ROOMPIC) T.ROOMPIC.hold = on;   // (the game's own way of showing the room from the yard put by)
   const R = HN.hole.rect; HN.hole.value.set(...(on ? R : [0, 0, 0, 0])); }
 
 // our window's tin sill, out over the yard: galvanized iron sloping off the wall, its front edge turned down, snow lying on it (the
