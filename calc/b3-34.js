@@ -1,0 +1,158 @@
+/* The inside of an «Электроника Б3-34»: its two processors, К145ИК1302 and К145ИК1303, and its two К145ИР2 shift registers, run digit by
+   digit on the chips' own microcode. So it does what the real one did, the undocumented included (ЕГГОГ and all that is made of it).
+
+   The chips were photographed under a microscope, read and explained by Felix Lazarev, with Evgeny Troitsky, in the emu145 project:
+   https://github.com/fixelsan/emu145 , Copyright (c) 2012 Felix Lazarev. The microcode is by its authors at the time, Ya. K. Trokhimenko
+   and others (198x). This file follows Serge Vakulenko's version of that emulator, https://github.com/sergev/mk-61 ,
+   Copyright (c) 2013 Serge Vakulenko. Rewritten in JavaScript for this game in 2026.
+
+   This program is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License, version 3, as
+   published by the Free Software Foundation. It comes WITHOUT ANY WARRANTY; see the licence, in COPYING beside this file.
+   (The rest of the repository is under the MIT licence. The game runs this file as a program of its own, a worker, and the two only
+   exchange messages: keys and the switch one way, what the display shows the other.)
+
+   Vakulenko's notice: Permission to use, copy, modify, and distribute this software and its documentation for any purpose and without fee
+   is hereby granted, provided that the above copyright notice appear in all copies and that both that the copyright notice and this
+   permission notice and warranty disclaimer appear in supporting documentation, and that the name of the author not be used in advertising
+   or publicity pertaining to distribution of the software without specific, written prior permission. The author disclaim all warranties
+   with regard to this software, including all implied warranties of merchantability and fitness. In no event shall the author be liable
+   for any special, indirect or consequential damages or any damages whatsoever resulting from loss of use, data or profits, whether in an
+   action of contract, negligence or other tortious action, arising out of or in connection with the use or performance of this software.
+
+   Messages in: { on: whether it is switched on, tap: keys pressed before anyone looks }, { down: key code }, { up: true }, { rgd: 10 radians | 11 degrees | 12 grads }.
+   Out: { d: twelve positions, left to right, each 0-15 (10 '-', 11 'L', 12 'C', 13 'Г', 14 'E', 15 dark), +16 with its point lit; run } */
+'use strict';
+const IK1302 = {   // micro-instructions, commands, programs
+  u: '000000008000010a0082000400200a0312002030810a001810803800081800108004000a000890a03c200800820008002008001201400020080008102108010040000005800108080010a0'
+    + '30810a010810a01181004009008004010a00081004000108008011000000080010012008010013c0108000080a000880010200080004008002801801200100020800800010a000820a0100'
+    + '810000010a008080900001801000400808200800002014000200080000a000900a00220080100112032004800001001180110080010a040204800801084080108400200013081001080108'
+    + '1818008001800a000810800001',
+  c: '0204e4e011736001148401040240016404001b3240006464015b40130d9313000010401a5201400000000000000000000000000000c120400d0536d05177400b431300b222230c153400fd'
+    + '204002d1d1d008403b0092140009406100a2140008214000d707610d400d00a403b0056d40010025910b1340024204410b784000640021ff2008008565a126403f16c400d0c12077051774'
+    + '00517740008324010c400d1ff200a10b35680117b5a021206d12220341015c5b1d034540005e5d10e400d10e00440f44e4009a206d0f44e5a00000000000000000000000000000c11d1d00'
+    + '6333310b403b13440430096a6a00a444307921201d320470081e1e1af11400ab1d1d039324c00b324c008326d00d404c0854d400134040009404c06d777006d724010016400a54c7e0f44e'
+    + '40153690000a580e03c5262005716d13c401301040700056f6d0a620700106f401056f4001f3e3d028595a01e22230064b400524a40069212001b4940009324011f0140015484000624230'
+    + '062423105734015e400d009582800922230992f400982f40062204005d58200740f400b81c200d0537305b205c06d2062133200a10b7d620a52120105407214940131040540021736213d6'
+    + 'a4000678401ab6c6d133201400e7c6c0050b3f0c1534009508530e0417a0e042400532120036556208f1e2013d174004c2120170406a0c053400061d1d081454500633330061e1e0091e1e'
+    + '090072015140780081d1d162220601e4545011406000b2e4000f2d4010e1f4000d76770d33c401d320320116e6011d34400ff7440007324001b430a1d32047011343401e6e400d33c40093'
+    + '75400d01e2000432770ca40200107f54021206800b784017c400c0056f6d1470c401716b6206b2120033212006d204c0e6736210d0940006242301a3a3a18f406f151334c10d17161d3534'
+    + '00d240610ca6554010406405122230782120026313001e34340193838018393900d665410d7a4010e174000573400b861400045263012277308f537302e5150151404c01e37370894e4001'
+    + 'e363606d563d0e07a410e12973008264000625400d87967005565a005286c0762041095204008f1d1d1d3534008f20400cc4f4f0114060005404001e3434104734011e34340c62c2b0c531'
+    + '3003e1d1d104174001e35350d353530de40770e240570064e681e538120d84067006406900a402a0ef202a1015c5b0090f400005e5d10b36130144740117680600a5a5a1d3200d',
+  p: '00000010031d00071e10031c0b070c1e000015180916180916182400000000000000000000030e1e3300000000230000002f002c0001113200000003000e1a0f0e0d19032f0e0d081c0c0d'
+    + '01000003240f1c0c2f091e340e1e0c060a0d00000000090f3800000000000a260635340d241e1a090c0f3d00001c030e0a0f063d000e3f030100000e3f330d01080001080406030e2b3a09'
+    + '121e333503070c1e1a000000350c2f0e0301000015241e1a231d00000000090c2f090300240c0f3d091e3f03070b2203070b0d0c030e1e3a2b3c030009340e1e0c1e2e01312e0131000000'
+    + '2e30032e30030000002e2d002e2d000000003b042f3712000000001400000800000000000113000113000113042e00002e00002e00003d07103f03002c071e000000000000000004000f10'
+    + '03001c030f1d0332002b140000080004140000320000320c0a3200003200003200211518211618001718191a181916180916182b1500001700001700121b0e0f1b0e232b0a2c18002a1807'
+    + '0b0304321400323211000800090c15030000063c00002c00002a0009160000001100091618091e0000070a293e3329000f0b0f10030824032332011d32080032083232082332080f232304'
+    + '091e0f0000140000083700003700003700000131000131000131361a300d00300d00300d30030030030030032b2d00002d00002d00000a3003003003003003000131000131000131002d00'
+    + '002d00002d002c00002a0000091800071e0f0100081c0a08140000320000322b0032000032273608090c1e021d0f0c0f2607220000000000000000001d232309230c0323230235030f0000'
+    + '00040c0112000800320a00000618001718001718000001130001130401130000000915180035030e03090c1b1e0f1b0800001c031e15020c00071e100f09321e0f08091e1a181d17030f3d'
+    + '070b1a1d28000e280800000000000603000900042b2304080800080e03002b2f0d1203040108000108000108040f1d2f0e0323071e0d0f120023241e230f04261215031204242f0f120401'
+    + '0f071e0f00010e0f20050007120e081e0010030f0400000032000032000000030000000100000500170d0000000a1a1800170332090f32070c0c1a0f1400003200003200000e1e15000002'
+    + '000002000e080e1d231e3a3a1d041500003a00003a00003a000d0e030f003b3c2f373c0100000000000000300002241e00000000070b22030400003904250803070f122c002b2a260d070f'
+    + '040b0801100d09000000010804010823010800001b00001b1f0e1b00000000002c001b000000010f0d01091e2b00231a071e0c0f00001e120000120000121a1e00100f241e341d00020000'
+    + '000000092f0100000000000012091500000000002800002800002b000000090c23240c1e0f0007030f000000010f070b0f250f0f0400000012090c1200000012000000090c030000000432'
+    + '240f230e0d00000000091e1a070b0f070c1e1a0f000e0d000000000004081200010b000000000900000000000000060b000012000012040c12320000320000083600020d00010f0d000e1e'
+    + '1e00100f070b340f1d1d0408360008120000031e0f260a02263e08' };
+const IK1303 = {   // micro-instructions, commands, programs
+  u: '00000000800001004002014400900a000811000000140002008000080a0318010022000800400141800100800200841020020310002030880a00820080012008001c008100810a00089080'
+    + '04010a010a00a0108108180011a00220020110002034200008000080102002014200801190004000000808200800002014000208001000a03c200a008080a0100802005400601209008310'
+    + '00a0308188000040058001100128010080011200209401800100400021000001001020008008400a0118140188010a1018108008010040001001119008580010040020320020908000c040'
+    + '00020060008110000001000180',
+  c: '038605005b3f3e00f5970015247000c3d50011312f05b4544016505000c340405b3f3e0d40450016242400c49621fb525000d49241bb2222015505010f52470182525008050500e041e012'
+    + '343307f642507f0d251650950117655307e2432008715007e24550135076008597705b454400c2e260310d2e0100e350316b471381250011302e1385f50005025011c010101950500382c2'
+    + 'c16f222213a222202f6b560093d6c0f04d5000c17500074a501b4504703c20201aa2b6a012343201d4933113500c00525560087c5011300000142b2b04a1d5006e575604960500e57d5811'
+    + 'e5d221f35f500ea050501c7a501080b50054244b00c405002a21210135c5c00a4650015250409d2b60006435001920200292c2c1235c5006d3c3c031017d0092d2d04e2d2d1596a7e0e339'
+    + '6e06e365416e6e4705349500ee2062016226e06605250135c5c00a42410383b3b00c7277036040400420200100a2e01550500532404004642b1843c471a35047184725015c112f00804340'
+    + '152f2300805050906047113150c06d2224074725000c632b0ad672b00a612e1b9746304173740bd06580ea245000871661bd395001a2e500bd6047017507905e603500a38471067f4708c5'
+    + '251013612e087602e05b3f3e0dc21210177374018252502860500064f4e00c525106e292608f602f08c502a01729280814f4e03f534b00f075b00825251e8504707905050152f23017506a'
+    + '009504700825250e63a620da0b471174150018252500904501175b50009485001b2f50080604700a3720010382f02c050509b502101605051ed3a50004050500825251080f501b3504700d'
+    + '3d4c01804041c03a500e204210287b500097f26013612e1b6112f03224251b818470ba714b01824500080505018252504f1d240736f5c0a675690ad27261be502200a5e040173a620cb752'
+    + 'e0b11e250cb0953008506802b202019841500c77c040da095001604040f560400de04501cb11600cf495000a474701f210b01450501171050005207501d3d37036555501301011d574240d'
+    + '660471c4785004d2c2c117415001748470c9035000a2760019502e0d72c2c117485006c224b00a495b0100e3503121041c008500115a2f0ea050500805740152f2305c60501c941221a422'
+    + '220df28470c9202e0a76047117502f02e202012050480f8606d02d604c0443a6200d3d2e15c3950162502206e136e031602e1085d1a10f6f50017506a0fb502000a3c470174d50',
+  p: '2c23002c23002c23303132003132123132300000001123001f060031001c31000031081d2c020e2c02012c0208083a00003a01053a11180a2b000133022425373a18313a1f313a3d370206'
+    + '31021231101939022633090819190801140c0000001b06012600211214240612003900210822001014002000003902000625251902160911191611131808101800011f06121a122e190200'
+    + '3338000d063b130a02002700000033133c00111404111d341301001427002c10212c023300000037122a31020012060937122a31140c000000390d12100f0000270337120c310500310000'
+    + '37200a31000000000011130e010d110525240a240c080d2100000037063a3105020a1d1638140c000806201b340e020600021f19200837102131120c000000012d30012d00012d30333406'
+    + '0118000118083120343120053120081f3a20143a200c00200a2006301f0c00200035200534140930201108181808181808332004160636060c0103002f08181c0018002018001814351d06'
+    + '14003b062005341409190021053a3a063a3a053a3a012300012300012308013202013202013202150403151703151703072b03071703071703041e061e3f0e0911130f2905092809090901'
+    + '080b0b1b0b0b1e0b00080b0b0e0b0b1a0b00111d0608100402062f1f1c2f001c1c0918110b0c0c0b0230000000251c04011c1d1d06080130213f2e11192501160000030c0a190a190e161b'
+    + '111d103c3a05200810062219022218060c011000000011130a2b030a17030a17031214061202000a02000a240c000a210620180a212135020810020500120f11242135020506250c060212'
+    + '14021812201400002118120b0a240600200825020024023518121434001812140c000a21350200002603062703062703260300270300270300110403003603003603060403071703071703'
+    + '0a202425030608020b1204160a17030a1703072b0007170007172500072b03071703071703360311241d24030600000000000000000000150403151703151703121d1d14061206001c1c00'
+    + '1c2f00062020000b02000b020036000118180118180118180000003300081804281f0c0825060e060018060e001616001d20201807063510340509240509090909010d10090825332e061b'
+    + '0600131c00001c00001c00381d3d051d3d051d3d051d201d001800333406393c21013c01061f190000000000000000080a1703111314000535000534000034000034380402330011040000'
+    + '0c00263309092008180f36000000000027053009202006202100000a3a102b1838380e02160c35050000193000081c18001c0000053a0000000000000038201f0c08250608000034061c05'
+    + '251c251f18343320260b0200340909000636000011240b34202000003902081d000008003e000037081d000020003520053434121424342e301f060801053004302e060e00360000000000'
+    + '3434000a061b1f000025003b25100600000a1007030a100100000016193506121019100000003a1106093516103e130d243d100e1233030630002600002700003b08060c0c200a06111400'
+    + '1824060a1018112418102505063c05060000060c0c000012241d1d' };
+const words = (s, n) => Uint32Array.from({ length: s.length / n }, (_, i) => parseInt(s.substr(i * n, n), 16));
+const N = 42, STEP = Uint8Array.from([0,1,2, 3,4,5, 3,4,5, 3,4,5, 3,4,5, 3,4,5, 3,4,5, 3,4,5, 6,7,8, 0,1,2, 3,4,5, 6,7,8, 0,1,2, 3,4,5]);
+
+class Chip {   // a К145ИК13xx: three rings of 42 digits (R, M, ST), an adder, and a program of 256 commands
+  constructor(rom){ this.u = words(rom.u, 7); this.c = words(rom.c, 7); this.p = words(rom.p, 2);
+    this.R = new Uint8Array(N); this.M = new Uint8Array(N); this.ST = new Uint8Array(N); this.dots = new Uint8Array(14);
+    this.in = this.out = this.S = this.Q = this.carry = this.key = this.x = this.y = this.dot = this.cmd = this.show = 0; }
+  step(i){ const { R, M, ST } = this, d = i / 3 | 0;
+    if (i === 0){ this.cmd = this.c[R[36] + (R[39] << 4)]; if (!(this.cmd & 0xfc0000)) this.key = 0; }
+    const cmd = this.cmd; let pi;
+    if (i < 27) pi = cmd & 0xff; else if (i < 36) pi = cmd >> 8 & 0xff;
+    else { pi = cmd >> 16 & 0xff; if (pi > 0x1f){ if (i === 36){ R[37] = pi & 15; R[40] = pi >> 4; } pi = 0x5f; } }
+    let a = this.p[pi * 9 + STEP[i]] & 0x3f; if (a >= 60){ a += a - 60; if (!this.carry) a++; }
+    const op = this.u[a]; let al = 0, be = 0, ga = 0;
+    if (op & 0x2000000 && d !== this.x - 1 && this.y > 0) this.Q = this.y;
+    if (op & 1) al |= R[i]; if (op & 2) al |= M[i]; if (op & 4) al |= ST[i]; if (op & 8) al |= R[i] ^ 15;
+    if (op & 0x10 && !this.carry) al |= 10; if (op & 0x20) al |= this.S; if (op & 0x40) al |= 4;
+    if (op & 0x80) be |= this.S; if (op & 0x100) be |= this.S ^ 15; if (op & 0x200) be |= this.Q; if (op & 0x400) be |= 6; if (op & 0x800) be |= 1;
+    if (cmd & 0xfc0000){ if (this.y === 0) this.key = 0; }
+    else { this.show = 1; if (d === this.x - 1 && this.y > 0){ this.Q = this.y; this.key = 1; } if (this.carry && d < 12) this.dot = d; this.dots[d] = this.carry; }   // (the keys looked at, the display lit)
+    if (op & 0x1000) ga |= this.carry; if (op & 0x2000) ga |= this.carry ^ 1; if (op & 0x4000) ga |= this.key ^ 1;
+    let sum = al + be + ga; if (op & 0x200000) this.carry = sum >> 4 & 1; sum &= 15;
+    if (cmd >>> 24 === 0 || i >= 36){
+      switch (op >> 15 & 7){ case 1: R[i] = R[(i + 3) % N]; break; case 2: R[i] = sum; break; case 3: R[i] = this.S; break; case 4: R[i] |= this.S | sum; break;
+        case 5: R[i] = this.S | sum; break; case 6: R[i] |= this.S; break; case 7: R[i] |= sum; }
+      if (op & 0x40000) R[(i + N - 1) % N] = sum; if (op & 0x80000) R[(i + N - 2) % N] = sum; }
+    if (op & 0x100000) M[i] = this.S;
+    switch (op >> 22 & 3){ case 1: this.S = this.Q; break; case 2: this.S = sum; break; case 3: this.S = this.Q | sum; }
+    if (op & 0x1000000) this.Q = sum;
+    const j = (i + 1) % N, k = (i + 2) % N;
+    if (op & 0x4000000){ ST[k] = ST[j]; ST[j] = ST[i]; ST[i] = sum; }
+    if (op & 0x8000000){ const x = ST[i]; ST[i] = ST[j]; ST[j] = ST[k]; ST[k] = x; }
+    this.out = M[i] & 15; M[i] = this.in; } }
+
+class Shift { constructor(){ this.d = new Uint8Array(6 * N); this.i = 0; this.out = 0; } step(v){ this.out = this.d[this.i]; this.d[this.i] = v; if (++this.i === 6 * N) this.i = 0; } }   // a К145ИР2
+
+class B334 {
+  constructor(){ this.a = new Chip(IK1302); this.b = new Chip(IK1303); this.f = new Shift(); this.g = new Shift(); this.keyCode = 0; this.rgd = 10; this.t = 0; this.got = false; this.queue = []; this.now = null; this.held = 0; this.run = false; this.disp = new Uint8Array(12).fill(15); }
+  /* one turn of the ring, 42 digits; a fourteenth of a sweep of the display */
+  turn(){ const { a, b, f, g } = this; a.x = this.keyCode >> 4; a.y = this.keyCode & 15; b.x = this.rgd; b.y = 1;
+    for (let i = 0; i < N; i++){ a.in = g.out; a.step(i); b.in = a.out; b.step(i); f.step(b.out); g.step(f.out); a.M[i] = g.out; }
+    if (a.key) this.got = true;
+    const k = this.t++ % 14; this.run = a.dot === 11;
+    if (k < 12){ const v = a.R[(k < 3 ? k + 9 : k - 3) * 3], dot = a.dots[k < 3 ? k + 10 : k - 2]; let s = 15;
+      if (this.run) s = (a.cmd === 0x117360 ? v : 15) + 16; else if (a.show){ s = v + (dot ? 16 : 0); a.show = 0; }   // (a program running: the points flicker along the whole display)
+      this.disp[11 - k] = s; } }
+  sweep(){ for (let i = 0; i < 14; i++) this.turn(); this.feed(); }
+  /* the keys, one after another: each goes down once the chips are looking for one, or at once if a program is running, and stays down until
+     they have seen it and the finger is off it (С/П, until the program has stopped). Typed faster than the chips can follow, they wait here */
+  feed(){ const n = this.now; if (n){ this.held++;
+      if (this.held > 200 || (this.got && n.up && !(n.k === 0x29 && n.ran && this.run && this.held < 60))){ this.now = null; this.keyCode = 0; this.held = 0; } return; }
+    if (this.queue.length && (this.run || (!(this.a.cmd & 0xfc0000) && !this.a.key))){ this.now = this.queue.shift(); this.now.ran = this.run; this.keyCode = this.now.k; this.got = false; } }
+  down(k){ if (this.queue.length < 40) this.queue.push({ k, up: false }); }
+  up(){ for (const q of this.queue) q.up = true; if (this.now) this.now.up = true; }
+  tap(...ks){ for (const k of ks){ this.down(k); this.up(); } }
+  settle(max = 2000){ let n = 0; while (max-- && n < 4){ this.sweep(); n = this.now || this.queue.length || this.run || this.a.cmd & 0xfc0000 ? 0 : n + 1; } return this; } }
+
+/* the machine's own pace, 26.9 ms to a sweep: with it the program R. Vassel timed on his calculator for «Наука и жизнь» (1983, No. 5: the grains
+   on the chessboard, 772 steps) takes the six and a half minutes it took him, and comes to the 7.378688 11 he read off */
+const SWEEP = 26.9;
+
+if (typeof WorkerGlobalScope === 'undefined') module.exports = { B334, SWEEP };   // (under Node, for tests)
+else { let m = null, rgd = 10, last = 0, due = 0, was = '';
+  const send = () => { const s = m ? m.disp.join() + m.run : 'off'; if (s === was) return; was = s; postMessage({ d: m ? Array.from(m.disp) : null, run: !!m && m.run }); };
+  onmessage = ({ data }) => { if ('rgd' in data){ rgd = data.rgd; if (m) m.rgd = rgd; }
+    if ('on' in data){ if (data.on){ m = new B334(); m.rgd = rgd; m.settle(); if (data.tap){ m.tap(...data.tap); m.settle(); } last = performance.now(); due = 0; } else m = null; was = ''; send(); }
+    if (m && 'down' in data) m.down(data.down); if (m && data.up) m.up(); };
+  setInterval(() => { if (!m) return; const t = performance.now(); due = Math.min(due + (t - last) / SWEEP, 60); last = t; while (due >= 1){ m.sweep(); due--; send(); } }, 13); }

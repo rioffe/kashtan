@@ -145,15 +145,20 @@
   #finder .set.auto .mode{background:rgba(232,194,122,.14);color:var(--accent);border-color:rgba(232,194,122,.35)}
   @media (max-height:500px){ #finder .set{left:calc(50% - var(--fw) / 2 - 12px);top:calc(50% + var(--fh) / 2);transform:translate(-100%,-100%);flex-direction:column;align-items:flex-end;gap:6px}
     #finder .dial .v{min-width:3.4em} body.touch #finder .dial button{width:34px;height:34px} }
-  body.finder #bar,body.finder #ctx,body.finder #hudtop,body.finder #pills,body.finder #chess,body.finder #zcard,body.finder #stick,body.finder #jumpBtn,body.finder #parkBtn,body.album #ui,body.album #hudtop,body.album #pills,body.album #caption,body.album #stick,body.album #jumpBtn,body.album #parkBtn,body.album #zenBtn,body.album #backBtn{visibility:hidden}
+  body.finder #bar,body.finder #ctx,body.finder #hudtop,body.finder #pills,body.finder #chess,body.finder #zcard,body.finder #ccard,body.finder #stick,body.finder #jumpBtn,body.finder #parkBtn,body.album #ui,body.album #hudtop,body.album #pills,body.album #caption,body.album #stick,body.album #jumpBtn,body.album #parkBtn,body.album #zenBtn,body.album #backBtn{visibility:hidden}
   body.finder #caption{bottom:auto;top:calc(6px + env(safe-area-inset-top));width:min(760px,calc(100% - 168px));font-size:clamp(15px,2.2vw,21px)}   /* (over the frame, not across it) */
   body.finder #zenBtn{right:calc(42px + env(safe-area-inset-right));bottom:calc(64px + env(safe-area-inset-bottom))}   /* (clear of the frame) */
   body.touch.sit:not(.finder) #zenBtn{left:calc(16px + env(safe-area-inset-left));right:auto;top:calc(144px + env(safe-area-inset-top));bottom:auto;width:56px;height:56px;font-size:24px}   /* (sitting: under ↩︎, clear of the cards on the right and the caption) */
   body.finder #ui{pointer-events:none}   /* (the bar hidden, but still taking its room: over the dials under the frame) */
   @media (max-width:640px) and (min-height:501px){ body.finder #caption{top:calc(140px + env(safe-area-inset-top));width:calc(100% - 32px)} }   /* (upright, the whole width, under ↩︎) */
-  #zcard{position:fixed;right:calc(16px + env(safe-area-inset-right));top:calc(56px + env(safe-area-inset-top));z-index:11;display:none;width:262px;padding:12px 14px 14px;border-radius:16px;
+  #zcard,#ccard{position:fixed;right:calc(16px + env(safe-area-inset-right));top:calc(56px + env(safe-area-inset-top));z-index:11;display:none;width:262px;padding:12px 14px 14px;border-radius:16px;
     background:var(--glass);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid var(--line);font-size:12.5px;text-shadow:0 1px 6px rgba(0,0,0,.5)}
-  #zcard.on{display:block}
+  #zcard.on,#ccard.on{display:block}
+  body.calc #caption{bottom:auto;top:calc(18px + env(safe-area-inset-top));width:min(520px,calc(100% - 600px));font-size:clamp(16px,2vw,21px)}   /* (at the calculator: clear of its keys and of its card) */
+  @media (max-width:900px){ body.calc #caption{width:calc(100% - 32px);top:calc(136px + env(safe-area-inset-top))} body.calc.touch #caption{width:calc(100% - 32px);left:50%;transform:translateX(-50%);bottom:auto} }
+  @media (max-width:640px),(max-height:500px){ body.calc #bar{display:none} }
+  #ccard summary{font-family:var(--serif);font-style:italic;font-size:21px;line-height:1.2;color:var(--accent);cursor:pointer}
+  #ccard p{margin:8px 0 0;line-height:1.45} #ccard .pr{font:600 13px/1.5 Arial,sans-serif;color:var(--accent)} #ccard .n{font-size:11.5px;color:var(--ink-dim)}
   #zcard .t{font-family:var(--serif);font-style:italic;font-size:21px;line-height:1.2;color:var(--accent);margin-bottom:6px}
   #zcard .st{font-family:var(--serif);font-size:18px;line-height:1.3;margin:6px 0 2px}
   #zcard .n{font-size:11.5px;color:var(--ink-dim);margin-top:4px}
@@ -163,7 +168,8 @@
   #zcard .grp{justify-content:flex-start;margin-top:12px}
   #zcard button.play{font:500 12.5px var(--sans);letter-spacing:.2em;text-transform:uppercase;color:#1a1408;background:var(--accent);padding:9px 22px}
   #zcard button.play:hover{filter:brightness(1.08);background:var(--accent)}
-  @media (max-width:420px){ #zcard{width:min(262px,calc(100% - 32px));top:calc(68px + env(safe-area-inset-top))} }
+  @media (max-width:640px),(max-height:500px){ #ccard:not(:has([open])){width:auto} }
+  @media (max-width:420px){ #zcard,#ccard{width:min(262px,calc(100% - 32px));top:calc(68px + env(safe-area-inset-top))} }
   /* the album, open over the game: two pages of black card, the prints tucked into slits by their corners, what I wrote under them in white
      pencil; a leaf turned as a book's is. 1em on a page is a centimetre of it (--cm) */
   #album{position:fixed;inset:0;z-index:25;display:none;flex-direction:column;align-items:center;justify-content:center;gap:16px;
@@ -243,6 +249,7 @@
 <div id="caption"></div>
 <div id="chess"></div>
 <div id="zcard"></div>
+<div id="ccard"></div>
 <div id="album"><button class="p x" id="alx" aria-label="Close">×</button><button class="nv l" id="alp" aria-label="Back">‹</button><div class="bk" id="albk"></div><button class="nv r" id="aln" aria-label="On">›</button><div class="hint" id="alh"></div></div>
 <div id="lb"><button class="p x" id="lbx" aria-label="Close">×</button><div class="pw"><div class="pr"><img id="lbi" alt=""></div></div><div class="cp" id="lbc"></div><div class="ex" id="lbe"></div><div class="bar" id="lbb"></div></div>
 <div id="lampdbg" title="[ and ] to dim and brighten; click the number to reset"><div class="r"><span>Street lamps</span><b id="lampv">1.00×</b></div><input id="lampr" type="range" min="0" max="4" step="0.05" value="1"><div class="n" id="lampn"></div></div>
@@ -1659,7 +1666,7 @@ const deskHome = k => k === 'chess' || k === 'zenit' || k === 'hkMen' || k === '
 const WIN_PARTS = [], winOpen = { v: 0, target: 0, sashes: [], outSashes: [] };
 function toggleWindow(){ winOpen.target = winOpen.target ? 0 : 1; sfx.creak(); if (winOpen.target) caption(pick(['The window swung out over the yard, and the tree came in with the air.', 'Open window: the smell of rain and chestnut leaves.', 'Cold air, and every sound of the yard at once.']), 4); }
 function toggleLamp(){ deskLamp.on = !deskLamp.on; sfx.click(); }
-function deskView(k){ desk.f = k; const v = desk.views[k || 'seat']; desk.yaw = v.yaw; desk.pitch = v.pitch; desk.d = v.d * (v.wide && camera.aspect < 1 ? Math.min(1.6, camera.aspect ** -0.5) : 1); }   // (wide: on a phone held upright, from further off, so it still fits across)
+function deskView(k){ desk.f = k; const v = desk.views[k || 'seat']; desk.yaw = v.yaw; desk.pitch = v.pitch; desk.d = v.dUp && camera.aspect < 0.7 ? v.dUp : v.d * (v.wide && camera.aspect < 1 ? Math.min(1.6, camera.aspect ** -0.5) : 1); }   // (wide: on a phone held upright, from further off, so it still fits across)
 function sitDesk(on, k = null){ if (on === desk.on || mode !== 'window') return; if (ZENIT.up) ZENIT.lower(); desk.on = on; desk.snap = false; const was = desk.home; desk.home = on ? k : null; queueMicrotask(syncButtons);   // (k: 'chess' to sit on the sofa by the chessboard)
   if (on){ desk.stand = { p: camera.position.clone(), yaw: cam.yaw, pitch: cam.pitch }; desk.cp.copy(camera.position); const fw = new THREE.Vector3(); camera.getWorldDirection(fw); desk.ct.copy(camera.position).addScaledVector(fw, 0.8); deskView(k); camera.near = 0.03; camera.updateProjectionMatrix();
     if (k === 'chess' && CHESS.seat()) caption(TOUCH ? 'The game, as I left it. Drag to look around it; ↩︎ to get up.' : 'The game, as I left it. Drag to look around it; Esc to get up.', 6); else
@@ -1671,12 +1678,14 @@ function sitDesk(on, k = null){ if (on === desk.on || mode !== 'window') return;
     else { camera.position.set(HOME.x + 0.45, WIN_POS.y, v.t.z + 0.1); cam.yaw = Math.PI / 2 + 0.2; cam.pitch = -0.35; } } }
 function deskClick(b){ const k = b && b.userData.desk;
   if (k === 'album'){ ALBUM.open(); return; }   // (the album opens wherever I am: see ALBUM)
-  if (k){ if (desk.f === k){ if (k === 'book') window.open(POST_URL, '_blank', 'noopener'); else if (k === 'calc') toggleCalc(); else if (k === 'chess') CHESS.tap(desk.hit); else if (k === 'car') window.open(RACE_URL, '_blank', 'noopener'); else if (k === 'castle') window.open(CESIS_URL, '_blank', 'noopener'); else if (k === 'zenit') ZENIT.take(); } else { desk.home = deskHome(k) ? k : deskHome(desk.home) ? null : desk.home; deskView(k); if (k === 'car') caption(TOUCH ? 'My Formula 1: the Ferrari of 1984, built from Salvo bricks. Tap it again to race downhill.' : 'My Formula 1: the Ferrari of 1984, built from Salvo bricks. Click it again to race downhill.', 6);
+  if (k){ if (desk.f === k){ if (k === 'book') window.open(POST_URL, '_blank', 'noopener'); else if (k === 'calc') calcTap(); else if (k === 'chess') CHESS.tap(desk.hit); else if (k === 'car') window.open(RACE_URL, '_blank', 'noopener'); else if (k === 'castle') window.open(CESIS_URL, '_blank', 'noopener'); else if (k === 'zenit') ZENIT.take(); } else { desk.home = deskHome(k) ? k : deskHome(desk.home) ? null : desk.home; deskView(k); if (k === 'calc') calcSay(); if (k === 'car') caption(TOUCH ? 'My Formula 1: the Ferrari of 1984, built from Salvo bricks. Tap it again to race downhill.' : 'My Formula 1: the Ferrari of 1984, built from Salvo bricks. Click it again to race downhill.', 6);
     else if (k === 'castle') caption(TOUCH ? 'The West Tower of Cēsis Castle, which I built from Salvo bricks. Tap it again to go there and meet the Black Dog.' : 'The West Tower of Cēsis Castle, which I built from Salvo bricks. Click it again to go there and meet the Black Dog.', 6); } return; }
   if (b && b.userData.lamp){ toggleLamp(); return; } if (b && b.userData.win){ toggleWindow(); return; }
   if (desk.f === 'chess' && !b){ CHESS.tap(null); return; }   // (a click beside the board puts down the piece picked up)
   if (desk.f && desk.f !== desk.home) deskView(desk.home); }
-function toggleCalc(){ calc.on = !calc.on; sfx.click(); calc.update && calc.update(); }
+// the calculator, looked at closely: its switches answer a click, its keys the press itself (see the pointerdown below)
+function calcTap(){ const w = calc.hit(desk.hit); if (w === 'power') calc.power(); else if (w === 'rg' || w === 'mid') calc.turnRG(w === 'mid'); }
+function calcSay(){ calc.wake(); caption('My Elektronika B3-34. Its keys work; so do its switches, on and off and radians or degrees.', 6); }
 var roomLight, CHESS, CACTUS, CHURCH_CLOCK;   // (CACTUS: the Easter cactus on the sill, living its year: see CACTUS.update; CHURCH_CLOCK sets St. Gertrude's clocks' hands to the hour)
 {
   const wallpaper = tex(128, 128, (g, w, h) => {
@@ -2057,7 +2066,7 @@ var roomLight, CHESS, CACTUS, CHURCH_CLOCK;   // (CACTUS: the Easter cactus on t
     for (const m of [hexBody, cone, col, tip]) m.castShadow = true;
   }
   // the Elektronika B3-34 programmable calculator, 184 x 100 mm: a dark wedge of a body, the beige deck with 30 keys,
-  // the green vacuum-fluorescent display behind smoked glass; click it to switch it on and off
+  // the green vacuum-fluorescent display behind smoked glass; look at it closely and its keys and switches work
   {
     const HW = 0.047, HL = 0.089, cr = mkRng(3434);
     const W = 768, Hc = Math.round(W * HL / HW), PX = v => v / (2 * HW) * W;   // panel texture, ~8 px per mm
@@ -2073,7 +2082,7 @@ var roomLight, CHESS, CACTUS, CHURCH_CLOCK;   // (CACTUS: the Easter cactus on t
       [['0', BLK], [',', BLK], ['/-/', BLU], ['ВП', BLU], ['Cx', RED]]];
     const ABOVE = [['', 'x<0', 'x=0', 'x≥0', 'x≠0'], ['', 'L0', 'L1', 'L2', 'L3'], ['sin', 'cos', 'tg', 'x²', 'π'], ['arcsin', 'arccos', 'arctg', '1/x', '√'], ['eˣ', 'lg', 'ln', 'xʸ', 'ВХ'], ['10ˣ', '○', 'АВТ', 'ПРГ', 'CF']];
     const BELOW = ['НОП', 'А', 'В', 'С', 'Д'];
-    const deckTex = tex(W, Hc, (g, w, h) => {
+    const deckTex = hiTex(W, Hc, 2, (g, w, h) => {
       g.fillStyle = '#d6d0bc'; g.fillRect(0, 0, w, h);
       for (let i = 0; i < 4000; i++){ g.fillStyle = cr() < 0.5 ? 'rgba(90,80,60,.07)' : 'rgba(255,255,245,.08)'; g.fillRect(cr() * w, cr() * h, 1.5, 1.5); }   // textured plastic
       for (let i = 0; i < 14; i++) blot(g, cr() * w, cr() * h, 10 + cr() * 40, 'rgba(120,105,80,.05)');                                             // decades of fingers
@@ -2116,34 +2125,57 @@ var roomLight, CHESS, CACTUS, CHURCH_CLOCK;   // (CACTUS: the Easter cactus on t
     const knobM = new THREE.MeshStandardMaterial({ color: '#141414', roughness: 0.5 });
     const pow = new THREE.Mesh(new THREE.BoxGeometry(0.0045, 0.0022, 0.004), knobM); deck.add(pow);
     const rg = new THREE.Mesh(new THREE.BoxGeometry(0.0045, 0.0022, 0.004), knobM); rg.position.set(0.031 - 0.0035, 0.0045, -0.0465); deck.add(rg);
-    // the display: eight digits plus sign and exponent on a vacuum-fluorescent tube, green, with the dark segments faintly visible
-    const segs = { '0': 'abcdef', '1': 'bc', '2': 'abged', '3': 'abgcd', '4': 'fgbc', '5': 'afgcd', '6': 'afgedc', '7': 'abc', '8': 'abcdefg', '9': 'abcdfg', '-': 'g', ' ': '' };
-    const vfd = (lit) => tex(512, 136, (g, w, h) => {
-      g.fillStyle = '#000'; g.fillRect(0, 0, w, h);
-      const text = ' 3.1415926', N = 12, cw = w / (N + 0.5);
-      for (let i = 0; i < N; i++){ const ch = i < text.length ? text[i] : ' ', dot = text[i + 1] === '.';
-        if (ch === '.') continue; const k = [...text.slice(0, i)].filter(c => c !== '.').length;
-        const x = 18 + k * cw * 1.04, y = 30, sw = cw * 0.52, sh = 34, t = 6;
-        const S = { a: [x + 3, y, sw - 6, t], b: [x + sw - t, y + 3, t, sh - 6], c: [x + sw - t, y + sh + 3, t, sh - 6], d: [x + 3, y + 2 * sh - t, sw - 6, t], e: [x, y + sh + 3, t, sh - 6], f: [x, y + 3, t, sh - 6], g: [x + 3, y + sh - t / 2, sw - 6, t] };
-        for (const [n, r] of Object.entries(S)){ const on = lit && (segs[ch] || '').includes(n); g.save(); g.transform(1, 0, -0.12, 1, 8, 0);
-          if (on){ g.shadowColor = '#3cff9a'; g.shadowBlur = 14; g.fillStyle = '#8dffc4'; } else g.fillStyle = 'rgba(40,90,70,.18)';
-          g.fillRect(...r); if (on){ g.shadowBlur = 0; g.fillStyle = '#d8ffe8'; g.fillRect(r[0] + 1.5, r[1] + 1.5, r[2] - 3, r[3] - 3); } g.restore(); }
-        if (dot){ g.fillStyle = lit ? '#8dffc4' : 'rgba(40,90,70,.18)'; g.shadowColor = '#3cff9a'; g.shadowBlur = lit ? 12 : 0; g.fillRect(x + sw + 3, y + 2 * sh - t, t, t); g.shadowBlur = 0; } }
-      if (lit){ g.globalCompositeOperation = 'lighter'; const gl = g.createLinearGradient(0, 0, 0, h); gl.addColorStop(0, 'rgba(20,80,50,0)'); gl.addColorStop(0.5, 'rgba(20,80,50,.25)'); gl.addColorStop(1, 'rgba(20,80,50,0)'); g.fillStyle = gl; g.fillRect(0, 0, w, h); } });
-    const vfdOn = vfd(true), vfdOff = vfd(false);
+    // the display: twelve places on a vacuum-fluorescent tube (a sign, eight digits, a sign, two of the power), green, with the dark segments
+    // faintly visible. What stands in each place is a number from the calculator's chips, 0 to 15 (their hexadecimal 10 to 14 show as - L C Г E,
+    // 15 is dark), 16 more if its point is lit. Each kind of place is painted once and then only copied
+    const SEG = ['abcdef', 'bc', 'abged', 'abgcd', 'fgbc', 'afgcd', 'afgedc', 'abc', 'abcdefg', 'abcdfg', 'g', 'def', 'adef', 'aef', 'adefg', ''], VK = 2, VW = 512 * VK, VH = 136 * VK, PIT = 40.4 * VK, cells = {};
+    const cell = (v, lit) => cells[v + ',' + lit] || (cells[v + ',' + lit] = (() => { const c = document.createElement('canvas'), M = 16 * VK, sw = 21.3 * VK, sh = 34 * VK, t = 6 * VK, y = 30 * VK; c.width = PIT + 2 * M; c.height = VH; const g = c.getContext('2d'), x = M;
+      const S = { a: [x + 3 * VK, y, sw - 6 * VK, t], b: [x + sw - t, y + 3 * VK, t, sh - 6 * VK], c: [x + sw - t, y + sh + 3 * VK, t, sh - 6 * VK], d: [x + 3 * VK, y + 2 * sh - t, sw - 6 * VK, t], e: [x, y + sh + 3 * VK, t, sh - 6 * VK], f: [x, y + 3 * VK, t, sh - 6 * VK], g: [x + 3 * VK, y + sh - t / 2, sw - 6 * VK, t], '.': [x + sw + 3 * VK, y + 2 * sh - t, t, t] };
+      g.transform(1, 0, -0.12, 1, 0.12 * y + 8 * VK, 0); const on = SEG[v & 15] + (v & 16 ? '.' : '');
+      for (const n in S){ const r = S[n]; if (!lit){ g.fillStyle = 'rgba(40,90,70,.18)'; g.fillRect(...r); continue; } if (!on.includes(n)) continue;
+        g.shadowColor = '#3cff9a'; g.shadowBlur = 14 * VK; g.fillStyle = '#8dffc4'; g.fillRect(...r); g.shadowBlur = 0; g.fillStyle = '#d8ffe8'; g.fillRect(r[0] + 1.5 * VK, r[1] + 1.5 * VK, r[2] - 3 * VK, r[3] - 3 * VK); }
+      return c; })());
+    const vfd = (g, d, lit) => { g.globalCompositeOperation = 'source-over'; g.fillStyle = '#000'; g.fillRect(0, 0, VW, VH); g.globalCompositeOperation = 'lighter';
+      d.forEach((v, i) => { if (!lit || v !== 15) g.drawImage(cell(v, lit), 8 * VK + i * PIT - 16 * VK, 0); });
+      if (lit){ const gl = g.createLinearGradient(0, 0, 0, VH); gl.addColorStop(0, 'rgba(20,80,50,0)'); gl.addColorStop(0.5, 'rgba(20,80,50,.25)'); gl.addColorStop(1, 'rgba(20,80,50,0)'); g.fillStyle = gl; g.fillRect(0, 0, VW, VH); } };
+    const vfdOff = tex(VW, VH, g => vfd(g, Array(12).fill(0), false)), vfdC = document.createElement('canvas'); vfdC.width = VW; vfdC.height = VH; const vfdG = vfdC.getContext('2d'), vfdOn = new THREE.CanvasTexture(vfdC); vfdOn.colorSpace = THREE.SRGBColorSpace; vfdOn.anisotropy = 8; vfdOn.userData.live = true;
     const dispM = new THREE.MeshStandardMaterial({ color: '#000000', map: vfdOff, emissive: '#ffffff', emissiveMap: vfdOn, emissiveIntensity: 1.4, roughness: 1 });
     const disp = new THREE.Mesh(new THREE.PlaneGeometry(0.07, 0.0186).rotateX(-Math.PI / 2), dispM); disp.position.set(0, 0.0041, -0.0715); deck.add(disp);
     const glass = new THREE.Mesh(new THREE.PlaneGeometry(0.072, 0.019).rotateX(-Math.PI / 2), new THREE.MeshPhysicalMaterial({ color: '#1f4a3a', transparent: true, opacity: 0.35, roughness: 0.05, metalness: 0.1, clearcoat: 1, depthWrite: false }));
     glass.position.set(0, 0.0047, -0.0715); deck.add(glass);
     const glow = new THREE.PointLight(0x4dff9a, 0, 0.25, 2); glow.position.set(0, 0.03, -0.065); deck.add(glow);
-    calc.update = () => { dispM.emissiveIntensity = calc.on ? 1.4 : 0; glow.intensity = calc.on ? 0.004 : 0; pow.position.set(-0.031 + (calc.on ? 0.0035 : -0.0035), 0.0045, -0.0465); };
+    calc.update = () => { dispM.emissiveIntensity = calc.on ? 1.4 : 0; glow.intensity = calc.on ? 0.004 : 0; pow.position.set(-0.031 + (calc.on ? 0.0035 : -0.0035), 0.0045, -0.0465); rg.position.x = 0.031 + { 10: -0.0035, 11: 0.0035, 12: 0 }[calc.rgd]; };
+    /* it works: calc/b3-34.js runs the real one's two chips on their own microcode, in a worker, at their own pace (a program of its own, under a
+       licence of its own; see its head). It gets the keys' codes and the Р-Г switch, and tells what the display shows. Started when the
+       calculator is first looked at closely; until then π stands on the display, and the chips are given F π to begin with */
+    calc.d = [15, 3 + 16, 1, 4, 1, 5, 9, 2, 6, 15, 15, 15]; calc.rgd = 10; let dirty = true, chips = null;
+    disp.onBeforeRender = () => { if (dirty){ dirty = false; vfd(vfdG, calc.d, true); vfdOn.needsUpdate = true; } };
+    const CODES = [[0xb9, 0x79, 0x99, 0x49, 0x29], [0xa9, 0x89, 0x69, 0x39, 0x59], [0x91, 0xa1, 0xb1, 0x48, 0x28], [0x61, 0x71, 0x81, 0x58, 0x38], [0x31, 0x41, 0x51, 0x68, 0xb8], [0x21, 0x78, 0x88, 0x98, 0xa8]];   // (as KEYS)
+    calc.wake = () => { if (chips) return; try { chips = new Worker('calc/b3-34.js'); } catch (e){ console.warn('the calculator did not start', e); return; }   // (a page opened as a file may not start one: it stays as it was, π and a switch)
+      chips.onerror = e => console.warn('the calculator did not start', e.message || e); chips.onmessage = ({ data }) => { calc.run = data.run; if (data.d){ calc.d = data.d; dirty = true; } };
+      chips.postMessage({ rgd: calc.rgd }); chips.postMessage({ on: calc.on, tap: [0xb9, 0x28] }); };
+    calc.power = () => { calc.on = !calc.on; sfx.click(); calc.wake(); if (chips) chips.postMessage({ on: calc.on }); if (calc.on){ calc.d = Array(12).fill(15); dirty = true; } calc.update(); };   // (switched off, it forgets everything)
+    calc.turnRG = (mid = false) => { calc.rgd = mid ? 12 : calc.rgd === 10 ? 11 : 10; sfx.click(); calc.wake(); if (chips) chips.postMessage({ rgd: calc.rgd }); calc.update(); caption(calc.rgd === 10 ? 'Р: angles in radians.' : calc.rgd === 11 ? 'Г: angles in degrees.' : 'Halfway between the two: angles in grads. The manual never said so.', 3); };
+    // a key goes down a millimetre under the finger and comes up with it
+    const capN = capGeo.attributes.position.count, down = new Map(), sink = (i, dy) => { const pa = keys.geometry.attributes.position; for (let v = i * capN; v < (i + 1) * capN; v++) pa.setY(v, pa.getY(v) + dy); pa.needsUpdate = true; };
+    calc.press = (i, by) => { if (down.has(by)) return; down.set(by, i); if ([...down.values()].filter(v => v === i).length === 1) sink(i, -0.0011); sfx.click(); calc.wake(); if (chips && calc.on) chips.postMessage({ down: CODES[i / 5 | 0][i % 5] }); };
+    calc.release = by => { const i = down.get(by); if (i === undefined) return; down.delete(by); if (![...down.values()].includes(i)) sink(i, 0.0011); if (chips && !down.size) chips.postMessage({ up: true }); };
+    calc.held = by => down.has(by);
+    calc.hit = h => { if (!h || !h.object.userData.calc) return null; const q = deck.worldToLocal(h.point.clone());   // what is under the finger: a key's number, a switch, or nothing
+      if (Math.abs(q.z + 0.0465) < 0.007 && Math.abs(Math.abs(q.x) - 0.031) < 0.011) return q.x < 0 ? 'power' : Math.abs(q.x - 0.031) < 0.0012 && calc.rgd !== 12 ? 'mid' : 'rg';
+      for (let r = 0; r < 6; r++) for (let c = 0; c < 5; c++) if (Math.abs(q.x - COLS[c]) < KW / 2 + 0.0008 && Math.abs(q.z - ROWS[r]) < KL / 2 + 0.0012) return r * 5 + c; return null; };
+    // the same from the computer's keyboard while it is looked at
+    const BYKEY = { '+': 14, '-': 19, '*': 13, '/': 18, '.': 26, ',': 26, Enter: 24, ' ': 4, Backspace: 29, Delete: 29, ArrowRight: 1, ArrowLeft: 2 }, BYCODE = { KeyF: 0, KeyK: 5, KeyI: 6, KeyP: 7, KeyJ: 8, KeyS: 9, KeyV: 3, KeyE: 28, KeyN: 27, KeyX: 23 };
+    '0123456789'.split('').forEach((n, i) => BYKEY[n] = [25, 20, 21, 22, 15, 16, 17, 10, 11, 12][i]);
+    calc.key = e => { if (e.ctrlKey || e.metaKey || e.altKey || e.code === 'Escape' || e.code === 'Tab') return false; const i = BYKEY[e.key] ?? BYCODE[e.code]; if (i === undefined) return !/^F\d/.test(e.key); e.preventDefault(); if (!e.repeat) calc.press(i, e.code); return true; };   // (nothing else in the game answers the keys meanwhile, but Esc)
+    addEventListener('keyup', e => calc.release(e.code)); addEventListener('blur', () => { for (const by of [...down.keys()]) calc.release(by); });
     calc.update();
-    for (const m of [body, plate, raised, keys, disp, glass, pow]){ m.userData.calc = true; calc.parts.push(m); }
+    for (const m of [body, plate, raised, keys, disp, glass, pow, rg]){ m.userData.calc = true; calc.parts.push(m); }
     // lying with the display away from me, turned a little towards the notebook
     C.position.set(x0 + 0.42, ty, TB - 1.52); C.rotation.y = Math.PI / 2 - 0.26;
     for (const m of calc.parts) m.userData.desk = 'calc';
     room.updateMatrixWorld(true); scene.attach(glow);   // (its light hangs in the scene, not in the room: every lit material's shader is compiled for the lights there are, and a light that came and went with the room had the whole town's compiled again the first time I went up to my window)
-    desk.views.calc = { t: new THREE.Vector3(x0 + 0.42, ty + 0.025, TB - 1.52), yaw: Math.PI / 2 - 0.26, pitch: 1.0, d: 0.3, yr: 0.7, p0: 0.35, p1: 1.4, d0: 0.13, d1: 0.45 };
+    desk.views.calc = { t: new THREE.Vector3(x0 + 0.42 + 0.014, ty + 0.025, TB - 1.52 + 0.004), yaw: Math.PI / 2 - 0.26, pitch: 1.1, d: 0.255, dUp: 0.3, yr: 0.7, p0: 0.35, p1: 1.4, d0: 0.13, d1: 0.45 };
   }
   // the book by Uspensky — "Машина Поста"
   const coverTex = hiTex(300, 420, 4, (g, w, h) => {
@@ -3271,7 +3303,10 @@ var roomLight, CHESS, CACTUS, CHURCH_CLOCK;   // (CACTUS: the Easter cactus on t
     hovered = b; renderer.domElement.style.cursor = b ? 'pointer' : '';
     if (b && (b.userData.lamp || b.userData.win || b.userData.calc || b.userData.desk || b.userData.chair || b.userData.hk)){ hovered = b; return; }
     if (b){ glow(b, true); caption(b.userData.title + tr(' — click to open'), 3); } };
-  renderer.domElement.addEventListener('pointerdown', e => { down = { x: e.clientX, y: e.clientY }; });
+  let onKey = null;   // (the finger on one of the calculator's keys)
+  renderer.domElement.addEventListener('pointerdown', e => { down = { x: e.clientX, y: e.clientY };
+    if (mode === 'window' && desk.on && desk.f === 'calc' && !ZENIT.up && onKey === null){ pickBook(e); const i = calc.hit(desk.hit); if (typeof i === 'number'){ onKey = e.pointerId; calc.press(i, 'finger'); } } });
+  for (const t of ['pointerup', 'pointercancel']) renderer.domElement.addEventListener(t, e => { if (e.pointerId === onKey){ onKey = null; down = null; calc.release('finger'); } });
   renderer.domElement.addEventListener('pointermove', e => { if (mode !== 'window' || pointers.size || ZENIT.up){ if (mode !== 'window' || ZENIT.up) setHover(null); return; } setHover(pickBook(e)); });
   renderer.domElement.addEventListener('pointerup', e => { if (mode !== 'window' || !down || ZENIT.up || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 6) return;
     const b = pickBook(e); if (b && b.userData.hk){ hkClick(b); return; }   // (Hanukkah's things, sitting or standing)
@@ -3280,7 +3315,7 @@ var roomLight, CHESS, CACTUS, CHURCH_CLOCK;   // (CACTUS: the Easter cactus on t
     if (b && b.userData.desk === 'zenit' && ZENIT.carried){ ZENIT.putBack(); return; }   // (its place on the shelf, while I have it: back it goes)
     if (b && b.userData.desk === 'album'){ ALBUM.open(); return; }
     if (b && (b.userData.desk === 'chess' || b.userData.desk === 'zenit')){ sitDesk(true, b.userData.desk); return; }
-    if (b){ if (b.userData.lamp) toggleLamp(); else if (b.userData.calc) toggleCalc(); else if (b.userData.win) toggleWindow(); else if (b.userData.desk === 'car') window.open(RACE_URL, '_blank', 'noopener'); else if (b.userData.desk === 'castle') window.open(CESIS_URL, '_blank', 'noopener'); else window.open(POST_URL, '_blank', 'noopener'); } });
+    if (b){ if (b.userData.lamp) toggleLamp(); else if (b.userData.calc){ sitDesk(true); deskView('calc'); calcSay(); } else if (b.userData.win) toggleWindow(); else if (b.userData.desk === 'car') window.open(RACE_URL, '_blank', 'noopener'); else if (b.userData.desk === 'castle') window.open(CESIS_URL, '_blank', 'noopener'); else window.open(POST_URL, '_blank', 'noopener'); } });
 }
 
 /* ============================== the chestnut tree ============================== */
@@ -16998,6 +17033,7 @@ renderer.domElement.addEventListener('pointermove', e => { if (!drag || !pointer
   if (pointers.size > 1) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.x = e.clientX; drag.y = e.clientY;
   if (tween || mode === 'intro') return;
   if (desk.on && desk.look){ const lk = 0.0042 * ZENIT.lookK, L = desk.look; L.yaw -= dx * lk; L.pitch = clamp(L.pitch - dy * lk, -1.45, 1.45); return; }   // (sitting, through the finder: my head turned where I sit)
+  if (desk.on && calc.held('finger')) return;   // (a finger on a calculator's key does not turn it)
   if (desk.on){ const v = desk.views[desk.f || 'seat']; desk.yaw = clamp(desk.yaw - dx * 0.006, v.y0 ?? v.yaw - v.yr, v.y1 ?? v.yaw + v.yr);   /* (a view may set its own limits) */ desk.pitch = clamp(desk.pitch + dy * 0.005, v.p0, v.p1); return; }
   const lk = 0.0042 * ZENIT.lookK; cam.yaw -= dx * lk; cam.pitch = clamp(cam.pitch - dy * lk, -1.45, 1.45); });   // (through the Zenit's finder, slower: as much as the view is narrower)
 renderer.domElement.addEventListener('wheel', e => { if (!desk.on || ZENIT.up) return; e.preventDefault(); const v = desk.views[desk.f || 'seat']; desk.d = clamp(desk.d * Math.exp(e.deltaY * 0.0012), v.d0, v.d1); }, { passive: false });
@@ -17017,6 +17053,7 @@ addEventListener('keydown', e => {
   if (!started) return;
   if (ALBUM.on){ ALBUM.key(e); return; }   // (the album open: its pages, and Esc to shut it)
   if (e.altKey && /^Key[A-Z]$/.test(e.code)){ e.preventDefault(); catSecret(e.code.slice(3).toLowerCase()); return; }   // the secret: hold Option/Alt and type K-I-S (or C-A-T)
+  if (mode === 'window' && desk.on && desk.f === 'calc' && !ZENIT.up && calc.key(e)) return;   // (at the calculator: its own keys)
   keys.add(e.code);
   const k = e.code;
   if (k >= 'Digit1' && k <= 'Digit4') setSeason(+k.slice(5) - 1);
@@ -17048,6 +17085,18 @@ addEventListener('keydown', e => {
   if (k === 'KeyJ'){ if (e.shiftKey) synBack(); else synJump(); }   // (to the synagogue, and back: see synJump)
 });
 addEventListener('keyup', e => keys.delete(e.code));
+/* the card by the calculator: how it counts, how it is programmed, and its keys on the computer's keyboard */
+const calcCard = (() => { let was = ''; return () => { const on = started && mode === 'window' && desk.on && desk.f === 'calc' && !ZENIT.up, key = on + LANG; if (key === was) return; was = key;
+  const c = $('ccard'); c.classList.toggle('on', on); document.body.classList.toggle('calc', on); if (!on) return; const open = c.firstChild ? c.firstChild.open : !(innerWidth <= 640 || innerHeight <= 500); c.innerHTML = '';
+  const add = (t, text, cls, to) => { const e = document.createElement(t); e.textContent = text; if (cls) e.className = cls; to.appendChild(e); return e; }, d = document.createElement('details'); d.open = open; c.appendChild(d);
+  add('summary', 'Электроника Б3-34', '', d);
+  add('p', tr('The numbers first, then what to do with them: 5 ↑ 3 + makes 8.'), '', d);
+  add('p', tr('F and a key: what is written in red above it. F 7 is a sine.'), '', d);
+  add('p', tr('П 5 puts a number away in register 5, ИП 5 brings it back. There are fourteen: 0–9, А, В, С, Д.'), '', d);
+  add('p', tr('F ПРГ to write a program, F АВТ when it is written, В/О to go to its start, С/П to run or stop it. This one makes 5 into 120, a factorial:'), '', d);
+  add('p', 'F ПРГ · П 0 · 1 · ИП 0 · × · F L0 · 0 2 · С/П · F АВТ', 'pr', d); add('p', '5 · В/О · С/П', 'pr', d);
+  add('p', tr('It thinks as slowly as it did in 1984. Switched off, it forgets everything.'), 'n', d);
+  if (!TOUCH) add('p', tr('Keyboard: digits and + - * / . · Enter ↑ · Space С/П · Backspace Cx · F · K · P П · I ИП · J БП · S ПП · V В/О · E ВП · N /-/ · X x↔y · ← → ШГ · Esc back'), 'n', d); }; })();
 /* debug: the street lamps' brightness. [ and ] (or ?lamps, or ?lampb=1.5) bring up the panel in the lower right corner: the brightness
    as a multiple of the lamps' own, a slider, and how many lamps there are, dead and flickering. Click the number to put it back to 1 */
 const lampDbg = (() => { const $_ = id => document.getElementById(id), el = $_('lampdbg'), v = $_('lampv'), r = $_('lampr'), n = $_('lampn');
@@ -17597,6 +17646,16 @@ const I18N = {   // English → [Russian, Latvian]
   'My Formula 1: the Ferrari of 1984, built from Salvo bricks. Tap it again to race downhill.': ['Моя «Формула-1» — «Феррари» 1984 года из кубиков Salvo. Коснись ещё раз, чтобы помчаться с горки.', 'Mana Formula 1 — 1984. gada Ferrari no Salvo kluciem. Pieskaries vēlreiz, lai brauktu sacīkstēs lejā no kalna.'],
   'The West Tower of Cēsis Castle, which I built from Salvo bricks. Click it again to go there and meet the Black Dog.': ['Западная башня Цесисского замка, я собрал её из кубиков Salvo. Кликни ещё раз, чтобы попасть туда и встретить Чёрного пса.', 'Cēsu pils Rietumu tornis, ko es uzbūvēju no Salvo kluciem. Noklikšķini vēlreiz, lai dotos turp un satiktu Melno suni.'],
   'The West Tower of Cēsis Castle, which I built from Salvo bricks. Tap it again to go there and meet the Black Dog.': ['Западная башня Цесисского замка, я собрал её из кубиков Salvo. Коснись ещё раз, чтобы попасть туда и встретить Чёрного пса.', 'Cēsu pils Rietumu tornis, ko es uzbūvēju no Salvo kluciem. Pieskaries vēlreiz, lai dotos turp un satiktu Melno suni.'],
+  'My Elektronika B3-34. Its keys work; so do its switches, on and off and radians or degrees.': ['Моя «Электроника Б3-34». Клавиши работают, и переключатели тоже: питание и радианы — градусы.', 'Mana «Elektronika B3-34». Taustiņi strādā, slēdži arī: ieslēgšana un radiāni vai grādi.'],
+  'Р: angles in radians.': ['Р: углы в радианах.', 'Р: leņķi radiānos.'],
+  'Г: angles in degrees.': ['Г: углы в градусах.', 'Г: leņķi grādos.'],
+  'Halfway between the two: angles in grads. The manual never said so.': ['Посередине: углы в градах. В инструкции об этом ни слова.', 'Pa vidu starp abiem: leņķi gonos. Instrukcijā par to ne vārda.'],
+  'The numbers first, then what to do with them: 5 ↑ 3 + makes 8.': ['Сначала числа, потом действие: 5 ↑ 3 + даёт 8.', 'Vispirms skaitļi, tad darbība: 5 ↑ 3 + dod 8.'],
+  'F and a key: what is written in red above it. F 7 is a sine.': ['F и клавиша: то, что написано над ней красным. F 7 — синус.', 'F un taustiņš: tas, kas virs tā rakstīts sarkanā krāsā. F 7 ir sinuss.'],
+  'П 5 puts a number away in register 5, ИП 5 brings it back. There are fourteen: 0–9, А, В, С, Д.': ['П 5 прячет число в регистр 5, ИП 5 достаёт его. Регистров четырнадцать: 0–9, А, В, С, Д.', 'П 5 noliek skaitli 5. reģistrā, ИП 5 to atkal izsauc. Reģistru ir četrpadsmit: 0–9, А, В, С, Д.'],
+  'F ПРГ to write a program, F АВТ when it is written, В/О to go to its start, С/П to run or stop it. This one makes 5 into 120, a factorial:': ['F ПРГ — писать программу, F АВТ — когда она готова, В/О — к её началу, С/П — пуск и остановка. Эта превращает 5 в 120, факториал:', 'F ПРГ — rakstīt programmu, F АВТ — kad tā gatava, В/О — uz tās sākumu, С/П — palaist vai apturēt. Šī no 5 iztaisa 120, faktoriālu:'],
+  'It thinks as slowly as it did in 1984. Switched off, it forgets everything.': ['Думает так же медленно, как в 1984-м. Выключишь — всё забудет.', 'Domā tikpat lēni kā 1984. gadā. Izslēgts tas visu aizmirst.'],
+  'Keyboard: digits and + - * / . · Enter ↑ · Space С/П · Backspace Cx · F · K · P П · I ИП · J БП · S ПП · V В/О · E ВП · N /-/ · X x↔y · ← → ШГ · Esc back': ['С клавиатуры: цифры и + - * / . · Enter ↑ · пробел С/П · Backspace Cx · F · K · P П · I ИП · J БП · S ПП · V В/О · E ВП · N /-/ · X x↔y · ← → ШГ · Esc назад', 'No tastatūras: cipari un + - * / . · Enter ↑ · atstarpe С/П · Backspace Cx · F · K · P П · I ИП · J БП · S ПП · V В/О · E ВП · N /-/ · X x↔y · ← → ШГ · Esc atpakaļ'],
   'A game of chess': ['Партия в шахматы', 'Šaha partija'], 'I play': ['Играю', 'Spēlēju ar'], 'White': ['Белыми', 'Baltajiem'], 'Black': ['Чёрными', 'Melnajiem'],
   'Level': ['Уровень', 'Līmenis'], '1 the easiest, 8 the strongest': ['1 — самый лёгкий, 8 — самый сильный', '1 — vieglākais, 8 — stiprākais'], 'Play': ['Играть', 'Spēlēt'], 'Resign': ['Сдаться', 'Padoties'],
   'Your move.': ['Твой ход.', 'Tavs gājiens.'], 'Check! Your move.': ['Шах! Твой ход.', 'Šahs! Tavs gājiens.'], 'Thinking…': ['Думает…', 'Domā…'], 'The pawn becomes:': ['Пешка превращается в:', 'Bandinieks kļūst par:'],
@@ -18385,10 +18444,11 @@ function warmShaders(){
 }
 let firstUp = null;   // (the first frame's shaders compiling; then true)
 // the pictures drawn for the town (hundreds of canvases) sent to the GPU, one at a time, each let go once it is there, so they are not kept
-// twice (a phone's memory will not hold them twice). Only those the scene uses, plain pictures (not the skies the shiny things mirror)
+// twice (a phone's memory will not hold them twice). Only those the scene uses, plain pictures (not the skies the shiny things mirror), and not those still being
+// drawn on (userData.live: the calculator's display)
 let canvasesFreed = false;
 function freeCanvases(root = scene){ const byCanvas = new Map();   // (root: what was built later, e.g. Hanukkah's things)
-  const see = (t) => { if (!t || !t.isTexture || t.mapping !== THREE.UVMapping) return; const im = t.image; if (!(im instanceof HTMLCanvasElement) || im.width <= 1) return;
+  const see = (t) => { if (!t || !t.isTexture || t.mapping !== THREE.UVMapping || t.userData.live) return; const im = t.image; if (!(im instanceof HTMLCanvasElement) || im.width <= 1) return;
     if (!byCanvas.has(im)) byCanvas.set(im, new Set()); byCanvas.get(im).add(t); };
   root.traverse(o => { for (const m of (Array.isArray(o.material) ? o.material : o.material ? [o.material] : [])){ for (const k in m) see(m[k]); if (m.uniforms) for (const k in m.uniforms) see(m.uniforms[k] && m.uniforms[k].value); } });
   for (const [c, ts] of byCanvas){ for (const t of ts) renderer.initTexture(t); c.width = c.height = 1; } }
@@ -18479,7 +18539,7 @@ function frame(){
   lastLeaf = sp.leaf;
   if (sp.nutfall > 0 && rng() < dt * 0.45 * sp.nutfall){ const t_ = pick(tree.tips); spawnNut(t_.p.clone().add(TREE)); }
   if (sp.petals > 0 && rng() < dt * 40 * sp.petals){ const t_ = pick(tree.tips); petals.spawn(TREE.x + t_.p.x + rnd(-0.8, 0.8), t_.p.y + rnd(0, 0.8), TREE.z + t_.p.z + rnd(-0.8, 0.8)); }
-  petals.update(dt, t, wind); snowPuff.update(dt, t, wind * 0.3); lodU.eye.value.copy(camera.position); for (const B of LEAFY) B.lod(); GLAD.lod(); PANSY.lod(); MARIGOLD.lod(); CHESS.lod(); CHESS.play(dt); rowanCap(); BIKE.update();   // (near and far follow the eye as it moves)
+  petals.update(dt, t, wind); snowPuff.update(dt, t, wind * 0.3); lodU.eye.value.copy(camera.position); for (const B of LEAFY) B.lod(); GLAD.lod(); PANSY.lod(); MARIGOLD.lod(); CHESS.lod(); CHESS.play(dt); calcCard(); rowanCap(); BIKE.update();   // (near and far follow the eye as it moves)
   PETALFALL.update(dt, t, wind); CHSMOKE.update(dt, t, wind);
 
   // snowfall
@@ -18780,7 +18840,7 @@ const MIRROR = (() => {
 document.querySelectorAll('#langs button').forEach(b => b.onclick = () => setLang(b.dataset.l));
 $('hudtop').addEventListener('pointerdown', () => { const n = performance.now(); catTapN = n - catTapT < 450 ? catTapN + 1 : 1; catTapT = n; if (catTapN >= 3 && started){ catTapN = 0; summonCat(); } });   // the secret on a touch screen: triple-tap the season name
 setLang(LANG); updateNutHUD(); syncButtons(); frame();
-window.__k = { KITS, MIRROR, get S(){ return S; }, set S(v){ S = v; }, get TOD(){ return TOD; }, set TOD(v){ TOD = v; }, setMode, setSeason, setTime, camera, get CHESS(){ return CHESS; }, get BIKE(){ return BIKE; }, ZENIT, ALBUM, PHOTOS, get desk(){ return desk; }, cat, updateCat, CM, TOM, SAUCER, BIRDS, PUDS, W, catAct, catGo, catPose, catSurf, catRoute, catStroke, catEpisode, HK, hkArrange, hkCatIn, hkFeed, SYN, walkStep, cam, body };
+window.__k = { KITS, MIRROR, get S(){ return S; }, set S(v){ S = v; }, get TOD(){ return TOD; }, set TOD(v){ TOD = v; }, setMode, setSeason, setTime, camera, get CHESS(){ return CHESS; }, get BIKE(){ return BIKE; }, ZENIT, ALBUM, PHOTOS, get desk(){ return desk; }, cat, updateCat, CM, TOM, SAUCER, BIRDS, PUDS, W, catAct, catGo, catPose, catSurf, catRoute, catStroke, catEpisode, calc, HK, hkArrange, hkCatIn, hkFeed, SYN, walkStep, cam, body };
 </script>
 </body>
 </html>

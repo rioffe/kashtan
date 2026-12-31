@@ -60,10 +60,16 @@ EN / RU / LV button (or `?lang=ru`, `?lang=lv`).
 **In my room** (**V**): **WASD** to move · click the window (**F**) to open it (walk up to it and lean out over the yard),
 the lamp (**O**) to switch it on, any book on the shelf to open the [Post machine](https://rioffe.github.io/post-machine/).
 Click the chair (**X**) to sit at the table, then click anything on it to look closer: drag to turn it, scroll to
-zoom, **Esc** to get up. Click a thing a second time to use it: the calculator switches on, the book opens the Post machine,
+zoom, **Esc** to get up. The calculator works, keys, switches,
+programs and all (see *My calculator* below). Click a thing a second time to use it: the book opens the Post machine,
 the Formula 1 races downhill in [Riga Downhill](https://rioffe.github.io/riga-downhill/), and the brick tower takes you to
 Cēsis Castle in [The Black Dog of Cēsis](https://rioffe.github.io/cesis-castle/). Click the chessboard to sit
 down on the sofa beside it. Click the Zenit on the bookshelf to look it over and bring up its card (see *My Zenit* below).
+
+**My calculator:** the Elektronika B3-34 on the table is a whole one: its two processors, К145ИК1302 and К145ИК1303, run in the
+page on their own microcode, at their own speed, so it counts as the real one did, down to 2¹⁰ = 1023.9999 and `ЕГГОГ`. Press its keys with the mouse, a finger or
+the keyboard; the card beside it says how, with a first program to type in. The switch on the right goes from radians (Р) to degrees
+(Г), the one on the left turns it off, and then it forgets everything. Left running, a program goes on while you walk about.
 
 **A game on Dad's chessboard:** sitting by the board, choose on the card to play **White** or **Black** and a **level**
 from 1 (the easiest) to 8 (Stockfish at full strength), then **Play**. Click a piece to pick it up (the squares it may go to
@@ -152,7 +158,9 @@ model.
 See [`setting.md`](setting.md) for the original brief.
 
 ## License
-[MIT](LICENSE), all but the cat's model and mine. `models/me.glb`, me at twelve on the Orlyonok, was made in
+[MIT](LICENSE), all but the calculator's insides, the cat's model and mine. `calc/` is under the [GNU GPL, version 3](calc/COPYING): it
+follows Felix Lazarev's [emu145](https://github.com/fixelsan/emu145), whose authors read the calculator's microcode off the chips under
+a microscope, and Serge Vakulenko's [version of it](https://github.com/sergev/mk-61). The game runs it as a separate program (a worker). `models/me.glb`, me at twelve on the Orlyonok, was made in
 [Humanoit](https://github.com/azakhary/humanoit) and holds Epic's MetaHuman material; it isn't in this repository, and without it
 a simpler figure rides the bike. `models/cat.glb`, which the site serves, is "Cats - Simple" by Radik Bilalov,
 licensed to us from Fab under the Fab Standard License for use in this game only: it is not covered by the MIT licence, and
