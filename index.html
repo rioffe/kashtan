@@ -15069,9 +15069,9 @@ function updateNuts(dt, canGather){
    wing beats at the shoulder and bends at the wrist, the tail fans, the head turns on the neck, the legs step, the bill opens. +z is
    forward, +x its left; L is from the tail's root to the forehead ---------- */
 const BKIND = {
-  sparrow: { L: 0.094, girth: 1.2, head: 1.2, wing: 0.108, chord: 0.052, tip: -0.98, tail: 0.056, tw: 0.0115, leg: 0.024, bill: [0.0125, 0.0092, 0.0078, 0.0012], billC: '#4a4038', legC: '#a5755c', eye: [0.0024, '#140c08'], pitch: 0.62, rough: 0.88, under: '#a89c8c', bound: 1,
+  sparrow: { L: 0.0865, girth: 1.2, head: 1.2, wing: 0.108, chord: 0.052, tip: -0.98, tail: 0.0515, tw: 0.0106, leg: 0.0221, bill: [0.0115, 0.0085, 0.0072, 0.0011], billC: '#4a4038', legC: '#a5755c', eye: [0.0022, '#140c08'], pitch: 0.62, rough: 0.88, under: '#a89c8c', bound: 1,
     fan: [0.3, 1.45], prim: [0.37, 0.42, 0.44, 0.44, 0.43, 0.41, 0.39, 0.37, 0.36, 0.36], finger: 0 },
-  crow: { L: 0.268, girth: 1.06, head: 1.0, wing: 0.43, chord: 0.17, tip: -1.02, tail: 0.185, tw: 0.036, leg: 0.088, bill: [0.056, 0.021, 0.017, 0.007], billC: '#1c1b1c', legC: '#1b1a1b', eye: [0.0058, '#0d0806'], pitch: 0.55, rough: 0.5, under: '#4a494c', sheen: ['#07080e', '#121826'],
+  crow: { L: 0.2492, girth: 1.06, head: 1.0, wing: 0.43, chord: 0.17, tip: -1.02, tail: 0.1721, tw: 0.0335, leg: 0.0818, bill: [0.0521, 0.0195, 0.0158, 0.0065], billC: '#1c1b1c', legC: '#1b1a1b', eye: [0.0054, '#0d0806'], pitch: 0.55, rough: 0.5, under: '#4a494c', sheen: ['#07080e', '#121826'],
     fan: [0.2, 1.42], prim: [0.33, 0.42, 0.47, 0.48, 0.47, 0.43, 0.38, 0.36, 0.35, 0.35], finger: 1 },
   rook: { L: 0.26, girth: 1.0, head: 0.95, wing: 0.42, chord: 0.158, tip: -1.08, tail: 0.18, tw: 0.034, leg: 0.088, bill: [0.06, 0.02, 0.016, 0.005], billC: '#6e6962', legC: '#1b1a1b', eye: [0.0055, '#120a08'], pitch: 0.6, rough: 0.42, under: '#3a3840', sheen: ['#0a0714', '#1c1234'], peak: 1,
     fan: [0.18, 1.42], prim: [0.34, 0.44, 0.49, 0.49, 0.46, 0.41, 0.37, 0.35, 0.34, 0.34], finger: 1 },
@@ -15082,7 +15082,7 @@ const BKIND = {
   swallow: { L: 0.082, girth: 1.0, head: 1.16, wing: 0.155, chord: 0.04, tip: -1.38, tail: 0.05, tw: 0.0075, leg: 0.011, bill: [0.0068, 0.0042, 0.0085, 0.0008], billC: '#171416', legC: '#2a2222', eye: [0.0022, '#0c0707'], pitch: 0.42, rough: 0.4, under: '#a8917c', sheen: ['#050918', '#0d1a4a'], fork: 1.15,
     fan: [0.5, 1.5], prim: [0.68, 0.66, 0.61, 0.55, 0.48, 0.42, 0.37, 0.32, 0.29, 0.27], finger: 0 } };
 BKIND.hen = { ...BKIND.sparrow, billC: '#8a7458' };
-BKIND.tit = { L: 0.076, girth: 1.14, head: 1.2, wing: 0.094, chord: 0.046, tip: -0.86, tail: 0.052, tw: 0.0095, leg: 0.02, bill: [0.009, 0.0057, 0.0051, 0.0006], billC: '#1f1e20', legC: '#66727f', eye: [0.0023, '#0c0808'], pitch: 0.58, rough: 0.86, under: '#aab0b4', bound: 1,
+BKIND.tit = { L: 0.076, girth: 1.14, head: 1.2, wing: 0.115, chord: 0.05, tip: -0.86, tail: 0.052, tw: 0.0095, leg: 0.02, bill: [0.009, 0.0057, 0.0051, 0.0006], billC: '#1f1e20', legC: '#66727f', eye: [0.0023, '#0c0808'], pitch: 0.58, rough: 0.86, under: '#aab0b4', bound: 1,
   fan: [0.32, 1.45], prim: [0.33, 0.41, 0.44, 0.45, 0.44, 0.42, 0.4, 0.38, 0.37, 0.36], finger: 0 };
 BKIND.pigeon = { L: 0.205, girth: 1.18, head: 0.76, wing: 0.3, chord: 0.122, tip: -0.94, tail: 0.112, tw: 0.03, leg: 0.034, bill: [0.021, 0.0085, 0.0072, 0.0022], billC: '#33302f', legC: '#b0454a', eye: [0.004, '#9c3c14'], pupil: 1, cere: 1, pitch: 0.58, rough: 0.72, under: '#b9bdc2',
   fan: [0.26, 1.45], prim: [0.42, 0.45, 0.45, 0.43, 0.41, 0.38, 0.36, 0.34, 0.33, 0.33], finger: 0.15 };
