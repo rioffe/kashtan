@@ -15063,13 +15063,13 @@ function updateNuts(dt, canGather){
       if (n.ht < 0.05 || (i + k + Math.floor(n.ht)) % 7 === 0){ valvesOut.setColorAt(j, nutC.copy(n.hc).lerp(huskOld, age * 0.8)); valvesIn.setColorAt(j, nutC.set('#efe6cf').lerp(liningOld, age)); } } }
   for (const m of [nutsMesh, fallHusks, valvesOut, valvesIn]){ m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
 }
-/* ---------- the birds: house sparrows (cocks and hens), pigeons (blue-barred and chequered), hooded crows, rooks, jackdaws, magpies and barn swallows, after photographs. Each
+/* ---------- the birds: house sparrows (cocks and hens), great tits, pigeons (blue-barred and chequered), hooded crows, rooks, jackdaws, magpies and barn swallows, after photographs. Each
    kind is one model at life size, feather by feather, drawn in one call for all its birds (an InstancedMesh) and posed in the vertex shader:
    every wing feather has two places, on the open wing and on the folded one lying along the body, and the pose is so much of each; the open
    wing beats at the shoulder and bends at the wrist, the tail fans, the head turns on the neck, the legs step, the bill opens. +z is
    forward, +x its left; L is from the tail's root to the forehead ---------- */
 const BKIND = {
-  sparrow: { L: 0.094, girth: 1.2, head: 1.2, wing: 0.108, chord: 0.052, tip: -0.98, tail: 0.056, tw: 0.0115, leg: 0.024, bill: [0.0125, 0.0092, 0.0078, 0.0012], billC: '#4a4038', legC: '#a5755c', eye: [0.0024, '#140c08'], pitch: 0.62, rough: 0.88, under: '#a89c8c',
+  sparrow: { L: 0.094, girth: 1.2, head: 1.2, wing: 0.108, chord: 0.052, tip: -0.98, tail: 0.056, tw: 0.0115, leg: 0.024, bill: [0.0125, 0.0092, 0.0078, 0.0012], billC: '#4a4038', legC: '#a5755c', eye: [0.0024, '#140c08'], pitch: 0.62, rough: 0.88, under: '#a89c8c', bound: 1,
     fan: [0.3, 1.45], prim: [0.37, 0.42, 0.44, 0.44, 0.43, 0.41, 0.39, 0.37, 0.36, 0.36], finger: 0 },
   crow: { L: 0.268, girth: 1.06, head: 1.0, wing: 0.43, chord: 0.17, tip: -1.02, tail: 0.185, tw: 0.036, leg: 0.088, bill: [0.056, 0.021, 0.017, 0.007], billC: '#1c1b1c', legC: '#1b1a1b', eye: [0.0058, '#0d0806'], pitch: 0.55, rough: 0.5, under: '#4a494c', sheen: ['#07080e', '#121826'],
     fan: [0.2, 1.42], prim: [0.33, 0.42, 0.47, 0.48, 0.47, 0.43, 0.38, 0.36, 0.35, 0.35], finger: 1 },
@@ -15082,6 +15082,8 @@ const BKIND = {
   swallow: { L: 0.082, girth: 1.0, head: 1.16, wing: 0.155, chord: 0.04, tip: -1.38, tail: 0.05, tw: 0.0075, leg: 0.011, bill: [0.0068, 0.0042, 0.0085, 0.0008], billC: '#171416', legC: '#2a2222', eye: [0.0022, '#0c0707'], pitch: 0.42, rough: 0.4, under: '#a8917c', sheen: ['#050918', '#0d1a4a'], fork: 1.15,
     fan: [0.5, 1.5], prim: [0.68, 0.66, 0.61, 0.55, 0.48, 0.42, 0.37, 0.32, 0.29, 0.27], finger: 0 } };
 BKIND.hen = { ...BKIND.sparrow, billC: '#8a7458' };
+BKIND.tit = { L: 0.076, girth: 1.14, head: 1.2, wing: 0.094, chord: 0.046, tip: -0.86, tail: 0.052, tw: 0.0095, leg: 0.02, bill: [0.009, 0.0057, 0.0051, 0.0006], billC: '#1f1e20', legC: '#66727f', eye: [0.0023, '#0c0808'], pitch: 0.58, rough: 0.86, under: '#aab0b4', bound: 1,
+  fan: [0.32, 1.45], prim: [0.33, 0.41, 0.44, 0.45, 0.44, 0.42, 0.4, 0.38, 0.37, 0.36], finger: 0 };
 BKIND.pigeon = { L: 0.205, girth: 1.18, head: 0.76, wing: 0.3, chord: 0.122, tip: -0.94, tail: 0.112, tw: 0.03, leg: 0.034, bill: [0.021, 0.0085, 0.0072, 0.0022], billC: '#33302f', legC: '#b0454a', eye: [0.004, '#9c3c14'], pupil: 1, cere: 1, pitch: 0.58, rough: 0.72, under: '#b9bdc2',
   fan: [0.26, 1.45], prim: [0.42, 0.45, 0.45, 0.43, 0.41, 0.38, 0.36, 0.34, 0.33, 0.33], finger: 0.15 };
 BKIND.chequer = { ...BKIND.pigeon };
@@ -15109,6 +15111,13 @@ const BCOAT = (() => {
       prim: (x, t) => mx(c('#4a3a2e'), c('#a37a52'), s(x, 0.35, 0.8) * 0.9), sec: (x, t) => mx(c('#33251b'), male ? c('#95603a') : c('#b08c62'), Math.max(s(Math.abs(x), 0.4, 0.8), s(t, 0.88, 1))), gc: (x, t) => mx(c('#2f2118'), male ? c('#8a5028') : c('#a98458'), Math.max(s(Math.abs(x), 0.3, 0.75), s(t, 0.85, 1))),
       mc: (x, t) => mx(mx(c('#33241a'), brown, 0.3), male ? c('#f0eade') : c('#d8c8ac'), s(t, 0.7, 0.82) * (male ? 1 : 0.8)), arm: flat(male ? c('#74401f') : c('#7a6146')), scap: (x, t) => mx(brown, dark, 1 - s(Math.abs(x + 0.15), 0.18, 0.5)), tail: (x, t) => mx(c('#41332a'), c('#8a6e54'), s(Math.abs(x), 0.6, 0.95)), thigh: pale }; };
   P.sparrow = spar(true); P.hen = spar(false);
+  // the great tit: a glossy black cap, bib and collar round a white cheek, a pale spot on the nape, a moss-green back, yellow below with a black stripe down the middle; the wing blue-grey with one white bar
+  { const moss = c('#76803f'), blu = c('#727d87'), dk = c('#2c3238'), wh = c('#f1f0ea'), yel = c('#dcc23a'), blk = c('#16171c'), rim = (x, t) => mx(dk, c('#8fa2b2'), s(x, 0.35, 0.8) * 0.9);
+    P.tit = { prim: rim, sec: (x, t) => mx(rim(x, t), c('#c9d0c4'), s(t, 0.9, 1) * 0.7), gc: (x, t) => mx(mx(dk, blu, 0.6), wh, s(t, 0.74, 0.84)), mc: edge(blu, c('#8596a4'), 0.6), arm: flat(blu), scap: edge(moss, c('#8b9450'), 0.5), tail: (x, t) => mx(c('#39434d'), c('#8792a0'), s(x, 0.2, 0.8)), thigh: c('#d3c98a'),
+      body(z, a, n){ let q = mx(yel, c('#e6d465'), 0.5 + 0.5 * n); q = mx(q, c('#ece6c4'), 1 - s(z, -0.4, -0.27)); q = mx(q, mx(c('#73858f'), moss, s(z, -0.16, -0.04)), 1 - s(a, 1.1 + n * 0.06, 1.4 + n * 0.06));
+        const w = 0.16 + 0.34 * s(z, 0.05, 0.34) + 0.1 * bell(z, -0.24, 0.1); q = mx(q, blk, s(a, Math.PI - w + n * 0.05 - 0.06, Math.PI - w + n * 0.05 + 0.06) * s(z, -0.36, -0.28));
+        q = mx(q, c('#d9dc9c'), bell(z, 0.345, 0.028) * (1 - s(a, 0.3, 0.6)) * 0.85); const H = mx(blk, wh, s(a, 1.46 + n * 0.03, 1.54 + n * 0.03) * (1 - s(a, 2.42 + n * 0.04, 2.52 + n * 0.04)) * s(z, 0.375, 0.395) * (1 - s(z, 0.545, 0.565)));
+        return mx(q, H, Math.max(s(z, 0.36 + n * 0.006, 0.38 + n * 0.006), s(z, 0.325, 0.345) * s(a, 0.95, 1.15))); } }; }
   const black = (rim, k) => ({ prim: edge(BLK, rim, k), sec: edge(INK, rim, k), gc: edge(INK, rim, k), mc: edge(INK, rim, k), arm: flat(INK), scap: edge(INK, rim, k), tail: edge(BLK, rim, k), thigh: BLK });
   P.crow = { ...black(c('#4a4a53'), 0.7), scap: edge(c('#a39d96'), c('#b5afa8'), 0.8), body(z, a, n){ const g = mx(c('#a7a199'), c('#bab4ac'), s(a, 1.6, 2.8)), sh = 0.86 + 0.14 * Math.min(1, Math.abs(Math.sin(a * 17 + n * 2))); const q = [g[0] * sh, g[1] * sh, g[2] * sh];
       return mx(q, BLK, Math.max(s(z, 0.335 + n * 0.012, 0.375 + n * 0.012), s(a, 2.15 + n * 0.12, 2.5 + n * 0.12) * s(z, 0.15 + n * 0.035, 0.25 + n * 0.035), 1 - s(z, -0.47, -0.42))); } };
@@ -15230,7 +15239,7 @@ function birdMesh(kind, n, fine = 1){ const K = BKIND[kind], g = birdGeo(kind, f
 /* What they do. Each bird (BIRDS) belongs to a flock (or is alone in one), which picks a place: the ground of the yard and the lane, the
    chestnut's limbs, the garages' and the sheds' roofs, (the pigeons) the pavements where you are, our house's chimneys, the lamps' wires in Stabu; its birds go there one after another, each to a spot
    of its own, and there look about (in jerks, as birds do), peck, hop or walk, preen, call. b.state 'fly' goes to b.tgt, and lands there if b.perch;
-   'perch' is sitting or on foot, b.timer to its leaving. Who is about when: sparrows, crows, jackdaws and magpies all year, rooks from March to October,
+   'perch' is sitting or on foot, b.timer to its leaving. Who is about when: sparrows, tits, crows, jackdaws and magpies all year, rooks from March to October,
    swallows from the end of April to the middle of September. Their own random numbers (bR), the world's drawn as the old birds drew them */
 for (let i = 0; i < 14; i++){ rnd(-30, 30); rnd(15, 25); rnd(-10, 40); rng(); if (rng() < 0.65) pick(tree.tips); else { rng(); rng(); rng(); } }
 const BIRDS = [], bR = mkRng(19840412), bRn = (a, b) => a + (b - a) * bR(), bPick = a => a[bR() * a.length | 0];
@@ -15243,10 +15252,11 @@ const BWAYS = {
   magpie: { v: 7.5, hz: 6.4, amp: 0.8, acc: 13, shy: 3.6, walk: 0.36, home: { ground: 4, tree: 4, roof: 2 }, stay: [10, 30] },
   swallow: { v: 10, hz: 6.2, amp: 0.75, acc: 24, shy: 1.6, walk: 0, home: { wire: 1 }, stay: [15, 45] } };
 BWAYS.hen = BWAYS.sparrow;
+BWAYS.tit = { v: 7, hz: 15, amp: 1.0, acc: 22, shy: 1.4, walk: 0, home: { tree: 7, ground: 2, roof: 1 }, stay: [7, 20] };
 BWAYS.pigeon = BWAYS.chequer = { v: 10, hz: 6.8, amp: 0.95, acc: 13, shy: 1.5, walk: 0.3, home: { ground: 6, roof: 2, chimney: 1.5 }, stay: [18, 50] };
 let BT = 0;   // (the time, as updateBirds has it)
 const FLOCKS = [], BMESH = {}, BIRD_NEAR = PHONE ? 7 : 14;
-for (const [kinds, name] of [[['sparrow', 'hen', 'sparrow', 'hen', 'hen'], 'sparrow'], [['sparrow', 'hen', 'sparrow', 'hen'], 'sparrow'], [['crow', 'crow'], 'crow'], [['crow'], 'crow'], [['jackdaw', 'jackdaw'], 'jackdaw'], [['jackdaw', 'jackdaw'], 'jackdaw'], [['magpie'], 'magpie'], [['magpie'], 'magpie'], [['rook', 'rook', 'rook', 'rook'], 'rook'], [['pigeon', 'chequer', 'pigeon', 'pigeon', 'chequer'], 'pigeon'], [['pigeon', 'chequer', 'pigeon', 'pigeon'], 'pigeon'], [['swallow', 'swallow', 'swallow', 'swallow', 'swallow'], 'swallow']]){
+for (const [kinds, name] of [[['sparrow', 'hen', 'sparrow', 'hen', 'hen'], 'sparrow'], [['sparrow', 'hen', 'sparrow', 'hen'], 'sparrow'], [['crow', 'crow'], 'crow'], [['crow'], 'crow'], [['jackdaw', 'jackdaw'], 'jackdaw'], [['jackdaw', 'jackdaw'], 'jackdaw'], [['magpie'], 'magpie'], [['magpie'], 'magpie'], [['rook', 'rook', 'rook', 'rook'], 'rook'], [['pigeon', 'chequer', 'pigeon', 'pigeon', 'chequer'], 'pigeon'], [['pigeon', 'chequer', 'pigeon', 'pigeon'], 'pigeon'], [['swallow', 'swallow', 'swallow', 'swallow', 'swallow'], 'swallow'], [['tit', 'tit'], 'tit'], [['tit', 'tit', 'tit'], 'tit']]){
   const F = { name, birds: [], where: 'tree', c: new V3(), until: -1 }; FLOCKS.push(F);
   for (const kind of kinds){ const g = new THREE.Object3D(); g.visible = false; const b = { kind, K: BKIND[kind], Y: BWAYS[kind], F, g, p: new V3(TREE.x, 20, TREE.z), vel: new V3(), tgt: new V3(), perch: false, state: 'fly', timer: 0, ph: bR() * TAU, size: bRn(0.95, 1.06), on: false, yaw: bR() * TAU, pitch: 0, roll: 0,
       fold: 0, beat: 0, legs: 0, fan: 0.1, lift: 0, hy: 0, hp: 0, ly: 0, lp: 0, look: 0, gape: 0, bp: 0, crouch: 0, swL: 0, swR: 0, act: null, at: 0, ad: 0, air: 9 }; F.birds.push(b); BIRDS.push(b); } }
@@ -15282,7 +15292,7 @@ function flockMove(F, away = 0){ const H = BWAYS[F.name].home, e = camera.positi
   const st = BWAYS[F.name].stay; F.until = BT + bRn(...st); }
 // a spot of its own there, clear of the others; false if there is none
 function birdSpot(b){ const F = b.F, X = birdSpots(), free = p => BIRDS.every(o => o === b || !o.on || (o.perch ? o.tgt : o.p).distanceTo(p) > (b.K.L + o.K.L) * 1.1);
-  for (let i = 0; i < 30; i++){ const sp = F.name === 'sparrow' ? 1.6 : 2.6, x = F.c.x + bRn(-sp, sp), z = F.c.z + bRn(-sp, sp); let p = null, yaw = null;
+  for (let i = 0; i < 30; i++){ const sp = b.K.bound ? 1.6 : 2.6, x = F.c.x + bRn(-sp, sp), z = F.c.z + bRn(-sp, sp); let p = null, yaw = null;
     if (F.where === 'ground'){ if (birdGround(x, z)){ const y = birdStand(b.K, x, z); if (y !== null) p = P3.set(x, y, z); } }
     else if (F.where === 'roof'){ if (birdRoofOk(x, z) && birdRoofOk(x + 0.3, z) && birdRoofOk(x - 0.3, z)){ const y = birdStand(b.K, x, z); if (y !== null) p = P3.set(x, y, z); } }
     else if (F.where === 'chimney'){ const cold = birdCold(); if (!cold.length) return false; const C1 = bPick(cold), c = C1.p, s = bR() < 0.5 ? 1 : -1; p = P3.set(c.x + s * 0.33, c.y - 0.1, c.z + bRn(-0.2, 0.2)); yaw = s * Math.PI / 2; b.chim = C1; }
@@ -15312,10 +15322,11 @@ function birdAct(b){ const q = bR(), foot = b.where === 'ground' || b.where === 
   if (b.hold){ if (q < 0.6){ b.act = 'peck'; b.n = 1 + (bR() * 3 | 0); b.ad = 0.34 * b.n; } return; }
   if (foot && q < 0.72){ const eats = b.where === 'ground' ? 0.4 : 0.15; if (q < eats){ b.act = 'peck'; b.n = 1 + (bR() * 4 | 0); b.ad = (b.K.L < 0.12 ? 0.3 : 0.62) * b.n; }
     else { b.act = b.Y.walk && !(b.kind === 'magpie' && bR() < 0.35) ? 'walk' : 'hop'; const c = b.p.distanceTo(b.F.c) > 2.5 ? Math.atan2(b.F.c.x - b.p.x, b.F.c.z - b.p.z) : b.yaw + bRn(-1.3, 1.3); b.head = c; b.n = 1 + (bR() * 5 | 0); b.ad = b.act === 'walk' ? bRn(0.8, 3) : 0.27 * b.n; } }
-  const r = bR(), song = b.F.name === 'sparrow' ? 0.4 : sw ? 0.5 : 0.24;
+  const r = bR(), song = b.K.bound ? 0.4 : sw ? 0.5 : 0.24;
   if (b.act !== 'look') return; if (foot && b.F.name === 'pigeon' && r > 0.88) b.act = 'preen', b.ad = bRn(1.5, 4), b.side = 1;
   if (r < 0.13){ b.act = 'preen'; b.ad = bRn(1.5, 4.5); b.side = bR() < 0.5 ? -1 : 1; }
-  else if (r < song){ b.act = 'call'; b.n = b.kind === 'crow' ? 2 + (bR() * 3 | 0) : b.kind === 'rook' ? 1 + (bR() * 2 | 0) : b.kind === 'magpie' ? 1 : 1 + (bR() * 3 | 0); b.per = b.kind === 'crow' ? 0.62 : b.kind === 'rook' ? 0.9 : b.kind === 'magpie' ? 0.75 : b.kind === 'swallow' ? 0.8 : b.F.name === 'pigeon' ? 1.7 : 0.42; b.side = bR() < 0.5 ? -1 : 1; b.ad = b.n * b.per; b.said = 0; }
+  else if (r < song){ b.act = 'call'; b.n = b.kind === 'crow' ? 2 + (bR() * 3 | 0) : b.kind === 'rook' ? 1 + (bR() * 2 | 0) : b.kind === 'magpie' ? 1 : 1 + (bR() * 3 | 0); b.per = b.kind === 'crow' ? 0.62 : b.kind === 'rook' ? 0.9 : b.kind === 'magpie' ? 0.75 : b.kind === 'swallow' ? 0.8 : b.F.name === 'pigeon' ? 1.7 : 0.42; b.side = bR() < 0.5 ? -1 : 1; if (b.kind === 'tit'){ const d = birdDay(); b.sings = b.where !== 'ground' && d > 20 && d < 175; if (b.sings) b.n = 3 + (bR() * 4 | 0); }   // (its song, from late January to June; else its calls)
+    b.ad = b.n * b.per; b.said = 0; }
   else if (r < song + 0.08) b.act = 'flick', b.ad = 0.3; }
 const birdStep = (b, x, z) => { if (b.where === 'ground' ? !birdGround(x, z) : !birdRoofOk(x, z)) return null; const y = birdStand(b.K, x, z); return y === null || Math.abs(y - b.p.y) > 0.07 + b.K.leg * 0.5 || BIRDS.some(o => o !== b && o.on && o.state === 'perch' && Math.hypot(o.p.x - x, o.p.z - z) < (b.K.L + o.K.L) * 0.75 && Math.hypot(o.p.x - x, o.p.z - z) < Math.hypot(o.p.x - b.p.x, o.p.z - b.p.z)) ? null : y; };
 // how high over its feet the tip of its bill is (birdPose's sums, for that one point), and how far before them; and any point of the body's (y, z)
@@ -15356,9 +15367,9 @@ function updateBirds(dt, t){ BT = t; const e = camera.position, near = birdCam()
         const a = d.sub(b.vel), al = a.length(), mx = Y.acc * dt; if (al > mx) a.multiplyScalar(mx / al); b.vel.add(a); BC.copy(b.p); b.p.addScaledVector(b.vel, dt); birdWall(b, BC); const g_ = birdFloor(b.p.x, b.p.z); if (b.p.y < g_ + 0.12 && !(b.perch && dist < 1.5)) b.p.y = g_ + 0.12;
         b.timer -= dt; if (b.perch && !b.hold && !b.gone && b.air > 25){ b.air = 2; birdTarget(b); } const v = b.vel.length(); if (b.perch && dist < Math.max(0.5, v * 0.3) && (b.p.y > b.tgt.y || dist < 0.45)){ b.land = { t: 0, T: clamp(dist / Math.max(v, 1) * 1.9, 0.3, 0.8), p: b.p.clone(), v: b.vel.clone() }; }
         else if (!b.perch && (dist < (b.kind === 'swallow' ? 2.5 : 1) || b.timer < -15) && !b.gone && (b.kind === 'swallow' || b.timer < 0)) { birdTarget(b); b.timer = 0; } else if (!b.perch && dist < 1) b.tgt.add(BC.set(bRn(-9, 9), bRn(-2, 2), bRn(-9, 9)));
-        // when to beat: a sparrow in bursts, its wings shut between them; a magpie in flurries and glides; the crows steadily, gliding down; a swallow a few beats, then a long glide
-        b.fq = (b.fq ?? 0) - dt; if (b.fq <= 0){ b.flap = b.flap ? 0 : 1; const s_ = b.F.name === 'sparrow'; b.fq = b.flap ? (s_ ? bRn(0.3, 0.55) : b.kind === 'magpie' ? bRn(0.6, 1.3) : b.kind === 'swallow' ? bRn(0.35, 1.1) : bRn(2.5, 6)) : (s_ ? bRn(0.1, 0.2) : b.kind === 'magpie' ? bRn(0.25, 0.6) : b.kind === 'swallow' ? bRn(0.4, 1.4) : bRn(0.3, 1.1)); }
-        if (b.air < 1.2 || b.vel.y > 1.6) b.flap = 1; fold = b.flap ? 0 : b.F.name === 'sparrow' ? 0.93 : b.kind === 'swallow' ? 0.16 : 0.08; legs = b.air < 0.12 ? 1 : 0; fan = b.air < 0.6 ? 0.5 : 0.08 + Math.min(0.35, Math.abs(b.roll) * 0.5); lift = 0; bp = clamp(Math.atan2(b.vel.y, Math.max(1, Math.hypot(b.vel.x, b.vel.z))), -0.9, 0.9) * 0.75 + (b.air < 0.5 ? 0.35 : 0.04); bk = 8; }
+        // when to beat: a sparrow or a tit in bursts, its wings shut between them; a magpie in flurries and glides; the crows steadily, gliding down; a swallow a few beats, then a long glide
+        b.fq = (b.fq ?? 0) - dt; if (b.fq <= 0){ b.flap = b.flap ? 0 : 1; const s_ = b.K.bound; b.fq = b.flap ? (s_ ? bRn(0.3, 0.55) : b.kind === 'magpie' ? bRn(0.6, 1.3) : b.kind === 'swallow' ? bRn(0.35, 1.1) : bRn(2.5, 6)) : (s_ ? bRn(0.1, 0.2) : b.kind === 'magpie' ? bRn(0.25, 0.6) : b.kind === 'swallow' ? bRn(0.4, 1.4) : bRn(0.3, 1.1)); }
+        if (b.air < 1.2 || b.vel.y > 1.6) b.flap = 1; fold = b.flap ? 0 : b.K.bound ? 0.93 : b.kind === 'swallow' ? 0.16 : 0.08; legs = b.air < 0.12 ? 1 : 0; fan = b.air < 0.6 ? 0.5 : 0.08 + Math.min(0.35, Math.abs(b.roll) * 0.5); lift = 0; bp = clamp(Math.atan2(b.vel.y, Math.max(1, Math.hypot(b.vel.x, b.vel.z))), -0.9, 0.9) * 0.75 + (b.air < 0.5 ? 0.35 : 0.04); bk = 8; }
       const vh = Math.hypot(b.vel.x, b.vel.z); if (vh > 0.3){ const dy = bTurn(b.yaw, Math.atan2(b.vel.x, b.vel.z)), st = dy * (1 - Math.exp(-9 * dt)); b.yaw += st; b.roll = bDamp(b.roll, b.land ? 0 : clamp(-st / Math.max(dt, 0.004) * vh / 11, -1.15, 1.15), 6, dt); }
       if (b.land && b.face != null) b.yaw += bTurn(b.yaw, b.face) * smooth(b.land.t) * Math.min(1, dt * 9);
       b.beat = bDamp(b.beat, b.flap ? 1 : 0, 16, dt); const hz = Y.hz * (b.land || b.air < 0.7 ? 1.25 : 1); b.ph += dt * TAU * hz; const c = Math.cos(b.ph), s = Math.sin(b.ph), A = Y.amp * b.beat * (b.land || b.air < 0.7 ? 1.25 : 1);
@@ -15379,7 +15390,7 @@ function updateBirds(dt, t){ BT = t; const e = camera.position, near = birdCam()
       else if (b.act === 'call'){ const i = b.at / b.per | 0, f = (b.at % b.per) / b.per, k = b.kind === 'magpie' ? 0.5 + 0.5 * Math.sin(b.at * 60) : Math.sin(clamp(f / 0.6) * Math.PI); if (i >= b.said && i < b.n){ b.said = i + 1; birdVoice(b); } gape = 0.34 * k; hy = b.ly * 0.3; hp = -0.12 * k; if (b.F.name === 'pigeon'){ const bow = smooth(u * 5) * smooth((1 - u) * 5); gape = 0; bp = K.pitch - bow * (0.42 + 0.2 * Math.sin(b.at * 5)); hp = 0.55 * bow; hy = 0; fan = 0.05 + 0.4 * bow; crouch = 0.12 * bow; if (foot) b.yaw += b.side * 2.1 * bow * dt; }   // (a cock bowing and turning about as he coos)
         else if (!small){ bp = lerp(K.pitch, 0.22, 0.6) - 0.16 * k; fan = 0.05 + 0.22 * k; lift = (K.tailUp || 0) - 0.12 * k; } bk = 18; }
       else if (b.act === 'flick'){ const k = Math.sin(clamp(u) * Math.PI); fold = 1 - 0.14 * k; fan = 0.25 * k; }
-      if (b.kind === 'magpie' || b.F.name === 'sparrow'){ if ((b.tf = (b.tf ?? 1) - dt) < 0) b.tf = bRn(0.8, 3.5); lift += (b.kind === 'magpie' ? 0.32 : 0.16) * bell(b.tf, 0.18, 0.09); }   // (the tail flicked up)
+      if (b.kind === 'magpie' || b.K.bound){ if ((b.tf = (b.tf ?? 1) - dt) < 0) b.tf = bRn(0.8, 3.5); lift += (b.kind === 'magpie' ? 0.32 : 0.16) * bell(b.tf, 0.18, 0.09); }   // (the tail flicked up)
       if (W.rain > 0.3 || snowU.value > 0.5 && b.where !== 'ground'){ crouch = Math.max(crouch, 0.35); if (b.act === 'look'){ hy *= 0.4; bp = K.pitch * 0.9; } }   // (hunched down over its feet)
       // you, too near, or the cat
       if (near && !b.hold){ const d = b.p.distanceTo(e) - 0.55; if (d < Y.shy * b.size) birdScare(b); else if (d < Y.shy * 1.8 && b.act !== 'hop' && b.act !== 'walk'){ hy = clamp(bTurn(b.yaw, Math.atan2(e.x - b.p.x, e.z - b.p.z)) + (b.ly > 0 ? 0.8 : -0.8), -1.7, 1.7); bp = K.pitch * 1.12; } }   // (an eye on you: a bird looks sideways)
@@ -15394,7 +15405,7 @@ function updateBirds(dt, t){ BT = t; const e = camera.position, near = birdCam()
     A.setXYZW(i, b.fold, wing, wrist, sBp); B.setXYZW(i, b.hy, sHp, b.fan, sLift); C_.setXYZW(i, b.swL, b.swR, b.legs, b.gape); D_.setXYZW(i, bend, sTw, sCr, thrust); }
   for (const k in BMESH) for (const m of BMESH[k]) if (m.visible = m.count > 0){ m.instanceMatrix.needsUpdate = true; for (const a of m.at) a.needsUpdate = true; } }
 // its call, as loud as it is near, from its side
-function birdVoice(b){ const d = BC.subVectors(b.p, camera.position), l = d.length(), r = d.x * Math.cos(cam.yaw) - d.z * Math.sin(cam.yaw); sfx.bird(b.F.name, clamp(1.5 / (1 + l * 0.16)) * (mode === 'window' ? 0.25 + 0.75 * winOpen.v : 1) * (SYN.inside ? 0.1 : 1), clamp(r / Math.max(l, 1), -0.9, 0.9)); }
+function birdVoice(b){ const d = BC.subVectors(b.p, camera.position), l = d.length(), r = d.x * Math.cos(cam.yaw) - d.z * Math.sin(cam.yaw); sfx.bird(b.kind === 'tit' && b.sings ? 'titsong' : b.F.name, clamp(1.5 / (1 + l * 0.16)) * (mode === 'window' ? 0.25 + 0.75 * winOpen.v : 1) * (SYN.inside ? 0.1 : 1), clamp(r / Math.max(l, 1), -0.9, 0.9)); }
 /* ---------- the lawn: blade by blade ----------
    The yard, the lane's verges and the gardens are real blades of grass, as far as LAWN_R: every blade its own height, width, lean, turn and
    shade, from where it stands, growing out of a turf drawn on the ground (grassTex) and coloured as they are. Nothing in it switches as one
@@ -19630,6 +19641,8 @@ const sfx = (() => {
       else if (kind === 'magpie') for (let i = 0; i < 7; i++) caw(t + i * 0.085, 900, 780, 0.06, 0.13, [[2400, 3, 1], [3600, 4, 0.7]], 190);
       else if (kind === 'swallow') for (let i = 0; i < 7; i++) pipe(t + i * 0.085 + Math.random() * 0.02, 3000 + Math.random() * 1800, 4200 + Math.random() * 1800, 2900 + Math.random() * 1200, 0.07, 0.035);
       else if (kind === 'pigeon') for (const [d, f0, f1, f2, l, k] of [[0, 300, 330, 310, 0.22, 0.5], [0.3, 330, 420, 340, 0.55, 1], [0.95, 320, 390, 300, 0.4, 0.8]]){ pipe(t + d, f0, f1, f2, l, 0.13 * k); pipe(t + d, f0 * 2, f1 * 2, f2 * 2, l, 0.022 * k); }
+      else if (kind === 'titsong'){ pipe(t, 5600, 5900, 5500, 0.13, 0.045); pipe(t + 0.19, 4000, 4150, 3900, 0.17, 0.05); }   // ("tea-cher, tea-cher")
+      else if (kind === 'tit'){ if (Math.random() < 0.6) for (const d of [0, 0.13]) pipe(t + d, 4600, 5600, 5000, 0.07, 0.05); else for (let i = 0; i < 5; i++) caw(t + i * 0.065, 1900, 1700, 0.05, 0.05, [[3800, 3, 1], [5200, 4, 0.6]], 210); }   // ("pink, pink", or a churr)
       else { pipe(t, 2700, 4300, 3100, 0.11, 0.06); if (Math.random() < 0.4) pipe(t + 0.13, 3400, 4100, 2700, 0.08, 0.045); } setTimeout(() => P.disconnect(), 2500); },
     strike(){ if (ctx){ const t = ctx.currentTime; noiseHit(t, 'bandpass', 3400, 0.1, 0.04); noiseHit(t + 0.03, 'bandpass', 2600, 0.08, 0.05); noiseHit(t + 0.07, 'bandpass', 900, 0.12, 0.4); } },   // a match struck on its box, and catching
     spin(){ if (ctx){ const t = ctx.currentTime; for (let i = 0; i < 26; i++) noiseHit(t + i * 0.11 + i * i * 0.0012, 'bandpass', 1500 + Math.random() * 600, 0.03 * (1 - i / 30), 0.03); } },   // a wooden dreidel's point running on the table, slowing

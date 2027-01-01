@@ -88,20 +88,20 @@ The script runs from top to bottom, and the sections below are in that order.
 | 14740  | weather                                   | clouds, rain, puddles, `updateWeather` |
 | 14866  | icicles                                   | |
 | 14908  | particles & creatures                     | `class Fall`, snowfall, fireflies, falling leaves, chestnuts, birds, the fire; fallen leaves and `LEAFCOV` |
-| 15398  | the lawn: blade by blade                  | `LAWNMAP`, `lawnAt`, `LAWN` (the blades and the grass in flower), the turf's colour under them; the dandelions (`DANDY`, `updateDandelions`) |
-| 16031  | the neighbourhood cat                     | `cat`; the cat modelled here (`catOldBuild`, built only for `?oldcat` or when the model does not load), the mouse and the sparrow; the model (`catModel`, `cmPlay`, `catModelPre`, `catModelPost`); `POSES`, `catEpisode`, `catRoute`, `CAT_EPS`, `updateCat`, `catOldBody`; the saucer (`SAUCER`), the ginger tom (`TOM`) |
-| 17352  | my Orlyonok                               | the bicycle, `BIKE` |
-| 18189  | Hanukkah                                  | `HK`: the menorah, its candles and flames, the latkes, the dreidel and the kopecks, made on the first three taps on the sill in December; `hkTap`, `hkCatIn`, `hkFeedAt`, `hkHold`, `hkUpdate`; `roomWin`, `hkView`: my window seen through from the yard |
-| 18915  | New Year trees in the windows             | `XMAS`, `xmasTrees`, `xmasAt`: the holiday film's trees in four windows, mid-December to mid-January |
-| 19005  | season & time                             | `S`, `TOD`, the sun over Rīga, `SP()`, colour keys, `WEATHERS`, `updateEnv`, `updateSeasonal` |
-| 19165  | camera & controls                         | `mode`, input handlers, `setMode`, `goBack`, climbing, jumping, the tall house's roof; J to the synagogue and Shift+J back (`synJump`, `synBack`) |
-| 19421  | interactions                              | `shake` (kick the trunk), `roast` |
-| 19443  | audio                                     | `sfx` |
-| 19640  | UI / languages                            | `I18N`, `tr`, `caption`, the button bar, HUD, `syncButtons`, `syncCtx` |
-| 20013  | touch                                     | the stick and buttons |
-| 20032  | my Zenit                                  | `FILMS`; the darkroom, `develop` (run in a worker by `DARKROOM`); `PHOTOS` (IndexedDB); `photoCaption`, `photoSettings`; `ZENIT`: carrying it, the finder, the dials and the exposure, the depth pass, `capture`, the lab; `ALBUM` |
-| 20527  | begin                                     | the Begin button |
-| 20539  | main loop                                 | `walkStep`, the shaders compiled ahead (`compileFor`, `inSight`, `WARM`, `warmShaders`), `freeCanvases`, `frame()`, the URL debug harness, start-up |
+| 15409  | the lawn: blade by blade                  | `LAWNMAP`, `lawnAt`, `LAWN` (the blades and the grass in flower), the turf's colour under them; the dandelions (`DANDY`, `updateDandelions`) |
+| 16042  | the neighbourhood cat                     | `cat`; the cat modelled here (`catOldBuild`, built only for `?oldcat` or when the model does not load), the mouse and the sparrow; the model (`catModel`, `cmPlay`, `catModelPre`, `catModelPost`); `POSES`, `catEpisode`, `catRoute`, `CAT_EPS`, `updateCat`, `catOldBody`; the saucer (`SAUCER`), the ginger tom (`TOM`) |
+| 17363  | my Orlyonok                               | the bicycle, `BIKE` |
+| 18200  | Hanukkah                                  | `HK`: the menorah, its candles and flames, the latkes, the dreidel and the kopecks, made on the first three taps on the sill in December; `hkTap`, `hkCatIn`, `hkFeedAt`, `hkHold`, `hkUpdate`; `roomWin`, `hkView`: my window seen through from the yard |
+| 18926  | New Year trees in the windows             | `XMAS`, `xmasTrees`, `xmasAt`: the holiday film's trees in four windows, mid-December to mid-January |
+| 19016  | season & time                             | `S`, `TOD`, the sun over Rīga, `SP()`, colour keys, `WEATHERS`, `updateEnv`, `updateSeasonal` |
+| 19176  | camera & controls                         | `mode`, input handlers, `setMode`, `goBack`, climbing, jumping, the tall house's roof; J to the synagogue and Shift+J back (`synJump`, `synBack`) |
+| 19432  | interactions                              | `shake` (kick the trunk), `roast` |
+| 19454  | audio                                     | `sfx` |
+| 19653  | UI / languages                            | `I18N`, `tr`, `caption`, the button bar, HUD, `syncButtons`, `syncCtx` |
+| 20026  | touch                                     | the stick and buttons |
+| 20045  | my Zenit                                  | `FILMS`; the darkroom, `develop` (run in a worker by `DARKROOM`); `PHOTOS` (IndexedDB); `photoCaption`, `photoSettings`; `ZENIT`: carrying it, the finder, the dials and the exposure, the depth pass, `capture`, the lab; `ALBUM` |
+| 20540  | begin                                     | the Begin button |
+| 20552  | main loop                                 | `walkStep`, the shaders compiled ahead (`compileFor`, `inSight`, `WARM`, `warmShaders`), `freeCanvases`, `frame()`, the URL debug harness, start-up |
 
 ## Lifecycle
 
@@ -1173,7 +1173,7 @@ Call it after changing the mode, season, time, weather or language.
   seeded on `furP` (a place on the skin that doesn't move as it bends) reaches that high. `furK` shortens it per vertex: clear of
   the eyes, bare at the nose and the muzzle (fur that short is left off: its shells would flicker on the skin), and away where a
   smaller part of the other colour overlaps (a sock over a leg). The shells cast no shadow and are hidden beyond 14 m.
-- **Birds** (`BIRDS`, `FLOCKS`) are house sparrows, pigeons (two coats), hooded crows, rooks, jackdaws, magpies and barn swallows. A kind (`BKIND`: its sizes;
+- **Birds** (`BIRDS`, `FLOCKS`) are house sparrows, great tits, pigeons (two coats), hooded crows, rooks, jackdaws, magpies and barn swallows. A kind (`BKIND`: its sizes;
   `BCOAT`: its colours) is one model at life size, about 8,200 triangles near (`BIRD_NEAR`, 14 m) and far fewer beyond, built feather by feather in
   `birdGeo` and drawn by one InstancedMesh for each fineness (`BMESH`). It is posed in the vertex shader (`birdPose`) from four numbers-by-four a bird
   (`iA` to `iD`: how far the wing is folded, its beat, the wrist, the head, the tail, the legs, the bill); a wing's vertex has two places,
@@ -1181,7 +1181,7 @@ Call it after changing the mode, season, time, weather or language.
   place (`flockMove`: the ground, the chestnut's limbs, the garages' roofs, our chimneys, the lamps' wires), each bird its spot in it
   (`birdSpot`), and there `birdAct` picks what it does: peck, walk or hop, preen, call, look about. They fly off when you or the cat come
   within a kind's distance (`BWAYS[kind].shy`), and those in the chestnut when the trunk is kicked. `birdAbout` says who is here when: rooks from
-  March to October, swallows from late April to mid-September, the rest all year. The pigeons keep you company: out in the town `flockMove` puts them on
+  March to October, swallows from late April to mid-September, the rest all year. The tits sing (`b.sings`) from late January to June, and only call otherwise. The pigeons keep you company: out in the town `flockMove` puts them on
   a pavement near you (`onStreet`, `kerbY`), and left 45 m behind they come down from the roofs where you are now. A pigeon's neck changes from green to
   violet with the view, as far as its picture's alpha says. On foot, `birdFoot` corrects each pose before it is drawn, so that no
   bill, breast, wing or tail goes into the ground, and `birdStand` keeps them off steps. Nobody sits on a chimney with a fire under it
