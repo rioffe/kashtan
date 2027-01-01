@@ -77,8 +77,9 @@ the lamp (**O**) to switch it on, any book on the shelf to open the [Post machin
 Click the chair (**X**) to sit at the table, then click anything on it to look closer: drag to turn it, scroll to
 zoom, **Esc** to get up. The calculator works, keys, switches,
 programs and all (see *My calculator* below). Click a thing a second time to use it: the book opens the Post machine,
-the Formula 1 races downhill in [Riga Downhill](https://rioffe.github.io/riga-downhill/), and the brick tower takes you to
-Cēsis Castle in [The Black Dog of Cēsis](https://rioffe.github.io/cesis-castle/). Click the chessboard to sit
+the Formula 1 races downhill in [Riga Downhill](https://rioffe.github.io/riga-downhill/), the brick tower takes you to
+Cēsis Castle in [The Black Dog of Cēsis](https://rioffe.github.io/cesis-castle/), and the bather, a present from my
+grandfather, who lived in Pushkin, near Leningrad, takes you there by [the night train](https://rioffe.github.io/train_to_leningrad/). Click the chessboard to sit
 down on the sofa beside it. Click the Zenit on the bookshelf to look it over and bring up its card (see *My Zenit* below).
 
 **My calculator:** the Elektronika B3-34 on the table is a whole one: its two processors, К145ИК1302 and К145ИК1303, run in the
