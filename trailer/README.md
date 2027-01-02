@@ -23,6 +23,7 @@ current ones. The music is generative, so it's never quite the same twice.
 | Five Blocks Out, 1080p, 190 s | `python3 make_arch.py`, `--lang ru` or `--lang lv` likewise (see [Five Blocks Out](#five-blocks-out)) |
 | St. Gertrude's, 1080p, 107 s; the Great Choral Synagogue, 98 s | `python3 make_landmarks.py --film church` or `--film synagogue` (see [The landmarks](#the-landmarks)) |
 | Inside the Great Choral Synagogue, 1080p, 120 s | `python3 make_inside.py`, `--lang ru` or `--lang lv` for the words in Russian or Latvian (see [Inside the Great Choral Synagogue](#inside-the-great-choral-synagogue)) |
+| The Great Choral Synagogue, built anew, 1080p, 120 s | `python3 make_rebuilt.py`, `--lang ru` or `--lang lv` likewise (see [The Great Choral Synagogue, built anew](#the-great-choral-synagogue-built-anew)) |
 | The Old Ladies' Gardens, 1080p, 95 s; Our Chestnut, 110 s | `python3 make_yard.py --film gardens` or `--film chestnut` (see [The yard's films](#the-yards-films)) |
 | A Year on the Orlyonok, 1080p, 100 s | `python3 make_bike.py`, `--lang ru` or `--lang lv` for the words in Russian or Latvian (see [A Year on the Orlyonok](#a-year-on-the-orlyonok)) |
 | My Room, 1080p, 111 s | `python3 make_room.py`, `--lang ru` or `--lang lv` likewise (see [My Room](#my-room)) |
@@ -653,6 +654,37 @@ the front gallery, under the end card.
   work folder are named after it (`-meshyark`, `-meshyark-hq`, and what is not the game's: `-6.9m`, `-arkmah0.5`,
   `-noarkmah`; e.g. `work/inside-meshyark-hq-6.9m`).
 
+## The Great Choral Synagogue, built anew
+
+```sh
+python3 make_rebuilt.py                          # -> kashtan-synagogue-rebuilt-en-1920x1080-landscape-120s.mp4
+python3 make_rebuilt.py --size 1080x1920 --fps 60   # for Shorts and Reels: portrait, the words in the tall layout
+python3 make_rebuilt.py --size 2580x1080         # 2.39:1 widescreen
+python3 make_rebuilt.py --size 5160x2160 --fps 60 --best   # the 2.39:1 master, 10-bit HEVC
+python3 make_rebuilt.py --lang ru                # the words in Russian (lv: Latvian)
+python3 make_rebuilt.py --size 720p --stills     # look at its shots first (work/rebuilt/stills/)
+python3 make_rebuilt.py --shots r-ark,r-night    # only these shots, cut together
+```
+
+The synagogue as the game has it now, built after the drawings of its front, side and back and the plan of its two floors: seventeen shots, 2:00.
+Outside, on a May morning: the front, the porch and its doors, up the middle gable past the star in its round window, the south wall's
+windows, and round it from above, from the back to the front. In, as the doors swing open, through the vestibule into the hall; the
+aisle's stained glass, the gallery, the ceiling, up the well of the stairs, the rabbi's study, the bimah, the ark and its Tablets, the whole
+hall with its lamps lit. Then a winter's dusk outside, a little snow falling, the glass alight: the menorah's window, and the front.
+
+- **The synagogue and the ark** are the game's own (`newSyn` and `meshyArk` in the plan); the other films ask for the ones the game had before
+  (`?oldsyn`, `?oldark`).
+- **The sun** reaches the whole front, over the houses across the street, from about half past eleven by the game's clock in May (`tod`
+  0.475); earlier their shadows lie across it.
+- **The glass at dusk** (`glow`) is lit at 0.55 of what the game gives it: at the whole its colours go towards white in the picture.
+- **The words** are its own title and what it was built after (`REBW` in `cards.mjs`), the game's lines from *Inside*, its burning in 1941 from
+  the landmarks' film, and the game's title at the end. Over the two shots of the whole front they stand beside it, on the right (`side` in
+  `cards.mjs`, `.side` in the wide layout), so that they cover none of it.
+- **The whole front** (`front`), from the steps to the finial, is in the picture all through the first shot and the last: a wide lens (73°), as
+  the houses across the street let the camera no further back. A tall frame cannot take it all in from there, and keeps a nearer view.
+- **The music** is that of *Inside the Great Choral Synagogue* (`inside_music.py`), cut to anew: the choir comes in as the doors open, the
+  climax is at the ark, the Amen over the front at dusk.
+
 ## The yard's films
 
 ```sh
@@ -948,6 +980,8 @@ movements bar by bar, the motifs and the orchestra.
 | `make_inside.py` | Inside the Great Choral Synagogue's driver: its edit in bars (`EDIT`), its words (`CARDS`), its language (`--lang`). |
 | `inside-shots.js` | Its shots: the hall in the synagogue's own metres (`L`), lit and shown (`inside`), the doors opening, the cameras (`ISHOTS`). Loaded after `shots.js`. |
 | `inside_music.py` | Its music: an anthem in D major for choir and orchestra, written note by note and played through FluidSynth into `work/inside/music.wav`. |
+| `make_rebuilt.py` | The Great Choral Synagogue, built anew: its driver, its edit in bars (`EDIT`), its words (`CARDS`). Its music is `inside_music.py`'s. |
+| `rebuilt-shots.js` | Its shots, outside (`outside`) and in (`indoors`), the glass alight at dusk (`glow`), the cameras (`RSHOTS`). Loaded after `inside-shots.js`, whose helpers it uses. |
 | `make_yard.py` | The yard's films' driver: `--film gardens` or `--film chestnut`, each film's tempo, edit in bars and words (`FILMS`). |
 | `yard-shots.js` | The yard's shots: each flower in its season, the tree through its year, the shots that run the season on. Loaded after `shots.js`. |
 | `yard-music.mjs` | Their music: the gardens' pastoral for oboe, flute, clarinet, harp and strings; the chestnut's piano and strings, into `work/FILM/music.wav`. |

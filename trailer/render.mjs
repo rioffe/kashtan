@@ -93,4 +93,6 @@ for (const [k, s] of plan.shots.entries()){
   console.log(`  ${s.name.padEnd(10)} ${String(frames).padStart(4)} frames  ${((Date.now() - ts) / 1000).toFixed(1)} s`);
 }
 if (TRAILER){ save(); const el = (Date.now() - tDraw) / 1000; console.log(`  drew ${drawn}/${ownFrames} frames in ${mins(el)} (${(drawn / el).toFixed(1)} frames/s)`); }
-await browser.close();
+// (everything is written by now: Chrome once went without puppeteer hearing of it, and a finished render waited for ever)
+await Promise.race([browser.close(), new Promise(r => setTimeout(r, 15000))]);
+process.exit(0);

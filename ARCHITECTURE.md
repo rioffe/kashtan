@@ -1573,7 +1573,7 @@ states.
 | `oldark` | the synagogue's ark built in `index.html` instead of `models/ark-meshy.glb` (works without `s`) |
 | `meshyark=<H>`, `meshyark-hq[=<H>]` | the ark H m high (7.9 by default); `-hq`, the model whole, `models/ark-meshy-hq.glb` (not in the repository); with either, the model is fetched at load, not when the hall is built (`SYN.ark.loading`) |
 | `arkmah=<K>`, `noarkmah` | the ark's wood K of the way from Meshy's red to the hall's mahogany (1 by default); Meshy's own materials |
-| `oldsyn` | the synagogue the game had before, outside and in, in place of the one after the elevation drawings and the plan (`DRAWN` off; works without `s`). The films are made with it. `?drawn`, which showed the new one while it was being built, does nothing now |
+| `oldsyn` | the synagogue the game had before, outside and in, in place of the one after the elevation drawings and the plan (`DRAWN` off; works without `s`). The films are made with it, but for `trailer/make_rebuilt.py`'s. `?drawn`, which showed the new one while it was being built, does nothing now |
 | `meshy`, `meshy=u` | the Meshy model of the synagogue, `models/synagogue-meshy.glb` (`MESHY`, `SYN.meshy`), in place of the one the game has: bare, stretched to its plan (1.2 across and up, 1.351 along); `u`, its own proportions (1.2 every way); the yard, its railing and the inside as they are, the model hidden while you are inside |
 | `meshyhq` | with `meshy`: the model whole instead, `models/synagogue-meshy-hq.glb` (240 MB, not in the repository), for films |
 | `synin=hall`, `gallery`, `ark`, `door`, `enter` | in the synagogue: standing in the hall, on the gallery or before the ark, outside its open doors (held open), or walked in as by three taps (`SYN.debugIn`) |

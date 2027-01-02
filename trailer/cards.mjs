@@ -107,6 +107,17 @@ export const INSIDEW = {
     gallery: 'Sieviešu galerija. No šejienes varēja redzēt visu:<br>svēto šķirstu, bimu, kori.',
     bimah: 'Bima zāles vidū, kur lasīja Toru.<br>Horālā sinagoga to atstāja centrā.',
     ark: 'Svētais šķirsts un tam blakus koris. Sinagoga bija slavena<br>visā pilsētā ar saviem kantoriem un kori.' } };
+// The Great Choral Synagogue, built anew (make_rebuilt.py): its title, what it was built from, and the ark's line as the game has it now (the
+// choir on the bimah); the rest of its words are INSIDEW's and the landmarks'
+export const REBW = {
+  en: { over: 'Built anew', note: 'Built again in the game, after drawings of its front,<br>its side and its back, and a plan of its two floors.',
+    ark: 'The ark, in its apse. The synagogue was famous<br>throughout the city for its cantors and its choir.' },
+  ru: { over: 'Построена заново', note: 'Построена в игре заново — по чертежам её фасадов<br>и плану двух её этажей.',
+    ark: 'Ковчег в апсиде. Синагога славилась<br>на весь город своими канторами и хором.' },
+  lv: { over: 'Uzcelta no jauna', note: 'Spēlē uzcelta no jauna — pēc tās fasāžu zīmējumiem<br>un abu stāvu plāna.',
+    ark: 'Svētais šķirsts apsīdā. Sinagoga bija slavena<br>visā pilsētā ar saviem kantoriem un kori.' } };
+const side = (shade, t) => `<div class="side"><div class="${shade} deep"></div>${t.replaceAll('<br>', ' <br>')}</div>`;
+function rebw(){ return REBW[plan.lang] || REBW.en; }
 function insw(){ return INSIDEW[plan.lang] || INSIDEW.en; }
 // the yard's films (make_yard.py --film gardens|chestnut --lang): the gardens' title (the game's own words for them) and each flower's name
 // as a label under it; the chestnut's title (as the game says it from the roof: our chestnut) and the game's own lines about it, a line to
@@ -269,6 +280,13 @@ export const CARDS = {
   'in-title': `<div class="tshade"></div><div class="ctitle"><div class="sub">${insw().over}</div><h2>${insw().title}</h2><div class="when">${insw().when}</div></div>`,
   'in-note': '<div class="lowshade"></div>' + capLong(insw().note),
   ...Object.fromEntries(['gallery', 'bimah', 'ark'].map(k => ['in-' + k, '<div class="lowshade"></div>' + cap(insw()[k])])),
+  // (built anew: a deeper shade under all its words, which lie over sunlit stone, white marble and lit glass)
+  // (over the whole front, the words stand beside it: .side, a column on the right in the wide layout; in the tall one they are where they always are)
+  'rb-title': side('tshade', `<div class="ctitle"><div class="sub">${rebw().over}</div><h2>${insw().title}</h2><div class="when">${insw().when}</div></div>`),
+  'rb-note': side('lowshade', cap(rebw().note)), 'rb-history': side('lowshade', cap(landw().synagogue.history)),
+  'rb-end': side('shade', `<div class="end"><div class="ru">${landw().others}</div><h1>${landw().name}</h1><div class="sub">Engelsa iela 78 · Rīga · 1984</div><div class="url">rioffe.github.io/kashtan</div></div>`),
+  'rb-inside': '<div class="lowshade deep"></div>' + capLong(insw().note),
+  ...Object.fromEntries([['ark', rebw().ark], ['gallery', insw().gallery], ['bimah', insw().bimah]].map(([k, t]) => ['rb-' + k, '<div class="lowshade deep"></div>' + cap(t)])),
   'landmark-end': `<div class="shade"></div><div class="end"><div class="ru">${landw().others}</div><h1>${landw().name}</h1><div class="sub">Engelsa iela 78 · Rīga · 1984</div><div class="url">rioffe.github.io/kashtan</div></div>`,
   // the yard's films (make_yard.py): the title high over the first shot, each flower's name as a label, the game's lines about the tree, the
   // game's own title at the end
@@ -334,6 +352,14 @@ const CSS_WIDE = `
     text-shadow:0 0 30px rgba(0,0,0,.35),0 2px 18px rgba(0,0,0,.6)}
   .ctitle .when{font-family:'Cormorant Garamond',Georgia,serif;font-style:italic;font-size:46px;line-height:1.2;margin-top:16px;color:#f4efe6;text-shadow:0 2px 16px rgba(0,0,0,.9),0 0 3px rgba(0,0,0,.6)}
   .tshade{position:absolute;inset:0;background:linear-gradient(to bottom,rgba(8,9,12,.62) 0%,rgba(8,9,12,.4) 26%,rgba(8,9,12,0) 48%)}
+  .tshade.deep{background:linear-gradient(to bottom,rgba(8,9,12,.78) 0%,rgba(8,9,12,.66) 34%,rgba(8,9,12,0) 62%)}
+  .lowshade.deep{background:linear-gradient(to bottom,rgba(8,9,12,0) 50%,rgba(8,9,12,.62) 74%,rgba(8,9,12,.78) 100%)}
+  .side>.tshade,.side>.lowshade,.side>.shade{background:radial-gradient(ellipse 37% 64% at 82% 50%,rgba(8,9,12,.74) 0%,rgba(8,9,12,.68) 35%,rgba(8,9,12,.42) 62%,rgba(8,9,12,.14) 85%,rgba(8,9,12,0) 100%)}
+  .side>.cap,.side>.ctitle,.side>.end{left:65%;right:3%;width:auto;top:50%;bottom:auto;transform:translateY(-50%);text-align:center;text-wrap:balance}
+  .side br{display:none}
+  .side>.ctitle h2{font-size:112px;line-height:1.02}
+  .side h1{font-size:136px}
+  .side .end .sub,.side>.end .sub{font-size:17px;letter-spacing:.2em}
   .end .sub{margin:8px 0 0}
   .credit{font-family:Inter,system-ui,sans-serif;font-size:17px;letter-spacing:.04em;color:rgba(244,239,230,.72);margin-top:22px}
   .lbl{position:absolute;left:110px;bottom:104px;font-family:Inter,system-ui,sans-serif;font-weight:500;font-size:26px;letter-spacing:.24em;text-transform:uppercase;
@@ -379,6 +405,8 @@ const CSS_TALL = `
     text-shadow:0 0 30px rgba(0,0,0,.35),0 2px 18px rgba(0,0,0,.6)}
   .ctitle .when{font-family:'Cormorant Garamond',Georgia,serif;font-style:italic;font-size:54px;line-height:1.2;margin-top:18px;color:#f4efe6;text-wrap:balance;text-shadow:0 2px 18px rgba(0,0,0,.9),0 0 4px rgba(0,0,0,.7)}
   .tshade{position:absolute;inset:0;background:linear-gradient(to bottom,rgba(8,9,12,.62) 0%,rgba(8,9,12,.4) 26%,rgba(8,9,12,0) 48%)}
+  .tshade.deep{background:linear-gradient(to bottom,rgba(8,9,12,.78) 0%,rgba(8,9,12,.66) 34%,rgba(8,9,12,0) 62%)}
+  .lowshade.deep{background:linear-gradient(to bottom,rgba(8,9,12,0) 50%,rgba(8,9,12,.62) 74%,rgba(8,9,12,.78) 100%)}
   .end .sub{margin:10px 0 0}
   .credit{font-family:Inter,system-ui,sans-serif;font-size:22px;line-height:1.4;letter-spacing:.03em;color:rgba(244,239,230,.72);margin-top:26px}
   .lbl{position:absolute;left:110px;right:110px;bottom:28vh;text-align:center;font-family:Inter,system-ui,sans-serif;font-weight:500;font-size:28px;line-height:1.5;letter-spacing:.22em;

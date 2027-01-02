@@ -383,6 +383,8 @@ bottom (a spire, a gable) stays in. A tall frame at the 16:9 lens would be tunne
 | Inside the Great Choral Synagogue's shots, in bars, and its words | `EDIT`, `CARDS` in `make_inside.py`; `INSIDEW` in `cards.mjs` |
 | the hall's lighting and doors in each shot, the cameras (a shot's `tall` camera in a tall frame) | `inside`, `held`, `ISHOTS` in `inside-shots.js` |
 | its music | `inside_music.py` (the tune, its lines and the harmony as data; `arrange` the parts; `PARTS` each one's General MIDI instrument) |
+| The Great Choral Synagogue, built anew: its shots, in bars, and its words | `EDIT`, `CARDS` in `make_rebuilt.py`; `REBW` in `cards.mjs` |
+| its light outside and in, the cameras | `outside`, `indoors`, `glow`, `RSHOTS` in `rebuilt-shots.js` (after `inside-shots.js`); its music is `inside_music.py`'s |
 | the yard's films: their shots, in bars, and their words | `FILMS` in `make_yard.py`; `YARDW` in `cards.mjs` |
 | each flower's season, the tree's year, the cameras | `YSHOTS` in `yard-shots.js` |
 | their music | `yard-music.mjs` (the pastoral; the piano and strings) |

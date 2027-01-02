@@ -39,6 +39,9 @@ hanukkah:
 holiday:
 	$(call BUILD,make_holiday.py,)
 
+rebuilt:
+	$(call BUILD,make_rebuilt.py,)
+
 room:
 	$(call BUILD,make_room.py,)
 
@@ -64,4 +67,4 @@ symphony:
 	done
 	python3 make_symphony.py --video --size $(MASTER) --fps $(FPS) --best
 
-.PHONY: arch bike cat chestnut church gardens hanukkah holiday inside room rowan seasons synagogue trailer symphony
+.PHONY: arch bike cat chestnut church gardens hanukkah holiday inside rebuilt room rowan seasons synagogue trailer symphony
